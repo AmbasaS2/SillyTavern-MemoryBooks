@@ -28,7 +28,8 @@ import { parseReviewedSegments, fingerprintSlothChat, fingerprintSlothReviewedRa
 import { composeSingleSlothCollection, composeSlothScene,
     suggestSlothSceneMerges, composeSlothMergedScene, suggestSlothSceneSplit, compressSlothScene, suggestSlothNexusHealthReview } from './nexusCollectionAI.js';
 import { getCompressibleScene, SLOTH_COMPRESSION_AMOUNTS } from './nexusSceneCompression.js';
-import { commitSlothBooks } from './nexusCollectionCommit.js';
+import { commitSlothBooks, commitVerifiedWorldInfoBooks } from './nexusCollectionCommit.js';
+import { createSlothUndoJournal, appendSlothUndoBook, readySlothUndoJournal, validateSlothUndoOrigin, stageSlothUndoBooks, restoreSlothUndoMarkers } from './slothUndoJournal.js';
 import { commitSlothNexusMigration } from './nexusLegacyMigrationCommit.js';
 import { stageNexusSceneMerge } from './nexusSceneMerge.js';
 import { inspectNexusSceneSplit, inspectNexusSceneSplitAvailability, validateNexusSceneSplitProposal,
@@ -896,7 +897,7 @@ async function reviewSlothSideDrafts(drafts, signal) {
     }));
 }
 
-async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profile, verifyOrigin, verifySource, signal, onRequestMetric=null, onSaved=null, onSaveFailure=null, onProgress=null, onSaveStart=null }) {
+async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profile, verifyOrigin, verifySource, signal, onRequestMetric=null, onSaved=null, onSaveFailure=null, onProgress=null, onSaveStart=null, onBeforeWrite=null }) {
     if (!presets.length) return { saved: false };
     const verifyDestinations = () => {
         signal?.throwIfAborted();
@@ -973,6 +974,8 @@ async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profil
             const destination = group.find(item => item.destination.autoLink)?.destination || group[0].destination;
             const staged = group.reduce((book, { draft, content, keywords }) =>
                 draft.stage(book, content, keywords), destination.original);
+            if(onBeforeWrite)await onBeforeWrite({name,original:destination.original,staged},destination);
+            else await invalidateLatestSlothUndo(ref);
             await saveSlothSideBook({ ref, destination, staged, verifyOrigin: verifyDestinations });
             count += group.length;
             if(onSaved)try{onSaved(count);}catch{/* Statistics are optional. */}
@@ -1209,6 +1212,81 @@ async function patchVerifiedSlothMetadata(ref,patcher) {
     });
 }
 
+// Separate per-chat user file: no large snapshots in ST settings or chat metadata.
+const undoFileKey=ref=>'sloth-undo:'+getStmbChatKey(ref);
+async function readUndoHistory(ref){
+    const key=undoFileKey(ref);
+    const snapshot=await recoveryLane(key,()=>slothRecoveryStore.read(key));
+    return {key,revision:snapshot.revision,journal:snapshot.record?JSON.parse(snapshot.record.raw):null};
+}
+async function writeUndoHistory(handle,journal){
+    const record={version:1,binding:{chatKey:handle.key},raw:stringify(journal),receivedAt:Date.now()};
+    const stored=await recoveryLane(handle.key,()=>slothRecoveryStore.replace(handle.key,record,handle.revision));
+    handle.revision=stored.revision;handle.journal=journal;
+}
+async function invalidateLatestSlothUndo(ref){
+    const id=getSceneMarkers()?.slothCollection?.undoTransactionId;
+    if(!id)return;
+    const handle=await readUndoHistory(ref);
+    if(handle.journal?.id===id&&['ready','undoing','prepared'].includes(handle.journal.phase))
+        await writeUndoHistory(handle,{...handle.journal,phase:'invalid'});
+}
+
+export async function runSlothUndoLatest({automatic=false}={}){
+    if(collectorBusy||isSlothRoleSyncPending())return {saved:false,reason:'busy'};
+    const ref=structuredClone(getCurrentStmbChatRef()),key=getStmbChatKey(ref),settings=extension_settings.STMemoryBooks;
+    if(ref.type!=='character'||getMemoryBooksMode(settings,ref)!=='sloth'||(automatic&&settings.moduleSettings?.slothAutoRollbackEnabled!==true))return {saved:false};
+    if(automatic&&!getSceneMarkers()?.slothCollection?.undoTransactionId)return {saved:false};
+    collectorBusy=true;
+    try{
+        const roles={nexus:getNexusRoleResolutionForChatRef('nexus',ref,settings).name,memory:getNexusRoleResolutionForChatRef('memory',ref,settings).name};
+        assertSlothBookRoles(ref,roles);assertSideRenameReady(ref);
+        if(await refreshSlothPaidDraft(ref)||isSlothRecoveryUnavailable(ref))throw Error('Resolve the pending collection recovery before undo.');
+        const handle=await readUndoHistory(ref),journal=handle.journal;
+        const markers=getSceneMarkers(),conflict=getSlothSourceConflict(markers,key);
+        if(automatic&&!conflict)return {saved:false};
+        const proof=conflict?verifiedSlothDeletionRebase(conflict,chat,sha256):null;
+        const verifySource=()=>validateSlothUndoOrigin(journal,{chatKey:key,roles,markers:getSceneMarkers(),chat,deletion:proof},sha256);
+        verifySource();
+        if(!automatic){
+            const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review"><h3>'+html(t('Undo latest verified collection','STMemoryBooks_SlothUndoLatest'))+'</h3><p>'+html(t('Restore the books and collection checkpoint to before the latest collection? Changed sources or later edits block undo.','STMemoryBooks_SlothUndoConfirm'))+'</p></div>',POPUP_TYPE.CONFIRM,'',{
+                okButton:t('Confirm','STMemoryBooks_Confirm'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
+            if(await popup.show()!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
+        }
+        const snapshot=canonicalSlothWriteSnapshot(chat);
+        const verify=()=>{
+            assertSlothBookRoles(ref,roles);assertSideRenameReady(ref);
+            if(automatic&&extension_settings.STMemoryBooks.moduleSettings?.slothAutoRollbackEnabled!==true)throw Error('Automatic rollback was disabled.');
+            if(canonicalSlothWriteSnapshot(chat)!==snapshot)throw slothWriteConflict();
+            verifySource();
+        };
+        verify();
+        await readCurrentSlothChatForWrite(ref);
+        const names=new Set((await listSlothSideBooks()).map(book=>book.file_id));
+        if(journal.books.some(book=>!names.has(book.name)))throw Error('An undo lorebook is missing.');
+        const fresh=new Map();
+        for(const book of journal.books)fresh.set(book.name,await loadServerWorld(book.name));
+        const states=stageSlothUndoBooks(journal,fresh,sha256);
+        verify();await readCurrentSlothChatForWrite(ref);
+        // Durable intent precedes the first inverse write. A retry may see
+        // already restored books, but never a third, externally edited state.
+        await writeUndoHistory(handle,{...journal,phase:'undoing'});
+        await commitVerifiedWorldInfoBooks(states,{
+            loadFresh:loadServerWorld,save:(name,book)=>saveWorldInfo(name,book,true),
+            withLocks:withBothWriteLanes,verifyOrigin:verify,
+            verifyBeforeWrite:assertReviewedCache,resetCache:(name,book)=>worldInfoCache.set(name,structuredClone(book)),
+        },{equals:(a,b)=>canonicalSlothWriteSnapshot(a)===canonicalSlothWriteSnapshot(b),label:'Sloth collection undo'});
+        await patchVerifiedSlothMetadata(ref,markers=>{verify();return restoreSlothUndoMarkers(markers,journal);});
+        const stored=await readStoredSlothChat(ref),receipt=stored[0].chat_metadata.STMemoryBooks?.slothCollection??null;
+        if(canonicalSlothWriteSnapshot(receipt)!==canonicalSlothWriteSnapshot(journal.beforeReceipt??null))throw Error('Restored collection receipt could not be verified.');
+        await writeUndoHistory(handle,{...journal,phase:'undone'});
+        invalidateSlothAutomaticProgress();
+        for(const state of states)try{await Promise.resolve(reloadEditor(state.name));}catch{}
+        toastr.success(t('Latest collection restored.','STMemoryBooks_SlothUndoDone'),'STMemoryBooks');
+        return {saved:true,receiptVerified:true};
+    }finally{collectorBusy=false;}
+}
+
 async function readReviewedChat(ref, sourceIds, fingerprint, fingerprintOptions, hiddenRanges=[]) {
     const stored = fingerprintOptions?.requireCurrentChat
         ?await readCurrentSlothChatForWrite(ref):await readStoredSlothChat(ref);
@@ -1222,7 +1300,7 @@ async function readReviewedChat(ref, sourceIds, fingerprint, fingerprintOptions,
     return stored[0].chat_metadata.STMemoryBooks?.slothCollection;
 }
 
-async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, fingerprint, autoWindow, fingerprintOptions, sourceThrough) {
+async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, fingerprint, autoWindow, fingerprintOptions, sourceThrough, undoId='') {
     const allRanges=[...(prior.savedRanges||[])];
     for(const event of events)for(const range of event.collectedRanges??event.segments)allRanges.push([...range]);
     const savedRanges=[];
@@ -1237,6 +1315,7 @@ async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, f
     const priorThrough=Number.isSafeInteger(prior.sourceThrough)?prior.sourceThrough:-1;
     const through=Math.max(Number.isSafeInteger(sourceThrough)?sourceThrough:-1,priorThrough);
     if(through>=0)receipt.sourceThrough=through;
+    if(undoId)receipt.undoTransactionId=undoId;
     const previous = await readReviewedChat(ref, sourceIds, fingerprint, fingerprintOptions);
     await patchVerifiedSlothMetadata(ref, markers => {
         assertOrigin(ref, roleNames, sourceIds, fingerprint, fingerprintOptions);
@@ -2064,6 +2143,24 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             if(!range&&stringify(stored[0].chat_metadata.STMemoryBooks?.slothManualBoundary??null)!==stringify(originalBoundary))throw slothWriteConflict();
         }});
         signal?.throwIfAborted();
+        let undoHistory=null;
+        if(settings.moduleSettings?.slothAutoRollbackEnabled===true&&!initial&&!partialReplay&&!needsRecovery&&!approval.hideRanges.length){
+            // Only existing, complete, non-Hide transactions are eligible.
+            // Unchanged role books also bind the inverse to the whole story.
+            const currentMarkers=getSceneMarkers();
+            const priorReceipt=currentMarkers.slothCollection;
+            if(!priorReceipt||(priorReceipt.chatKey===key&&stringify(priorReceipt.books)===stringify({nexus:roleNames.nexus,memory:roleNames.memory}))){
+                const id=globalThis.crypto?.randomUUID?.()||'undo-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+                const roles={nexus:roleNames.nexus,memory:roleNames.memory};
+                const undoStates=['nexus','memory'].map(role=>states.find(state=>state.name===roles[role])||
+                    {name:roles[role],original:originalBooks[role],staged:originalBooks[role]});
+                const journal=createSlothUndoJournal({id,chatKey:key,roles,states:undoStates,chat,
+                    sourceIds:currentChunk.map(m=>m.id),markers:currentMarkers,chatIds:[ref.fileName,ref.chatId]},sha256);
+                undoHistory=await readUndoHistory(ref);
+                await writeUndoHistory(undoHistory,journal);
+                checkBeforeSave();await readCurrentSlothChatForWrite(ref);
+            }
+        }
         onSaveStart?.();
         showProgress('Saving', 'STMemoryBooks_Jobs_Saving',{saving:true});
         const commitOptions={
@@ -2102,7 +2199,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         let receiptVerified=false;
         if(scenes.length||edits.length){
             try {
-                await updateCollectedLedger(prior,scenes,ref,roleNames,sourceIds,fingerprint,autoWindow,fingerprintOptions,edits.length?currentChunk.at(-1)?.id:undefined);
+                await updateCollectedLedger(prior,scenes,ref,roleNames,sourceIds,fingerprint,autoWindow,fingerprintOptions,edits.length?currentChunk.at(-1)?.id:undefined,undoHistory?.journal?.id);
                 receiptVerified=true;
                 if (!automatic || autoWindow) invalidateSlothAutomaticProgress();
             } catch (error) {
@@ -2173,6 +2270,14 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 showProgress('Writing Side Prompts','STMemoryBooks_SlothSideProgress');
                 const side=await runReviewedSlothSidePrompts({ref,roles:roleNames,profile,signal,verifyOrigin,verifySource,
                     presets:approvedSidePresets,onRequestMetric,onProgress:(message,extra)=>reportProgress(message,{...extra,saving:true}),onSaved:count=>{runMetric.counts.sideSaved=count;},onSaveFailure:()=>{sideFailed=true;},
+                    onBeforeWrite:undoHistory?async(state,destination)=>{
+                        if(undoHistory.journal.phase!=='prepared')return;
+                        // New files or link changes need a separate binding
+                        // inverse; never pretend they can be rolled back.
+                        const next=destination.isNew||destination.autoLink?{...undoHistory.journal,phase:'invalid'}:
+                            appendSlothUndoBook(undoHistory.journal,state,sha256);
+                        await writeUndoHistory(undoHistory,next);
+                    }:null,
                     source:{ids,entry:{content:savedEntries.map(entry=>entry.content).join('\n\n')}}});
                 sidePromptsSaved=side.count??0;
                 runMetric.counts.sideSaved=sidePromptsSaved;
@@ -2183,6 +2288,18 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 if(!signal?.aborted) toastr.warning(t('Memory is saved. Run Side Prompts again from a saved scene.',
                     'STMemoryBooks_SlothSideAfterFailure'),'STMemoryBooks');
             }
+        }
+        if(undoHistory?.journal.phase==='prepared'&&receiptVerified&&!needsRecovery&&!sideFailed&&!reviewFailed&&hiddenMessages===0){
+            try{
+                assertSlothBookRoles(ref,roleNames);
+                const fresh=new Map();
+                for(const book of undoHistory.journal.books)fresh.set(book.name,await loadServerWorld(book.name));
+                const stored=await readCurrentSlothChatForWrite(ref);
+                const ready=readySlothUndoJournal(undoHistory.journal,stored[0].chat_metadata.STMemoryBooks?.slothCollection,sha256);
+                validateSlothUndoOrigin(ready,{chatKey:key,roles:ready.roles,markers:getSceneMarkers(),chat},sha256);
+                stageSlothUndoBooks(ready,fresh,sha256); // Verify all final digests without writing.
+                await writeUndoHistory(undoHistory,ready);
+            }catch(error){console.warn('🦥 STMemoryBooks','Collection saved; undo history is not verified.',error);}
         }
         runMetric.status=needsRecovery||scenes.length&&!receiptVerified||hiddenMessages===null||reviewFailed||sideFailed?'partial':collection.replayed?'recovered':'saved';
         // Catch-up may advance only if this entire requested eligible source

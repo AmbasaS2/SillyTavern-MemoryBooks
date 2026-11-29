@@ -83,7 +83,7 @@ import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCo
   beginSlothLorebookRename, observeSlothLorebookSave, finishSlothLorebookRename, finishPendingSlothLorebookRenames,
   hasPendingSlothSideRename, SLOTH_RENAME_RETRIED_EVENT,
   getSlothAutomaticProgress, invalidateSlothAutomaticProgress, isSlothOperationBusy, hasSlothPaidDraft,
-  refreshSlothPaidDraft, isSlothRecoveryUnavailable, getSlothCollectionBoundary, setSlothCollectionBoundary } from './nexusCollectorRuntime.js';
+  refreshSlothPaidDraft, isSlothRecoveryUnavailable, getSlothCollectionBoundary, setSlothCollectionBoundary, runSlothUndoLatest } from './nexusCollectorRuntime.js';
 import { createSlothMiniMenu, parseSlothMiniRange, parseSlothMiniStart } from './slothMiniMenu.js';
 import { getSlothSidePresets, getConfiguredSlothSidePresets, getRunnableSlothSidePresets,
   isSlothSideLinked, setSlothSideLinked, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
@@ -11425,6 +11425,7 @@ function buildSlothTemplateData(settings) {
     slothRememberProfile:!!slothMarkers.slothChatProfile,
     slothSourceConflict:!!getSlothSourceConflict(slothMarkers,getStmbChatKey(slothChatRef)),
     slothMemoryReminders:settings.moduleSettings.slothMemoryReminders===true,
+    slothAutoRollbackEnabled:settings.moduleSettings.slothAutoRollbackEnabled===true,
     slothMemoryReminderInterval:normalizeReminderInterval(settings.moduleSettings.slothMemoryReminderInterval,50),
     slothProfileMissing:slothProfileIndex<0&&!stConnectionProfileId,
     slothMaintenanceInherit:!maintenance,
@@ -12258,6 +12259,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
       }),
     'collection-stats': () => showSlothCollectionStats(),
     'legacy-coverage': () => reviewSlothLegacyCoverage(),
+    'undo-latest': () => runSlothUndoLatest(),
     merge: () => runNexusSceneMerge(maintenanceProfile),
     split: () => runNexusSceneSplit(maintenanceProfile),
     followup: () => runNexusSidePromptFollowup({ profileIndex, stConnectionProfileId }),
@@ -12270,7 +12272,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   try {
     const result = await actions[action]();
     if (result?.saved) {
-      if ((action === 'collect' && result.receiptVerified) || action === 'legacy-coverage') refreshMemoryBoundaryDivider();
+      if ((action === 'collect' && result.receiptVerified) || action === 'legacy-coverage' || action === 'undo-latest') {slothBoundaryResolver.invalidate();refreshMemoryBoundaryDivider();}
       if (currentPopupInstance?.dlg === popupElement) await refreshSlothRoleControls();
     }
   } catch (error) {
@@ -13057,6 +13059,10 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       syncSlothRecallPicker(e.target);
       await saveSettings();
       return;
+    }
+    if(e.target.matches('#stmb-sloth-auto-rollback')){
+      settings.moduleSettings.slothAutoRollbackEnabled=e.target.checked;
+      await saveSettings();return;
     }
     if(e.target.matches('#stmb-sloth-memory-reminders, #stmb-sloth-memory-reminder-interval')){
       if(e.target.id==='stmb-sloth-memory-reminders')settings.moduleSettings.slothMemoryReminders=e.target.checked;
@@ -15334,6 +15340,11 @@ function setupEventListeners() {
         chatId: getMemoryRollbackChatId(),
         deletion,
       });
+    }else if(!isOriginalMemoryBooksChat()&&settings.moduleSettings?.slothAutoRollbackEnabled===true&&
+        detectedDeletion?.exact&&detectedDeletion.isTail&&getSceneMarkers()?.slothCollection?.undoTransactionId){
+      void runSlothUndoLatest({automatic:true}).then(result=>{
+        if(result?.saved&&getStmbChatKey()===chatKey){slothBoundaryResolver.invalidate();refreshMemoryBoundaryUi();}
+      }).catch(error=>console.warn('🦥 STMemoryBooks','Automatic Sloth undo deferred to Memory Workshop:',error));
     }
   });
   eventSource.on(event_types.MESSAGE_SENT, (messageId) => {
