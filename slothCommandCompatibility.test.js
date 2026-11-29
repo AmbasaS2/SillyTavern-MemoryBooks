@@ -85,7 +85,7 @@ function actionFixture(){
     const chat=Array.from({length:100},(_,i)=>({mes:String(i)}));
     const ref={type:'character',fileName:'chat'};
     const env={initializeSettings:()=>({}),structuredClone,getCurrentStmbChatRef:()=>ref,getStmbChatKey:()=> 'chat',
-        getMemoryBooksMode:()=> 'sloth',isOriginalMemoryBooksChat:()=>false,extension_settings:{STMemoryBooks:{}},chat,
+        getMemoryBooksMode:()=> 'sloth',isOriginalMemoryBooksChat:()=>false,extension_settings:{STMemoryBooks:{}},chat,getSceneMarkers:()=>({}),
         slothMiniBusy:()=>false,slothMiniMenu:{refresh(){}},activeSlothMiniOperation:null,AbortController,parseSlothMiniRange,parseSlothMiniStart,
         showSlothMiniInput:async()=>{popupCount++;return {confirmed:true,value:[20,25]};},
         runSlothCollectionEntryPoint:async options=>{calls.push({range:options.range,batch:options.batch});return results.shift()??{saved:true,rangeCompleted:true};},

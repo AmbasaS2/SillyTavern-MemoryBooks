@@ -2159,5 +2159,10 @@
     "STMemoryBooks_SlothSourceConflict": "수집한 원문이 수정되었거나 삭제되었습니다. 기억 정비소에서 기존 수집 범위를 확인해 주세요.",
     "STMemoryBooks_SlothSourcePairChanged": "수집 범위를 검토하려면 기존 넥서스와 메모리 로어북 조합을 선택해 주세요.",
     "STMemoryBooks_SlothSourceRepairHelp": "기존 수집 범위가 현재 채팅과 일치하지 않을 수 있습니다. 관련 기억 본문과 넥서스, 사이드 프롬프트 내용을 직접 확인한 후 현재 채팅에서 이미 수집된 범위만 입력해 주세요. 저장하면 잘못된 메시지 번호 연결만 해제하며 기억 본문은 삭제하지 않습니다.",
-    "STMemoryBooks_SlothSourceRepairAck": "관련 기억을 검토했으며 수집 범위를 다시 지정합니다."
+    "STMemoryBooks_SlothSourceRepairAck": "관련 기억을 검토했으며 수집 범위를 다시 지정합니다.",
+    "STMemoryBooks_SlothUndoHelp": "저장 전후의 로어북과 원문이 검증된 마지막 수집만 되돌립니다. 자동 되돌리기는 끝부분의 정확한 삭제가 확인되고 저장된 채팅과 일치할 때만 시도합니다. 최초 설정, 숨김 처리, 새 사이드 프롬프트 로어북 및 충돌은 수동 검토가 필요합니다.",
+    "STMemoryBooks_SlothUndoLatest": "마지막 수집 되돌리기",
+    "STMemoryBooks_SlothUndoConfirm": "마지막 수집 전의 로어북과 수집 지점으로 되돌릴까요? 원문이나 로어북이 변경되었다면 진행하지 않습니다.",
+    "STMemoryBooks_SlothUndoDone": "마지막 수집을 되돌렸습니다.",
+    "STMemoryBooks_SlothUndoPending": "기억 정비소에서 중단된 되돌리기를 먼저 완료해 주세요."
 }
