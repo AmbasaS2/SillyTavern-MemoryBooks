@@ -1,5 +1,12 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-11-29 — canonical command compatibility (9.4.0-ambasa.22)
+
+Current development baseline: PR #35, verified bundle `cb71fc8`. Existing Memory Books command names dispatch by the selected Original/Sloth mode; old Sloth names are compatibility aliases. Keep the five existing mini-menu actions, configured Side Prompt workflow and visible layout. The collector and boundary share the same receipt/legacy/reviewed-range policy. Boundary and macro reads reuse existing book/cache lifecycle paths; no new observer, listener, polling or timer registration. Side Prompt checkbox state and canonical on/off commands share configured character links. Existing named templates/sets retain argument and macro handling. No user memory or lorebook migration is performed.
+
+Verification: [722 Node tests, Bun build and registration-count guard](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/actions/runs/46257811876), [four-extension integration](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/actions/runs/46257764678). Build/checks are not a live SillyTavern desktop/mobile smoke test. Remaining: upstream 9.5 chat/consolidation profile stickiness; safe Sloth rollback requires verified two-book history, not the Original single-book deletion logic; reminders/tracker/branch behavior, automatic-operation cancellation and full legacy template-library integration need separate verification. Optional additions belong in advanced settings and default off if they change existing behavior. See SLASH_COMMAND_COMPATIBILITY.md. Older notes below are historical.
+
+
 Project: [AmbasaS2/SillyTavern-MemoryBooks](https://github.com/AmbasaS2/SillyTavern-MemoryBooks), forked from [aikohanasaki/SillyTavern-MemoryBooks](https://github.com/aikohanasaki/SillyTavern-MemoryBooks) v9.4.0 / `5a79f667` (AGPL-3.0).
 
 ## Current main status — 2026-11-27 (KST)
