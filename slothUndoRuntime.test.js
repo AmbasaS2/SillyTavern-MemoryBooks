@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {createHash} from 'node:crypto';
+import {createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers} from './slothUndoJournal.js';
+import {getSlothSourceConflict,makeSlothDeletionRebase,verifiedSlothDeletionRebase} from './slothSourceIntegrity.js';
+import {commitVerifiedWorldInfoBooks} from './nexusCollectionCommit.js';
+const hash=x=>createHash('sha256').update(x).digest('hex');
+const snapshot=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+const source=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
+const runtime=source.slice(source.indexOf('export async function runSlothUndoLatest(')).replace('export async function','async function');
+const roles={nexus:'N',memory:'M'},chatKey='chat',clone=structuredClone;
+function fixture({automatic=false,failReceipt=false,cancel=false}={}){
+    const ref={type:'character',fileName:'c'},chat=Array.from({length:6},(_,i)=>({mes:'m'+i,name:'A',is_user:true}));
+    const original={N:{entries:{1:{uid:1,content:'before'}}},M:{entries:{2:{uid:2,content:'old',STMB_chatId:'c',STMB_sourceRanges:[[0,1]]}}},S:{entries:{7:{uid:7,content:'side before'}}}};
+    const after=clone(original);after.N.entries[1].content='after';after.M.entries[3]={uid:3,content:'new',STMB_chatId:'c',STMB_sourceRanges:[[2,5]]};after.S.entries[7].content='side after';
+    const beforeReceipt={chatKey,books:roles,savedRanges:[[0,1]]},receipt={chatKey,books:roles,savedRanges:[[0,5]],undoTransactionId:'one'};
+    let markers={slothCollection:beforeReceipt,other:'keep'};
+    const state=name=>({name,original:original[name],staged:after[name]});
+    let journal=createSlothUndoJournal({id:'one',chatKey,roles,states:[state('N'),state('M')],chat,sourceIds:[2,3,4,5],markers,chatIds:['c']},hash);
+    journal=readySlothUndoJournal(appendSlothUndoBook(journal,state('S'),hash),receipt,hash);
+    markers={...markers,slothCollection:receipt};
+    if(automatic){chat.splice(4);markers.slothSourceConflict={version:1,chatKey,from:4,reason:'delete',books:roles,rebase:makeSlothDeletionRebase({exact:true,start:4,end:5,count:2,previousLength:6,currentLength:4},chat,hash,'del',{memoryBook:after.M,chatIds:['c'],markers})};}
+    let persisted=clone(markers),storedChat=clone(chat),books=clone(after),writes=[],events=[],localConflict=false,failAfterFirst=false;
+    const stored=()=>[{chat_metadata:{STMemoryBooks:clone(persisted)}},...clone(storedChat)];
+    const conflict=()=>new Error('persisted conflict');
+    const check=()=>{if(snapshot(storedChat)!==snapshot(chat)||snapshot(persisted)!==snapshot(markers))throw conflict();};
+    const env={structuredClone,Map,Set,console,collectorBusy:false,isSlothRoleSyncPending:()=>false,
+        getCurrentStmbChatRef:()=>ref,getStmbChatKey:()=>chatKey,extension_settings:{STMemoryBooks:{moduleSettings:{slothAutoRollbackEnabled:true}}},
+        getMemoryBooksMode:()=> 'sloth',getSceneMarkers:()=>markers,chat,getNexusRoleResolutionForChatRef:role=>({name:roles[role]}),
+        assertSlothBookRoles(){},assertSideRenameReady(){},refreshSlothPaidDraft:async()=>false,isSlothRecoveryUnavailable:()=>false,
+        readUndoHistory:async()=>({journal:clone(journal)}),writeUndoHistory:async(handle,next)=>{events.push('journal:'+next.phase);journal=clone(next);handle.journal=clone(next);},
+        getSlothSourceConflict,verifiedSlothDeletionRebase,sha256:hash,canonicalSlothWriteSnapshot:snapshot,slothWriteConflict:conflict,
+        validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers,commitVerifiedWorldInfoBooks,normalizeSlothWriteMarkers:v=>v||{},
+        readCurrentSlothChatForWrite:async()=>{if(snapshot(storedChat)!==snapshot(chat))throw conflict();return stored();},readStoredSlothChat:async()=>stored(),
+        listSlothSideBooks:async()=>Object.keys(books).map(file_id=>({file_id})),loadServerWorld:async name=>clone(books[name]),
+        saveWorldInfo:async(name,book)=>{assert.equal(persisted.slothUndoPending?.id,'one');writes.push(name);books[name]=clone(book);if(failAfterFirst&&writes.length===1)storedChat[0].mes='external';},
+        withBothWriteLanes:async(_names,fn)=>fn(),assertReviewedCache:()=>{if(localConflict)throw Error('local conflict');},
+        worldInfoCache:new Map(),patchVerifiedSlothMetadata:async(_ref,patcher)=>{check();const next=await patcher(clone(markers));check();if(failReceipt&&!next.slothUndoPending){failReceipt=false;throw Error('receipt save failed');}markers=clone(next);persisted=clone(next);events.push(next.slothUndoPending?'pending':'receipt');},
+        Popup:class{async show(){return cancel?0:1;}},markStmbPopup:x=>x,html:x=>x,t:x=>x,POPUP_TYPE:{CONFIRM:1},POPUP_RESULT:{AFFIRMATIVE:1},
+        invalidateSlothAutomaticProgress(){},reloadEditor(){},toastr:{success(){}}
+    };
+    const run=runInNewContext(runtime+'\nrunSlothUndoLatest;',env);
+    return {run:()=>run({automatic}),get books(){return books;},get markers(){return markers;},get journal(){return journal;},original,after,writes,events,edit:()=>{books.S.entries[7].content='external';},stale:()=>{storedChat[0].mes='external';},setLocalConflict:()=>{localConflict=true;},failForward:()=>{failAfterFirst=true;}};
+}
+test('actual undo runtime restores all books and receipt only after durable pending marker',async()=>{
+    const f=fixture();assert.equal((await f.run()).saved,true);assert.deepEqual(f.books,f.original);assert.equal(f.markers.slothCollection.undoTransactionId,undefined);assert.equal(f.markers.other,'keep');assert.equal(f.journal.phase,'undone');assert.deepEqual(f.events,['journal:undoing','pending','receipt','journal:undone']);
+});
+test('runtime: cancel, changed book, stale persisted source and local edit never overwrite books',async()=>{
+    const cancelled=fixture({cancel:true});assert.equal((await cancelled.run()).saved,false);assert.equal(cancelled.writes.length,0);
+    const external=fixture();external.edit();await assert.rejects(external.run(),/changed/);assert.equal(external.writes.length,0);
+    const stale=fixture();stale.stale();await assert.rejects(stale.run(),/conflict/);assert.equal(stale.writes.length,0);
+    const local=fixture();local.setLocalConflict();await assert.rejects(local.run(),/local conflict/);assert.equal(local.writes.length,0);
+});
+test('runtime: verified deletion may undo automatically; failed receipt remains retryable',async()=>{
+    const automatic=fixture({automatic:true});assert.equal((await automatic.run()).saved,true);assert.deepEqual(automatic.books,automatic.original);assert.equal(automatic.markers.slothSourceConflict,undefined);
+    const retry=fixture({failReceipt:true});await assert.rejects(retry.run(),/receipt save failed/);assert.deepEqual(retry.books,retry.original);assert.equal(retry.markers.slothUndoPending.id,'one');assert.equal(retry.journal.phase,'undoing');assert.equal((await retry.run()).saved,true);assert.deepEqual(retry.books,retry.original);assert.equal(retry.markers.slothUndoPending,undefined);
+});
+test('runtime: persisted source changing during multi-book writes triggers conditional compensation',async()=>{
+    const f=fixture();f.failForward();await assert.rejects(f.run(),/rolled back|no writes/);assert.deepEqual(f.books,f.after);assert.equal(f.markers.slothUndoPending.id,'one');assert.equal(f.journal.phase,'undoing');
+});
