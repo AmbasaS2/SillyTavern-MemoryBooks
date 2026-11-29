@@ -86,13 +86,30 @@ Keep the defaults first. Native Vector Storage is required for vector recall. Ne
 
 ## 🎮 Everyday RP — collect after an event!
 
-Tap the collection icon or **Collect memories**, or enter:
+Tap the collection icon → **Collect memories**, use **Collect memories** in settings, or enter:
 
 ```text
 /sloth-collect
 ```
 
 The AI identifies completed events and necessary Nexus changes. Validated results save directly, without a plan approval popup. Unfinished or unverified source remains available. Inspect stored content and edit it in World Info or Lorebook Manager.
+
+### 🦥 Memory Books mini menu
+
+Tap the collection icon next to the chat input to access these five actions without opening extension settings.
+
+- **Collect memories:** the usual button after an event. Collect uncollected messages. `/sloth-collect`
+- **Collect a range:** enter a message range (e.g. 120-145) or use the marked scene. Already collected messages are skipped. `/sloth-collect-range 120-145`
+- **Refresh Side Prompts:** update only the configured side prompts. Choose a chat message range or a saved Scene → check prompts → review and approve drafts. `/sloth-side-refresh 120-145`
+
+**Starting partway through a chat?**
+
+- **Set collection start:** enter 120 to start future normal collections at message 120. Earlier messages are not marked as collected or hidden. `/sloth-set-start 120`
+- **Clear collection start:** clears only the manually set start. Saved memories and actual collection records remain intact. `/sloth-clear-start`
+
+Open the menu during collection to see the current stage and elapsed time. A manual operation can be canceled before saving begins.
+
+To register source ranges you have already summarized, use **Register existing summary ranges** in Memory Workshop instead of setting a start.
 
 > **Hide does not delete chat.** Manual Hide is opt-in in Advanced settings. Only verified saved ranges are hidden; automatic collection does not auto-Hide.
 
@@ -346,7 +363,7 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 
 ## ② 롤플하다 사건이 끝나면 기억 수집!
 
-> 입력창의 수집 아이콘 또는 설정 하단의 **기억 수집** 버튼.
+> 입력창의 수집 아이콘 → **기억 수집** 선택 또는 설정 하단의 **기억 수집** 버튼.
 >
 > 채팅 명령어로도 가능합니다.
 >
@@ -361,6 +378,23 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 - 진행 중이거나 검증되지 않은 사건은 다음 수집 또는 복구에 남김.
 
 저장한 본문과 키워드는 월드 인포 또는 로어북 매니저에서 확인하세요. 마음에 안 드는 내용은 저장 후 수정할 수 있어요.
+
+### 🦥 입력창의 메모리북 미니 메뉴
+
+확장 메뉴를 열 필요 없이 입력창 옆 수집 아이콘을 누르면 다섯 가지 기능을 바로 선택할 수 있어요.
+
+- **기억 수집:** 평소 롤플하다 사건이 끝나면 누르세요. 아직 수집하지 않은 원문을 바탕으로 기억을 저장합니다. `/sloth-collect`
+- **부분 수집:** 특정 사건만 수집하고 싶다면 메시지 범위(예: 120-145)를 입력하거나 표시한 장면을 사용하세요. 이미 수집한 메시지는 제외합니다. `/sloth-collect-range 120-145`
+- **사이드 프롬프트 갱신:** 일기나 명대사 등 설정해 둔 사이드 프롬프트만 따로 실행할 때 사용합니다. 채팅 메시지 범위 또는 저장된 Scene 선택 → 실행할 프롬프트 체크 → 초안 확인 및 승인. `/sloth-side-refresh 120-145`
+
+**처음부터 수집하고 싶지 않다면?**
+
+- **수집 시작점 지정:** 120번을 지정하면 이후 일반 수집은 120번부터 시작합니다. 앞의 메시지를 수집 완료로 기록하거나 숨기지 않아요. `/sloth-set-start 120`
+- **수집 경계 초기화:** 수동 지정한 시작점만 초기화합니다. 기존 기억과 실제 수집 기록은 그대로 유지돼요. `/sloth-clear-start`
+
+수집 중 아이콘을 다시 누르면 진행 단계와 경과 시간을 확인할 수 있습니다. 수동 수집은 저장이 시작되기 전까지 취소할 수 있어요.
+
+이미 저장해 둔 요약 범위를 등록하려면 시작점 지정 대신 ④ 기억 정비소의 기존 요약 범위 등록을 사용하세요.
 
 > **숨기기는 삭제가 아닙니다!**
 >

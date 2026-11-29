@@ -15,7 +15,7 @@ export function parseSlothMiniStart(raw,length) {
 export function createSlothMiniMenu({labels,readStatus,readBoundary,isBusy,onAction,onCancel}) {
     const items=[['collect','book-open'],['partial','arrows-left-right'],['side','rotate'],['boundary-set','bookmark'],['boundary-clear','eraser']];
     let trigger=null, panel=null, header=null, stage=null, elapsed=null, cancel=null, bar=null, footer=null, buttons=[], timer=null;
-    let open=false;
+    let open=false, frame=null, clockStartedAt=null, viewport=null;
     const text=(key)=>labels(key);
     const create=(tag,className,content)=>{const node=document.createElement(tag);if(className)node.className=className;if(content!==undefined)node.textContent=content;return node;};
     const icon=name=>{const node=create('i','fa-solid fa-'+name);node.setAttribute('aria-hidden','true');return node;};
@@ -34,10 +34,58 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,isBusy,onAct
         panel.style.left=Math.max(leftEdge+margin,Math.min(anchor.left+(anchor.width-rect.width)/2,rightEdge-rect.width-margin))+'px';
         panel.style.top=Math.max(topEdge+margin,Math.min(placeAbove?anchor.top-gap-rect.height:anchor.bottom+gap,bottomEdge-rect.height-margin))+'px';
     }
-    function clearTimer(){if(timer!==null){clearInterval(timer);timer=null;}}
+    function queuePosition(){
+        if(!open||frame!==null)return;
+        frame=window.requestAnimationFrame(()=>{frame=null;position();});
+    }
+    function onScroll(event){
+        if(event.target?.nodeType&&panel?.contains(event.target))return;
+        queuePosition();
+    }
+    function onOutsidePointer(event){
+        if(!panel.contains(event.target)&&!trigger?.contains(event.target))close();
+    }
+    function onEscape(event){
+        if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close({focus:true});}
+    }
+    function listen(){
+        document.addEventListener('pointerdown',onOutsidePointer,true);
+        document.addEventListener('keydown',onEscape,true);
+        window.addEventListener('resize',queuePosition,{passive:true});
+        window.addEventListener('scroll',onScroll,{passive:true,capture:true});
+        viewport=window.visualViewport??null;
+        viewport?.addEventListener('resize',queuePosition,{passive:true});
+        viewport?.addEventListener('scroll',queuePosition,{passive:true});
+    }
+    function unlisten(){
+        document.removeEventListener('pointerdown',onOutsidePointer,true);
+        document.removeEventListener('keydown',onEscape,true);
+        window.removeEventListener('resize',queuePosition);
+        window.removeEventListener('scroll',onScroll,true);
+        viewport?.removeEventListener('resize',queuePosition);
+        viewport?.removeEventListener('scroll',queuePosition);
+        viewport=null;
+        if(frame!==null){window.cancelAnimationFrame(frame);frame=null;}
+    }
+    function setText(node,value){
+        if(node.textContent===value)return false;
+        node.textContent=value;return true;
+    }
+    function setHidden(node,value){
+        if(node.hidden===value)return false;
+        node.hidden=value;return true;
+    }
+    function setAttribute(node,name,value){
+        if(node.getAttribute(name)!==value)node.setAttribute(name,value);
+    }
+    function tickElapsed(){
+        if(!open||document.hidden||clockStartedAt===null)return;
+        setText(elapsed,Math.max(0,Math.floor((Date.now()-clockStartedAt)/1000))+'s');
+    }
+    function clearTimer(){if(timer!==null){clearInterval(timer);timer=null;}clockStartedAt=null;}
     function close({focus=false}={}) {
         if(!open)return;
-        open=false;panel.hidden=true;clearTimer();
+        open=false;panel.hidden=true;clearTimer();unlisten();
         trigger?.setAttribute('aria-expanded','false');
         if(focus&&trigger?.isConnected)trigger.focus({preventScroll:true});
     }
@@ -70,34 +118,41 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,isBusy,onAct
         });
     }
     function refresh() {
-        const status=readStatus(), busy=Boolean(status)||isBusy();
-        if(trigger?.isConnected){
-            trigger.classList.toggle('stmb-mini-busy',Boolean(status));
-            trigger.setAttribute('aria-busy',String(Boolean(status)));
-        }
+        if(open&&!trigger?.isConnected){close();return;}
+        if(!trigger?.isConnected)return;
+        const status=readStatus(), active=Boolean(status);
+        if(trigger.classList.contains('stmb-mini-busy')!==active)trigger.classList.toggle('stmb-mini-busy',active);
+        setAttribute(trigger,'aria-busy',String(active));
         if(!open)return;
-        if(!trigger?.isConnected){close();return;}
-        header.hidden=!status;
+        const busy=active||isBusy();
+        let layoutChanged=setHidden(header,!status);
         if(status){
             const description=[status.label,status.text].filter(Boolean).join(' / ');
-            if(stage.textContent!==description)stage.textContent=description;
-            elapsed.textContent=Math.max(0,Math.floor((Date.now()-status.startedAt)/1000))+'s';
-            cancel.hidden=!status.cancellable;
-            cancel.disabled=Boolean(status.saving);
+            if(setText(stage,description))layoutChanged=true;
+            clockStartedAt=status.startedAt;
+            tickElapsed();
+            if(setHidden(cancel,!status.cancellable))layoutChanged=true;
+            if(cancel.disabled!==Boolean(status.saving))cancel.disabled=Boolean(status.saving);
             if(Number.isFinite(status.total)&&status.total>0&&Number.isFinite(status.completed)){
-                bar.max=status.total;bar.value=Math.max(0,Math.min(status.completed,status.total));
-            }else bar.removeAttribute('value');
-            if(timer===null)timer=setInterval(refresh,1000);
+                if(bar.max!==status.total)bar.max=status.total;
+                const value=Math.max(0,Math.min(status.completed,status.total));
+                if(!bar.hasAttribute('value')||bar.value!==value)bar.value=value;
+            }else if(bar.hasAttribute('value'))bar.removeAttribute('value');
+            if(timer===null)timer=setInterval(tickElapsed,1000);
         }else clearTimer();
         const boundary=readBoundary();
-        footer.hidden=!boundary;
-        if(boundary)footer.textContent=boundary.valid?text('start').replace('{{start}}',String(boundary.start)):text('stale');
-        for(const button of buttons)button.disabled=busy||(button.dataset.action==='boundary-clear'&&!boundary);
-        position();
+        if(setHidden(footer,!boundary))layoutChanged=true;
+        if(boundary&&setText(footer,boundary.valid?text('start').replace('{{start}}',String(boundary.start)):text('stale')))layoutChanged=true;
+        for(const button of buttons){
+            const disabled=busy||(button.dataset.action==='boundary-clear'&&!boundary);
+            if(button.disabled!==disabled)button.disabled=disabled;
+        }
+        if(layoutChanged)queuePosition();
     }
     function toggle(event){
         if(open){close({focus:true});return;}
-        makePanel();open=true;panel.hidden=false;trigger.setAttribute('aria-expanded','true');refresh();
+        makePanel();open=true;panel.hidden=false;trigger.setAttribute('aria-expanded','true');listen();refresh();
+        if(frame!==null){window.cancelAnimationFrame(frame);frame=null;}position();
         if(event?.detail===0)buttons.find(button=>!button.disabled)?.focus();
     }
     function attach(button) {
@@ -106,11 +161,5 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,isBusy,onAct
         if(button){button.setAttribute('aria-expanded','false');button.setAttribute('aria-haspopup','dialog');
             button.setAttribute('aria-controls','stmb-sloth-mini-menu');button.addEventListener('click',toggle);refresh();}
     }
-    document.addEventListener('pointerdown',event=>{if(open&&!panel.contains(event.target)&&!trigger?.contains(event.target))close();},true);
-    document.addEventListener('keydown',event=>{if(open&&event.key==='Escape'){event.preventDefault();event.stopPropagation();close({focus:true});}},true);
-    window.addEventListener('resize',position,{passive:true});
-    window.addEventListener('scroll',position,{passive:true,capture:true});
-    window.visualViewport?.addEventListener('resize',position,{passive:true});
-    window.visualViewport?.addEventListener('scroll',position,{passive:true});
     return {attach,close,refresh};
 }
