@@ -62,7 +62,7 @@ https://nano-gpt.com/api/subscription/v1
 
 **Extensions → Lorebook Jev Recall → Use Jev → profile and total budget → save.**
 
-<img src="https://raw.githubusercontent.com/AmbasaS2/SillyTavern-LorebookOrdering/ef0f7ee8235776003366ab7744766ce6b9e486df/assets/readme/mobile/ui-jev-settings.svg" width="480" alt="jev settings" />
+<img src="https://raw.githubusercontent.com/AmbasaS2/SillyTavern-LorebookOrdering/8a9c197a18bdb5d1be853b8ec678411e6dcbef79/assets/readme/mobile/ui-jev-settings.svg" width="480" alt="jev settings" />
 
 Start with defaults. Jev chooses relevant saved lore; the RP model stays unchanged.
 
@@ -124,11 +124,11 @@ Not there? Right-click/long-press → **View Lore Insight.**
 
 See book/reason token estimates. Click terms/icons for explanations.
 
-Curious what Jev selected? Open the compatible Chat Top Bar brain button or Lorebook Jev Recall → Advanced → Latest Jev recall.
+Curious what Jev selected? Open Lorebook Budget Management → View latest injection calculation, or the scale button in the compatible Chat Top Bar.
 
-<img src="https://raw.githubusercontent.com/AmbasaS2/SillyTavern-LorebookOrdering/ef0f7ee8235776003366ab7744766ce6b9e486df/assets/readme/mobile/ui-jev-report.svg" width="480" alt="jev report" />
+<img src="https://raw.githubusercontent.com/AmbasaS2/SillyTavern-LorebookOrdering/8a9c197a18bdb5d1be853b8ec678411e6dcbef79/assets/readme/mobile/ui-jev-report.svg" width="480" alt="jev report" />
 
-AI selection → budget acceptance → activation → actual RP inclusion are different stages. Jev off? A recorded budget run can show the budget report.
+Assessed → Jev selected → Within budget → Activated shows the number of entries at each stage. Actual RP injection is a separate result, as are Jev injection budget usage and Jev AI usage. Jev off? A recorded budget run can show the budget report.
 
 <details>
 <summary>If a memory is missing</summary>
@@ -164,7 +164,7 @@ Close it and go back to RP!
 
 Collection/review/Side Prompts, AI maintenance, Jev and new AI translation/editing may send data to providers. Reading stored records and ordinary budget checks make no extra AI requests; native vectors may have separate usage. Reported usage, estimates and billing differ. Back up both books, chat, settings and manager translation data (user/files/). Original JSON ZIP is not a translation backup. Changing modes does not unhide messages; recovery is not a full backup.
 
-Current guide basis: Memory Books 9.4.0-ambasa.7 ([d6c87d1](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/commit/d6c87d1a0cbbdbc14ffcfda9d9e391cefd344687)), STLO 2.2.4-ambasa.7 ([0e9c286](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/commit/0e9c286767639f26e4556c99854ab48d9a544b22)), WorldInfo Info 1.7.1-ambasa.14 ([1d58bb1](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo/commit/1d58bb1f331418bf7d8b322123a76af9409f0214)), Lorebook Manager 1.4.85-ambasa.86 ([3242559](https://github.com/AmbasaS2/lore-manager/commit/3242559015e6e83392614a57e696adaff9ea9568)). Use a host supporting the structured World Info scan event; WII request verification is scoped to supported Chat Completion routes. Individual test records are in the repositories; this guide is not a claim of new joint testing on every device. All integrations are optional.
+Current guide basis: Memory Books 9.4.0-ambasa.7 ([d6c87d1](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/commit/d6c87d1a0cbbdbc14ffcfda9d9e391cefd344687)), STLO 2.2.4-ambasa.12 ([8a9c197](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/commit/8a9c197a18bdb5d1be853b8ec678411e6dcbef79)), WorldInfo Info 1.7.1-ambasa.14 ([1d58bb1](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo/commit/1d58bb1f331418bf7d8b322123a76af9409f0214)), Lorebook Manager 1.4.85-ambasa.86 ([3242559](https://github.com/AmbasaS2/lore-manager/commit/3242559015e6e83392614a57e696adaff9ea9568)). Use a host supporting the structured World Info scan event; WII request verification is scoped to supported Chat Completion routes. Individual test records are in the repositories; this guide is not a claim of new joint testing on every device. All integrations are optional.
 
 </details>
 
@@ -309,7 +309,7 @@ Illustrations are UI-based examples, not live screenshots. Every integration is 
 >
 > 확장 메뉴 → **로어북 Jev 호출 → Jev 사용 → 프로필·총예산 선택 → 저장**
 
-<img src="https://raw.githubusercontent.com/AmbasaS2/SillyTavern-LorebookOrdering/ef0f7ee8235776003366ab7744766ce6b9e486df/assets/readme/mobile/ui-jev-settings.svg" width="480" alt="jev settings" />
+<img src="https://raw.githubusercontent.com/AmbasaS2/SillyTavern-LorebookOrdering/8a9c197a18bdb5d1be853b8ec678411e6dcbef79/assets/readme/mobile/ui-jev-settings.svg" width="480" alt="jev settings" />
 
 **일단 기본값으로 써 보세요!**  
 Jev는 이미 저장된 기억 중 이번 장면에 필요한 것을 고르는 AI입니다. 롤플 모델은 그대로예요.
@@ -323,7 +323,7 @@ Jev는 이미 저장된 기억 중 이번 장면에 필요한 것을 고르는 A
 - 부분 주입(실험): 기본 꺼짐. 적격 긴 Scene의 원문을 발췌할 수 있으나 전문 기준 발동·재귀·예산은 그대로이고 남는 공간을 다른 기억으로 채우지 않습니다. 품질·절약 보장은 없어요.
 
 **예산 세 가지**  
-실리태번 전체 월드 인포 예산, 책별 예산, Jev 총예산을 모두 지킵니다. Jev 총예산은 API 입력 상한이 아니에요.
+실리태번 전체 월드 인포 예산, 책별 예산, Jev 전체 주입 예산을 모두 지킵니다. Jev가 읽을 로어의 양이 아니라, 골라낸 로어를 주입할 최대 토큰 수입니다. Jev 대상 책의 상시 로어도 포함합니다.
 
 파란불·Sticky·Outlet 등 특수 규칙은 기존대로. 실패하면 재시도 또는 답변 취소. 그룹은 책별 Jev 설정을 사용합니다.
 
@@ -422,11 +422,11 @@ Jev는 이미 저장된 기억 중 이번 장면에 필요한 것을 고르는 A
 
 > **Jev가 뭘 골랐는지도 궁금하다면?**
 >
-> 호환 챗탑바의 두뇌 버튼 또는 로어북 Jev 호출 → 고급 설정 → 최근 Jev 실행
+> 로어북 예산 관리 → 최근 주입 계산 보기 또는 호환 챗탑바의 ⚖️ 버튼
 
-<img src="https://raw.githubusercontent.com/AmbasaS2/SillyTavern-LorebookOrdering/ef0f7ee8235776003366ab7744766ce6b9e486df/assets/readme/mobile/ui-jev-report.svg" width="480" alt="jev report" />
+<img src="https://raw.githubusercontent.com/AmbasaS2/SillyTavern-LorebookOrdering/8a9c197a18bdb5d1be853b8ec678411e6dcbef79/assets/readme/mobile/ui-jev-report.svg" width="480" alt="jev report" />
 
-**AI 선택 → 예산 통과 → 최종 발동 → 실제 RP 포함**을 따로 확인할 수 있습니다. Jev 없이 예산만 쓰는 분도 기록이 있으면 예산 보고서를 열 수 있어요.
+**판정 완료 → Jev 선택 → 예산 내 선택 → 실제 발동**의 항목 수와 **실제 주입 여부**를 따로 확인할 수 있습니다. Jev 주입 예산 사용량과 Jev AI 사용량도 별도로 볼 수 있어요. Jev 없이 예산만 쓰는 분도 기록이 있으면 예산 보고서를 열 수 있어요.
 
 <details>
 <summary>🔎 기억이 안 들어왔을 때 체크</summary>
@@ -497,7 +497,7 @@ STLO → Jev 검색 결과 / 예산 보고서
 
 **안내 기준**
 
-메모리북 9.4.0-ambasa.7 / STLO 2.2.4-ambasa.7 / 월드인포인포 1.7.1-ambasa.14 / 로어북 매니저 1.4.85-ambasa.86. 지원되는 Chat Completion 요청과 구조화된 월드 인포 스캔 기준이며 모든 환경·모델의 결과를 보장하지 않습니다.
+메모리북 9.4.0-ambasa.7 / STLO 2.2.4-ambasa.12 / 월드인포인포 1.7.1-ambasa.14 / 로어북 매니저 1.4.85-ambasa.86. 지원되는 Chat Completion 요청과 구조화된 월드 인포 스캔 기준이며 모든 환경·모델의 결과를 보장하지 않습니다.
 
 [GitHub 한영 연동 가이드와 기준 커밋](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/blob/main/docs/four-extensions-guide.md)
 
