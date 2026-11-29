@@ -88,7 +88,8 @@ test('Sloth collection generates once without a plan approval and validates befo
     assert.match(template,/id="stmb-sloth-tab" role="tab" aria-selected="true"/);
     assert.match(template,/id="stmb-original-panel"[^>]*role="tabpanel"[^>]*hidden/);
     assert.match(source,/getSceneData\(\{[^}]*warnOnHiddenMessages: false/);
-    assert.ok(source.includes("popupElement.querySelector('#stmb-sloth-profile-select')"));
+    assert.match(source,/const \{profileIndex,stConnectionProfileId\}=getSlothProfileConfiguration\(settings\)/);
+    assert.match(source,/collect: \(\) => runCancellableSlothButton\(button, controls =>\s*runNexusCollector\(\{ profileIndex, stConnectionProfileId, \.\.\.controls \}\)/);
 });
 
 test('manual normal collection confirms its exact source before any generation; automatic and explicit partial ranges do not prompt twice',()=>{
