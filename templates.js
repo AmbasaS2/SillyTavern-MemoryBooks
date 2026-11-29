@@ -360,6 +360,7 @@ export const settingsTemplate = Handlebars.compile(`
               </section>
               <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-existing-heading">
                 <h4 id="stmb-workshop-existing-heading" data-i18n="STMemoryBooks_SlothWorkshopExisting">Memory management</h4>
+                {{#if slothSourceConflict}}<p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothSourceConflict">Review invalid source ranges in Memory Workshop before continuing.</p>{{/if}}
                 <div class="stmb-workshop-action-list">
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="recall-apply"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRecallApplyExisting">Change existing memory injection</span></button>
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="legacy-coverage"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothLegacyCoverage">Register previously summarized ranges</span></button>

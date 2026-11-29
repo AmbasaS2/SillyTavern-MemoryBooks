@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { isCompletedSceneEntry } from './nexusSceneRotation.js';
+import { getSlothSourceConflict } from './slothSourceIntegrity.js';
 
 const EMPTY_RANGES=Object.freeze([]);
 const validRange=(pair,length)=>Array.isArray(pair)&&pair.length===2&&
@@ -75,7 +76,7 @@ export function createSlothBoundaryResolver(fingerprint){
             return true;
         },
         coverage({chat,chatKey,roles,markers,memoryBook=null,chatIds=[]}){
-            if(!chatKey||!roles?.nexus||!roles?.memory||roles.nexus===roles.memory)return null;
+            if(!chatKey||!roles?.nexus||!roles?.memory||roles.nexus===roles.memory||getSlothSourceConflict(markers,chatKey))return null;
             let bookRanges=EMPTY_RANGES;
             if(memoryBook){
                 const identity=JSON.stringify([chatKey,roles.memory,chatIds]);

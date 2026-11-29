@@ -91,6 +91,7 @@ import { mountSlothCollectionPrompts, mountSlothSidePromptSettings } from './slo
 import { showSlothCollectionStats } from './slothCollectionStatsDialog.js';
 import { DEFAULT_SLOTH_VISIBLE_TAIL, normalizeSlothVisibleTail, getNexusRecallModes, fingerprintSlothReviewedRanges } from './nexusCollectionPolicy.js';
 import { createSlothBoundaryResolver, countSlothUncollectedMessages } from './slothMemoryBoundary.js';
+import { getSlothSourceConflict, inspectSlothSourceMutation } from './slothSourceIntegrity.js';
 import { SLOTH_AUTOMATIC_DEFAULTS, getSlothAutomaticSettings } from './slothAutomaticCollection.js';
 import { parseSlothProfileChoice, getSlothProfileChoice, getSlothProfileOptionValue, resolveSlothProfileChoice, setGlobalSlothProfileChoice } from './slothProfileSelection.js';
 import { createBranchLorebookController } from "./branchLorebooks.js";
@@ -11403,6 +11404,7 @@ function buildSlothTemplateData(settings) {
       isMaintenanceProfile:String(index)===maintenanceValue,
     })),
     slothRememberProfile:!!slothMarkers.slothChatProfile,
+    slothSourceConflict:!!getSlothSourceConflict(slothMarkers,getStmbChatKey(slothChatRef)),
     slothMemoryReminders:settings.moduleSettings.slothMemoryReminders===true,
     slothMemoryReminderInterval:normalizeReminderInterval(settings.moduleSettings.slothMemoryReminderInterval,50),
     slothProfileMissing:slothProfileIndex<0&&!stConnectionProfileId,
@@ -12215,6 +12217,9 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   if (cancelSlothCollectionFrom(button) || activeSlothCollectionButton || activeSlothMiniOperation || isSlothOperationBusy()) return;
   if (getMemoryBooksMode(settings, getCurrentStmbChatRef(), getStmbChatKey()) !== 'sloth') return;
   if (popupElement.querySelector('button[data-stmb-sloth-action]:disabled')) return;
+  if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey())&&['merge','split'].includes(button.dataset.stmbSlothAction)){
+    toastr.warning(translate('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict'),'STMemoryBooks');return;
+  }
   const {profileIndex,stConnectionProfileId}=getSlothProfileConfiguration(settings);
   const maintenanceProfile=getSlothProfileConfiguration(settings,true);
   const actions = {
@@ -12273,6 +12278,29 @@ function invalidateSlothStatusForMessageChange(ref = getCurrentStmbChatRef()) {
   }, 0);
 }
 
+function recordSlothSourceMutation(change){
+  if(isOriginalMemoryBooksChat())return;
+  const context=getSlothCoverageContext();
+  if(!context)return;
+  const markers=context.markers,prior=getSlothSourceConflict(markers,context.chatKey);
+  const conflict=inspectSlothSourceMutation({...context,change});
+  let changed=false;
+  if(conflict&&JSON.stringify(prior)!==JSON.stringify(conflict)){
+    markers.slothSourceConflict=conflict;changed=true;
+    if(!prior)toastr.warning(translate('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict'),'STMemoryBooks',{preventDuplicates:true});
+  }
+  const attempt=markers.slothAutomatic;
+  if(attempt?.chatKey===context.chatKey&&Number.isSafeInteger(attempt.through)&&attempt.through>=change.start){
+    delete markers.slothAutomatic;changed=true;
+  }
+  if(changed){
+    saveMetadataForCurrentContext();
+    invalidateSlothAutomaticProgress();
+    slothBoundaryResolver.invalidate();
+    refreshMemoryBoundaryDivider();
+    checkSlothMemoryReminders({refresh:true});
+  }
+}
 function recordMemoryBooksMessageChange(messageId) {
   const ref = getCurrentStmbChatRef();
   invalidateSlothStatusForMessageChange(ref);
@@ -12306,7 +12334,10 @@ function syncSlothAutomaticStatus() {
       const unit = mode === 'tokens' ? translate('Tokens','STMemoryBooks_Tokens')
         : translate('Messages','STMemoryBooks_SlothAutoMessageUnit');
       const attempt=getSceneMarkers()?.slothAutomatic;
-      if (isSlothRecoveryUnavailable(ref)) {
+      if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey(ref))){
+        message=translate('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict');
+        reading=null;
+      } else if (isSlothRecoveryUnavailable(ref)) {
         message=translate('Recovery file could not be checked. Automatic collection is paused.',
           'STMemoryBooks_SlothRecoveryUnavailable');
         reading=null;
@@ -15256,6 +15287,7 @@ function setupEventListeners() {
       isTail: Number(deletedId) === chat.length,
     };
     handleMessageDeletion(deletion, settings);
+    recordSlothSourceMutation({kind:'delete',start:deletion.start});
     slothBoundaryResolver.invalidate();
     refreshMemoryBoundaryUi();
     if (deletion.isTail) restoreNarratorCastFromTimeline();
@@ -15291,9 +15323,11 @@ function setupEventListeners() {
   });
   eventSource.on(event_types.MESSAGE_RECEIVED, handleMessageReceived);
   eventSource.on(event_types.MESSAGE_EDITED, (messageId) => {
+    recordSlothSourceMutation({kind:'edit',start:Number(messageId)});
     recordMemoryBooksMessageChange(messageId);
   });
   eventSource.on(event_types.MESSAGE_SWIPED, (messageId) => {
+    recordSlothSourceMutation({kind:'edit',start:Number(messageId)});
     recordMemoryBooksMessageChange(messageId);
     restoreNarratorCastFromTimeline(messageId);
   });
