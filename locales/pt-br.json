@@ -2140,5 +2140,10 @@
     "STMemoryBooks_SlothMiniClear": "Limpar",
     "STMemoryBooks_SlothMiniRecoverFirst": "Colete memórias primeiro para revisar a resposta retida.",
     "STMemoryBooks_SlothMiniSource": "Fonte",
-    "STMemoryBooks_SlothMiniChatRange": "Intervalo de mensagens do chat"
+    "STMemoryBooks_SlothMiniChatRange": "Intervalo de mensagens do chat",
+    "STMemoryBooks_SlothUndoHelp": "Mantém apenas a última coleta verificada para desfazer. A reversão automática exige uma exclusão exata no final e correspondência com o chat salvo. Configuração inicial, ocultação, novos livros de Side Prompt e conflitos exigem revisão manual.",
+    "STMemoryBooks_SlothUndoLatest": "Desfazer a última coleta verificada",
+    "STMemoryBooks_SlothUndoConfirm": "Restaurar os livros e o ponto de coleta anteriores? Alterações nas fontes ou nos livros impedem a reversão.",
+    "STMemoryBooks_SlothUndoDone": "Última coleta restaurada.",
+    "STMemoryBooks_SlothUndoPending": "Conclua a reversão interrompida na Oficina de Memórias."
 }

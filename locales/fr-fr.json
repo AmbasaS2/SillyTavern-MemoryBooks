@@ -2141,5 +2141,10 @@
     "STMemoryBooks_SlothMiniClear": "Effacer",
     "STMemoryBooks_SlothMiniRecoverFirst": "Collectez d'abord les souvenirs pour vérifier la réponse conservée.",
     "STMemoryBooks_SlothMiniSource": "Source",
-    "STMemoryBooks_SlothMiniChatRange": "Plage de messages du chat"
+    "STMemoryBooks_SlothMiniChatRange": "Plage de messages du chat",
+    "STMemoryBooks_SlothUndoHelp": "Conserve uniquement la dernière collecte vérifiée pour l’annuler. L’annulation automatique exige une suppression exacte en fin de discussion et une correspondance avec la discussion enregistrée. Configuration initiale, masquage, nouveaux livres de Side Prompt et conflits nécessitent une vérification manuelle.",
+    "STMemoryBooks_SlothUndoLatest": "Annuler la dernière collecte vérifiée",
+    "STMemoryBooks_SlothUndoConfirm": "Restaurer les livres et le point de collecte précédents ? Les modifications des sources ou livres empêchent l’annulation.",
+    "STMemoryBooks_SlothUndoDone": "Dernière collecte restaurée.",
+    "STMemoryBooks_SlothUndoPending": "Terminez d’abord l’annulation interrompue dans l’atelier des souvenirs."
 }

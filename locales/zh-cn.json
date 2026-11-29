@@ -2141,5 +2141,10 @@
     "STMemoryBooks_SlothMiniClear": "清除",
     "STMemoryBooks_SlothMiniRecoverFirst": "请先执行记忆收集以检查上次保留的回复。",
     "STMemoryBooks_SlothMiniSource": "来源",
-    "STMemoryBooks_SlothMiniChatRange": "聊天消息范围"
+    "STMemoryBooks_SlothMiniChatRange": "聊天消息范围",
+    "STMemoryBooks_SlothUndoHelp": "仅保留最近一次已验证的记忆收集以供撤销。自动撤销要求确认聊天末尾的精确删除，并与已保存的聊天一致。首次设置、隐藏消息、新建侧提示词世界书及冲突需要手动检查。",
+    "STMemoryBooks_SlothUndoLatest": "撤销最近一次已验证的收集",
+    "STMemoryBooks_SlothUndoConfirm": "将世界书和收集位置恢复到最近一次收集前的状态？原文或世界书发生更改时将阻止撤销。",
+    "STMemoryBooks_SlothUndoDone": "已撤销最近一次收集。",
+    "STMemoryBooks_SlothUndoPending": "请先在记忆维修站完成中断的撤销。"
 }

@@ -2141,5 +2141,10 @@
     "STMemoryBooks_SlothMiniClear": "清除",
     "STMemoryBooks_SlothMiniRecoverFirst": "請先執行記憶收集以檢查上次保留的回覆。",
     "STMemoryBooks_SlothMiniSource": "來源",
-    "STMemoryBooks_SlothMiniChatRange": "聊天訊息範圍"
+    "STMemoryBooks_SlothMiniChatRange": "聊天訊息範圍",
+    "STMemoryBooks_SlothUndoHelp": "僅保留最近一次已驗證的記憶收集以供復原。自動復原要求確認聊天末尾的精確刪除，並與已儲存的聊天一致。首次設定、隱藏訊息、新建側提示詞世界書及衝突需要手動檢查。",
+    "STMemoryBooks_SlothUndoLatest": "復原最近一次已驗證的收集",
+    "STMemoryBooks_SlothUndoConfirm": "將世界書和收集位置恢復至最近一次收集前的狀態？原文或世界書發生變更時將阻止復原。",
+    "STMemoryBooks_SlothUndoDone": "已復原最近一次收集。",
+    "STMemoryBooks_SlothUndoPending": "請先在記憶維修站完成中斷的復原。"
 }
