@@ -89,7 +89,7 @@ Keep the defaults first. Native Vector Storage is required for vector recall. Ne
 Tap the collection icon → **Collect memories**, use **Collect memories** in settings, or enter:
 
 ```text
-/sloth-collect
+/nextmemory
 ```
 
 Confirm the source range and message count before starting manual collection. The AI identifies completed events and necessary Nexus changes. Validated results save directly, without a plan approval popup. Unfinished or unverified source remains available. Inspect stored content and edit it in World Info or Lorebook Manager.
@@ -100,18 +100,20 @@ Confirm the source range and message count before starting manual collection. Th
 
 Tap the collection icon next to the chat input to access these five actions without opening extension settings.
 
-- **Collect memories:** confirm the source range and message count whenever you want to save memories. The AI identifies completed events in uncollected messages and leaves ongoing events for the next collection. `/sloth-collect`
-- **Collect a range:** enter a message range (e.g. 120-145) or use the marked scene. Already collected messages are skipped. `/sloth-collect-range 120-145`
+- **Collect memories:** confirm the source range and message count whenever you want to save memories. The AI identifies completed events in uncollected messages and leaves ongoing events for the next collection. `/nextmemory`
+- **Collect a range:** enter a message range (e.g. 120-145) or use the marked scene. Already collected messages are skipped. `/scenememory 120-145`
 <img src="assets/readme/mobile/ui-sloth-mini-range.svg" width="480" alt="Confirm collection range and collect a range" />
 
-- **Side Prompts:** update only the configured side prompts. Choose a chat message range or a saved Scene → check prompts → review and approve drafts. `/sloth-side-refresh 120-145`
+- **Side Prompts:** update only the configured side prompts. Choose a chat message range or a saved Scene → check prompts → review and approve drafts. `/sideprompt 120-145`
 
 <img src="assets/readme/mobile/ui-sloth-mini-side.svg" width="480" alt="Choose Side Prompts" />
 
 **Starting partway through a chat?**
 
-- **Set collection start:** enter 120 to start future normal collections at message 120. Earlier messages are not marked as collected or hidden. `/sloth-set-start 120`
-- **Clear collection start:** clears only the manually set start. Saved memories and actual collection records remain intact. `/sloth-clear-start`
+- **Set collection start:** enter 120 to start future normal collections at message 120. Earlier messages are not marked as collected or hidden. `/stmb-set-highest 119`
+- **Clear collection start:** clears only the manually set start. Saved memories and actual collection records remain intact. `/stmb-set-highest none`
+
+The same Memory Books commands follow the selected mode. `/stmb-set-highest N` means the next eligible message is N+1, so use `119` to start at message 120. Existing `/sloth-*` commands remain compatibility aliases; no separate workflow is needed. `/sideprompt` opens the configured prompt picker in Sloth mode; named templates and sets keep their original arguments.
 
 <img src="assets/readme/mobile/ui-sloth-mini-boundary.svg" width="480" alt="Set and clear collection start" />
 
@@ -376,7 +378,7 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 > 채팅 명령어로도 가능합니다.
 >
 > ```txt
-> /sloth-collect
+> /nextmemory
 > ```
 
 **수집 범위와 메시지 수를 확인하면 알아서 수집합니다.** 매번 요약할 범위를 직접 고르거나 AI의 사건 계획을 승인하실 필요 없어요.
@@ -393,18 +395,20 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 
 확장 메뉴를 열 필요 없이 입력창 옆 수집 아이콘을 누르면 다섯 가지 기능을 바로 선택할 수 있어요.
 
-- **기억 수집:** 기억을 정리하고 싶을 때 수집 범위와 메시지 수를 확인하세요. AI가 미수집 원문에서 완료된 사건을 찾아 저장하고 진행 중인 사건은 다음 수집을 위해 남겨 둡니다. `/sloth-collect`
-- **부분 수집:** 특정 사건만 수집하고 싶다면 메시지 범위(예: 120-145)를 입력하거나 표시한 장면을 사용하세요. 이미 수집한 메시지는 제외합니다. `/sloth-collect-range 120-145`
+- **기억 수집:** 기억을 정리하고 싶을 때 수집 범위와 메시지 수를 확인하세요. AI가 미수집 원문에서 완료된 사건을 찾아 저장하고 진행 중인 사건은 다음 수집을 위해 남겨 둡니다. `/nextmemory`
+- **부분 수집:** 특정 사건만 수집하고 싶다면 메시지 범위(예: 120-145)를 입력하거나 표시한 장면을 사용하세요. 이미 수집한 메시지는 제외합니다. `/scenememory 120-145`
 <img src="assets/readme/mobile/ui-sloth-mini-range.svg" width="480" alt="Confirm collection range and collect a range" />
 
-- **사이드 프롬프트:** 일기나 명대사 등 설정해 둔 사이드 프롬프트만 따로 실행할 때 사용합니다. 채팅 메시지 범위 또는 저장된 Scene 선택 → 실행할 프롬프트 체크 → 초안 확인 및 승인. `/sloth-side-refresh 120-145`
+- **사이드 프롬프트:** 일기나 명대사 등 설정해 둔 사이드 프롬프트만 따로 실행할 때 사용합니다. 채팅 메시지 범위 또는 저장된 Scene 선택 → 실행할 프롬프트 체크 → 초안 확인 및 승인. `/sideprompt 120-145`
 
 <img src="assets/readme/mobile/ui-sloth-mini-side.svg" width="480" alt="Choose Side Prompts" />
 
 **처음부터 수집하고 싶지 않다면?**
 
-- **수집 시작점 지정:** 120번을 지정하면 이후 일반 수집은 120번부터 시작합니다. 앞의 메시지를 수집 완료로 기록하거나 숨기지 않아요. `/sloth-set-start 120`
-- **수집 경계 초기화:** 수동 지정한 시작점만 초기화합니다. 기존 기억과 실제 수집 기록은 그대로 유지돼요. `/sloth-clear-start`
+- **수집 시작점 지정:** 120번을 지정하면 이후 일반 수집은 120번부터 시작합니다. 앞의 메시지를 수집 완료로 기록하거나 숨기지 않아요. `/stmb-set-highest 119`
+- **수집 경계 초기화:** 수동 지정한 시작점만 초기화합니다. 기존 기억과 실제 수집 기록은 그대로 유지돼요. `/stmb-set-highest none`
+
+기존 메모리북 명령어는 선택한 모드에 따라 실행됩니다. `/stmb-set-highest N`은 N+1번부터 수집한다는 뜻이므로 120번부터 수집하려면 `119`를 입력하세요. 예전 `/sloth-*` 명령어도 호환용으로 작동하지만 별도로 외울 필요는 없어요. 게으름뱅이 모드에서 `/sideprompt`는 설정한 프롬프트 선택 창을 열며 이름을 지정하는 기존 템플릿·세트 명령어도 유지합니다.
 
 <img src="assets/readme/mobile/ui-sloth-mini-boundary.svg" width="480" alt="Set and clear collection start" />
 

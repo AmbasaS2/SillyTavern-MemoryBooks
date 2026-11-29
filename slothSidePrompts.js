@@ -135,6 +135,25 @@ export function isSlothSideLinked(settings, id, ref) {
         settings?.moduleSettings?.slothSideCharacterLinks?.[JSON.stringify([ref.avatarUrl, id])] === true;
 }
 
+// The settings cards and canonical commands share one per-character link.
+export function setSlothSideLinked(settings,id,ref,enabled){
+    if(ref?.type!=='character'||!ref.avatarUrl||!id||!settings?.moduleSettings)return false;
+    const module=settings.moduleSettings,key=JSON.stringify([ref.avatarUrl,id]);
+    if(isSlothSideLinked(settings,id,ref)===enabled)return false;
+    module.slothSideCharacterLinks ||= {};
+    if(enabled)module.slothSideCharacterLinks[key]=true;
+    else delete module.slothSideCharacterLinks[key];
+    return true;
+}
+export function getConfiguredSlothSidePresets(settings,ref){
+    const slots=settings?.moduleSettings?.slothSideSlots?.[ref?.avatarUrl];
+    return getSlothSidePresets(settings).filter(preset=>{
+        const destination=getSlothSideDestination(settings,preset.id,ref);
+        return (Array.isArray(slots)&&slots.includes(preset.id))||
+            isSlothSideLinked(settings,preset.id,ref)||destination.book||destination.create;
+    });
+}
+
 export function getRunnableSlothSidePresets(settings, ref) {
     return getSlothSidePresets(settings).filter(preset => isSlothSideLinked(settings, preset.id, ref))
         .map(preset => ({ ...preset, recall: getSlothSideRecall(settings, preset.id),

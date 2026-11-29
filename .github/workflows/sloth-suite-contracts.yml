@@ -11,29 +11,29 @@ jobs:
   contracts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5.0.0
         with:
           path: memory
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5.0.0
         with:
           repository: AmbasaS2/SillyTavern-WorldInfoInfo
           ref: master
           path: info
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5.0.0
         with:
           repository: AmbasaS2/SillyTavern-LorebookOrdering
           ref: main
           path: ordering
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5.0.0
         with:
           repository: AmbasaS2/lore-manager
           ref: main
           path: manager
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5.0.0
         with:
           repository: SillyTavern/SillyTavern
           ref: 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
@@ -42,7 +42,7 @@ jobs:
             public/lib/eventemitter.js
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5.0.0
         with:
           node-version: '22'
       - name: Record exact checkout commits

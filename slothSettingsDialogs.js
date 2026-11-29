@@ -9,7 +9,7 @@ import { escapeHtml } from '../../../utils.js';
 import { getActiveSlothSummaryPreset, getSlothSummaryPresets, isR07SummaryPreset, SLOTH_BUILTIN_PROMPT_ID } from './slothSummaryPrompts.js';
 import { SLOTH_R07_DISPLAY_TEXT } from './slothR07Prompt.js';
 import { getSlothSideDestination, getSlothSidePresets, getSlothSideRecall,
-    isSlothSideLinked, normalizeSlothSideRecall, SLOTH_CREATE_SIDE_BOOK, slothSideBookName, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
+    isSlothSideLinked, setSlothSideLinked, normalizeSlothSideRecall, SLOTH_CREATE_SIDE_BOOK, slothSideBookName, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
 import { getActiveNexusRoleContext } from './nexusCharacterRolesRuntime.js';
 import { getCurrentStmbChatRef, getStmbChatKey } from './stmbJobs.js';
 import { getSlothSideContinuationOptions } from './nexusCollectorRuntime.js';
@@ -438,10 +438,7 @@ export function mountSlothSidePromptSettings(target,settings) {
     };
     const setLink=(id,use)=>{
         if(!enabled||!id)return;
-        const key=JSON.stringify([ref.avatarUrl,id]);
-        params.slothSideCharacterLinks ||= {};
-        if(use)params.slothSideCharacterLinks[key]=true;
-        else delete params.slothSideCharacterLinks[key];
+        setSlothSideLinked(settings,id,ref,use);
     };
     const reportSettingsError=error=>{
         console.warn('🦥 STMemoryBooks', 'Memory Books could not change a Side Prompt slot.',error);
@@ -471,6 +468,7 @@ export function mountSlothSidePromptSettings(target,settings) {
             wrapper.querySelector('.stmb-side-card-toggle').setAttribute('aria-label',t('Side Prompt','Compaction_TypeSidePrompt')+' · '+name);
             checkbox.title=label;
             checkbox.setAttribute('aria-label',label+' · '+name);
+            checkbox.dataset.stmbSidePresetId=row.record?.id||'';
             checkbox.disabled=!enabled||!row.record?.id;
             checkbox.checked=!!row.record?.id&&isSlothSideLinked(settings,row.record.id,ref);
         };

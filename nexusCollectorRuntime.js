@@ -4,6 +4,7 @@
 // Classify and write memories in one request, then validate, stage and save.
 
 import { getMemoryBooksMode } from './memoryBooksMode.js';
+import { readSlothBookCoverage, mergeSlothCoverageRanges } from './slothMemoryBoundary.js';
 import { sameSlothDraftBinding, canReplaySlothPartial } from './slothSingleRecovery.js';
 import { stableHashString } from './clipReviewPolicy.js';
 import { chat, eventSource, getRequestHeaders, menu_type, saveSettings, main_api } from '../../../../script.js';
@@ -390,8 +391,10 @@ function manualSlothBoundary(markers, ref, messages=chat) {
     if(!record||record.chatKey!==getStmbChatKey(ref))return null;
     let valid=false;
     try {
-        valid=record.version===1&&Number.isSafeInteger(record.start)&&record.start>=0&&record.start<messages.length&&
-            fingerprintSlothReviewedRanges(messages,[[record.start,record.start]])===record.fingerprint;
+        const anchor=record.anchor??record.start;
+        valid=record.version===1&&Number.isSafeInteger(record.start)&&record.start>=0&&record.start<=messages.length&&
+            Number.isSafeInteger(anchor)&&anchor>=0&&anchor<messages.length&&(anchor===record.start||anchor===record.start-1)&&
+            fingerprintSlothReviewedRanges(messages,[[anchor,anchor]])===record.fingerprint;
     } catch { /* An edited or removed source must be reselected. */ }
     return {start:record.start,valid};
 }
@@ -402,38 +405,11 @@ function activeSource(ref, memoryBook, roleNames, afterId = -1, selectedRange = 
     const receipt=markers.slothCollection;
     const prior=receipt?.chatKey===currentKey&&receipt.books?.nexus===roleNames.nexus&&receipt.books?.memory===roleNames.memory
         ? receipt : {chatKey:currentKey,savedRanges:[]};
-    const ranges=[];
-    const addRange=pair=>{
-        if(!Array.isArray(pair)||pair.length!==2)return;
-        const [start,end]=pair;
-        if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||
-            start<0||end<start||end>=chat.length)return;
-        ranges.push([start,end]);
-    };
-    for(const pair of prior.savedRanges||[])addRange(pair);
     const reviewed=getSlothLegacyCoverage(markers,currentKey,roleNames);
     assertSlothLegacyCoverage(reviewed);
-    for(const pair of reviewed?.ranges||[])addRange(pair);
-    // Existing entries for THIS exact chat are also authoritative receipts.
-    const sourceChatIds=new Set([String(ref.fileName||''),String(ref.chatId||'')].filter(Boolean));
-    for(const entry of Object.values(memoryBook?.entries||{})){
-        if(!sourceChatIds.has(String(entry?.STMB_chatId||'')))continue;
-        // Explicit same-chat legacy Memory receipts are safe to inherit; a
-        // manually written Scene with no source receipt still needs review.
-        const legacy=entry.stmemorybooks===true&&isCompletedSceneEntry(entry)&&
-            Number.isSafeInteger(entry.STMB_start)&&Number.isSafeInteger(entry.STMB_end)?
-            [[entry.STMB_start,entry.STMB_end]]:[];
-        const coverage=Object.hasOwn(entry,'STMB_collectedRanges')?entry.STMB_collectedRanges:
-            entry.STMB_sourceRanges??legacy;
-        for(const pair of Array.isArray(coverage)?coverage:[])addRange(pair);
-    }
-    ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
-    const merged=[];
-    for(const pair of ranges){
-        const last=merged.at(-1);
-        if(last&&pair[0]<=last[1]+1)last[1]=Math.max(last[1],pair[1]);
-        else merged.push(pair);
-    }
+    const merged=mergeSlothCoverageRanges({chatLength:chat.length,chatKey:currentKey,roles:roleNames,
+        receipt:prior,reviewedRanges:reviewed?.ranges||[],
+        bookRanges:readSlothBookCoverage(memoryBook,[ref.fileName,ref.chatId])});
     const boundary=selectedRange?null:manualSlothBoundary(markers,ref);
     if(boundary&&!boundary.valid)throw new Error(t('The collection start changed. Set or clear it again.','STMemoryBooks_SlothMiniBoundaryStale'));
     const source=[];
@@ -1012,7 +988,7 @@ async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profil
     return { saved: count > 0, count, failed };
 }
 
-export async function runNexusSidePromptFollowup({ profileIndex, stConnectionProfileId, signal, onSaveStart, preferRange=false, requestedRange=null } = {}) {
+export async function runNexusSidePromptFollowup({ profileIndex, stConnectionProfileId, signal, onSaveStart, preferRange=false, requestedRange=null, requestedPresetIds=null } = {}) {
     if (collectorBusy) throw new Error('A Sloth operation is already in progress.');
     collectorBusy = true;
     try {
@@ -1021,7 +997,8 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
         if(ref.type!=='character'||getMemoryBooksMode(settings,ref,getStmbChatKey(ref))!=='sloth')
             throw new Error(t('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'));
         signal?.throwIfAborted();
-        const runnable = getRunnableSlothSidePresets(settings, ref);
+        const runnable = requestedPresetIds===null
+            ?getRunnableSlothSidePresets(settings, ref):pickSlothSidePresets(settings, requestedPresetIds, ref);
         if (!runnable.length) {
             toastr.info(t('Check a Side Prompt for this character and choose its lorebook first.',
                 'STMemoryBooks_SlothSideSetupRequired'), 'STMemoryBooks');
@@ -1056,7 +1033,7 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
             '<select class="text_pole" id="stmb-sideprompt-source">' + options + '</select></label>' +
             '<label class="stmb-sloth-edit" id="stmb-mini-side-range-row">'+html(t('Chat message range (e.g. 120-145)','STMemoryBooks_SlothMiniRangeHelp'))+
             '<input class="text_pole" id="stmb-mini-side-range" type="text" placeholder="120-145"></label>'+
-            sidePromptCheckboxes(runnable, t('Choose prompts to run', 'STMemoryBooks_SlothSideChoose'),preferRange) +
+            sidePromptCheckboxes(runnable, t('Choose prompts to run', 'STMemoryBooks_SlothSideChoose'),preferRange||requestedPresetIds!==null) +
             '</div>'), POPUP_TYPE.CONFIRM, '', {
             wide: false, allowVerticalScrolling: true,
             okButton: t('Write drafts', 'STMemoryBooks_SlothSidePromptGenerate'),
@@ -1294,16 +1271,19 @@ export async function setSlothCollectionBoundary(start, expectedRef=getCurrentSt
     const ref=structuredClone(expectedRef),key=getStmbChatKey(ref),settings=extension_settings.STMemoryBooks;
     if(ref.type!=='character'||!ref.fileName||getStmbChatKey()!==key||getMemoryBooksMode(settings,ref,key)!=='sloth')
         throw new Error(t('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'));
-    if(start!==null&&(!Number.isSafeInteger(start)||start<0||start>=chat.length))throw new Error('Invalid collection start.');
+    if(start!==null&&(!Number.isSafeInteger(start)||start<0||!chat.length||start>chat.length))throw new Error('Invalid collection start.');
     const current=getSceneMarkers()?.slothManualBoundary??null;
-    const next=start===null?null:{version:1,chatKey:key,start,
-        fingerprint:fingerprintSlothReviewedRanges(chat,[[start,start]])};
+    // The original command may set the last existing message as its
+    // checkpoint. Anchor the next (not yet existing) message to its predecessor.
+    const anchor=start===null?null:Math.min(start,chat.length-1);
+    const next=start===null?null:{version:1,chatKey:key,start,anchor,
+        fingerprint:fingerprintSlothReviewedRanges(chat,[[anchor,anchor]])};
     collectorBusy=true;
     try {
         await patchVerifiedSlothMetadata(ref,markers=>{
             if(getStmbChatKey()!==key||getMemoryBooksMode(extension_settings.STMemoryBooks,ref,key)!=='sloth'||
                 stringify(markers.slothManualBoundary??null)!==stringify(current))throw slothWriteConflict();
-            if(next&&fingerprintSlothReviewedRanges(chat,[[start,start]])!==next.fingerprint)throw slothWriteConflict();
+            if(next&&(start>chat.length||fingerprintSlothReviewedRanges(chat,[[anchor,anchor]])!==next.fingerprint))throw slothWriteConflict();
             const updated={...markers};
             if(next)updated.slothManualBoundary=next;
             else delete updated.slothManualBoundary;
@@ -1705,7 +1685,7 @@ function collectionProfile(settings, profileIndex, stConnectionProfileId) {
         settings.profiles?.[profileIndex ?? settings.defaultProfile] || settings.profiles?.[settings.defaultProfile];
 }
 
-export async function runNexusCollector({profileIndex, stConnectionProfileId, automaticChatKey='', signal, onSaveStart, range=null}={}) {
+export async function runNexusCollector({profileIndex, stConnectionProfileId, automaticChatKey='', signal, onSaveStart, range=null, batch=false}={}) {
     if(collectorBusy || isSlothRoleSyncPending()) {
         if (automaticChatKey) return {saved:false,reason:'busy'};
         throw new Error('A Sloth collection is already in progress.');
@@ -1746,6 +1726,8 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             nexus:getNexusRoleResolutionForChatRef('nexus',ref,settings),
         };
         const initial=canStartNexusSetup(ref,settings);
+        if(batch&&(!range||automatic||initial||getRunnableSlothSidePresets(settings,ref).length))
+            throw new Error('Catch-up requires existing Nexus/Memory books, an explicit range, and no interactive Side Prompts. Run Side Prompts separately.');
         if (automatic && (initial || roles.memory.state!=='ready' || roles.nexus.state!=='ready' ||
             roles.memory.name===roles.nexus.name)) return {saved:false,reason:'books-unavailable'};
         if(!initial&&(roles.memory.state!=='ready'||roles.nexus.state!=='ready'||
@@ -2150,8 +2132,14 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             }
         }
         runMetric.status=needsRecovery||scenes.length&&!receiptVerified||hiddenMessages===null||reviewFailed||sideFailed?'partial':collection.replayed?'recovered':'saved';
+        // Catch-up may advance only if this entire requested eligible source
+        // was committed. The collector can split a range to fit its AI budget,
+        // or retain unfinished Scenes; neither case is a completed chunk.
+        const rangeCompleted=batch&&receiptVerified&&!needsRecovery&&!reviewFailed&&!sideFailed&&hiddenMessages!==null&&
+            liveSource.every(({id})=>scenes.some(event=>(event.collectedRanges??event.segments).some(([start,end])=>id>=start&&id<=end)));
         return {saved:true,scenes:scenes.length,nexusEdits:edits.length,skippedScenes,skippedNexusEdits,
-            receiptVerified,recoveryVerified,sidePromptsSaved,hiddenMessages,inputTokens:collection.inputTokens,inputTokensExact:collection.inputTokensExact,result:outcome};
+            receiptVerified,recoveryVerified,sidePromptsSaved,hiddenMessages,inputTokens:collection.inputTokens,inputTokensExact:collection.inputTokensExact,result:outcome,
+            ...(batch?{rangeCompleted}:{})};
     }catch(error){
         if(runMetric){
             if(commitStarted)runMetric.status='uncertain'; // no verified save count after an interrupted transaction

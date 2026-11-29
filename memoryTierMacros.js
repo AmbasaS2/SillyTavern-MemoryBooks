@@ -9,6 +9,9 @@ import { getEntrySummaryTier, STMB_SUMMARY_TIERS } from './summaryTiers.js';
 import { isClipEntryTitle } from './clipManager.js';
 import { isSidePromptEntryTitle } from './sidePrompts.js';
 import { getCurrentManualLorebookResolution } from './utils.js';
+import { getCurrentStmbChatRef } from './stmbJobs.js';
+import { getMemoryBooksMode } from './memoryBooksMode.js';
+import { getNexusRoleResolutionForChatRef } from './nexusCharacterRolesRuntime.js';
 
 const EMPTY_TIER_COUNTS = Object.freeze(
     Object.fromEntries(STMB_SUMMARY_TIERS.map(({ tier }) => [tier, 0])),
@@ -20,7 +23,13 @@ let sidePromptCount = 0;
 let refreshSequence = 0;
 
 function getEffectiveLorebookNameNonInteractive() {
-    const moduleSettings = extension_settings.STMemoryBooks?.moduleSettings;
+    const settings=extension_settings.STMemoryBooks,ref=getCurrentStmbChatRef();
+    if(getMemoryBooksMode(settings,ref)==='sloth'){
+        const memory=getNexusRoleResolutionForChatRef('memory',ref,settings);
+        const nexus=getNexusRoleResolutionForChatRef('nexus',ref,settings);
+        return memory.state==='ready'&&nexus.state==='ready'&&memory.name!==nexus.name?memory.name:null;
+    }
+    const moduleSettings = settings?.moduleSettings;
     if (!moduleSettings?.manualModeEnabled) {
         return chat_metadata?.[METADATA_KEY] || null;
     }

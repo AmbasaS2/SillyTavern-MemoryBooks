@@ -1,15 +1,15 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 export function parseSlothMiniRange(raw, length) {
-    const match=String(raw??'').trim().match(/^(\d+)\s*-\s*(\d+)$/u);
+    const match=String(raw??'').trim().match(/^(\d+)\s*[-–—]\s*(\d+)$/u);
     if (!match) return null;
     const start=Number(match[1]), end=Number(match[2]);
     return Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&start<=end&&end<length?[start,end]:null;
 }
-export function parseSlothMiniStart(raw,length) {
+export function parseSlothMiniStart(raw,length,allowEnd=false) {
     if(!/^\d+$/u.test(String(raw??'').trim())) return null;
     const start=Number(raw);
-    return Number.isSafeInteger(start)&&start>=0&&start<length?start:null;
+    return Number.isSafeInteger(start)&&start>=0&&length>0&&(start<length||(allowEnd&&start===length))?start:null;
 }
 // No polling while the menu is closed or idle.
 export function createSlothMiniMenu({labels,readStatus,readBoundary,isBusy,onAction,onCancel}) {

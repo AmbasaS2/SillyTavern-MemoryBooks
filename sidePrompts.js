@@ -1,7 +1,7 @@
 // Copyright (C) 2024–2026 Aiko Hanasaki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { explicitMemoryBooksMode } from './memoryBooksMode.js';
+import { explicitMemoryBooksMode, getMemoryBooksMode } from './memoryBooksMode.js';
 import { isManagedNexusWorld } from './nexusWorldInfoScope.js';
 import { chat, chat_metadata } from '../../../../script.js';
 import { extension_settings } from '../../../extensions.js';
@@ -143,6 +143,10 @@ async function resolveSidePromptLorebook(tpl, resolveContext = null) {
     if ((memoryRole.state === 'ready' || nexusRole.state === 'ready') &&
         (memoryRole.state !== 'ready' || nexusRole.state !== 'ready')) {
         throw new Error('Set both Nexus and Memory character lorebooks before updating side prompts.');
+    }
+    if (getMemoryBooksMode(extension_settings.STMemoryBooks, resolveContext?.chatRef || getCurrentStmbChatRef()) === 'sloth' &&
+        (memoryRole.state !== 'ready' || nexusRole.state !== 'ready' || memoryRole.name === nexusRole.name)) {
+        throw new Error('Set both distinct Nexus and Memory character lorebooks before updating side prompts.');
     }
     const ensureNotMemory = (lorebook) => {
         if (lorebook && explicitMemoryBooksMode(extension_settings.STMemoryBooks, resolveContext?.chatRef || getCurrentStmbChatRef()) === 'original' &&
