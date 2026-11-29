@@ -11861,9 +11861,10 @@ function slothMiniBusy(){
 }
 async function showSlothMiniInput({action,ref,signal,raw=''}) {
   const isRange=action==='partial', isClear=action==='boundary-clear';
-  const key=getStmbChatKey(ref), labels=SLOTH_MINI_LABELS;
+  const key=getStmbChatKey(ref);
   const markers=getSceneMarkers()||{};
-  const marked=parseSlothMiniRange(String(markers.sceneStart)+'-'+String(markers.sceneEnd),chat.length);
+  const marked=Number.isSafeInteger(markers.sceneStart)&&Number.isSafeInteger(markers.sceneEnd)
+    ?parseSlothMiniRange(markers.sceneStart+'-'+markers.sceneEnd,chat.length):null;
   const prior=getSlothCollectionBoundary(ref);
   const prompt=isClear?translate('Clear only the manually set start? Saved memories and collection records stay unchanged.','STMemoryBooks_SlothMiniClearHelp'):
     isRange?translate('Enter a message range. Already collected messages are skipped.','STMemoryBooks_SlothMiniPartialHelp'):
@@ -11878,7 +11879,7 @@ async function showSlothMiniInput({action,ref,signal,raw=''}) {
     input=document.createElement('input');input.className='text_pole';input.type='text';input.placeholder=isRange?'120-145':'120';
     input.value=raw||(isRange?'':prior?.valid?String(prior.start):'');label.append(input);root.append(label);
     if(isRange&&marked){
-      const use=document.createElement('button');use.type='button';use.className='menu_button';
+      const use=document.createElement('button');use.type='button';use.className='menu_button stmb-mini-marked';
       use.textContent=translate('Use marked scene','STMemoryBooks_SlothMiniMarked')+' #'+marked.join('-');
       use.addEventListener('click',()=>{input.value=marked.join('-');input.dispatchEvent(new Event('input',{bubbles:true}));});root.append(use);
     }
@@ -11889,6 +11890,7 @@ async function showSlothMiniInput({action,ref,signal,raw=''}) {
   const popup=markStmbPopup(new Popup(root,POPUP_TYPE.CONFIRM,'',{wide:false,allowVerticalScrolling:true,
     okButton:translate(isRange?'Collect memories':isClear?'Clear':'Save',isRange?'STMemoryBooks_SlothCollectionTitle':isClear?'STMemoryBooks_SlothMiniClear':'STMemoryBooks_Save'),
     cancelButton:translate('Cancel','STMemoryBooks_Cancel'),onClosing:({result})=>result!==POPUP_RESULT.AFFIRMATIVE||valid()}));
+  popup.dlg.classList.add('stmb-mini-collection-popup');
   const update=()=>{
     const ok=popup.dlg.querySelector('.popup-button-ok');if(ok)ok.disabled=!valid();
     if(preview){const v=value(),ids=Array.isArray(v)?[v[0],v[1]]:v===null?[]:[v];

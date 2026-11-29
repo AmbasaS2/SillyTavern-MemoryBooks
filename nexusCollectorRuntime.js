@@ -1050,7 +1050,7 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
             scenes.map(({ entry, ranges }, index) => '<option value="' + index + '">' +
             html(entry.comment + ' / ' + (ranges ? '#' + readableSegments(ranges) :
                 t('Saved text', 'STMemoryBooks_SlothSideSavedText'))) + '</option>').join('');
-        const selection = markStmbPopup(new Popup(DOMPurify.sanitize('<div class="stmb-sloth-review"><h3>' +
+        const selection = markStmbPopup(new Popup(DOMPurify.sanitize('<div class="stmb-sloth-review stmb-mini-input"><h3>' +
             html(t('Run Side Prompts', 'STMemoryBooks_SlothSidePromptAction')) + '</h3><label class="stmb-sloth-edit">' +
             html(t('Source','STMemoryBooks_SlothMiniSource')) +
             '<select class="text_pole" id="stmb-sideprompt-source">' + options + '</select></label>' +
@@ -1058,11 +1058,12 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
             '<input class="text_pole" id="stmb-mini-side-range" type="text" placeholder="120-145"></label>'+
             sidePromptCheckboxes(runnable, t('Choose prompts to run', 'STMemoryBooks_SlothSideChoose'),preferRange) +
             '</div>'), POPUP_TYPE.CONFIRM, '', {
-            wide: true, allowVerticalScrolling: true,
+            wide: false, allowVerticalScrolling: true,
             okButton: t('Write drafts', 'STMemoryBooks_SlothSidePromptGenerate'),
             cancelButton: t('Cancel', 'STMemoryBooks_Cancel'),
             onClosing: ({ result }) => result !== POPUP_RESULT.AFFIRMATIVE || valid(),
         }));
+        selection.dlg.classList.add('stmb-mini-collection-popup');
         const selector=selection.dlg.querySelector('#stmb-sideprompt-source');
         const rangeRow=selection.dlg.querySelector('#stmb-mini-side-range-row');
         const rangeInput=selection.dlg.querySelector('#stmb-mini-side-range');
@@ -1074,7 +1075,8 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
             const [start,end]=match.slice(1).map(Number);
             return Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&start<=end&&end<chat.length?[start,end]:null;
         };
-        const valid=()=>checkedSidePrompts(selection).length>0&&(selector.value!=='range'||!!readRange());
+        const valid=()=>getStmbChatKey()===getStmbChatKey(ref)&&checkedSidePrompts(selection).length>0&&
+            (selector.value==='range'?!!readRange():Object.hasOwn(scenes,selector.value));
         const button = selection.dlg.querySelector('.popup-button-ok');
         const update = () => {rangeRow.hidden=selector.value!=='range';setSidePromptConfirmationAvailable(button,valid());};
         selection.dlg.addEventListener('input', update);
@@ -1113,6 +1115,34 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
     } finally {
         collectorBusy = false;
     }
+}
+
+// The manual collection confirmation is a source-range check, not an AI plan review.
+async function confirmSlothSourceRange(messages, signal) {
+    const ids=messages.map(message=>message.id);
+    const ranges=slothSourceRanges(ids).map(([start,end])=>start===end?'#'+start:'#'+start+'–#'+end).join(', ');
+    const root=document.createElement('div');
+    root.className='stmb-sloth-review stmb-mini-input';
+    const title=document.createElement('h3');
+    title.textContent=t('Collect memories','STMemoryBooks_SlothCollectionTitle');
+    root.append(title);
+    const summary=document.createElement('dl');
+    summary.className='stmb-mini-range-summary';
+    for(const [label,value] of [
+        [t('Message range','STMemoryBooks_SlothStatsRange'),ranges],
+        [t('Source messages','STMemoryBooks_SlothStatsMessages'),String(ids.length)],
+    ]){
+        const term=document.createElement('dt'),detail=document.createElement('dd');
+        term.textContent=label;detail.textContent=value;summary.append(term,detail);
+    }
+    root.append(summary);
+    const popup=markStmbPopup(new Popup(root,POPUP_TYPE.CONFIRM,'',{
+        wide:false,allowVerticalScrolling:true,
+        okButton:t('Collect memories','STMemoryBooks_SlothCollectionTitle'),
+        cancelButton:t('Cancel','STMemoryBooks_Cancel'),
+    }));
+    popup.dlg.classList.add('stmb-mini-collection-popup');
+    return await showCollectionPopup(popup,signal)===POPUP_RESULT.AFFIRMATIVE;
 }
 
 async function showCollectionPopup(popup, signal) {
@@ -1854,6 +1884,15 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const [currentChunk,...laterChunks]=partialReplay?[source.filter(message=>partialReplay.chunkIds.includes(message.id))]:
             await splitSlothCollectionSource(source,getTokenCountAsync);
         checkBeforeSave();
+        // Explicit partial ranges were already confirmed in their input dialog.
+        // Every other manual entry point (composer, settings and slash command)
+        // confirms the exact source chunk before creating/reusing a response.
+        // Background automatic collection remains non-interactive.
+        if(!automatic&&!range){
+            if(!await confirmSlothSourceRange(currentChunk,signal))
+                return {saved:false,reason:'range-cancelled'};
+            checkBeforeSave();
+        }
         const partialSource=partialReplay?partialReplay.partialSource===true:laterChunks.length>0||Boolean(range&&range[1]<chat.length-1);
         const draftBinding=partialReplay?previousDraft.binding:{chatKey:getStmbChatKey(ref),roles:roleNames,source:currentChunk.map(m=>m.id),
             fingerprint:digestSlothSnapshot(fingerprint),books:booksFingerprint};

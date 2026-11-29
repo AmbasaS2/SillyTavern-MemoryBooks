@@ -90,3 +90,22 @@ test('Sloth collection generates once without a plan approval and validates befo
     assert.match(source,/getSceneData\(\{[^}]*warnOnHiddenMessages: false/);
     assert.ok(source.includes("popupElement.querySelector('#stmb-sloth-profile-select')"));
 });
+
+test('manual normal collection confirms its exact source before any generation; automatic and explicit partial ranges do not prompt twice',()=>{
+    const runtime=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
+    const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
+    const collection=runtime.slice(runtime.indexOf('export async function runNexusCollector'),runtime.indexOf('function isVisibleSceneMessage'));
+    const confirmation=runtime.slice(runtime.indexOf('async function confirmSlothSourceRange'),runtime.indexOf('async function showCollectionPopup'));
+    assert.match(collection,/if\(!automatic&&!range\)\{\s*if\(!await confirmSlothSourceRange\(currentChunk,signal\)\)\s*return \{saved:false,reason:'range-cancelled'\};\s*checkBeforeSave\(\);/);
+    assert.ok(collection.indexOf('await confirmSlothSourceRange')<collection.indexOf('await composeSingleSlothCollection'));
+    assert.ok(collection.indexOf('await confirmSlothSourceRange')<collection.indexOf('activeDraft=await rememberPaidSlothDraft'));
+    assert.match(confirmation,/slothSourceRanges\(ids\)/);
+    assert.match(confirmation,/String\(ids.length\)/);
+    assert.match(confirmation,/await showCollectionPopup\(popup,signal\)===POPUP_RESULT.AFFIRMATIVE/);
+    assert.match(source,/if\(action==='collect'\)await runSlothCollectionEntryPoint\(controls\)/);
+    assert.match(source,/if\(choice.confirmed\)await runSlothCollectionEntryPoint\(\{\.\.\.controls,range:choice.value\}\)/);
+    assert.match(source,/name: 'sloth-collect',[\s\S]*?callback: \(\) => runSlothMiniAction\('collect'\)/);
+    assert.match(source,/collect: \(\) => runCancellableSlothButton\(button, controls =>\s*runNexusCollector\(/);
+    assert.match(source,/popup.dlg.classList.add\('stmb-mini-collection-popup'\)/);
+    assert.match(runtime,/selection.dlg.classList.add\('stmb-mini-collection-popup'\)/);
+});

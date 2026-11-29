@@ -1,0 +1,109 @@
+name: One-time manual collection dialog verification
+on:
+  push:
+    branches: [fix/sloth-manual-collection-dialogs-20261129]
+    paths: ['.github/workflows/sloth-manual-dialogs-verify-once.yml']
+permissions:
+  contents: write
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: node --test
+      - name: Verify compact collection forms in Chromium
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const css=fs.readFileSync('style.css','utf8');
+          const source=fs.readFileSync('index.js','utf8');
+          const runtime=fs.readFileSync('nexusCollectorRuntime.js','utf8');
+          const range=source.slice(source.indexOf('async function showSlothMiniInput('),source.indexOf('async function runSlothMiniAction('));
+          const confirm=runtime.slice(runtime.indexOf('async function confirmSlothSourceRange('),runtime.indexOf('async function showCollectionPopup('));
+          const parse=fs.readFileSync('slothMiniMenu.js','utf8').split('// No polling')[0].replace(/^export function /gm,'function ');
+          const ko=JSON.parse(fs.readFileSync('locales/ko-kr.json','utf8'));
+          const body=String.raw`
+          const failed=[];let cases=0;
+          const documentWidth=document.documentElement.clientWidth;
+          const tr=(s,k)=>ko[k]||s;
+          const translate=tr,t=tr;
+          const POPUP_TYPE={CONFIRM:1},POPUP_RESULT={AFFIRMATIVE:1,CANCELLED:0};
+          const SLOTH_MINI_LABELS={};
+          const slothMiniLabel=k=>tr(k,({partial:'STMemoryBooks_SlothMiniPartial','boundary-set':'STMemoryBooks_SlothMiniSetBoundary','boundary-clear':'STMemoryBooks_SlothMiniClearBoundary'})[k]);
+          const chat=Array.from({length:150},(_,i)=>({mes:'Message '+i}));
+          const getStmbChatKey=()=> 'chat', getSceneMarkers=()=>({sceneStart:120,sceneEnd:145}),getSlothCollectionBoundary=()=>null;
+          const slothSourceRanges=ids=>ids.reduce((a,i)=>{if(a.at(-1)?.[1]===i-1)a.at(-1)[1]=i;else a.push([i,i]);return a;},[]);
+          let result=0,popupInstance;
+          function markStmbPopup(p){p.dlg.classList.add('stmb-popup');return p;}
+          class Popup {
+            constructor(content,type,_,options){
+              this.dlg=document.createElement('div');this.dlg.className='popup';
+              this.dlg.innerHTML='<div class="popup-body"><div class="popup-content"></div></div><div class="popup-controls"><button class="menu_button popup-button-ok">OK</button><button class="menu_button">Cancel</button></div>';
+              this.dlg.querySelector('.popup-content').append(content);
+              document.body.append(this.dlg);this.options=options;popupInstance=this;
+            }
+            async show(){return result;}
+            async completeCancelled(){}
+          }
+          async function showCollectionPopup(p){return p.show();}
+          const check=(name,p)=>{
+            const d=p.dlg,r=d.getBoundingClientRect();
+            if(r.width>Math.min(420,documentWidth-24)+1)failed.push(name+' popup width '+r.width);
+            if(d.scrollWidth>d.clientWidth+1)failed.push(name+' popup overflow');
+            for(const el of d.querySelectorAll('.stmb-mini-marked,.stmb-sloth-edit,.text_pole,.checkbox_label,.checkbox_label>span,.stmb-mini-range-summary dd')){
+              if(el.scrollWidth>el.clientWidth+1)failed.push(name+' overflow '+el.className);
+            }
+            const btn=d.querySelector('.stmb-mini-marked');
+            if(btn&&(btn.getBoundingClientRect().width<100||btn.getBoundingClientRect().height>65))failed.push(name+' collapsed marked button');
+            cases++;
+          };
+          (async()=>{
+            for(const action of ['partial','boundary-set','boundary-clear']){
+              const p=showSlothMiniInput({action,ref:{},raw:action==='partial'?'120-145':action==='boundary-set'?'120':''});
+              check(action,popupInstance);
+              const choice=await p;if(choice.confirmed)failed.push(action+' cancel accepted');
+              popupInstance.dlg.remove();
+            }
+            const p=confirmSlothSourceRange([{id:120},{id:121},{id:145}]);
+            check('confirm',popupInstance);
+            if(!popupInstance.dlg.textContent.includes('#120–#121, #145'))failed.push('exact range missing');
+            if(await p)failed.push('cancel accepted');
+            popupInstance.dlg.remove();
+            result=1;
+            if(!await confirmSlothSourceRange([{id:120},{id:121}]))failed.push('approval rejected');
+            popupInstance.dlg.remove();
+            const side=document.createElement('div');side.className='stmb-sloth-review stmb-mini-input';
+            side.innerHTML='<h3>사이드 프롬프트 실행</h3><label class="stmb-sloth-edit">원문 범위<select class="text_pole"><option>채팅 메시지 범위</option></select></label><label class="stmb-sloth-edit">메시지 범위<input class="text_pole" value="120-145"></label><fieldset class="stmb-sloth-side-choices"><legend>실행할 프롬프트</legend><label class="checkbox_label"><input type="checkbox" checked><span>일기 (읽지 마세요) / 아주 긴 사용자 지정 사이드 프롬프트 로어북 이름</span></label></fieldset>';
+            const sp=markStmbPopup(new Popup(side,1,'',{}));sp.dlg.classList.add('stmb-mini-collection-popup');check('side',sp);
+            document.body.setAttribute('data-result',failed.length?'FAIL':'PASS');
+            document.body.append(document.createTextNode(failed.join(' | ')||'verified '+cases+' forms at '+documentWidth+'px'));
+          })().catch(e=>{document.body.setAttribute('data-result','FAIL');document.body.append(document.createTextNode(String(e)));});
+          `;
+          // Deliberately reproduce a hostile theme's fixed-width native menu_button.
+          const host='body{font:14px Arial,sans-serif;margin:0}.popup{box-sizing:border-box;width:500px;min-height:200px;padding:16px;border:1px solid #999}.popup-content{min-width:0}.menu_button{width:20px;white-space:normal;word-break:break-all}.text_pole{box-sizing:border-box}.checkbox_label{display:flex}';
+          const js='const ko='+JSON.stringify(ko).replace(/</g,'\\u003c')+';\n'+parse+'\n'+range+'\n'+confirm+'\n'+body;
+          fs.writeFileSync('/tmp/sloth-dialog-check.html','<!doctype html><html><head><meta charset="utf-8"><style>'+host+css+'</style></head><body><script>'+js.replaceAll('</script','<\\/script')+'</script></body></html>');
+          NODE
+          chrome="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$chrome"
+          for width in 320 390 1280; do
+            "$chrome" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --window-size="$width,800" --dump-dom --virtual-time-budget=2000 file:///tmp/sloth-dialog-check.html > /tmp/sloth-dialog-check.out
+            if ! grep -q 'data-result="PASS"' /tmp/sloth-dialog-check.out; then tail -c 4000 /tmp/sloth-dialog-check.out; exit 1; fi
+          done
+      - run: bun run build
+      - run: node --check index.build.js
+      - name: Commit verified bundle and version
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node -e 'const fs=require("fs");const p="manifest.json",s=fs.readFileSync(p,"utf8");if(JSON.parse(s).version!=="9.4.0-ambasa.19")throw Error("Unexpected version");fs.writeFileSync(p,s.replace("9.4.0-ambasa.19","9.4.0-ambasa.20"));'
+          git add -- index.build.js index.build.js.map style.build.css manifest.json
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Build verified manual collection dialogs 9.4.0-ambasa.20'
+          git push origin HEAD:refs/heads/fix/sloth-manual-collection-dialogs-20261129
