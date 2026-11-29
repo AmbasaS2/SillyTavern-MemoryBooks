@@ -724,7 +724,7 @@ export async function composeSingleSlothCollection(options) {
         else if(Number.isFinite(estimate?.input))inputTokens=estimate.input;
     },verifyOrigin,onRequestMetric);
     const replayed=typeof rawDraft==='string';
-    onPhase?.(replayed?'Reviewing retained response':'Waiting for AI',replayed?'STMemoryBooks_SlothMiniRetained':'STMemoryBooks_SlothMiniWaiting');
+    onPhase?.(replayed?'Reviewing recovery':'Waiting for response',replayed?'STMemoryBooks_SlothMiniRetained':'STMemoryBooks_SlothMiniWaiting');
     const raw=replayed ? parseSingleSlothCollectionDraft(rawDraft) :
         await ask(prompt,'Single collection',async (response,phase)=>{
             await onDraft(response);

@@ -183,6 +183,7 @@ const miniKeys = [
   "STMemoryBooks_SlothMiniWaiting",
   "STMemoryBooks_SlothMiniRetained",
   "STMemoryBooks_SlothMiniReviewing",
+  "STMemoryBooks_SlothMiniSideReviewing",
   "STMemoryBooks_SlothMiniClearHelp",
   "STMemoryBooks_SlothMiniPartialHelp",
   "STMemoryBooks_SlothMiniSetHelp",

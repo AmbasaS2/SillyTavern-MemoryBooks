@@ -99,3 +99,17 @@ test('scroll and viewport resize coalesce per frame, close cancels queued layout
     f.win.emit('resize');
     assert.equal(f.frames.size,0);
 });
+
+test('compact menu caps width at 170px and fits smaller viewports',t=>{
+    const f=fixture(t);
+    f.trigger.emit('click');
+    const panel=f.body.find('stmb-mini-menu');
+    assert.equal(panel.style.width,'170px');
+    f.vp.width=148;
+    f.vp.emit('resize');
+    f.flush();
+    assert.equal(panel.style.width,'136px');
+    f.menu.close();
+    assert.equal(f.timers.size,0);
+    assert.equal(f.frames.size,0);
+});

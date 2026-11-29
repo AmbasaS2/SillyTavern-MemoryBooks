@@ -976,7 +976,7 @@ async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profil
         return { saved: false, failed };
     }
     verifyDestinations();
-    onProgress?.(t('Review Side Prompts','STMemoryBooks_SlothSideReview'),{completed:presets.length,total:presets.length});
+    onProgress?.(t('Reviewing side prompts','STMemoryBooks_SlothMiniSideReviewing'),{completed:presets.length,total:presets.length});
     const approved = await reviewSlothSideDrafts(drafts, signal);
     if (!approved.length) return { saved: false, failed };
     await verifySource();
@@ -1901,7 +1901,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         checkBeforeSave();
         progressChatKey = getStmbChatKey(ref);
         const showProgress = (source, key,extra={}) => reportProgress(t(source,key),extra);
-        showProgress('Waiting for AI', 'STMemoryBooks_SlothMiniWaiting');
+        showProgress('Waiting for response', 'STMemoryBooks_SlothMiniWaiting');
         const collection=await composeSingleSlothCollection({nexus:originalBooks.nexus,memory:originalBooks.memory,
             messages:currentChunk,profile,settings,initial,characterContext,partialSource,signal,
             reviewSummaries,verifyOrigin:checkBeforeSave,rawDraft,onRequestMetric,
@@ -1921,7 +1921,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             ? getSlothHideRanges(scenes,chat,normalizeSlothVisibleTail(settings.moduleSettings?.slothHideRecent)) : [],
             keepRecent:normalizeSlothVisibleTail(settings.moduleSettings?.slothHideRecent)};
         const approvedSidePresets=automatic?[]:getRunnableSlothSidePresets(settings,ref);
-        showProgress('Validating memories','STMemoryBooks_SlothValidating');
+        showProgress('Validating','STMemoryBooks_SlothValidating');
         const showSkipped=()=>{
             if (automatic&&!needsRecovery) return;
             if (skippedScenes) toastr.warning(t('{{count}} planned memories were incomplete and were skipped.',

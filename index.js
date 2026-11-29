@@ -609,7 +609,7 @@ const STLO_EXTENSION_KEYS = new Set([
   "stlo",
 ]);
 const SLOTH_COMPOSER_ICONS = Object.freeze({
-  'book-open': ['Memory Books','SlothIconBook'],
+  book: ['Memory Books','SlothIconBook'],
   otter: ['Otter','SlothIconOtter'],
   frog: ['Frog','SlothIconFrog'],
   moon: ['Moon','SlothIconMoon'],
@@ -620,8 +620,12 @@ const SLOTH_COMPOSER_ICONS = Object.freeze({
   rainbow: ['Rainbow','SlothIconRainbow'],
   smog: ['Smog','SlothIconSmog'],
 });
-const getSlothComposerIcon = settings => Object.hasOwn(SLOTH_COMPOSER_ICONS,settings?.moduleSettings?.slothComposerIcon)
-  ? settings.moduleSettings.slothComposerIcon : 'otter';
+const getSlothComposerIcon = settings => {
+  const stored=settings?.moduleSettings?.slothComposerIcon;
+  // Preserve the previous release's book choice using the actual extension menu icon.
+  if(stored==='book-open')return 'book';
+  return Object.hasOwn(SLOTH_COMPOSER_ICONS,stored)?stored:'otter';
+};
 const SLOTH_COMPOSER_SIZES = [14, 16, 18, 20, 22, 25, 28];
 const getSlothComposerSize = value => {
   const size = Number(value);
@@ -11825,7 +11829,7 @@ const SLOTH_MINI_LABELS={
   menu:['Memory Books menu','STMemoryBooks_SlothMiniMenu'],
   collect:['Collect memories','STMemoryBooks_SlothCollectionTitle'],
   partial:['Collect a range','STMemoryBooks_SlothMiniPartial'],
-  side:['Refresh Side Prompts','STMemoryBooks_SlothMiniSide'],
+  side:['Side Prompts','STMemoryBooks_SlothMiniSide'],
   'boundary-set':['Set collection start','STMemoryBooks_SlothMiniSetBoundary'],
   'boundary-clear':['Clear collection start','STMemoryBooks_SlothMiniClearBoundary'],
   start:['Collection start: #{{start}}','STMemoryBooks_SlothMiniBoundary'],

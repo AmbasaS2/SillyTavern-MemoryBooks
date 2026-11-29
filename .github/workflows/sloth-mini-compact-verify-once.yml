@@ -1,0 +1,122 @@
+name: One-time compact mini menu verification
+on:
+  push:
+    branches: [fix/sloth-mini-compact-menu-20261129]
+    paths: ['.github/workflows/sloth-mini-compact-verify-once.yml']
+permissions:
+  contents: write
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Check actual extension icon, compatibility and exact locale scope
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          import {execFileSync} from 'node:child_process';
+          const s=fs.readFileSync('index.js','utf8');
+          const a=s.indexOf('const SLOTH_COMPOSER_ICONS = Object.freeze({');
+          const b=s.indexOf('const SLOTH_COMPOSER_SIZES',a);
+          const {icons,get}=vm.runInNewContext(s.slice(a,b)+'\n({icons:SLOTH_COMPOSER_ICONS,get:getSlothComposerIcon})');
+          assert.match(s,/fa-fw fa-solid fa-book extensionsMenuExtensionButton/);
+          assert.deepEqual(Object.keys(icons),['book','otter','frog','moon','cloud','cloud-moon','cloud-rain','snowflake','rainbow','smog']);
+          assert.equal(get({}),'otter');
+          assert.equal(get({moduleSettings:{slothComposerIcon:'book-open'}}),'book');
+          assert.equal(get({moduleSettings:{slothComposerIcon:'cat'}}),'otter');
+          for(const id of Object.keys(icons))assert.equal(get({moduleSettings:{slothComposerIcon:id}}),id);
+          const changed=['SlothMiniSide','SlothMiniWaiting','SlothMiniRetained','SlothValidating','SlothSideProgress','SlothMiniSideReviewing'].map(x=>'STMemoryBooks_'+x);
+          let locales=0;
+          for(const file of fs.readdirSync('locales').filter(x=>x.endsWith('.json'))){
+            const p='locales/'+file;
+            const before=JSON.parse(execFileSync('git',['show','HEAD^:'+p],{encoding:'utf8'}));
+            const after=JSON.parse(fs.readFileSync(p,'utf8'));
+            if(Object.hasOwn(before,'STMemoryBooks_SlothMiniSide')){
+              for(const key of changed)assert.ok(after[key]?.trim(),p+': '+key);
+              for(const key of changed){delete before[key];delete after[key];}
+              locales++;
+            }
+            assert.deepEqual(after,before,p);
+          }
+          assert.equal(locales,11);
+          const ko=JSON.parse(fs.readFileSync('locales/ko-kr.json','utf8'));
+          assert.deepEqual(changed.map(k=>ko[k]),['사이드 프롬프트','응답 대기 중','복구 검토 중','검증 중','사이드 작성 중','사이드 검토 중']);
+          assert.equal(ko.STMemoryBooks_SlothSideReview,'사이드 프롬프트 검토');
+          NODE
+      - run: node --test
+      - name: Check menu label and status wrapping in headless Chromium
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const raw=fs.readFileSync('slothMiniMenu.js','utf8').replace(/^export function /gm,'function ');
+          const css=fs.readFileSync('style.css','utf8');
+          const keys={menu:'SlothMiniMenu',collect:'SlothCollectionTitle',partial:'SlothMiniPartial',side:'SlothMiniSide','boundary-set':'SlothMiniSetBoundary','boundary-clear':'SlothMiniClearBoundary',start:'SlothMiniBoundary',stale:'SlothMiniBoundaryStale',cancel:'Cancel',progress:'SlothMiniProgress'};
+          const sets=fs.readdirSync('locales').filter(x=>x.endsWith('.json')).map(x=>JSON.parse(fs.readFileSync('locales/'+x,'utf8'))).filter(x=>x.STMemoryBooks_SlothMiniSide);
+          const phases=['SlothMiniPreparing','SlothMiniWaiting','SlothMiniRetained','SlothMiniReviewing','SlothValidating','Jobs_Saving','SlothSideProgress','SlothMiniSideReviewing'];
+          const data=JSON.stringify(sets).replace(/</g,'\\u003c');
+          const js=raw+'\n'+
+            'const sets='+data+'; const keys='+JSON.stringify(keys)+'; const phases='+JSON.stringify(phases)+';\n'+
+            `const outcomes=[];let bad=[];
+          function check(label,el){
+            if(el&&el.scrollWidth>el.clientWidth+1)bad.push(label+': '+el.scrollWidth+' > '+el.clientWidth);
+          }
+          for(let i=0;i<sets.length;i++){
+            const d=sets[i], frame=document.createElement('iframe');
+            frame.style.cssText='width:390px;height:600px;border:0;display:block';
+            document.body.append(frame);
+            const doc=frame.contentDocument, win=frame.contentWindow;
+            doc.open();doc.write('<!doctype html><meta charset="utf-8"><style>'+document.querySelector('style').textContent+'</style><body><button style="position:fixed;left:40px;bottom:25px">Menu</button></body>');doc.close();
+            // Run the actual module functions in this frame's browsing context.
+            const make=win.Function(document.getElementById('source').textContent+';return createSlothMiniMenu;')();
+            let status=null,boundary={start:120,valid:true};
+            const tr=k=>d['STMemoryBooks_'+(keys[k]||k)]||k;
+            const menu=make({labels:tr,readStatus:()=>status,readBoundary:()=>boundary,isBusy:()=>false,onAction(){},onCancel(){}});
+            const trigger=doc.querySelector('button');menu.attach(trigger);trigger.dispatchEvent(new win.MouseEvent('click',{bubbles:true,detail:1}));
+            const panel=doc.getElementById('stmb-sloth-mini-menu');
+            if(panel.style.width!=='170px')bad.push('width '+i+' '+panel.style.width);
+            check('panel '+i,panel);
+            for(const el of panel.querySelectorAll('.stmb-mini-action span,.stmb-mini-boundary'))check('idle '+i+' '+el.textContent,el);
+            for(const phase of phases){
+              status={label:tr('collect'),text:tr(phase),startedAt:Date.now()-12000,cancellable:true,saving:phase==='Jobs_Saving'};
+              menu.refresh();
+              check('status '+i+' '+phase,panel.querySelector('.stmb-mini-stage'));
+              check('panel '+i+' '+phase,panel);
+            }
+            status={label:tr('side'),text:'Custom prompt name — extraordinarilylongwordwithoutspaces / 10 / 12',startedAt:Date.now()-12000,cancellable:true};
+            menu.refresh();check('custom '+i,panel.querySelector('.stmb-mini-stage'));check('custom panel '+i,panel);
+            boundary={start:120,valid:false};menu.refresh();check('stale '+i,panel.querySelector('.stmb-mini-boundary'));
+            menu.close();frame.remove();
+          }
+          document.body.setAttribute('data-result',bad.length?'FAIL':'PASS');
+          document.body.append(document.createTextNode(bad.join(' | ')));
+          `;
+          const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+          fs.writeFileSync('/tmp/sloth-compact-menu-check.html','<!doctype html><html><head><meta charset="utf-8"><style>body{font:14px Arial,sans-serif;}'+css.slice(css.indexOf('/* Sloth mini menu: fixed overlay'))+'</style></head><body><pre hidden id="source">'+escape(raw)+'</pre><script>'+js.replaceAll('</script','<\\/script')+'</script></body></html>');
+          NODE
+          chrome="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$chrome"
+          "$chrome" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --dump-dom --virtual-time-budget=2000 file:///tmp/sloth-compact-menu-check.html > /tmp/sloth-compact-menu-check.out
+          if ! grep -q 'data-result="PASS"' /tmp/sloth-compact-menu-check.out; then tail -c 5000 /tmp/sloth-compact-menu-check.out; exit 1; fi
+          echo 'All 11 localized menu labels and progress phases fit the compact panel without horizontal clipping.'
+      - run: bun run build
+      - run: node --check index.build.js
+      - name: Commit verified bundle and version
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          grep -q 'SlothMiniSideReviewing' index.build.js
+          node -e 'const fs=require("fs");const p="manifest.json",s=fs.readFileSync(p,"utf8");if(JSON.parse(s).version!=="9.4.0-ambasa.17")throw Error("Unexpected version");fs.writeFileSync(p,s.replace("9.4.0-ambasa.17","9.4.0-ambasa.18"));'
+          git add -- index.build.js index.build.js.map style.build.css manifest.json
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Build verified compact mini menu 9.4.0-ambasa.18'
+          git push origin HEAD:refs/heads/fix/sloth-mini-compact-menu-20261129

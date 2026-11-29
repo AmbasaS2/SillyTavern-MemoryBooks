@@ -26,7 +26,7 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,isBusy,onAct
         const rightEdge=leftEdge+(vp?.width??document.documentElement.clientWidth);
         const bottomEdge=topEdge+(vp?.height??document.documentElement.clientHeight);
         const anchor=trigger.getBoundingClientRect(), margin=6, gap=5;
-        panel.style.width=Math.max(0,Math.min(216,rightEdge-leftEdge-2*margin))+'px';
+        panel.style.width=Math.max(0,Math.min(170,rightEdge-leftEdge-2*margin))+'px';
         const above=anchor.top-topEdge-gap-margin,below=bottomEdge-anchor.bottom-gap-margin;
         const placeAbove=above>=Math.min(panel.scrollHeight,240)||above>=below;
         panel.style.maxHeight=Math.max(36,placeAbove?above:below)+'px';
