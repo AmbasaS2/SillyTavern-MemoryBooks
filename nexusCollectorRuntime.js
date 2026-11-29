@@ -1682,6 +1682,7 @@ async function settleSlothAutoAttempt(ref,attempt,status) {
 }
 
 function collectionProfile(settings, profileIndex, stConnectionProfileId) {
+    if(!stConnectionProfileId&&profileIndex===-1)throw new Error(t('Missing connection profile','STMemoryBooks_MissingConnectionProfile'));
     return stConnectionProfileId ? {stConnectionProfileId} :
         settings.profiles?.[profileIndex ?? settings.defaultProfile] || settings.profiles?.[settings.defaultProfile];
 }

@@ -169,7 +169,10 @@ export const settingsTemplate = Handlebars.compile(`
             <span data-i18n="STMemoryBooks_SlothAIModule">Memory collection AI</span>
             <select id="stmb-sloth-profile-select" class="text_pole">
                 {{#if slothConnectionProfileMissing}}
-                <option value="st:{{slothConnectionProfileId}}" selected disabled data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
+                <option value="st:{{slothConnectionProfileId}}" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
+                {{/if}}
+                {{#if slothProfileMissing}}
+                <option value="missing" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
                 {{/if}}
                 {{#each slothProfiles}}
                 <option value="{{@index}}" {{#unless @root.slothConnectionProfileId}}{{#if isSlothProfile}}selected{{/if}}{{/unless}}>{{name}}</option>
@@ -238,6 +241,25 @@ export const settingsTemplate = Handlebars.compile(`
         <details id="stmb-sloth-advanced" class="stmb-workspace-drawer">
           <summary data-i18n="STMemoryBooks_SlothAdvanced">Advanced settings</summary>
           <div class="stmb-sloth-advanced-fields">
+            <label class="checkbox_label">
+              <input id="stmb-sloth-remember-profile" type="checkbox" {{#if slothRememberProfile}}checked{{/if}}>
+              <span data-i18n="STMemoryBooks_SlothRememberProfile">Remember collection AI for this chat</span>
+            </label>
+            <label for="stmb-sloth-maintenance-profile" class="stmb-sloth-select-row">
+              <span data-i18n="STMemoryBooks_SlothMaintenanceAI">Memory Workshop AI</span>
+              <select id="stmb-sloth-maintenance-profile" class="text_pole">
+                <option value="inherit" {{#if slothMaintenanceInherit}}selected{{/if}} data-i18n="STMemoryBooks_SlothMaintenanceInherit">Use collection AI</option>
+                {{#if slothMaintenanceMissing}}
+                <option value="{{slothMaintenanceValue}}" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
+                {{/if}}
+                {{#each slothProfiles}}
+                <option value="{{@index}}" {{#if isMaintenanceProfile}}selected{{/if}}>{{name}}</option>
+                {{/each}}
+                {{#each slothConnectionProfiles}}
+                <option value="st:{{id}}" {{#if maintenanceSelected}}selected{{/if}} title="{{model}}">{{name}}</option>
+                {{/each}}
+              </select>
+            </label>
             <label class="checkbox_label">
               <input id="stmb-sloth-composer-enabled" type="checkbox" {{#if slothComposerEnabled}}checked{{/if}}>
               <span data-i18n="STMemoryBooks_SlothComposerToggle">Show Memory Books mini menu</span>

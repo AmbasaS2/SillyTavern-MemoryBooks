@@ -2142,5 +2142,8 @@
     "STMemoryBooks_Example30000": "예시) 30000",
     "STMemoryBooks_Example2": "예시) 2",
     "STMemoryBooks_Example50": "예시) 50",
-    "STMemoryBooks_Example0": "예시) 0"
+    "STMemoryBooks_Example0": "예시) 0",
+    "STMemoryBooks_SlothRememberProfile": "이 채팅의 수집 AI 기억하기",
+    "STMemoryBooks_SlothMaintenanceAI": "기억 정비소 AI",
+    "STMemoryBooks_SlothMaintenanceInherit": "수집 AI 사용"
 }

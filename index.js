@@ -92,6 +92,7 @@ import { showSlothCollectionStats } from './slothCollectionStatsDialog.js';
 import { DEFAULT_SLOTH_VISIBLE_TAIL, normalizeSlothVisibleTail, getNexusRecallModes, fingerprintSlothReviewedRanges } from './nexusCollectionPolicy.js';
 import { createSlothBoundaryResolver } from './slothMemoryBoundary.js';
 import { SLOTH_AUTOMATIC_DEFAULTS, getSlothAutomaticSettings } from './slothAutomaticCollection.js';
+import { parseSlothProfileChoice, getSlothProfileChoice, getSlothProfileOptionValue, resolveSlothProfileChoice, setGlobalSlothProfileChoice } from './slothProfileSelection.js';
 import { createBranchLorebookController } from "./branchLorebooks.js";
 import {
   initializePendingProgress, progressChatLoaded, captureProgressSource, buildProgressOrigin,
@@ -1651,6 +1652,7 @@ async function handleChatChanged(chatId) {
   queueDeletedMessageRollbackUnhideRecovery(getStmbChatKey(), getMemoryRollbackChatId());
   void refreshMemoryTierMacroCache();
   void maybePromptContextSettingForChatOpen();
+  if(currentPopupInstance?.dlg.open)syncSlothProfileSelectors(currentPopupInstance,initializeSettings());
 
   scheduleSceneButtonRefresh(true);
   setTimeout(() => {
@@ -11339,8 +11341,11 @@ function buildSlothTemplateData(settings) {
   const slothRoleActive = slothRoleMemory.state === 'ready' && slothRoleNexus.state === 'ready';
   const slothFirstSetup = canStartNexusSetup(slothChatRef, settings);
   const {stConnectionProfileId,profileIndex:slothProfileIndex} = getSlothProfileConfiguration(settings);
+  const slothMarkers=getSceneMarkers();
+  const maintenance=settings.moduleSettings.slothMaintenanceProfile;
+  const maintenanceValue=maintenance?getSlothProfileOptionValue(settings,maintenance):'inherit';
   const slothConnectionProfiles = listChatCompletionProfiles(globalThis.SillyTavern?.getContext?.())
-    .map(({ id, name, model }) => ({ id, name, model, selected: id === stConnectionProfileId }));
+    .map(({ id, name, model }) => ({ id, name, model, selected: id === stConnectionProfileId, maintenanceSelected:'st:'+id===maintenanceValue }));
   const slothComposerIconId = getSlothComposerIcon(settings);
   const slothComposerIcons = Object.entries(SLOTH_COMPOSER_ICONS).map(([id,[label,key]]) => ({
     id, title:translate(label,'STMemoryBooks_'+key), selected:id===slothComposerIconId,
@@ -11361,7 +11366,13 @@ function buildSlothTemplateData(settings) {
     slothProfiles: settings.profiles.map((profile, index) => ({
       name: profile.isBuiltinCurrentST ? translate('Current SillyTavern Settings','STMemoryBooks_Profile_CurrentST') : profile.name,
       isSlothProfile: index === slothProfileIndex,
+      isMaintenanceProfile:String(index)===maintenanceValue,
     })),
+    slothRememberProfile:!!slothMarkers.slothChatProfile,
+    slothProfileMissing:slothProfileIndex<0&&!stConnectionProfileId,
+    slothMaintenanceInherit:!maintenance,
+    slothMaintenanceMissing:maintenanceValue==='missing'||(maintenanceValue.startsWith('st:')&&!slothConnectionProfiles.some(profile=>profile.maintenanceSelected)),
+    slothMaintenanceValue:maintenanceValue,
     slothRoleActive,
     slothModeActive,
     slothFirstSetup,
@@ -11833,12 +11844,30 @@ function mountSlothPromptLibraries(content,settings) {
   if(side&&!side.firstElementChild) mountSlothSidePromptSettings(side,settings);
 }
 
-function getSlothProfileConfiguration(settings) {
-  const saved = settings.profiles.findIndex(profile => profile.name === settings.moduleSettings.slothProfileName);
-  return {
-    profileIndex: saved >= 0 ? saved : settings.defaultProfile,
-    stConnectionProfileId: String(settings.moduleSettings.slothConnectionProfileId || ''),
+function getSlothProfileConfiguration(settings, maintenance=false) {
+  return resolveSlothProfileChoice(settings,getSlothProfileChoice(settings,getSceneMarkers(),maintenance));
+}
+function syncSlothProfileSelectors(popup,settings) {
+  if(!popup?.dlg?.open)return;
+  const markers=getSceneMarkers();
+  const current=getSlothProfileOptionValue(settings,getSlothProfileChoice(settings,markers));
+  const maintenance=settings.moduleSettings.slothMaintenanceProfile;
+  const values={
+    'stmb-sloth-profile-select':current,
+    'stmb-sloth-maintenance-profile':maintenance?getSlothProfileOptionValue(settings,maintenance):'inherit',
   };
+  for(const [id,value] of Object.entries(values)){
+    const select=popup.dlg.querySelector('#'+id);
+    if(!select)continue;
+    for(const option of select.querySelectorAll('[data-stmb-missing-profile]'))if(option.value!==value)option.remove();
+    if(!Array.from(select.options).some(option=>option.value===value)){
+      const option=new Option(translate('Missing connection profile','STMemoryBooks_MissingConnectionProfile'),value);
+      option.disabled=true;option.dataset.stmbMissingProfile='true';select.append(option);
+    }
+    if(select.value!==value)select.value=value;
+  }
+  const remember=popup.dlg.querySelector('#stmb-sloth-remember-profile');
+  if(remember)remember.checked=!!markers.slothChatProfile;
 }
 
 async function runSlothCollectionEntryPoint({ signal, onSaveStart, range=null, batch=false } = {}) {
@@ -12150,10 +12179,8 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   if (cancelSlothCollectionFrom(button) || activeSlothCollectionButton || activeSlothMiniOperation || isSlothOperationBusy()) return;
   if (getMemoryBooksMode(settings, getCurrentStmbChatRef(), getStmbChatKey()) !== 'sloth') return;
   if (popupElement.querySelector('button[data-stmb-sloth-action]:disabled')) return;
-  const choice = popupElement.querySelector('#stmb-sloth-profile-select')?.value || '';
-  const stConnectionProfileId = choice.startsWith('st:') ? choice.slice(3) : '';
-  const selected = Number.parseInt(choice, 10);
-  const profileIndex = Number.isSafeInteger(selected) ? selected : settings.defaultProfile;
+  const {profileIndex,stConnectionProfileId}=getSlothProfileConfiguration(settings);
+  const maintenanceProfile=getSlothProfileConfiguration(settings,true);
   const actions = {
     collect: () => runCancellableSlothButton(button, controls =>
       runNexusCollector({ profileIndex, stConnectionProfileId, ...controls })),
@@ -12161,16 +12188,16 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     'recall-apply': () => applySlothNexusRecallSettings(),
     'nexus-health': () => showSlothNexusHealth(),
     'nexus-health-review': () => runCancellableSlothButton(button, controls =>
-      runSlothNexusHealthReview({profileIndex,stConnectionProfileId,...controls}),{
+      runSlothNexusHealthReview({...maintenanceProfile,...controls}),{
         cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel'),
         cancelled:translate('Memory analysis canceled.','STMemoryBooks_SlothHealthReviewCancelled'),
       }),
     'collection-stats': () => showSlothCollectionStats(),
     'legacy-coverage': () => reviewSlothLegacyCoverage(),
-    merge: () => runNexusSceneMerge({ profileIndex, stConnectionProfileId }),
-    split: () => runNexusSceneSplit({ profileIndex, stConnectionProfileId }),
+    merge: () => runNexusSceneMerge(maintenanceProfile),
+    split: () => runNexusSceneSplit(maintenanceProfile),
     followup: () => runNexusSidePromptFollowup({ profileIndex, stConnectionProfileId }),
-    compress: () => runSlothSceneCompression({ profileIndex, stConnectionProfileId }),
+    compress: () => runSlothSceneCompression(maintenanceProfile),
   };
   const action = button.dataset.stmbSlothAction;
   if (!Object.hasOwn(actions, action)) return;
@@ -13290,14 +13317,37 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       return;
     }
 
-    if (e.target.matches('#stmb-sloth-profile-select')) {
-      settings.moduleSettings.slothConnectionProfileId = e.target.value.startsWith('st:') ? e.target.value.slice(3) : '';
-      if (!settings.moduleSettings.slothConnectionProfileId) {
-        settings.moduleSettings.slothProfileName = settings.profiles[Number(e.target.value)]?.name || '';
+    if(e.target.matches('#stmb-sloth-profile-select, #stmb-sloth-remember-profile, #stmb-sloth-maintenance-profile')){
+      if(currentPopupInstance?.stmbSlothChatKey!==getStmbChatKey()||getMemoryBooksMode(settings,getCurrentStmbChatRef())!=='sloth'){
+        syncSlothProfileSelectors(currentPopupInstance,settings);return;
       }
-      const edit = popupElement.querySelector('[data-stmb-sloth-action="edit-profile"]');
-      if (edit) edit.hidden = !settings.profiles[Number(e.target.value)] || !!settings.profiles[Number(e.target.value)].isBuiltinCurrentST;
-      await saveSettings();
+      const markers=getSceneMarkers(),id=e.target.id;
+      if(id==='stmb-sloth-remember-profile'){
+        if(e.target.checked){
+          const choice=getSlothProfileChoice(settings,markers);
+          if(!choice){e.target.checked=false;return;}
+          markers.slothChatProfile=structuredClone(choice);
+        }else delete markers.slothChatProfile;
+        saveMetadataForCurrentContext();
+      }else if(id==='stmb-sloth-maintenance-profile'){
+        if(e.target.value==='inherit')delete settings.moduleSettings.slothMaintenanceProfile;
+        else {
+          const choice=parseSlothProfileChoice(settings,e.target.value);
+          if(!choice)return;
+          settings.moduleSettings.slothMaintenanceProfile=choice;
+        }
+        await saveSettings();
+      }else{
+        const choice=parseSlothProfileChoice(settings,e.target.value);
+        if(!choice)return;
+        if(markers.slothChatProfile){
+          markers.slothChatProfile=choice;
+          saveMetadataForCurrentContext();
+        }else if(setGlobalSlothProfileChoice(settings,choice))await saveSettings();
+        const edit=popupElement.querySelector('[data-stmb-sloth-action="edit-profile"]');
+        if(edit)edit.hidden=!settings.profiles[Number(e.target.value)]||!!settings.profiles[Number(e.target.value)].isBuiltinCurrentST;
+      }
+      syncSlothProfileSelectors(currentPopupInstance,settings);
       return;
     }
 
