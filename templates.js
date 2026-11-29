@@ -169,7 +169,10 @@ export const settingsTemplate = Handlebars.compile(`
             <span data-i18n="STMemoryBooks_SlothAIModule">Memory collection AI</span>
             <select id="stmb-sloth-profile-select" class="text_pole">
                 {{#if slothConnectionProfileMissing}}
-                <option value="st:{{slothConnectionProfileId}}" selected disabled data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
+                <option value="st:{{slothConnectionProfileId}}" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
+                {{/if}}
+                {{#if slothProfileMissing}}
+                <option value="missing" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
                 {{/if}}
                 {{#each slothProfiles}}
                 <option value="{{@index}}" {{#unless @root.slothConnectionProfileId}}{{#if isSlothProfile}}selected{{/if}}{{/unless}}>{{name}}</option>
@@ -238,6 +241,25 @@ export const settingsTemplate = Handlebars.compile(`
         <details id="stmb-sloth-advanced" class="stmb-workspace-drawer">
           <summary data-i18n="STMemoryBooks_SlothAdvanced">Advanced settings</summary>
           <div class="stmb-sloth-advanced-fields">
+            <label class="checkbox_label">
+              <input id="stmb-sloth-remember-profile" type="checkbox" {{#if slothRememberProfile}}checked{{/if}}>
+              <span data-i18n="STMemoryBooks_SlothRememberProfile">Remember collection AI for this chat</span>
+            </label>
+            <label for="stmb-sloth-maintenance-profile" class="stmb-sloth-select-row">
+              <span data-i18n="STMemoryBooks_SlothMaintenanceAI">Memory Workshop AI</span>
+              <select id="stmb-sloth-maintenance-profile" class="text_pole">
+                <option value="inherit" {{#if slothMaintenanceInherit}}selected{{/if}} data-i18n="STMemoryBooks_SlothMaintenanceInherit">Use collection AI</option>
+                {{#if slothMaintenanceMissing}}
+                <option value="{{slothMaintenanceValue}}" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
+                {{/if}}
+                {{#each slothProfiles}}
+                <option value="{{@index}}" {{#if isMaintenanceProfile}}selected{{/if}}>{{name}}</option>
+                {{/each}}
+                {{#each slothConnectionProfiles}}
+                <option value="st:{{id}}" {{#if maintenanceSelected}}selected{{/if}} title="{{model}}">{{name}}</option>
+                {{/each}}
+              </select>
+            </label>
             <label class="checkbox_label">
               <input id="stmb-sloth-composer-enabled" type="checkbox" {{#if slothComposerEnabled}}checked{{/if}}>
               <span data-i18n="STMemoryBooks_SlothComposerToggle">Show Memory Books mini menu</span>
@@ -715,7 +737,7 @@ export const generalSettingsTemplate = Handlebars.compile(`
             <small class="opacity50p" data-i18n="STMemoryBooks_MaxTokensDesc">Maximum number of tokens to use for memory summaries.</small>
             <input type="number" id="stmb-max-tokens" class="text_pole"
                 value="{{maxTokens}}" min="0" step="1"
-                placeholder="4000">
+                placeholder="Example) 4000" data-i18n="[placeholder]STMemoryBooks_Example4000">
         </label>
     </div>
 
@@ -725,7 +747,7 @@ export const generalSettingsTemplate = Handlebars.compile(`
             <small class="opacity50p" data-i18n="STMemoryBooks_TokenWarningDesc">Show confirmation dialog when estimated input tokens exceed this threshold. Default: 30,000</small>
             <input type="number" id="stmb-token-warning-threshold" class="text_pole"
                 value="{{tokenWarningThreshold}}" min="1000" max="200000" step="1000"
-                placeholder="30000">
+                placeholder="Example) 30000" data-i18n="[placeholder]STMemoryBooks_Example30000">
         </label>
     </div>
 
@@ -783,7 +805,7 @@ export const generalSettingsTemplate = Handlebars.compile(`
             <small class="opacity50p" data-i18n="STMemoryBooks_UnhiddenCountDesc">Number of recent messages to leave visible when auto-hiding (0 = hide all up to scene end)</small>
             <input type="number" id="stmb-unhidden-entries-count" class="text_pole"
                 value="{{unhiddenEntriesCount}}" min="0" max="50" step="1"
-                placeholder="2">
+                placeholder="Example) 2" data-i18n="[placeholder]STMemoryBooks_Example2">
         </label>
     </div>
 
@@ -840,7 +862,7 @@ export const automaticMemoriesSettingsTemplate = Handlebars.compile(`
             <small class="opacity50p" data-i18n="STMemoryBooks_AutoSummaryIntervalDesc">Number of messages after which to automatically create a memory summary.</small>
             <input type="number" id="stmb-auto-summary-interval" class="text_pole"
                 value="{{autoSummaryInterval}}" min="5" max="200" step="1"
-                placeholder="50">
+                placeholder="Example) 50" data-i18n="[placeholder]STMemoryBooks_Example50">
         </label>
     </div>
 
@@ -849,7 +871,7 @@ export const automaticMemoriesSettingsTemplate = Handlebars.compile(`
             <h4 data-i18n="STMemoryBooks_AutoSummaryBuffer">Auto-Summary Buffer:</h4>
             <small class="opacity50p" data-i18n="STMemoryBooks_AutoSummaryBufferDesc">Delay auto-summary by X messages (belated generation). Default 2, max 50.</small>
             <input type="number" id="stmb-auto-summary-buffer" class="text_pole"
-                value="{{autoSummaryBuffer}}" min="0" max="50" step="1" placeholder="0">
+                value="{{autoSummaryBuffer}}" min="0" max="50" step="1" placeholder="Example) 0" data-i18n="[placeholder]STMemoryBooks_Example0">
         </label>
     </div>
 

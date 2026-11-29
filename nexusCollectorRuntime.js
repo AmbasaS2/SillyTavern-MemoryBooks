@@ -1032,7 +1032,8 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
             html(t('Source','STMemoryBooks_SlothMiniSource')) +
             '<select class="text_pole" id="stmb-sideprompt-source">' + options + '</select></label>' +
             '<label class="stmb-sloth-edit" id="stmb-mini-side-range-row">'+html(t('Chat message range (e.g. 120-145)','STMemoryBooks_SlothMiniRangeHelp'))+
-            '<input class="text_pole" id="stmb-mini-side-range" type="text" placeholder="120-145"></label>'+
+            '<input class="text_pole" id="stmb-mini-side-range" type="text" placeholder="'+
+            html(t('Example) 120-145','STMemoryBooks_ExampleRange'))+'"></label>'+
             sidePromptCheckboxes(runnable, t('Choose prompts to run', 'STMemoryBooks_SlothSideChoose'),preferRange||requestedPresetIds!==null) +
             '</div>'), POPUP_TYPE.CONFIRM, '', {
             wide: false, allowVerticalScrolling: true,
@@ -1681,6 +1682,7 @@ async function settleSlothAutoAttempt(ref,attempt,status) {
 }
 
 function collectionProfile(settings, profileIndex, stConnectionProfileId) {
+    if(!stConnectionProfileId&&profileIndex===-1)throw new Error(t('Missing connection profile','STMemoryBooks_MissingConnectionProfile'));
     return stConnectionProfileId ? {stConnectionProfileId} :
         settings.profiles?.[profileIndex ?? settings.defaultProfile] || settings.profiles?.[settings.defaultProfile];
 }

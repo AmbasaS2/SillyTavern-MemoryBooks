@@ -2135,5 +2135,15 @@
     "STMemoryBooks_SlothMiniClear": "초기화",
     "STMemoryBooks_SlothMiniRecoverFirst": "기억 수집을 먼저 눌러 이전 보류 응답을 확인해 주세요.",
     "STMemoryBooks_SlothMiniSource": "원문 범위",
-    "STMemoryBooks_SlothMiniChatRange": "채팅 메시지 범위"
+    "STMemoryBooks_SlothMiniChatRange": "채팅 메시지 범위",
+    "STMemoryBooks_ExampleRange": "예시) 120-145",
+    "STMemoryBooks_ExampleStart": "예시) 120",
+    "STMemoryBooks_Example4000": "예시) 4000",
+    "STMemoryBooks_Example30000": "예시) 30000",
+    "STMemoryBooks_Example2": "예시) 2",
+    "STMemoryBooks_Example50": "예시) 50",
+    "STMemoryBooks_Example0": "예시) 0",
+    "STMemoryBooks_SlothRememberProfile": "이 채팅의 수집 AI 기억하기",
+    "STMemoryBooks_SlothMaintenanceAI": "기억 정비소 AI",
+    "STMemoryBooks_SlothMaintenanceInherit": "수집 AI 사용"
 }
