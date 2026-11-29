@@ -111,6 +111,13 @@
 .mes.stmb_memory_boundary_target {
     padding-top: 30px;
 }
+.mes.stmb_memory_boundary_target_after {
+    padding-bottom: 30px;
+}
+.mes.stmb_memory_boundary_target_after > .stmb_memory_boundary_divider {
+    top: auto;
+    bottom: 8px;
+}
 
 .stmb_memory_boundary_divider {
     position: absolute;

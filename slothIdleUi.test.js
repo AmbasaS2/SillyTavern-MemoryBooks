@@ -72,6 +72,7 @@ test('message snapshots remain synchronous, while visible Sloth status redraw is
         getMemoryBooksMode,extension_settings:{STMemoryBooks:settings},getCurrentStmbChatRef:()=>ref,getStmbChatKey:()=>'one',
         chat:[],currentPopupInstance:popup,invalidateSlothAutomaticProgress:()=>invalidations++,
         setTimeout:fn=>{timers.push(fn);return timers.length;},syncSlothAutomaticStatus:()=>redraws++,
+        slothBoundaryResolver:{invalidate:()=>false},
         memoryRollbackDeletionTracker:{snapshot:(_key,_chat,id)=>snapshots.push(id)},
     });
     change(1);change(2);assert.equal(timers.length,0);assert.equal(invalidations,2);

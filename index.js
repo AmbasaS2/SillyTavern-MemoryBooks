@@ -87,7 +87,8 @@ import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCo
 import { createSlothMiniMenu, parseSlothMiniRange, parseSlothMiniStart } from './slothMiniMenu.js';
 import { mountSlothCollectionPrompts, mountSlothSidePromptSettings } from './slothSettingsDialogs.js';
 import { showSlothCollectionStats } from './slothCollectionStatsDialog.js';
-import { DEFAULT_SLOTH_VISIBLE_TAIL, normalizeSlothVisibleTail, getNexusRecallModes } from './nexusCollectionPolicy.js';
+import { DEFAULT_SLOTH_VISIBLE_TAIL, normalizeSlothVisibleTail, getNexusRecallModes, fingerprintSlothReviewedRanges } from './nexusCollectionPolicy.js';
+import { createSlothBoundaryResolver } from './slothMemoryBoundary.js';
 import { SLOTH_AUTOMATIC_DEFAULTS, getSlothAutomaticSettings } from './slothAutomaticCollection.js';
 import { createBranchLorebookController } from "./branchLorebooks.js";
 import {
@@ -874,21 +875,25 @@ function getMemoryBoundaryModeOptions(selectedMode) {
   ];
 }
 
-function getMemoryBoundaryTargetId() {
+const slothBoundaryResolver = createSlothBoundaryResolver(fingerprintSlothReviewedRanges);
+
+function getMemoryBoundaryTarget() {
+  if (!isOriginalMemoryBooksChat()) {
+    const markers = getSceneMarkers();
+    if (!markers?.slothCollection && !markers?.slothLegacyCoverage) return null;
+    const ref = getCurrentStmbChatRef();
+    const chatKey = getStmbChatKey(ref);
+    const settings = extension_settings.STMemoryBooks;
+    const nexus = getNexusRoleResolutionForChatRef('nexus', ref, settings);
+    const memory = getNexusRoleResolutionForChatRef('memory', ref, settings);
+    if (nexus.state !== 'ready' || memory.state !== 'ready') return null;
+    return slothBoundaryResolver.resolve({chat,chatKey,roles:{nexus:nexus.name,memory:memory.name},markers});
+  }
   const highest = getHighestMemoryProcessed();
-  if (!Number.isFinite(highest)) {
-    return null;
-  }
-
+  if (!Number.isFinite(highest)) return null;
   const nextId = highest + 1;
-  if (chat[nextId]) {
-    return nextId;
-  }
-
-  if (chat[highest]) {
-    return highest;
-  }
-
+  if (chat[nextId]) return {id:nextId,after:false,highest};
+  if (chat[highest]) return {id:highest,after:false,highest};
   return null;
 }
 
@@ -899,16 +904,20 @@ function getRenderedMessageElement(messageId) {
 
 let memoryBoundaryDivider = null;
 let memoryBoundaryElement = null;
+let memoryBoundaryAfter = false;
 
 function refreshMemoryBoundaryDivider() {
-  const targetElement = isMemoryBoundaryDividerEnabled()
-    ? getRenderedMessageElement(getMemoryBoundaryTargetId()) : null;
-  if (targetElement && targetElement === memoryBoundaryElement && memoryBoundaryDivider?.parentElement === targetElement) return;
+  const target = isMemoryBoundaryDividerEnabled() ? getMemoryBoundaryTarget() : null;
+  const targetElement = getRenderedMessageElement(target?.id);
+  const after = Boolean(targetElement && target?.after);
+  if (targetElement === memoryBoundaryElement && after === memoryBoundaryAfter &&
+      (!targetElement || memoryBoundaryDivider?.parentElement === targetElement)) return;
 
   memoryBoundaryDivider?.remove();
-  memoryBoundaryElement?.classList.remove("stmb_memory_boundary_target");
+  memoryBoundaryElement?.classList.remove(memoryBoundaryAfter ? "stmb_memory_boundary_target_after" : "stmb_memory_boundary_target");
   memoryBoundaryDivider = null;
   memoryBoundaryElement = targetElement;
+  memoryBoundaryAfter = after;
   if (!targetElement) {
     return;
   }
@@ -917,8 +926,9 @@ function refreshMemoryBoundaryDivider() {
   divider.classList.add("stmb_memory_boundary_divider");
   divider.setAttribute("data-i18n", "STMemoryBooks_MemoryBoundaryLabel");
   divider.textContent = translate("Memory Books boundary", "STMemoryBooks_MemoryBoundaryLabel");
-  targetElement.classList.add("stmb_memory_boundary_target");
-  targetElement.prepend(divider);
+  targetElement.classList.add(after ? "stmb_memory_boundary_target_after" : "stmb_memory_boundary_target");
+  if (after) targetElement.append(divider);
+  else targetElement.prepend(divider);
   memoryBoundaryDivider = divider;
 }
 
@@ -1226,17 +1236,17 @@ function showNoMemoryBoundaryToast() {
 }
 
 function scrollToMemoryBoundaryTarget() {
-  const highest = getHighestMemoryProcessed();
-  const targetId = getMemoryBoundaryTargetId();
+  const target = getMemoryBoundaryTarget();
+  const targetId = target?.id;
 
-  if (!Number.isFinite(highest) || !Number.isFinite(targetId)) {
+  if (!Number.isFinite(targetId)) {
     showNoMemoryBoundaryToast();
     return;
   }
 
   const targetElement = getRenderedMessageElement(targetId);
   if (targetElement) {
-    targetElement.scrollIntoView({ behavior: "smooth", block: "start" });
+    targetElement.scrollIntoView({ behavior: "smooth", block: target.after ? "end" : "start" });
     return;
   }
 
@@ -1245,11 +1255,11 @@ function scrollToMemoryBoundaryTarget() {
     chatContainer.scrollTop = 0;
   }
   toastr.info(
-    tr(
+    Number.isFinite(target.highest) ? tr(
       "STMemoryBooks_TargetNotRendered",
       "Highest memory is #{{messageId}}. Scroll up or load more messages to reach it.",
-      { messageId: highest },
-    ),
+      { messageId: target.highest },
+    ) : translate("Memory Books boundary", "STMemoryBooks_MemoryBoundaryLabel") + " #" + targetId,
     translate("STMemoryBooks", "index.toast.title"),
   );
 }
@@ -1583,6 +1593,7 @@ async function handleChatChanged(chatId) {
   narratorCastDrawerDragState?.cancel();
   memoryBoundaryButtonDragState?.cancel();
   const originChatKey = getStmbChatKey();
+  slothBoundaryResolver.invalidate();
   refreshSlothRecoveryForCurrentChat();
   invalidateSlothAutomaticProgress();
   syncSlothAutomaticStatus();
@@ -11755,6 +11766,7 @@ async function runSlothCollectionEntryPoint({ signal, onSaveStart, range=null } 
   }
   try {
     const result = await runNexusCollector({ ...getSlothProfileConfiguration(settings), signal, onSaveStart, range });
+    if (result?.receiptVerified && getStmbChatKey(ref) === getStmbChatKey()) refreshMemoryBoundaryDivider();
     if (result?.saved) await refreshSlothRoleControls();
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -12021,6 +12033,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   try {
     const result = await actions[action]();
     if (result?.saved) {
+      if ((action === 'collect' && result.receiptVerified) || action === 'legacy-coverage') refreshMemoryBoundaryDivider();
       if (currentPopupInstance?.dlg === popupElement) await refreshSlothRoleControls();
     }
   } catch (error) {
@@ -12054,6 +12067,7 @@ function invalidateSlothStatusForMessageChange(ref = getCurrentStmbChatRef()) {
 function recordMemoryBooksMessageChange(messageId) {
   const ref = getCurrentStmbChatRef();
   invalidateSlothStatusForMessageChange(ref);
+  if (slothBoundaryResolver.invalidate(messageId)) scheduleSceneButtonRefresh(false, true);
   memoryRollbackDeletionTracker.snapshot(getStmbChatKey(ref), chat, messageId);
 }
 
@@ -12169,6 +12183,7 @@ async function changeSlothRoleLinks(settings, ref, edit, ensure = []) {
       await eventSource.emit(event_types.WORLDINFO_SETTINGS_UPDATED);
     }
     invalidateSlothAutomaticProgress();
+    refreshMemoryBoundaryDivider();
     void refreshMemoryTierMacroCache();
     return true;
   });
@@ -12600,6 +12615,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       if (getStmbChatKey(ref) !== getStmbChatKey()) { await refreshPopupContent(); return; }
       memoryReminderController?.dismiss();
       checkMemoryReminders();
+      refreshMemoryBoundaryDivider();
       await refreshPopupContent({loadOriginal:next === 'original'});
       syncMemoryBooksModeUi(popupElement, settings);
       await activateTab(next);
@@ -14868,6 +14884,7 @@ function setupEventListeners() {
   },true);
   const refreshAfterSlothRename=()=>{
     invalidateSlothAutomaticProgress();
+    refreshMemoryBoundaryDivider();
     populateInlineButtons();
     void refreshSlothRoleControls({forceRoles:true});
   };
@@ -14987,6 +15004,7 @@ function setupEventListeners() {
       isTail: Number(deletedId) === chat.length,
     };
     handleMessageDeletion(deletion, settings);
+    slothBoundaryResolver.invalidate();
     refreshMemoryBoundaryUi();
     if (deletion.isTail) restoreNarratorCastFromTimeline();
     else refreshNarratorCastDrawer();
@@ -15091,6 +15109,7 @@ function setupEventListeners() {
         const outcome=await runNexusCollector({
           ...getSlothProfileConfiguration(extension_settings.STMemoryBooks),automaticChatKey:completed.key,
         });
+        if (outcome?.receiptVerified && completed.key === getStmbChatKey()) refreshMemoryBoundaryDivider();
         if (outcome?.saved) await refreshSlothRoleControls();
       } catch (error) { console.warn('🦥 STMemoryBooks', 'Automatic Sloth collection stopped:',error); }
       finally { syncSlothAutomaticStatus(); }

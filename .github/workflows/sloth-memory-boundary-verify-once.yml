@@ -1,0 +1,46 @@
+name: One-time Sloth memory boundary verification
+on:
+  push:
+    branches: [fix/sloth-memory-boundary-20261129]
+    paths: ['.github/workflows/sloth-memory-boundary-verify-once.yml']
+permissions:
+  contents: write
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Verify no new polling, observers, event registrations or metadata writes
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const before=execFileSync('git',['show','2e8d43494cb0eca72c3a312b2fbf1cae29044cc7:index.js'],{encoding:'utf8'});
+          const after=fs.readFileSync('index.js','utf8');
+          for(const pattern of [/new MutationObserver\(/g,/new ResizeObserver\(/g,/\.observe\(/g,/eventSource\.(?:on|makeFirst|makeLast)\(/g,/addEventListener\(/g,/setInterval\(/g,/setTimeout\(/g,/saveMetadataForCurrentContext\(/g,/saveChatDebounced\(/g]){
+            assert.equal([...after.matchAll(pattern)].length,[...before.matchAll(pattern)].length,String(pattern));
+          }
+          const module=fs.readFileSync('slothMemoryBoundary.js','utf8');
+          assert.doesNotMatch(module,/MutationObserver|ResizeObserver|setInterval|setTimeout|addEventListener|fetch\(|saveMetadata|document\./);
+          NODE
+      - run: node --test
+      - run: bun run build
+      - run: node --check index.build.js
+      - name: Commit verified bundle and version
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node -e 'const fs=require("fs");const p="manifest.json",s=fs.readFileSync(p,"utf8");if(JSON.parse(s).version!=="9.4.0-ambasa.20")throw Error("Unexpected version");fs.writeFileSync(p,s.replace("9.4.0-ambasa.20","9.4.0-ambasa.21"));'
+          git add -- index.build.js index.build.js.map style.build.css manifest.json
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Build verified Sloth memory boundary 9.4.0-ambasa.21'
+          git push origin HEAD:refs/heads/fix/sloth-memory-boundary-20261129
