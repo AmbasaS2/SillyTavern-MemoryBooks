@@ -1585,7 +1585,9 @@ async function resolveAfterMemoryItems(sceneMarkers, moduleSettings, sceneContex
 
 /** Prepare a reviewed Sloth note for the selected lorebook. */
 export async function proposeReviewedSidePrompt(preset, lorebookName, original, compiledScene, profile, savedScene,
-    { recallMode = 'disabled', nexus, chatRef, storyKey='', allowLegacyInheritance=false, onRequestMetric=null, signal=null } = {}) {
+    { recallMode = 'disabled', nexus, chatRef, storyKey='', allowLegacyInheritance=false, onRequestMetric=null, signal=null, sourceThrough } = {}) {
+    if(preset.sharedKey&&collectTemplateRuntimeMacros({prompt:preset.text,responseFormat:preset.responseFormat}).length)
+        throw new Error('This shared prompt requires unresolved command macros. Use the Original command or save a compatible Sloth copy.');
     // A saved summary is not proof of exact dialogue.
     if (preset.id === SLOTH_QUOTES_ID && !compiledScene) {
         throw new Error('Memorable Quotes requires the original chat messages.');
@@ -1660,6 +1662,7 @@ export async function proposeReviewedSidePrompt(preset, lorebookName, original, 
                 metadataUpdates:{STMB_slothSideNote:true,STMB_slothSideBook:true,STMB_slothSideArchive:recallMode === 'disabled',
                     ...(adopted ? { STMB_slothPreserveTitle:true,
                         STMB_slothPreviousSideHistory:target.STMB_sidePromptHistory || null } : {}),
+                    ...(Number.isSafeInteger(sourceThrough)?{[`STMB_sp_${tpl.key}_lastMsgId`]:sourceThrough}:{}),
                     [`STMB_sp_${tpl.key}_lastRunAt`]:new Date().toISOString()},
             }]).lorebookData,
         };

@@ -12,7 +12,7 @@ import { getSlothSideDestination, getSlothSidePresets, getSlothSideRecall,
     isSlothSideLinked, setSlothSideLinked, normalizeSlothSideRecall, SLOTH_CREATE_SIDE_BOOK, slothSideBookName, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
 import { getActiveNexusRoleContext } from './nexusCharacterRolesRuntime.js';
 import { getCurrentStmbChatRef, getStmbChatKey } from './stmbJobs.js';
-import { getSlothSideContinuationOptions } from './nexusCollectorRuntime.js';
+import { getSlothSideContinuationOptions, resetSlothTrackerCheckpoint } from './nexusCollectorRuntime.js';
 import { markStmbPopup } from './utils.js';
 import { saveSlothSharedSideTemplate, removeSlothSharedSideTemplate } from './sidePromptsManager.js';
 import { getLocalSlothSidePresets } from './slothSidePrompts.js';
@@ -524,10 +524,24 @@ export function mountSlothSidePromptSettings(target,settings) {
         tracker.title=t('Run this linked Side Prompt after this many visible messages. Interval trackers use their own source and review instead of running after memory collection.','SlothTrackerHelp');
         tracker.setAttribute('aria-label',t('Tracker interval (0 = off)','SlothTrackerInterval'));
         trackerRow.append(tracker);
-        wrapper.querySelector('.stmb-side-card-body').append(trackerRow);
+        const reset=document.createElement('button');
+        reset.type='button';reset.className='menu_button';
+        reset.textContent=t('Restart tracker from here','SlothTrackerReset');
+        reset.addEventListener('click',async()=>{
+            try{
+                verifyChat();const id=row.record?.id;if(!id)return;
+                const text=t('Start counting from the current chat end? Existing notes and memory coverage are unchanged.','SlothTrackerResetConfirm');
+                if(await markStmbPopup(new Popup(html(text),POPUP_TYPE.CONFIRM,'')).show()!==POPUP_RESULT.AFFIRMATIVE)return;
+                verifyChat();if(row.record?.id!==id)return;
+                await resetSlothTrackerCheckpoint(id,ref);
+                toastr.success(t('Tracker checkpoint reset.','SlothTrackerResetDone'),'STMemoryBooks');
+            }catch(error){reportSettingsError(error);}
+        });
+        wrapper.querySelector('.stmb-side-card-body').append(trackerRow,reset);
         row.refreshTracker=()=>{
             tracker.disabled=!enabled||!row.record?.id||!isSlothSideLinked(settings,row.record.id,ref);
             tracker.value=String(getSlothTrackerInterval(settings,row.record?.id,ref));
+            reset.disabled=tracker.disabled;
         };
         tracker.addEventListener('change',async()=>{
             try{verifyChat();if(!row.record?.id||tracker.disabled)return;

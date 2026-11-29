@@ -83,7 +83,7 @@ import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCo
   beginSlothLorebookRename, observeSlothLorebookSave, finishSlothLorebookRename, finishPendingSlothLorebookRenames,
   hasPendingSlothSideRename, SLOTH_RENAME_RETRIED_EVENT,
   getSlothAutomaticProgress, invalidateSlothAutomaticProgress, isSlothOperationBusy, hasSlothPaidDraft,
-  refreshSlothPaidDraft, isSlothRecoveryUnavailable, getSlothCollectionBoundary, setSlothCollectionBoundary, runSlothUndoLatest } from './nexusCollectorRuntime.js';
+  refreshSlothPaidDraft, isSlothRecoveryUnavailable, getSlothCollectionBoundary, setSlothCollectionBoundary, runSlothUndoLatest, runSlothTrackers } from './nexusCollectorRuntime.js';
 import { createSlothMiniMenu, parseSlothMiniRange, parseSlothMiniStart } from './slothMiniMenu.js';
 import { getSlothSidePresets, getConfiguredSlothSidePresets, getRunnableSlothSidePresets,
   isSlothSideLinked, setSlothSideLinked, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
@@ -15443,21 +15443,29 @@ function setupEventListeners() {
     if (processor && processor.messageId === messageId &&
         (!processor.isFinished || processor.isStopped || processor.abortController?.signal?.aborted)) return;
     slothGeneration = null;
-    if (!getSlothAutomaticSettings(extension_settings.STMemoryBooks).enabled) return;
+    const trackersEnabled=()=>{
+      const settings=extension_settings.STMemoryBooks;
+      return !!settings?.moduleSettings?.slothTrackerIntervals&&getRunnableSlothSidePresets(settings,getCurrentStmbChatRef()).some(p=>p.trackerInterval>0);
+    };
+    if (!getSlothAutomaticSettings(extension_settings.STMemoryBooks).enabled&&!trackersEnabled()) return;
     slothAutoTimer = setTimeout(async () => {
       slothAutoTimer = undefined;
       if (slothGeneration || completed.key !== getStmbChatKey() || activeSlothAutomaticOperation ||
-          !getSlothAutomaticSettings(extension_settings.STMemoryBooks).enabled) return;
+          (!getSlothAutomaticSettings(extension_settings.STMemoryBooks).enabled&&!trackersEnabled())) return;
       const controller=new AbortController();
       const operation={chatKey:completed.key,controller,saving:false,action:'automatic',startedAt:Date.now()};
       activeSlothAutomaticOperation=operation;
       try {
-        const outcome=await runNexusCollector({
-          ...getSlothProfileConfiguration(extension_settings.STMemoryBooks),automaticChatKey:completed.key,
-          signal:controller.signal,onSaveStart:()=>{operation.saving=true;},
-        });
+        const options={...getSlothProfileConfiguration(extension_settings.STMemoryBooks),automaticChatKey:completed.key,
+          signal:controller.signal,onSaveStart:()=>{operation.saving=true;}};
+        const outcome=getSlothAutomaticSettings(extension_settings.STMemoryBooks).enabled?await runNexusCollector(options):null;
         if (outcome?.receiptVerified && completed.key === getStmbChatKey()) refreshMemoryBoundaryDivider();
         if (outcome?.saved) await refreshSlothRoleControls();
+        if(!controller.signal.aborted&&!slothGeneration&&completed.key===getStmbChatKey()&&trackersEnabled()){
+          operation.saving=false;
+          const tracked=await runSlothTrackers(options);
+          if(tracked?.saved)await refreshSlothRoleControls();
+        }
       } catch (error) { if(!controller.signal.aborted)console.warn('🦥 STMemoryBooks', 'Automatic Sloth collection stopped:',error); }
       finally {
         if(activeSlothAutomaticOperation===operation)activeSlothAutomaticOperation=null;
