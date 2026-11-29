@@ -250,7 +250,7 @@ export function createMessageDeletionTracker() {
             if (key) snapshots.delete(key);
             else snapshots.clear();
         },
-        detect(chatKey, messages) {
+        detect(chatKey, messages, { includeExactProof = false } = {}) {
             const key = String(chatKey || '').trim();
             if (!key) return null;
             const before = snapshots.get(key);
@@ -259,9 +259,15 @@ export function createMessageDeletionTracker() {
             if (!before || before.length <= after.length) return null;
 
             const removedCount = before.length - after.length;
-            const start = findDeletion(before, after, 'objectId')
-                ?? findDeletion(before, after, 'stableId');
+            const objectStart = findDeletion(before, after, 'objectId');
+            const start = objectStart ?? findDeletion(before, after, 'stableId');
             if (start === null) return null;
+            // Stable-text matching alone can be ambiguous (identical turns).
+            // Only the same unique surviving objects with unchanged source
+            // fields prove an exact deletion for Sloth's optional repair.
+            const exact = includeExactProof && objectStart !== null &&
+                new Set(before.map(item => item.objectId)).size === before.length &&
+                after.every((item, index) => item.stableId === before[index < start ? index : index + removedCount].stableId);
 
             return {
                 start,
@@ -270,6 +276,7 @@ export function createMessageDeletionTracker() {
                 previousLength: before.length,
                 currentLength: after.length,
                 isTail: start + removedCount === before.length,
+                ...(includeExactProof ? { exact } : {}),
             };
         },
     };
