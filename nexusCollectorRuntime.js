@@ -5,6 +5,7 @@
 
 import { getMemoryBooksMode } from './memoryBooksMode.js';
 import { readSlothBookCoverage, mergeSlothCoverageRanges } from './slothMemoryBoundary.js';
+import { getSlothSourceConflict, sourceReferenceRanges, stageSlothSourceRepair, repairSlothSourceMarkers } from './slothSourceIntegrity.js';
 import { sameSlothDraftBinding, canReplaySlothPartial } from './slothSingleRecovery.js';
 import { stableHashString } from './clipReviewPolicy.js';
 import { chat, eventSource, getRequestHeaders, menu_type, saveSettings, main_api } from '../../../../script.js';
@@ -507,7 +508,7 @@ async function retargetActiveSlothReceipts(change, expectedChatKey='') {
     } : books;
     const replace=markers=>{
         const next={...markers};
-        for (const key of ['slothCollection','slothAutomatic']) {
+        for (const key of ['slothCollection','slothAutomatic','slothSourceConflict']) {
             const receipt=markers[key];
             if (receipt?.chatKey === (oldChatKey || current))
                 next[key]={...receipt,chatKey:current,books:retargetBooks(receipt.books)};
@@ -997,6 +998,8 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
         if(ref.type!=='character'||getMemoryBooksMode(settings,ref,getStmbChatKey(ref))!=='sloth')
             throw new Error(t('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'));
         signal?.throwIfAborted();
+        if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey(ref)))
+            throw new Error(t('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict'));
         const runnable = requestedPresetIds===null
             ?getRunnableSlothSidePresets(settings, ref):pickSlothSidePresets(settings, requestedPresetIds, ref);
         if (!runnable.length) {
@@ -1219,7 +1222,7 @@ async function readReviewedChat(ref, sourceIds, fingerprint, fingerprintOptions,
     return stored[0].chat_metadata.STMemoryBooks?.slothCollection;
 }
 
-async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, fingerprint, autoWindow, fingerprintOptions) {
+async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, fingerprint, autoWindow, fingerprintOptions, sourceThrough) {
     const allRanges=[...(prior.savedRanges||[])];
     for(const event of events)for(const range of event.collectedRanges??event.segments)allRanges.push([...range]);
     const savedRanges=[];
@@ -1231,6 +1234,9 @@ async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, f
     }
     const receipt={chatKey:getStmbChatKey(ref),savedRanges,
         books:{nexus:roleNames.nexus,memory:roleNames.memory}};
+    const priorThrough=Number.isSafeInteger(prior.sourceThrough)?prior.sourceThrough:-1;
+    const through=Math.max(Number.isSafeInteger(sourceThrough)?sourceThrough:-1,priorThrough);
+    if(through>=0)receipt.sourceThrough=through;
     const previous = await readReviewedChat(ref, sourceIds, fingerprint, fingerprintOptions);
     await patchVerifiedSlothMetadata(ref, markers => {
         assertOrigin(ref, roleNames, sourceIds, fingerprint, fingerprintOptions);
@@ -1315,13 +1321,21 @@ export async function reviewSlothLegacyCoverage() {
         const memory=await loadServerWorld(roles.memory);
         assertSlothBookRoles(ref,roles);
         const memoryDigest=digestSlothSnapshot(memory);
-        const untracked=listSlothUntrackedScenes(memory,ref,chat.length);
+        const conflict=getSlothSourceConflict(getSceneMarkers(),chatKey);
+        if(conflict&&(conflict.books?.nexus!==roles.nexus||conflict.books?.memory!==roles.memory))
+            throw new Error(t('Return to the original lorebook pair before reviewing source ranges.','STMemoryBooks_SlothSourcePairChanged'));
+        const chatIds=[String(ref.fileName||''),String(ref.chatId||'')].filter(Boolean);
+        const affected=conflict?Object.values(memory.entries).filter(entry=>chatIds.includes(String(entry.STMB_chatId||''))&&
+            !entry.disable&&sourceReferenceRanges(entry).some(([,end])=>end>=conflict.from)):[];
+        const untracked=[...new Map([...listSlothUntrackedScenes(memory,ref,chat.length),...affected].map(entry=>[entry.uid,entry])).values()];
         const previous = getSlothLegacyCoverage(getSceneMarkers(), chatKey, roles);
+        const reviewSnapshot=conflict?canonicalSlothWriteSnapshot(chat):null;
         const title = t('Register previously summarized ranges', 'STMemoryBooks_SlothLegacyCoverage');
         const instructions = t('Enter only message ranges already covered by the selected Memory book. Use chat message numbers, for example 0-18, 22-25. Leave blank to clear these ranges.', 'STMemoryBooks_SlothLegacyCoverageInstructions');
         let review;
         const popup = markStmbPopup(new Popup('<div class="stmb-sloth-review"><h3>' + html(title) +
-            '</h3><details><summary>'+html(t('Compare existing Scenes without verified source ranges','STMemoryBooks_SlothLegacyCompare'))+
+            '</h3>'+(conflict?'<p class="stmb-sloth-warning">'+html(t('Some saved source indices are no longer reliable. Review affected memory text, Nexus and Side Prompts yourself. Enter only ranges you can verify in the current chat. Saving removes invalid index associations, not memory text.','STMemoryBooks_SlothSourceRepairHelp'))+'</p><label class="checkbox_label"><input type="checkbox" id="stmb-source-repair-ack">'+html(t('I reviewed the affected memories and want to repair their source ranges.','STMemoryBooks_SlothSourceRepairAck'))+'</label>':'')+
+            '<details><summary>'+html(t('Compare existing Scenes without verified source ranges','STMemoryBooks_SlothLegacyCompare'))+
             ' ('+untracked.length+')</summary><p>'+html(t('Choose a saved Scene to read its text and find exact quoted phrases in this chat. Matches are clues, not proof of a complete range. Only the ranges you enter below are marked reviewed.',
                 'STMemoryBooks_SlothLegacyCompareHelp'))+'</p><select class="text_pole" data-stmb-legacy-scene aria-label="'+
             html(t('Existing Scene','STMemoryBooks_SlothLegacyScene'))+'"><option value="">'+html(t('Choose a Scene','STMemoryBooks_SlothLegacyChooseScene'))+
@@ -1331,7 +1345,8 @@ export async function reviewSlothLegacyCoverage() {
             '<div class="stmb-legacy-coverage-preview" role="status"></div></div>', POPUP_TYPE.CONFIRM, '', {
             wide:true,allowVerticalScrolling:true,
             okButton:t('Save', 'STMemoryBooks_Save'), cancelButton:t('Cancel', 'STMemoryBooks_Cancel'),
-            onClosing:({ result }) => result !== POPUP_RESULT.AFFIRMATIVE || Boolean(review),
+            onClosing:({ result }) => result !== POPUP_RESULT.AFFIRMATIVE || Boolean(review)&&
+                (!conflict||popup.dlg.querySelector('#stmb-source-repair-ack')?.checked===true),
         }));
         const selector=popup.dlg.querySelector('[data-stmb-legacy-scene]');
         const body=popup.dlg.querySelector('[data-stmb-legacy-body]');
@@ -1360,7 +1375,7 @@ export async function reviewSlothLegacyCoverage() {
         });
         const input = popup.dlg.querySelector('#stmb-legacy-coverage-ranges');
         const preview = popup.dlg.querySelector('.stmb-legacy-coverage-preview');
-        input.value = readableSegments(Array.isArray(previous?.ranges) ? previous.ranges : []);
+        input.value = conflict?'':readableSegments(Array.isArray(previous?.ranges) ? previous.ranges : []);
         const updatePreview = () => {
             review = null;
             preview.replaceChildren();
@@ -1380,12 +1395,15 @@ export async function reviewSlothLegacyCoverage() {
         };
         input.addEventListener('input', updatePreview);
         updatePreview();
-        if (await popup.show() !== POPUP_RESULT.AFFIRMATIVE || !review) return { saved:false };
+        if (await popup.show() !== POPUP_RESULT.AFFIRMATIVE || !review ||
+            (conflict&&!popup.dlg.querySelector('#stmb-source-repair-ack')?.checked)) return { saved:false };
         const next = review.ranges.length ? review : null;
         const verify = () => {
             assertSlothBookRoles(ref, roles);
             assertSideRenameReady(ref);
             assertSlothLegacyCoverage(next);
+            if(conflict&&(canonicalSlothWriteSnapshot(chat)!==reviewSnapshot||
+                stringify(getSlothSourceConflict(getSceneMarkers(),chatKey))!==stringify(conflict)))throw slothWriteConflict();
         };
         const readStored = async () => {
             const stored = await readStoredSlothChat(ref);
@@ -1394,12 +1412,37 @@ export async function reviewSlothLegacyCoverage() {
         };
         verify();
         if (stringify(await readStored()) !== stringify(previous)) throw new Error('The saved reviewed ranges changed. Reload the chat.');
-        if (stringify(previous) === stringify(next)) return { saved:false };
+        if (!conflict&&stringify(previous) === stringify(next)) return { saved:false };
         const latestMemory=await loadServerWorld(roles.memory);
         if(stringify(digestSlothSnapshot(latestMemory))!==stringify(memoryDigest))
             throw new Error(t('Memory changed while you were reviewing ranges. Reopen the review before saving.',
                 'STMemoryBooks_SlothLegacyMemoryChanged'));
         assertReviewedCache(roles.memory,memory);
+        if(conflict){
+            await readCurrentSlothChatForWrite(ref);verify();
+            const repair=stageSlothSourceRepair(latestMemory,chatIds,conflict.from);
+            if(repair.changed.length){
+                await commitSlothNexusMigration({name:roles.memory,original:latestMemory,staged:repair.staged},{
+                    loadFresh:loadServerWorld,save:(name,book)=>saveWorldInfo(name,book,true),
+                    withLock:(name,task)=>withStmbWriteLane({type:'lorebook',name},task),verifyOrigin:verify,
+                    verifyBeforeWrite:assertReviewedCache,resetCache:(name,book)=>worldInfoCache.set(name,structuredClone(book)),
+                    operation:'Source range repair',
+                });
+            }
+            await patchVerifiedSlothMetadata(ref,markers=>{
+                verify();
+                const result=repairSlothSourceMarkers(markers,conflict,roles,next);
+                if(result.slothManualBoundary&&!manualSlothBoundary(result,ref)?.valid)delete result.slothManualBoundary;
+                return result;
+            });
+            const stored=await readStoredSlothChat(ref);
+            if(getSlothSourceConflict(stored[0].chat_metadata.STMemoryBooks,chatKey)||
+                stringify(getSlothLegacyCoverage(stored[0].chat_metadata.STMemoryBooks,chatKey,roles))!==stringify(next))
+                throw new Error('The repaired coverage could not be verified.');
+            invalidateSlothAutomaticProgress();
+            try{await Promise.resolve(reloadEditor(roles.memory));}catch{}
+            return {saved:true};
+        }
         await patchVerifiedSlothMetadata(ref, markers => {
             verify();
             if (stringify(getSlothLegacyCoverage(markers, chatKey, roles)) !== stringify(previous))
@@ -1718,6 +1761,10 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         if (getMemoryBooksMode(settings, ref, getStmbChatKey(ref)) !== 'sloth') {
             if (automatic) return {saved:false,reason:'mode-inactive'};
             throw new Error(t('Choose Sloth mode in Memory Books settings first.', 'STMemoryBooks_ModeSlothRequired'));
+        }
+        if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey(ref))){
+            if(automatic)return {saved:false,reason:'source-conflict'};
+            throw new Error(t('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict'));
         }
         if(hasPendingSlothSideRename(ref)){
             if(automatic)return {saved:false,reason:'rename-pending'};
@@ -2049,16 +2096,16 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         };
         let recoveryVerified=!needsRecovery||await persistPartial();
         let receiptVerified=false;
-        if(scenes.length){
+        if(scenes.length||edits.length){
             try {
-                await updateCollectedLedger(prior,scenes,ref,roleNames,sourceIds,fingerprint,autoWindow,fingerprintOptions);
+                await updateCollectedLedger(prior,scenes,ref,roleNames,sourceIds,fingerprint,autoWindow,fingerprintOptions,edits.length?currentChunk.at(-1)?.id:undefined);
                 receiptVerified=true;
                 if (!automatic || autoWindow) invalidateSlothAutomaticProgress();
             } catch (error) {
                 console.warn('🦥 STMemoryBooks', 'Memory Books saved, but the chat receipt could not be verified.',error);
             }
         }
-        if(!needsRecovery&&scenes.length&&!receiptVerified) recoveryVerified=await persistPartial();
+        if(!needsRecovery&&(scenes.length||edits.length)&&!receiptVerified) recoveryVerified=await persistPartial();
         const hideRanges = approval.hideRanges.length ? getSlothHideRanges(scenes,chat,approval.keepRecent) : [];
         let hiddenMessages=0;
         if (hideRanges.length) {
@@ -2087,7 +2134,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             try{await Promise.resolve(reloadEditor(name));}
             catch(error){console.warn('🦥 STMemoryBooks', 'Memory Books editor refresh failed.',error);}
         }
-        if (!needsRecovery&&(!scenes.length||receiptVerified)) await forgetPaidSlothDraft(ref,activeDraft);
+        if (!needsRecovery&&receiptVerified) await forgetPaidSlothDraft(ref,activeDraft);
         await settleSlothAutoAttempt(attemptedRef,attemptedAuto,needsRecovery||scenes.length&&!receiptVerified?'recovery':'saved');
         const message=scenes.length&&edits.length
             ?t('Memory saved and Nexus updated.','STMemoryBooks_SlothCollectionSavedBoth')

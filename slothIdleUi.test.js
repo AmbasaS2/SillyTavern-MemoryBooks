@@ -54,7 +54,7 @@ test('Sloth still refreshes shared message controls but never runs original auto
         getMemoryBooksMode,extension_settings:{STMemoryBooks:settings},getCurrentStmbChatRef:()=>ref,getStmbChatKey:()=>key,
         setTimeout:fn=>timers.push(fn),validateSceneMarkers:()=>validation++,SCENE_MANAGEMENT:{VALIDATION_DELAY_MS:80},
         scheduleSceneButtonRefresh:()=>scheduled++,handleAutoSummaryMessageReceived:async()=>summary++,
-        checkMemoryReminders:()=>reminders++,evaluateTrackers:async()=>trackers++,console,
+        checkMemoryReminders:()=>reminders++,checkSlothMemoryReminders:()=>{},evaluateTrackers:async()=>trackers++,console,
     });
     await run();assert.equal(scheduled,1);assert.equal(summary+reminders+trackers,0);
     settings.characterMemoryBooksModes['A.png']='original';

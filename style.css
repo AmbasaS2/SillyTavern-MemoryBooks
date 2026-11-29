@@ -1750,7 +1750,9 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 /* Character mode selection; inactive Sloth settings cannot be interacted with. */
 .popup.stmb-popup .stmb-mode-control { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; margin:4px 0 0; text-align:start; }
 .popup.stmb-popup .stmb-mode-control > select { flex:1 1 13em; width:auto; min-width:0; margin:0; }
-.popup.stmb-popup .stmb-mode-help { display:block; margin:0 0 6px; text-align:start; opacity:.8; }
+.popup.stmb-popup .stmb-mode-help:not([hidden]) { display:block; margin:0 0 6px; text-align:start; opacity:.8; }
+.popup.stmb-popup .stmb-mode-help[hidden] { display:none; }
+.popup.stmb-popup #stmb-mode-help-toggle { display:inline-flex; align-items:center; justify-content:center; min-width:16px; min-height:24px; padding:0 1px; margin:0; border:0; background:transparent; box-shadow:none; color:inherit; font-size:.8em; cursor:pointer; }
 .popup.stmb-popup #stmb-sloth-panel[data-mode-active="false"] > :not(#stmb-sloth-mode-inactive),
 .popup.stmb-popup #stmb-sloth-mode-inactive[hidden],
 .popup.stmb-popup #stmb-legacy-rotation-settings[hidden],

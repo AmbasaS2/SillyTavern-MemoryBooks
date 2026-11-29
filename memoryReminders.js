@@ -71,3 +71,42 @@ export function createMemoryReminderController({ current, save, show, clear }) {
     }
     return { check, dismiss };
 }
+
+// Sloth reminders are advisory and session-local. Disabled reminders do no
+// source work. Only an actual completed reply or explicit refresh reads coverage.
+export function createSlothReminderController({current,show,clear}){
+    const checkpoints=new Map();
+    let visible=null,visibleKey='';
+    function dismiss(){
+        const toast=visible;visible=null;visibleKey='';
+        if(toast)clear(toast);
+    }
+    function check({notify=false,refresh=false}={}){
+        const state=current(false);
+        if(!state?.enabled||!state.chatKey){dismiss();return;}
+        if(visibleKey&&visibleKey!==state.chatKey)dismiss();
+        if(!notify&&!refresh)return;
+        const data=current(true);
+        if(!data||data.chatKey!==state.chatKey||!Number.isSafeInteger(data.pending)){dismiss();return;}
+        const {chatKey,pending,busy}=data;
+        const interval=normalizeReminderInterval(data.interval,50);
+        let prior=checkpoints.get(chatKey);
+        if(prior?.interval!==interval||pending<(prior?.lastPending??0)){
+            prior={interval,lastPending:pending,notifiedAt:null};
+            dismiss();
+        }
+        if(pending<interval)dismiss();
+        if(notify&&!busy&&pending>=interval&&!visible&&
+            (prior.notifiedAt===null||pending>=prior.notifiedAt+interval)){
+            const toast=show(pending,()=>{
+                if(visible===toast){visible=null;visibleKey='';}
+            });
+            visible=toast;visibleKey=chatKey;
+            prior.notifiedAt=pending;
+        }
+        prior.lastPending=pending;
+        checkpoints.delete(chatKey);checkpoints.set(chatKey,prior);
+        while(checkpoints.size>16)checkpoints.delete(checkpoints.keys().next().value);
+    }
+    return {check,dismiss};
+}

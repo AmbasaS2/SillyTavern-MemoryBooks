@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { isCompletedSceneEntry } from './nexusSceneRotation.js';
+import { getSlothSourceConflict } from './slothSourceIntegrity.js';
 
 const EMPTY_RANGES=Object.freeze([]);
 const validRange=(pair,length)=>Array.isArray(pair)&&pair.length===2&&
@@ -62,7 +63,7 @@ function boundaryFromCoverage(ranges,chatLength,startAt){
 // per reply. The existing message-change events invalidate affected ranges.
 export function createSlothBoundaryResolver(fingerprint){
     let cache=null,bookCache=null,mergedCache=null;
-    return {
+    const resolver = {
         invalidateBook(name){
             if(!bookCache||bookCache.name!==name)return false;
             bookCache=null;mergedCache=null;
@@ -74,8 +75,8 @@ export function createSlothBoundaryResolver(fingerprint){
             cache=null;mergedCache=null;
             return true;
         },
-        resolve({chat,chatKey,roles,markers,startAt=0,memoryBook=null,chatIds=[]}){
-            if(!chatKey||!roles?.nexus||!roles?.memory||roles.nexus===roles.memory)return null;
+        coverage({chat,chatKey,roles,markers,memoryBook=null,chatIds=[]}){
+            if(!chatKey||!roles?.nexus||!roles?.memory||roles.nexus===roles.memory||getSlothSourceConflict(markers,chatKey))return null;
             let bookRanges=EMPTY_RANGES;
             if(memoryBook){
                 const identity=JSON.stringify([chatKey,roles.memory,chatIds]);
@@ -106,7 +107,27 @@ export function createSlothBoundaryResolver(fingerprint){
                 mergedCache={roleKey,receipt,reviewedRanges,bookRanges,length:chat.length,
                     ranges:mergeSlothCoverageRanges({chatLength:chat.length,chatKey,roles,receipt,reviewedRanges,bookRanges})};
             }
-            return boundaryFromCoverage(mergedCache.ranges,chat.length,startAt);
+            return mergedCache.ranges;
+        },
+        resolve(args){
+            const ranges=resolver.coverage(args);
+            return ranges?boundaryFromCoverage(ranges,args.chat.length,args.startAt??0):null;
         },
     };
+    return resolver;
 }
+
+// The count follows actual saved coverage, not the last message number.
+// No tokenizer, network call, or DOM read is needed.
+export function countSlothUncollectedMessages(messages,ranges,start=0){
+    let count=0,index=0;
+    for(let id=Math.max(0,start);id<messages.length;id++){
+        while(index<ranges.length&&ranges[index][1]<id)index++;
+        const range=ranges[index];
+        if(range&&id>=range[0]){id=range[1];continue;}
+        const entry=messages[id];
+        if(entry&&!entry.is_system&&typeof entry.mes==='string'&&entry.mes.trim())count++;
+    }
+    return count;
+}
+
