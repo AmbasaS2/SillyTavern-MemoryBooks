@@ -2812,7 +2812,7 @@ export async function runSlothUndoLatest({automatic=false}={}){
         const roles={nexus:getNexusRoleResolutionForChatRef('nexus',ref,settings).name,memory:getNexusRoleResolutionForChatRef('memory',ref,settings).name};
         assertSlothBookRoles(ref,roles,true);assertSideRenameReady(ref);
         if(await refreshSlothPaidDraft(ref)||isSlothRecoveryUnavailable(ref))throw Error('Resolve the pending collection recovery before undo.');
-        const handle=await readUndoHistory(ref),journal=handle.journal;
+        const handle=await readUndoHistory(ref);let journal=handle.journal;
         const markers=getSceneMarkers(),conflict=getSlothSourceConflict(markers,key);
         if(automatic&&!conflict)return {saved:false};
         const proof=conflict?verifiedSlothDeletionRebase(conflict,chat,sha256):null;
@@ -2853,6 +2853,7 @@ export async function runSlothUndoLatest({automatic=false}={}){
         // Durable intent precedes the first inverse write. A retry may see
         // already restored books, but never a third, externally edited state.
         await writeUndoHistory(handle,{...journal,phase:'undoing'});
+        journal=handle.journal;
         const pending={version:1,chatKey:key,id:journal.id};
         await patchVerifiedSlothMetadata(ref,markers=>{verify();return {...markers,slothUndoPending:pending};});
         const locked=await verifyPersisted();
