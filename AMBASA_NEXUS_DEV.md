@@ -1,8 +1,8 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
-## 2026-11-29 — Original 9.5 profile parity (source candidate)
+## 2026-11-29 — Original 9.5 profile parity (9.4.0-ambasa.26)
 
-Base .25 / 2670f02. Port upstream 9.5 stable profile-selection contract and tests. Original chat choice inherits global by default; explicit profile zero and deleted references are handled as upstream, without changing the independent Sloth collection/Workshop selection. Original consolidation snapshots capture the effective connection for direct, preview retry, queued and regeneration paths. Explicit Side Prompt profile/template overrides retain priority; original unoverridden Side Prompts inherit the chat choice. New help stays collapsed. No new persistent listener/observer/timer. Verify CI, non-English translations and generated bundles before release; actual installed device and real model not tested.
+Base .25 / 2670f02. Port upstream 9.5 stable profile-selection contract and tests. Original chat choice inherits global by default; explicit profile zero and deleted references are handled as upstream, without changing the independent Sloth collection/Workshop selection. Original consolidation snapshots capture the effective connection for direct, preview retry, queued and regeneration paths. Explicit Side Prompt profile/template overrides retain priority; original unoverridden Side Prompts inherit the chat choice. New help stays collapsed. No new persistent listener/observer/timer. [745/745 tests, Bun and syntax](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/actions/runs/46273225827), [four-extension contracts](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/actions/runs/46273225709) passed. Reused upstream translations for 11 non-English locales; [verified installation bundle and registration guard](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/actions/runs/46273405233), generated commit 9adaa3b. Temporary workflow removed. Actual installed device and real model not tested. Previous main 2670f02; remaining durable undo, tracker, branch and template unification.
 
 ## 2026-11-29 — verified single-deletion source repair (9.4.0-ambasa.25 candidate)
 
