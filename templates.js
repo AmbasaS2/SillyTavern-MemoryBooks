@@ -112,7 +112,7 @@ export const settingsTemplate = Handlebars.compile(`
             {{#if slothChatOverrideAvailable}}
             <div class="stmb-sloth-help-row">
               <label class="checkbox_label stmb-sloth-chat-override" for="stmb-sloth-chat-override">
-                <input id="stmb-sloth-chat-override" type="checkbox" aria-describedby="stmb-sloth-chat-override-help" {{#if slothChatOverrideActive}}checked{{/if}}>
+                <input id="stmb-sloth-chat-override" type="checkbox" aria-describedby="stmb-sloth-chat-override-help" {{#if slothChatOverrideActive}}checked{{/if}} {{#if slothBranch}}disabled{{/if}}>
                 <span data-i18n="STMemoryBooks_SlothChatOverride">Choose books for this chat only</span>
               </label>
               <button type="button" id="stmb-sloth-chat-override-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-chat-override-help" aria-label="Choose books for this chat only" data-i18n="[aria-label]STMemoryBooks_SlothChatOverride"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
@@ -121,6 +121,11 @@ export const settingsTemplate = Handlebars.compile(`
             {{/if}}
             {{#if slothChatOverrideInvalid}}
             <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothChatOverrideInvalid">This chat override is invalid. Turn it off, or choose two different connected lorebooks.</p>
+            {{/if}}
+            <label class="checkbox_label"><input type="checkbox" id="stmb-sloth-copy-on-branch" {{#if slothCopyOnBranch}}checked{{/if}}><span data-i18n="STMemoryBooks_SlothBranchAuto">Copy books automatically for a verified branch tip</span></label>
+            {{#if slothBranchPending}}
+            <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothBranchPending">This branch needs separate Nexus and Memory books. Only an exact saved tip can copy parent memories. An earlier branch can start with empty books; previously hidden messages stay hidden.</p>
+            <div class="stmb-sloth-controls"><button type="button" class="menu_button" data-stmb-sloth-action="branch-copy" data-i18n="STMemoryBooks_SlothBranchCopy">Copy verified parent books</button><button type="button" class="menu_button" data-stmb-sloth-action="branch-empty" data-i18n="STMemoryBooks_SlothBranchEmpty">Start with empty branch books</button></div>
             {{/if}}
             {{#if slothMissingCompanion}}
             <div class="stmb-sloth-controls stmb-sloth-companion-controls">

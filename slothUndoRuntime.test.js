@@ -9,7 +9,7 @@ import {commitVerifiedWorldInfoBooks} from './nexusCollectionCommit.js';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const snapshot=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const source=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
-const runtime=source.slice(source.indexOf('export async function runSlothUndoLatest(')).replace('export async function','async function');
+const runtime=source.slice(source.indexOf('export async function runSlothUndoLatest('),source.indexOf('export async function runSlothTrackers(')).replace('export async function','async function');
 const roles={nexus:'N',memory:'M'},chatKey='chat',clone=structuredClone;
 function fixture({automatic=false,failReceipt=false,cancel=false}={}){
     const ref={type:'character',fileName:'c'},chat=Array.from({length:6},(_,i)=>({mes:'m'+i,name:'A',is_user:true}));

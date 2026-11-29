@@ -3,6 +3,7 @@
 
 import { classifyNexusLegacyTitle } from './nexusLegacyMigration.js';
 import { isCompletedSceneEntry } from './nexusSceneRotation.js';
+import { isSlothBranchRef, slothBranchSideStorageKey } from './slothBranchPolicy.js';
 import { mergeSlothSideTemplates, getSlothTrackerInterval } from './slothSharedSideLibrary.js';
 
 export const SLOTH_NO_SIDE_DETAILS = '[[NO_NEW_DETAILS]]';
@@ -128,7 +129,7 @@ export function getSlothSidePresets(settings) {
 
 export function getSlothSideDestination(settings, id, ref) {
     const module = settings?.moduleSettings;
-    const choice = module?.slothSideBooks?.[JSON.stringify([ref?.avatarUrl, id])];
+    const choice = isSlothBranchRef(ref)?module?.slothSideChatBooks?.[slothBranchSideStorageKey(ref,id)]:module?.slothSideBooks?.[JSON.stringify([ref?.avatarUrl, id])];
     const create = choice === SLOTH_CREATE_SIDE_BOOK;
     const book = !create && typeof choice === 'string' ? choice : '';
     const entry = module?.slothSideEntries?.[JSON.stringify([ref?.avatarUrl, ref?.fileName, id])];
@@ -162,7 +163,7 @@ export function getConfiguredSlothSidePresets(settings,ref){
 export function getRunnableSlothSidePresets(settings, ref) {
     return getSlothSidePresets(settings).filter(preset => isSlothSideLinked(settings, preset.id, ref))
         .map(preset => ({ ...preset, recall: getSlothSideRecall(settings, preset.id),
-            destination: getSlothSideDestination(settings, preset.id, ref), trackerInterval:getSlothTrackerInterval(settings,preset.id,ref) }))
+            destination: getSlothSideDestination(settings, preset.id, ref), ...(getSlothTrackerInterval(settings,preset.id,ref)>0?{trackerInterval:getSlothTrackerInterval(settings,preset.id,ref)}:{}) }))
         .filter(({ destination }) => destination.book || destination.create);
 }
 

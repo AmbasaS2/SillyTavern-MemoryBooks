@@ -15,6 +15,7 @@ import { getCurrentStmbChatRef, getStmbChatKey } from './stmbJobs.js';
 import { getSlothSideContinuationOptions, resetSlothTrackerCheckpoint } from './nexusCollectorRuntime.js';
 import { markStmbPopup } from './utils.js';
 import { saveSlothSharedSideTemplate, removeSlothSharedSideTemplate } from './sidePromptsManager.js';
+import { isSlothBranchRef,slothBranchSideStorageKey,slothBranchSideDestinationAllowed } from './slothBranchPolicy.js';
 import { getLocalSlothSidePresets } from './slothSidePrompts.js';
 import { getSlothTrackerInterval, normalizeSlothTrackerInterval } from './slothSharedSideLibrary.js';
 
@@ -380,12 +381,15 @@ export function mountSlothSidePromptSettings(target,settings) {
             record.id===SLOTH_QUOTES_ID?t(record.name,'SlothMemorableQuotes'):record.name}));
     const destination={
         enabled,
-        books:()=>[...new Set(getActiveNexusRoleContext(settings).worldNames)],
+        books:()=>[...new Set(getActiveNexusRoleContext(settings).worldNames)].filter(book=>slothBranchSideDestinationAllowed(settings,ref,chatKey,book)),
         automaticName:()=>slothSideBookName(getActiveNexusRoleContext(settings).character, [], '', t('MemoryBook Side Prompt','SlothSideBookSuffix')),
         get:id=>getSlothSideDestination(settings,id,ref),
         setBook:async(id,book)=>{
             verifyChat();
-            params.slothSideBooks={...params.slothSideBooks,[JSON.stringify([ref.avatarUrl,id])]:book};
+            if(isSlothBranchRef(ref)){
+                if(book&&book!==SLOTH_CREATE_SIDE_BOOK&&!slothBranchSideDestinationAllowed(settings,ref,chatKey,book))throw new Error('Choose a Side Prompt book belonging to this branch.');
+                params.slothSideChatBooks={...params.slothSideChatBooks,[slothBranchSideStorageKey(ref,id)]:book};
+            }else params.slothSideBooks={...params.slothSideBooks,[JSON.stringify([ref.avatarUrl,id])]:book};
             await saveSettings();
         },
         listEntries:(book,id)=>getSlothSideContinuationOptions(book,id,ref),

@@ -256,6 +256,7 @@ export function getCurrentStmbChatRef() {
         characterName: String(character?.name || name2 || '').trim(),
         avatarUrl,
         fileName,
+        ...(typeof context?.chatMetadata?.main_chat==='string'&&context.chatMetadata.main_chat!==fileName?{mainChat:context.chatMetadata.main_chat}:{}),
         label: `${avatarUrl || 'char'}:${fileName || 'chat'}`,
     };
 }

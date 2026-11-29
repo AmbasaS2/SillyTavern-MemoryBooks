@@ -11,7 +11,7 @@ const name = value => typeof value === 'string' ? value.trim() : '';
 const file = value => name(value).replace(/\.jsonl$/u, '');
 const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 const own = (obj,key) => Object.hasOwn(obj || {},key);
-const fields = ['slothSideBooks','slothSideCharacterLinks','slothSideEntries','slothSideSlots'];
+const fields = ['slothSideBooks','slothSideChatBooks','slothTrackerIntervals','slothSideCharacterLinks','slothSideEntries','slothSideSlots'];
 
 export function normalizeSlothSideRename(change) {
     if (change.type === 'lorebook') {
@@ -41,11 +41,11 @@ function remapKey(key, field, change) {
         return change.type === 'avatar' && key === change.avatar ? change.newAvatar : key;
     }
     const tuple = parse(key);
-    if (!Array.isArray(tuple) || tuple.length !== (field === 'slothSideEntries' ? 3 : 2) ||
+    if (!Array.isArray(tuple) || tuple.length !== (['slothSideEntries','slothSideChatBooks'].includes(field) ? 3 : 2) ||
         tuple[0] !== change.avatar) return key;
     if (change.type === 'avatar') tuple[0] = change.newAvatar;
     else {
-        if (field !== 'slothSideEntries' || tuple[1] !== change.oldFile) return key;
+        if (!['slothSideEntries','slothSideChatBooks'].includes(field) || tuple[1] !== change.oldFile) return key;
         tuple[1] = change.newFile;
     }
     return JSON.stringify(tuple);
@@ -55,10 +55,12 @@ function remapKey(key, field, change) {
 export function planSlothSideSettingsRename(params, change) {
     if (change.type === 'lorebook') {
         const destinations = params?.slothSideBooks;
+        const chatDestinations = params?.slothSideChatBooks;
         const entries = params?.slothSideEntries;
         return {
             ...(destinations && {slothSideBooks:Object.fromEntries(Object.entries(destinations)
                 .map(([key,book])=>[key,book === change.oldBook ? change.newBook : book]))}),
+            ...(chatDestinations && {slothSideChatBooks:Object.fromEntries(Object.entries(chatDestinations).map(([key,book])=>[key,book === change.oldBook ? change.newBook : book]))}),
             ...(entries && {slothSideEntries:Object.fromEntries(Object.entries(entries)
                 .map(([key,entry])=>[key,entry?.book === change.oldBook ? {...entry,book:change.newBook} : entry]))}),
         };
@@ -95,12 +97,12 @@ export function slothSideRenameBooks(settings, change) {
         }
         for (const values of Object.values(settings?.nexusChatScopedWorlds || {}))
             for (const book of Array.isArray(values) ? values : []) add(book);
-        for (const book of Object.values(params.slothSideBooks || {})) add(book);
+        for (const book of [...Object.values(params.slothSideBooks || {}),...Object.values(params.slothSideChatBooks || {})]) add(book);
         for (const entry of Object.values(params.slothSideEntries || {})) add(entry?.book);
         add(change.newBook);
         return [...books];
     }
-    for (const [key,value] of Object.entries(params.slothSideBooks || {}))
+    for (const [key,value] of [...Object.entries(params.slothSideBooks || {}),...Object.entries(params.slothSideChatBooks || {})])
         if (avatars.has(parse(key)?.[0])) add(value);
     for (const [key,value] of Object.entries(params.slothSideEntries || {}))
         if (avatars.has(parse(key)?.[0])) add(value?.book);
@@ -196,6 +198,10 @@ export function stageSlothSideIdentityRename(original, change) {
         marker.avatar = change.newAvatar;
         changed = true;
     }
+    if(change.type==='chat'&&marker?.avatar===change.avatar&&marker.branchChat===change.oldFile){marker.branchChat=change.newFile;changed=true;}
+    const branch=staged?.extensions?.stmbSlothBranchCopy;
+    if(change.type==='chat'&&branch?.avatar===change.avatar&&branch.branchChat===change.oldFile){branch.branchChat=change.newFile;changed=true;}
+    if(change.type==='avatar'&&branch?.avatar===change.avatar){branch.avatar=change.newAvatar;changed=true;}
     const untouched = new Set();
     const moved = new Set();
     for (const entry of Object.values(staged.entries || {})) {
