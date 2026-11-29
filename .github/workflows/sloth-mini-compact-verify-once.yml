@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -38,7 +38,7 @@ jobs:
           let locales=0;
           for(const file of fs.readdirSync('locales').filter(x=>x.endsWith('.json'))){
             const p='locales/'+file;
-            const before=JSON.parse(execFileSync('git',['show','HEAD^:'+p],{encoding:'utf8'}));
+            const before=JSON.parse(execFileSync('git',['show','62ea087bbb7da4bb6343a3e2d505e070f066fce0:'+p],{encoding:'utf8'}));
             const after=JSON.parse(fs.readFileSync(p,'utf8'));
             if(Object.hasOwn(before,'STMemoryBooks_SlothMiniSide')){
               for(const key of changed)assert.ok(after[key]?.trim(),p+': '+key);

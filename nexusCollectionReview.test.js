@@ -82,7 +82,7 @@ test('Sloth collection generates once without a plan approval and validates befo
     const collection=runtime.slice(runtime.indexOf('export async function runNexusCollector'),runtime.indexOf('function isVisibleSceneMessage'));
     assert.match(collection,/await composeSingleSlothCollection[\s\S]*stageMemoryScenes[\s\S]*await commitSlothBooks/);
     assert.doesNotMatch(collection,/await planApproval|await confirmSlothCollectionStart|await showSlothRetryPrompt|await analyzeSlothEvents/);
-    assert.match(collection,/showProgress\('Validating memories'/);
+    assert.match(collection,/showProgress\('Validating','STMemoryBooks_SlothValidating'\)/);
     assert.doesNotMatch(collection,/draftApproval|download/);
     assert.match(collection,/getSlothHideRanges\(scenes,chat,approval\.keepRecent\)[\s\S]*if \(!receiptVerified\)[\s\S]*await hideChatMessageRange/);
     assert.match(template,/id="stmb-sloth-tab" role="tab" aria-selected="true"/);
