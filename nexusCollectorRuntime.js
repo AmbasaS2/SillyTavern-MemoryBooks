@@ -508,7 +508,7 @@ async function retargetActiveSlothReceipts(change, expectedChatKey='') {
     } : books;
     const replace=markers=>{
         const next={...markers};
-        for (const key of ['slothCollection','slothAutomatic']) {
+        for (const key of ['slothCollection','slothAutomatic','slothSourceConflict']) {
             const receipt=markers[key];
             if (receipt?.chatKey === (oldChatKey || current))
                 next[key]={...receipt,chatKey:current,books:retargetBooks(receipt.books)};
@@ -1234,7 +1234,9 @@ async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, f
     }
     const receipt={chatKey:getStmbChatKey(ref),savedRanges,
         books:{nexus:roleNames.nexus,memory:roleNames.memory}};
-    if(Number.isSafeInteger(sourceThrough))receipt.sourceThrough=Math.max(sourceThrough,Number.isSafeInteger(prior.sourceThrough)?prior.sourceThrough:-1);
+    const priorThrough=Number.isSafeInteger(prior.sourceThrough)?prior.sourceThrough:-1;
+    const through=Math.max(Number.isSafeInteger(sourceThrough)?sourceThrough:-1,priorThrough);
+    if(through>=0)receipt.sourceThrough=through;
     const previous = await readReviewedChat(ref, sourceIds, fingerprint, fingerprintOptions);
     await patchVerifiedSlothMetadata(ref, markers => {
         assertOrigin(ref, roleNames, sourceIds, fingerprint, fingerprintOptions);
@@ -2096,14 +2098,14 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         let receiptVerified=false;
         if(scenes.length||edits.length){
             try {
-                await updateCollectedLedger(prior,scenes,ref,roleNames,sourceIds,fingerprint,autoWindow,fingerprintOptions,currentChunk.at(-1)?.id);
+                await updateCollectedLedger(prior,scenes,ref,roleNames,sourceIds,fingerprint,autoWindow,fingerprintOptions,edits.length?currentChunk.at(-1)?.id:undefined);
                 receiptVerified=true;
                 if (!automatic || autoWindow) invalidateSlothAutomaticProgress();
             } catch (error) {
                 console.warn('🦥 STMemoryBooks', 'Memory Books saved, but the chat receipt could not be verified.',error);
             }
         }
-        if(!needsRecovery&&scenes.length&&!receiptVerified) recoveryVerified=await persistPartial();
+        if(!needsRecovery&&(scenes.length||edits.length)&&!receiptVerified) recoveryVerified=await persistPartial();
         const hideRanges = approval.hideRanges.length ? getSlothHideRanges(scenes,chat,approval.keepRecent) : [];
         let hiddenMessages=0;
         if (hideRanges.length) {
@@ -2132,7 +2134,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             try{await Promise.resolve(reloadEditor(name));}
             catch(error){console.warn('🦥 STMemoryBooks', 'Memory Books editor refresh failed.',error);}
         }
-        if (!needsRecovery&&(!scenes.length||receiptVerified)) await forgetPaidSlothDraft(ref,activeDraft);
+        if (!needsRecovery&&receiptVerified) await forgetPaidSlothDraft(ref,activeDraft);
         await settleSlothAutoAttempt(attemptedRef,attemptedAuto,needsRecovery||scenes.length&&!receiptVerified?'recovery':'saved');
         const message=scenes.length&&edits.length
             ?t('Memory saved and Nexus updated.','STMemoryBooks_SlothCollectionSavedBoth')

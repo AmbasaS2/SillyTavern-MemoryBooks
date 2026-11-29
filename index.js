@@ -424,6 +424,7 @@ async function handleHighestMemoryProcessedCommand() {
   // Original STscript keeps its string return contract. In Sloth mode a
   // manual future start is a checkpoint, never evidence for the divider.
   if (isOriginalMemoryBooksChat()) return String(getHighestMemoryProcessed());
+  if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey()))return 'null';
   const manual = getSlothCollectionBoundary();
   const startAt = manual?.valid ? manual.start : 0;
   const target = getMemoryBoundaryTarget(startAt);
@@ -15278,7 +15279,8 @@ function setupEventListeners() {
     invalidateTrackerCheckpoints();
     const settings = initializeSettings();
     const chatKey = getStmbChatKey();
-    const deletion = memoryRollbackDeletionTracker.detect(chatKey, chat) || {
+    const detectedDeletion = memoryRollbackDeletionTracker.detect(chatKey, chat);
+    const deletion = detectedDeletion || {
       start: Number(deletedId),
       end: Number(deletedId),
       count: 1,
@@ -15287,7 +15289,9 @@ function setupEventListeners() {
       isTail: Number(deletedId) === chat.length,
     };
     handleMessageDeletion(deletion, settings);
-    recordSlothSourceMutation({kind:'delete',start:deletion.start});
+    // The host can report chat.length for a middle deletion. An unknown
+    // start is not proof that the old collected prefix was untouched.
+    recordSlothSourceMutation({kind:'delete',start:detectedDeletion?.start??0});
     slothBoundaryResolver.invalidate();
     refreshMemoryBoundaryUi();
     if (deletion.isTail) restoreNarratorCastFromTimeline();

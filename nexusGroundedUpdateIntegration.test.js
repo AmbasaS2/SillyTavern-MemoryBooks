@@ -72,7 +72,7 @@ test('Nexus-only collection stages the changed book and leaves Memory and Hide a
     const collector=code.slice(code.indexOf('export async function runNexusCollector'),code.indexOf('function isVisibleSceneMessage'));
     assert.match(collector,/if\(scenes.length\|\|initial\) \{[\s\S]*stageMemoryScenes/);
     assert.match(collector,/if\(edits.length\|\|initial\) \{[\s\S]*stageNexusEdits/);
-    assert.match(collector,/if\(scenes.length\)\{\s*try \{\s*await updateCollectedLedger\(prior,scenes,/);
+    assert.match(collector,/if\(scenes.length\|\|edits.length\)\{\s*try \{\s*await updateCollectedLedger\(prior,scenes,/);
     assert.match(collector,/states.length===1\?await commitSlothNexusMigration/);
     assert.match(collector,/operation:scenes.length\?'Memory Scene save':'Nexus current-state update'/);
     assert.match(collector,/slothHideAfter===true[\s\S]*getSlothHideRanges/);

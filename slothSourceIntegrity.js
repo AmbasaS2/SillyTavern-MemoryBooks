@@ -20,6 +20,7 @@ export function inspectSlothSourceMutation({markers,chatKey,roles,memoryBook,cha
     if(!chatKey||!roles?.nexus||!roles?.memory||roles.nexus===roles.memory||
         !Number.isSafeInteger(change?.start)||change.start<0)return null;
     const old=getSlothSourceConflict(markers,chatKey),from=change.start;
+    if(old&&(old.books?.nexus!==roles.nexus||old.books?.memory!==roles.memory))return old;
     const receipt=markers?.slothCollection;
     const matching=receipt?.chatKey===chatKey&&receipt.books?.nexus===roles.nexus&&receipt.books?.memory===roles.memory;
     const reviewed=markers?.slothLegacyCoverage?.[JSON.stringify([roles.nexus,roles.memory])];
@@ -32,7 +33,8 @@ export function inspectSlothSourceMutation({markers,chatKey,roles,memoryBook,cha
     // A deletion shifts all later indices; an edit/swipe changes only its turn.
     const impacted=through>=from||ranges.some(([a,b])=>change.kind==='delete'?b>=from:a<=from&&from<=b);
     if(!old&&!impacted)return null;
-    return {version:1,chatKey,from:Math.min(old?.from??from,from),reason:change.kind,
+    if(old&&!impacted&&change.kind!=='delete')return old;
+    return {version:1,chatKey,from:Math.min(old?.from??from,from),reason:old?.reason==='delete'?'delete':change.kind,
         books:{nexus:roles.nexus,memory:roles.memory}};
 }
 export function stageSlothSourceRepair(memory,chatIds,from){

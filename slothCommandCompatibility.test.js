@@ -34,6 +34,7 @@ test('highest returns a string and uses actual contiguous evidence, with a separ
     let original=false,manual=null,target={id:31,after:false};const starts=[];
     const fn=vm.runInNewContext(slice('async function handleHighestMemoryProcessedCommand','async function handleSetHighestMemoryProcessedCommand')+'\nhandleHighestMemoryProcessedCommand',
         {isOriginalMemoryBooksChat:()=>original,getHighestMemoryProcessed:()=>17,getSlothCollectionBoundary:()=>manual,
+            getSceneMarkers:()=>({}),getStmbChatKey:()=> 'chat',getSlothSourceConflict:()=>null,
             getMemoryBoundaryTarget:start=>{starts.push(start);return target;}});
     assert.equal(await fn(),'30');
     target={id:99,after:true};assert.equal(await fn(),'99');
