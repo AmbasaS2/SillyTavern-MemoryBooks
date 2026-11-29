@@ -1,0 +1,52 @@
+name: One-time Sloth source integrity verification
+on:
+  push:
+    branches: [fix/sloth-source-integrity-20261129]
+    paths: ['.github/workflows/sloth-integrity-build-once.yml']
+permissions:
+  contents: write
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Check observer, listener and timer registration budget
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const base='067f14341444fbd4f5f98b20edd808409d229374';
+          const changed=execFileSync('git',['diff','--name-only',base,'HEAD'],{encoding:'utf8'}).trim().split('\n').filter(p=>/\.js$/.test(p)&&!/\.test\.js$|\.build\.js$/.test(p));
+          const patterns=[/\bnew\s+MutationObserver\b/g,/\bnew\s+ResizeObserver\b/g,/\.addEventListener\s*\(/g,/\beventSource\.(?:on|makeFirst|makeLast)\s*\(/g,/\bsetInterval\s*\(/g,/\bsetTimeout\s*\(/g];
+          for(const pattern of patterns){
+            let before=0,after=0;
+            for(const p of changed){
+              let old='';
+              try{old=execFileSync('git',['show',base+':'+p],{encoding:'utf8',stdio:['ignore','pipe','ignore']});}catch{}
+              before+=(old.match(pattern)||[]).length;
+              after+=(fs.readFileSync(p,'utf8').match(pattern)||[]).length;
+            }
+            console.log(String(pattern),before,'->',after);
+            if(after>before)throw Error('New observer/listener/timer registration: '+pattern);
+          }
+          NODE
+      - run: node --test
+      - run: bun run build
+      - run: node --check index.build.js
+      - name: Commit verified bundle and version
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node -e 'const fs=require("fs");const p="manifest.json",s=fs.readFileSync(p,"utf8");if(JSON.parse(s).version!=="9.4.0-ambasa.23")throw Error("Unexpected version");fs.writeFileSync(p,s.replace("9.4.0-ambasa.23","9.4.0-ambasa.24"));'
+          git add -- index.build.js index.build.js.map style.build.css manifest.json
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Build verified Sloth source integrity 9.4.0-ambasa.24'
+          git push origin HEAD:refs/heads/fix/sloth-source-integrity-20261129
