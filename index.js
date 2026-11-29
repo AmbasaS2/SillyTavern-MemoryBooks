@@ -609,8 +609,8 @@ const STLO_EXTENSION_KEYS = new Set([
   "stlo",
 ]);
 const SLOTH_COMPOSER_ICONS = Object.freeze({
+  'book-open': ['Memory Books','SlothIconBook'],
   otter: ['Otter','SlothIconOtter'],
-  cat: ['Cat','SlothIconCat'],
   frog: ['Frog','SlothIconFrog'],
   moon: ['Moon','SlothIconMoon'],
   cloud: ['Cloud','SlothIconCloud'],
