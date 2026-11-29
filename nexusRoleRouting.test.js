@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { explicitMemoryBooksMode } from './memoryBooksMode.js';
+import { explicitMemoryBooksMode, getMemoryBooksMode } from './memoryBooksMode.js';
 import { isManagedNexusWorld } from './nexusWorldInfoScope.js';
 import { readFileSync } from 'node:fs';
 
@@ -78,11 +78,11 @@ test('an explicit operation-specific target still applies to its own validation 
 });
 
 function sideHarness({memory={state:'ready',name:'Memory'},nexus={state:'ready',name:'Nexus'},
-    chatOverride='',templateOverride=''}={}) {
+    chatOverride='',templateOverride='',mode='sloth'}={}) {
     const loaded=[];
     const scope={
-        explicitMemoryBooksMode, isManagedNexusWorld, getCurrentStmbChatRef:()=>({type:'character',avatarUrl:'A.png'}),
-        extension_settings:{STMemoryBooks:{}}, translate:x=>x,
+        explicitMemoryBooksMode, getMemoryBooksMode, isManagedNexusWorld, getCurrentStmbChatRef:()=>({type:'character',avatarUrl:'A.png'}),
+        extension_settings:{STMemoryBooks:{characterMemoryBooksModes:{'A.png':mode}}}, translate:x=>x,
         getCurrentNexusRoleResolution:role=>role==='nexus'?nexus:memory,
         getNexusRoleResolutionForChatRef:role=>role==='nexus'?nexus:memory,
         getStmbChatKey:ref=>ref?'character:origin':'character:current',
@@ -114,7 +114,7 @@ test('a missing Nexus assignment with active Memory blocks side prompts instead 
     await assert.rejects(h.fn(h.tpl),/Set both Nexus and Memory/);
 });
 test('unconfigured legacy mode retains the original Side Prompt destination',async()=>{
-    const h=sideHarness({memory:{state:'unassigned',name:''},nexus:{state:'unassigned',name:''}});
+    const h=sideHarness({mode:'original',memory:{state:'unassigned',name:''},nexus:{state:'unassigned',name:''}});
     assert.equal((await h.fn(h.tpl)).name,'Memory');
 });
 
@@ -157,4 +157,16 @@ test('original-mode validation protects existing Sloth books but permits a separ
     assert.equal((await h.fn()).valid,false);
     assert.equal(h.loaded.length,0);
     assert.equal((await h.fn({lorebookName:'Chat-only'})).name,'Chat-only');
+});
+
+test('Sloth never uses an ordinary fallback when role assignment is unconfigured, shared, or the same book',async()=>{
+    for(const roles of [
+        {memory:{state:'unassigned',name:''},nexus:{state:'unassigned',name:''}},
+        {memory:{state:'shared',name:'Shared'},nexus:{state:'shared',name:'Shared'}},
+        {memory:{state:'ready',name:'Same'},nexus:{state:'ready',name:'Same'}},
+    ]){
+        const h=sideHarness({...roles,templateOverride:'Custom'});
+        await assert.rejects(h.fn(h.tpl),/Set both distinct Nexus and Memory/);
+        assert.equal(h.loaded.length,0);
+    }
 });

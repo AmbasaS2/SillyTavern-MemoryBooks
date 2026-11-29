@@ -86,6 +86,15 @@ test('pending rename can resume from its notification without starting collectio
     assert.equal(state.attempts,2);assert.equal(state.emits,1);
     assert.equal(settings.moduleSettings.slothSidePendingRenames.length,0);
     const entry=index.slice(index.indexOf('async function runSlothCollectionEntryPoint('),index.indexOf('let activeSlothCollectionButton'));
-    assert.match(entry,/if \(hasPendingSlothSideRename\(ref\)\) \{\s*await retrySlothSideRenames\(\);\s*return '';/);
+    const calls=[];
+    const entryPoint=vm.runInNewContext(entry+'\nrunSlothCollectionEntryPoint',{
+        initializeSettings:()=>({}),getCurrentStmbChatRef:()=>ref,getStmbChatKey:()=>key,
+        getMemoryBooksMode:()=> 'sloth',hasPendingSlothSideRename:()=>true,
+        retrySlothSideRenames:async()=>{calls.push('retry');},runNexusCollector:async()=>{calls.push('collect');}
+    });
+    assert.equal(await entryPoint(),'');
+    assert.deepEqual(calls,['retry']);
+    await assert.rejects(entryPoint({batch:true}),/Resolve the pending lorebook rename/);
+    assert.deepEqual(calls,['retry']);
     assert.ok(entry.indexOf('await retrySlothSideRenames()')<entry.indexOf('runNexusCollector('));
 });
