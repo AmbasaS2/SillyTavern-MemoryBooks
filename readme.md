@@ -23,7 +23,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 **Once:** choose Nexus and Memory → collection AI → older-scene recall mode.
 
-**Everyday:** finish an event → Collect memories → check the result → go back to RP!
+**Everyday:** RP as usual → Collect memories whenever you want to save memories → check the result → go back to RP!
 
 <img src="assets/readme/mobile/memory-books-workflow-mobile.svg" width="480" alt="memory books workflow mobile" />
 
@@ -84,7 +84,7 @@ The detail mode is normally Vector. Each Nexus role can use Always on, Keywords,
 
 Keep the defaults first. Native Vector Storage is required for vector recall. New Nexus settings apply to new entries; explicitly apply them to eligible existing entries in Workshop. Older managed Scenes rotate during collection. Always-on flags still obey budgets.
 
-## 🎮 Everyday RP — collect after an event!
+## 🎮 Everyday RP — collect memories whenever you want!
 
 Tap the collection icon → **Collect memories**, use **Collect memories** in settings, or enter:
 
@@ -98,7 +98,7 @@ The AI identifies completed events and necessary Nexus changes. Validated result
 
 Tap the collection icon next to the chat input to access these five actions without opening extension settings.
 
-- **Collect memories:** the usual button after an event. Collect uncollected messages. `/sloth-collect`
+- **Collect memories:** collect whenever you want to save memories. The AI identifies completed events in uncollected messages and leaves ongoing events for the next collection. `/sloth-collect`
 - **Collect a range:** enter a message range (e.g. 120-145) or use the marked scene. Already collected messages are skipped. `/sloth-collect-range 120-145`
 - **Refresh Side Prompts:** update only the configured side prompts. Choose a chat message range or a saved Scene → check prompts → review and approve drafts. `/sloth-side-refresh 120-145`
 
@@ -253,7 +253,7 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 >
 > **평소에는**
 >
-> 롤플 → 사건이 끝나면 기억 수집 → 저장 확인 → 다시 놀기!
+> 롤플 → 기억을 정리하고 싶을 때 기억 수집 → 저장 확인 → 다시 놀기!
 
 <img src="assets/readme/mobile/memory-books-workflow-mobile.svg" width="480" alt="memory books workflow mobile" />
 
@@ -361,7 +361,7 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 
 ---
 
-## ② 롤플하다 사건이 끝나면 기억 수집!
+## ② 롤플하다 기억을 정리하고 싶을 때 기억 수집!
 
 > 입력창의 수집 아이콘 → **기억 수집** 선택 또는 설정 하단의 **기억 수집** 버튼.
 >
@@ -383,7 +383,7 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 
 확장 메뉴를 열 필요 없이 입력창 옆 수집 아이콘을 누르면 다섯 가지 기능을 바로 선택할 수 있어요.
 
-- **기억 수집:** 평소 롤플하다 사건이 끝나면 누르세요. 아직 수집하지 않은 원문을 바탕으로 기억을 저장합니다. `/sloth-collect`
+- **기억 수집:** 기억을 정리하고 싶을 때 누르세요. AI가 미수집 원문에서 완료된 사건을 찾아 저장하고 진행 중인 사건은 다음 수집을 위해 남겨 둡니다. `/sloth-collect`
 - **부분 수집:** 특정 사건만 수집하고 싶다면 메시지 범위(예: 120-145)를 입력하거나 표시한 장면을 사용하세요. 이미 수집한 메시지는 제외합니다. `/sloth-collect-range 120-145`
 - **사이드 프롬프트 갱신:** 일기나 명대사 등 설정해 둔 사이드 프롬프트만 따로 실행할 때 사용합니다. 채팅 메시지 범위 또는 저장된 Scene 선택 → 실행할 프롬프트 체크 → 초안 확인 및 승인. `/sloth-side-refresh 120-145`
 
