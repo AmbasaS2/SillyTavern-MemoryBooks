@@ -227,7 +227,9 @@ import {
   runSummaryAnalysisSequential,
   formatSummaryTitle,
   parseSummaryJsonResponse,
+  snapshotConsolidationProfile,
 } from "./arcanalysis.js";
+import { CONSOLIDATION_PROFILE_KEY, resolveProfileIndex, getChatProfileSelection, setChatProfileSelection } from "./profileSelection.js";
 import {
   commitSummaryEntriesRecoverable as commitSummaryEntries,
   dismissConsolidationCheckpoint,
@@ -403,6 +405,10 @@ async function getEffectivePromptAsync(profile, targetKind = "") {
     );
   }
   return getDefaultPrompt();
+}
+
+function getChatProfileIndex(settings) {
+  return resolveProfileIndex(settings, getSceneMarkers());
 }
 
 async function snapshotProfilePrompts(profile, context = getCurrentMemoryBooksContext()) {
@@ -1622,7 +1628,7 @@ async function maybePromptContextSettingForChatOpen() {
       return;
     }
     const settings = initializeSettings();
-    const profile = settings.profiles?.[settings.defaultProfile] || null;
+    const profile = settings.profiles?.[getChatProfileIndex(settings)] || null;
     if (!profile) return;
     await maybePromptForMigratedContextSetting(profile, { blocking: false });
     lastContextPromptChatKey = chatKey;
@@ -4365,10 +4371,7 @@ async function showAndGetMemorySettings(
 
   if (shouldShowConfirmation) {
     // Use the passed profile index, or fall back to default
-    const profileIndex =
-      selectedProfileIndex !== null
-        ? selectedProfileIndex
-        : settings.defaultProfile;
+    const profileIndex = resolveProfileIndex(settings, getSceneMarkers(), { profileIndex: selectedProfileIndex });
 
     // Show simplified confirmation popup with selected profile
     confirmationResult = await showConfirmationPopup(
@@ -4386,11 +4389,8 @@ async function showAndGetMemorySettings(
     }
   } else {
     // Use the selected profile when provided; otherwise use the default profile without confirmation.
-    const profileIndex =
-      selectedProfileIndex !== null
-        ? selectedProfileIndex
-        : settings.defaultProfile;
-    const selectedProfile = settings.profiles[profileIndex] || settings.profiles[settings.defaultProfile];
+    const profileIndex = resolveProfileIndex(settings, getSceneMarkers(), { profileIndex: selectedProfileIndex });
+    const selectedProfile = settings.profiles[profileIndex] || settings.profiles[getChatProfileIndex(settings)];
     confirmationResult = {
       confirmed: true,
       profileSettings: {
@@ -5088,13 +5088,8 @@ async function prepareConsolidationRegenerationDraft(lorebookData, eligibility, 
     sources.map(source => [String(source.uid), fingerprintRegenerationEntry(source)]),
   );
   const analysisOptions = buildConsolidationRegenerationOptions(sources.length, eligibility.tier);
-  let profileSettings = null;
+  const profileSettings = snapshotConsolidationProfile();
   if (options.snapshotProfile) {
-    const settings = initializeSettings();
-    profileSettings = await snapshotProfilePrompts(
-      settings.profiles?.[settings.defaultProfile] || null,
-      options.memoryBooksContext,
-    );
     analysisOptions.promptText = await ArcPrompts.getPrompt(
       CONSOLIDATION_REGENERATION_PRESET_KEY,
     );
@@ -8142,7 +8137,7 @@ function populateInlineButtons() {
         );
         if (!profileSelect) return;
 
-        const selectedIndex = clampInt(readIntInput(profileSelect, settings.defaultProfile ?? 0), 0, settings.profiles.length - 1);
+        const selectedIndex = clampInt(readIntInput(profileSelect, getChatProfileIndex(settings)), 0, settings.profiles.length - 1);
         if (selectedIndex === settings.defaultProfile) {
           return;
         }
@@ -8172,7 +8167,7 @@ function populateInlineButtons() {
           );
           if (!profileSelect) return;
 
-          const selectedIndex = clampInt(readIntInput(profileSelect, settings.defaultProfile ?? 0), 0, settings.profiles.length - 1);
+          const selectedIndex = clampInt(readIntInput(profileSelect, getChatProfileIndex(settings)), 0, settings.profiles.length - 1);
           const selectedProfile = settings.profiles[selectedIndex];
 
           // Migrate legacy dynamic flag to provider-based current_st and allow editing of non-connection fields
@@ -8224,7 +8219,7 @@ function populateInlineButtons() {
           );
           if (!profileSelect) return;
 
-          const selectedIndex = readIntInput(profileSelect, settings.defaultProfile ?? 0);
+          const selectedIndex = readIntInput(profileSelect, getChatProfileIndex(settings));
           await deleteProfile(settings, selectedIndex, refreshPopupContent);
         } catch (error) {
           console.error('🦥 STMemoryBooks', `${MODULE_NAME}: Error in delete profile:`, error);
@@ -8756,13 +8751,13 @@ function setupPromptManagerEventHandlers(popup) {
     }
 
     // Determine selected profile index from the main settings popup if available
-    let selectedIndex = settings.defaultProfile ?? 0;
+    let selectedIndex = getChatProfileIndex(settings);
     if (currentPopupInstance?.dlg) {
       const profileSelect = currentPopupInstance.dlg.querySelector(
         "#stmb-profile-select",
       );
       if (profileSelect) {
-        selectedIndex = readIntInput(profileSelect, settings.defaultProfile ?? 0);
+        selectedIndex = readIntInput(profileSelect, getChatProfileIndex(settings));
       }
     }
 
@@ -9158,6 +9153,23 @@ async function showArcPromptManagerPopup() {
     }
     content += "</select></label></div>";
 
+    const overrideKey = settings.moduleSettings?.[CONSOLIDATION_PROFILE_KEY] || "";
+    content += '<div class="world_entry_form_control">';
+    content += `<label for="stmb-apm-profile"><strong>${escapeHtml(translate("Consolidation connection profile", "STMemoryBooks_Consolidation_ConnectionProfile"))}</strong></label>`;
+    content += '<select id="stmb-apm-profile" class="text_pole">';
+    content += `<option value="" ${overrideKey ? "" : "selected"}>${escapeHtml(translate("Use chat/default profile", "STMemoryBooks_Consolidation_UseChatProfile"))}</option>`;
+    if (overrideKey && !settings.profiles.some(profile => profile.profileKey === overrideKey)) {
+      content += `<option value="${escapeHtml(overrideKey)}" selected>${escapeHtml(translate("Missing profile — using the default", "STMemoryBooks_Profile_MissingFallback"))}</option>`;
+    }
+    for (const profile of settings.profiles) {
+      const name = profile.isBuiltinCurrentST
+        ? translate("Current SillyTavern Settings", "STMemoryBooks_Profile_CurrentST")
+        : profile.name;
+      content += `<option value="${escapeHtml(profile.profileKey)}" ${profile.profileKey === overrideKey ? "selected" : ""}>${escapeHtml(name)}</option>`;
+    }
+    content += '</select></div>';
+    content += `<details><summary aria-label="${escapeHtml(translate("Consolidation connection profile", "STMemoryBooks_Consolidation_ConnectionProfile"))}"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></summary><p class="opacity50p">${escapeHtml(translate("Applies to all consolidation prompts and consolidated-summary regeneration. Overrides the chat profile connection.", "STMemoryBooks_Consolidation_ConnectionProfileHelp"))}</p></details>`;
+
     // Search/filter box
     content += '<div class="world_entry_form_control">';
     content +=
@@ -9301,7 +9313,17 @@ function setupArcPromptManagerEventHandlers(popup) {
     });
   });
 
-  dlg.querySelector("#stmb-apm-default")?.addEventListener("change", async (e) => {
+  dlg.addEventListener("change", async (e) => {
+    if (e.target.matches("#stmb-apm-profile")) {
+      const settings = initializeSettings();
+      const key = String(e.target.value || "");
+      if (key && !settings.profiles.some(profile => profile.profileKey === key)) return;
+      if (key) settings.moduleSettings[CONSOLIDATION_PROFILE_KEY] = key;
+      else delete settings.moduleSettings[CONSOLIDATION_PROFILE_KEY];
+      saveSettingsDebounced();
+      return;
+    }
+    if (!e.target.matches("#stmb-apm-default")) return;
     const key = String(e.target.value || "").trim();
     try {
       await ArcPrompts.setDefaultPresetKey(key);
@@ -10809,14 +10831,10 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
     };
     const primaryEntryMetadata = primaryWorkItem?.entryMetadata || null;
 
+    const consolidationProfile = snapshotConsolidationProfile();
     if (areStmbJobsEnabled()) {
       const chatRef = getCurrentStmbChatRef();
-      const profileSettings = await snapshotProfilePrompts(settings.profiles?.[settings.defaultProfile] || null, memoryBooksContext);
-      if (profileSettings) {
-        profileSettings.effectiveConnection = profileSettings.connection
-          ? { ...profileSettings.connection }
-          : profileSettings.effectiveConnection;
-      }
+      const profileSettings = consolidationProfile;
       for (const workItem of consolidationWorkItems) {
         const analysisOptions = workItem.analysisOptions || primaryAnalysisOptions;
         enqueueStmbJob({
@@ -10873,7 +10891,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
           itemAnalysis = await runSummaryAnalysisSequential(
             workItem.selectedEntries,
             workItem.analysisOptions,
-            null,
+            consolidationProfile,
           );
         } catch (e) {
           if (isStmbStopError(e)) return;
@@ -10937,7 +10955,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
           itemAnalysis = await runSummaryAnalysisSequential(
             workItem.selectedEntries,
             workItem.analysisOptions,
-            null,
+            consolidationProfile,
           );
         } catch (e) {
           if (isStmbStopError(e)) return;
@@ -10968,7 +10986,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
                   ...workItem.analysisOptions,
                   lockedSummaries,
                 },
-                null,
+                consolidationProfile,
               );
             },
             commitCandidates: async (candidates, consolidationRunId) => {
@@ -11034,7 +11052,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
       analysis = await runSummaryAnalysisSequential(
         primarySelectedEntries,
         primaryAnalysisOptions,
-        null,
+        consolidationProfile,
       );
     } catch (e) {
       if (isStmbStopError(e)) {
@@ -11161,7 +11179,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
                 ...primaryAnalysisOptions,
                 lockedSummaries,
               },
-              null,
+              consolidationProfile,
             );
           },
           commitCandidates: async (candidates, consolidationRunId) => {
@@ -11488,7 +11506,8 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false } = {})
     console.warn('🦥 STMemoryBooks', "STMemoryBooks: Failed to enumerate Regex scripts for UI", e);
   }
 
-  const selectedProfile = settings.profiles[settings.defaultProfile];
+  const chatProfileSelection = getChatProfileSelection(settings, sceneMarkers);
+  const selectedProfile = settings.profiles[resolveProfileIndex(settings, sceneMarkers)];
   const defaultProfileTitleFormat = getDefaultProfileTitleFormat(settings);
   const isCustomTitleFormat = !getDefaultTitleFormats().includes(defaultProfileTitleFormat);
   const isManualMode = settings.moduleSettings.manualModeEnabled;
@@ -11629,6 +11648,8 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false } = {})
       ...option,
       isSelected: autoConsolidationTargetTiers.includes(Number(option.value)),
     })),
+    inheritChatProfile: chatProfileSelection === "inherit",
+    missingChatProfile: chatProfileSelection === "missing",
     profiles: settings.profiles.map((profile, index) => ({
       ...profile,
       name:
@@ -11639,6 +11660,7 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false } = {})
             )
           : profile.name,
       isDefault: index === settings.defaultProfile,
+      isSelected: String(index) === chatProfileSelection,
     })),
     titleFormat: defaultProfileTitleFormat,
     // Regex selection UI
@@ -11718,14 +11740,14 @@ async function showSettingsPopup() {
       }
 
       // Capture the currently selected profile before proceeding
-      let selectedProfileIndex = settings.defaultProfile;
+      let selectedProfileIndex = getChatProfileIndex(settings);
       if (currentPopupInstance && currentPopupInstance.dlg) {
         const profileSelect = currentPopupInstance.dlg.querySelector(
           "#stmb-profile-select",
         );
         if (profileSelect) {
           selectedProfileIndex =
-            parseInt(profileSelect.value) || settings.defaultProfile;
+            resolveProfileIndex(settings, getSceneMarkers(), { profileIndex: /^\d+$/.test(profileSelect.value) ? Number(profileSelect.value) : undefined });
           console.log('🦥 STMemoryBooks', 
             `STMemoryBooks: Using profile index ${selectedProfileIndex} (${settings.profiles[selectedProfileIndex]?.name}) from main popup selection`,
           );
@@ -13436,7 +13458,10 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
     }
 
     if (e.target.matches("#stmb-profile-select")) {
-      const newIndex = clampInt(readIntInput(e.target), 0, settings.profiles.length - 1);
+      if (e.isTrusted && setChatProfileSelection(settings, getSceneMarkers(), e.target.value)) {
+        saveMetadataForCurrentContext();
+      }
+      const newIndex = clampInt(readIntInput(e.target, getChatProfileIndex(settings)), 0, settings.profiles.length - 1);
       if (newIndex >= 0 && newIndex < settings.profiles.length) {
         const selectedProfile = settings.profiles[newIndex];
         const summaryApi = popupElement.querySelector("#stmb-summary-api");
@@ -13507,7 +13532,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
         // Update the preview
         if (summaryTitle) {
           const profileSelect = popupElement.querySelector("#stmb-profile-select");
-          const selectedIndex = clampInt(readIntInput(profileSelect, settings.defaultProfile), 0, settings.profiles.length - 1);
+          const selectedIndex = clampInt(readIntInput(profileSelect, getChatProfileIndex(settings)), 0, settings.profiles.length - 1);
           summaryTitle.textContent =
             selectedIndex === settings.defaultProfile
               ? e.target.value
@@ -13657,7 +13682,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
         const summaryTitle = popupElement.querySelector("#stmb-summary-title");
         if (summaryTitle) {
           const profileSelect = popupElement.querySelector("#stmb-profile-select");
-          const selectedIndex = clampInt(readIntInput(profileSelect, settings.defaultProfile), 0, settings.profiles.length - 1);
+          const selectedIndex = clampInt(readIntInput(profileSelect, getChatProfileIndex(settings)), 0, settings.profiles.length - 1);
           summaryTitle.textContent =
             selectedIndex === settings.defaultProfile
               ? value
@@ -13681,7 +13706,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
     if (summaryTitle) {
       const settings = initializeSettings();
       const profileSelect = popupElement.querySelector("#stmb-profile-select");
-      const selectedIndex = clampInt(readIntInput(profileSelect, settings.defaultProfile), 0, settings.profiles.length - 1);
+      const selectedIndex = clampInt(readIntInput(profileSelect, getChatProfileIndex(settings)), 0, settings.profiles.length - 1);
       if (selectedIndex === settings.defaultProfile) {
         summaryTitle.textContent = value;
       }
@@ -14169,7 +14194,7 @@ async function refreshPopupContent({loadOriginal=false} = {}) {
       "#stmb-profile-select",
     );
     if (profileSelect) {
-      profileSelect.value = settings.defaultProfile;
+      profileSelect.value = getChatProfileSelection(settings, getSceneMarkers());
       // Trigger change event to update profile summary
       profileSelect.dispatchEvent(new Event("change"));
     }
