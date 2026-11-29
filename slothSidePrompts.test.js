@@ -102,3 +102,18 @@ test('reader-facing built-ins are distinct, optional, and support all four recal
         }
     }
 });
+
+test('settings card and command links share one per-character record; all is limited to configured presets',async()=>{
+    const {getConfiguredSlothSidePresets,setSlothSideLinked,isSlothSideLinked,getSlothSidePresets}=await import('./slothSidePrompts.js');
+    const ref={type:'character',avatarUrl:'A.png',fileName:'chat'},other={...ref,avatarUrl:'B.png'};
+    const [diary,npc]=getSlothSidePresets({});
+    const settings={moduleSettings:{slothSideSlots:{'A.png':[diary.id]},slothSideCharacterLinks:{}}};
+    assert.deepEqual(getConfiguredSlothSidePresets(settings,ref).map(p=>p.id),[diary.id]);
+    assert.equal(setSlothSideLinked(settings,diary.id,ref,true),true);
+    assert.equal(setSlothSideLinked(settings,diary.id,ref,true),false);
+    assert.equal(isSlothSideLinked(settings,diary.id,other),false);
+    assert.equal(setSlothSideLinked(settings,npc.id,other,true),true);
+    assert.equal(setSlothSideLinked(settings,diary.id,ref,false),true);
+    assert.equal(isSlothSideLinked(settings,npc.id,other),true);
+    assert.deepEqual(getConfiguredSlothSidePresets(settings,ref).map(p=>p.id),[diary.id]);
+});

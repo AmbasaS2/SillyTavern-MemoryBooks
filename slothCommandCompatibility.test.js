@@ -127,3 +127,19 @@ test('Sloth memory assistance uses the non-Scene Nexus role and fails closed wit
         world_names:['nexus','memory','original'],chat_metadata:{bound:'original'},METADATA_KEY:'bound'});
     assert.equal(resolve(),'nexus');memoryReady=false;assert.equal(resolve(),'');mode='original';assert.equal(resolve(),'original');
 });
+
+test('canonical sideprompt command routes Sloth picker, range and named presets; legacy named templates preserve macros',async()=>{
+    const calls=[];let original=false;
+    const fn=vm.runInNewContext(slice('async function handleSidePromptCommand','async function handleSidePromptSetCommand')+'\nhandleSidePromptCommand',{
+        isOriginalMemoryBooksChat:()=>original,initializeSettings:()=>({}),parseSidePromptCommandInput:raw=>raw.includes('macro')?
+            {name:'Diary',runtimeMacros:{'{{macro}}':'x'}}:{name:raw.includes('Diary')?'Diary':'Legacy',range:'4-8',runtimeMacros:{}},
+        findSlothSideCommandPreset:(_settings,name)=>name==='Diary'?{id:'diary'}:null,
+        runSlothMiniAction:async(...args)=>{calls.push(args);return '';},
+        runSidePrompt:async raw=>{calls.push(['legacy',raw]);return '';},toastr:toast,translate:s=>s,
+    });
+    await fn({},'');await fn({},'4-8');await fn({},'"Diary" 4-8');await fn({},'"Legacy" 4-8');await fn({},'"Diary" {{macro}}="x"');
+    original=true;await fn({},'"Diary" 4-8');
+    assert.deepEqual(clean(calls),[['side','',{direct:true}],['side','4-8',{direct:true}],
+        ['side','4-8',{direct:true,presetIds:['diary']}],['legacy','"Legacy" 4-8'],
+        ['legacy','"Diary" {{macro}}="x"'],['legacy','"Diary" 4-8']]);
+});

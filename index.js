@@ -85,6 +85,8 @@ import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCo
   getSlothAutomaticProgress, invalidateSlothAutomaticProgress, isSlothOperationBusy, hasSlothPaidDraft,
   refreshSlothPaidDraft, isSlothRecoveryUnavailable, getSlothCollectionBoundary, setSlothCollectionBoundary } from './nexusCollectorRuntime.js';
 import { createSlothMiniMenu, parseSlothMiniRange, parseSlothMiniStart } from './slothMiniMenu.js';
+import { getSlothSidePresets, getConfiguredSlothSidePresets, getRunnableSlothSidePresets,
+  isSlothSideLinked, setSlothSideLinked, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
 import { mountSlothCollectionPrompts, mountSlothSidePromptSettings } from './slothSettingsDialogs.js';
 import { showSlothCollectionStats } from './slothCollectionStatsDialog.js';
 import { DEFAULT_SLOTH_VISIBLE_TAIL, normalizeSlothVisibleTail, getNexusRecallModes, fingerprintSlothReviewedRanges } from './nexusCollectionPolicy.js';
@@ -2301,8 +2303,34 @@ async function handleStmbStopCommand(namedArgs, unnamedArgs) {
  * Slash: /sideprompt (with optional name/range)
  * If no args, open a picker for discoverability.
  */
+function slothSideCommandName(preset){
+  if(preset.id===SLOTH_DIARY_ID)return translate(preset.name,'STMemoryBooks_SlothDiary');
+  if(preset.id===SLOTH_NPC_DIRECTORY_ID)return translate(preset.name,'STMemoryBooks_SlothNpcDirectory');
+  if(preset.id===SLOTH_QUOTES_ID)return translate(preset.name,'STMemoryBooks_SlothMemorableQuotes');
+  return preset.name;
+}
+
+function findSlothSideCommandPreset(settings,name){
+  const value=String(name||'').trim().toLowerCase();
+  if(!value)return null;
+  return getSlothSidePresets(settings).find(preset=>[preset.id,preset.name,slothSideCommandName(preset),
+    ...(preset.id===SLOTH_DIARY_ID?['Diary']:[])].some(label=>String(label).toLowerCase()===value))||null;
+}
+
 async function handleSidePromptCommand(namedArgs, unnamedArgs) {
   const raw = String(unnamedArgs || "").trim();
+  if(!isOriginalMemoryBooksChat()){
+    if(!raw||/^\d+\s*[-–—]\s*\d+$/.test(raw))return runSlothMiniAction('side',raw,{direct:true});
+    const parsed=parseSidePromptCommandInput(raw);
+    const settings=initializeSettings();
+    const preset=!parsed.error&&findSlothSideCommandPreset(settings,parsed.name);
+    if(preset){
+      // Existing named templates may use runtime macros. Never discard them.
+      if(Object.keys(parsed.runtimeMacros||{}).length)return runSidePrompt(raw);
+      return runSlothMiniAction('side',parsed.range||'',{direct:true,presetIds:[preset.id]});
+    }
+    // Existing named templates and sets retain the macro-capable workflow.
+  }
   if (!raw) {
     toastr.info(
       translate(
@@ -2367,6 +2395,36 @@ async function handleSidePromptToggle(namedArgs, unnamedArgs, enabled) {
   }
 
   try {
+    if(!isOriginalMemoryBooksChat()){
+      const settings=initializeSettings(),ref=getCurrentStmbChatRef(),key=getStmbChatKey(ref);
+      const all=raw.toLowerCase()==='all';
+      const parsed=parseSidePromptCommandInput(raw);
+      const name=!parsed.error&&parsed.name?parsed.name:raw;
+      const preset=all?null:findSlothSideCommandPreset(settings,name);
+      if(all||preset){
+        const configured=getConfiguredSlothSidePresets(settings,ref);
+        const targets=all?configured:configured.filter(item=>item.id===preset.id);
+        if(!targets.length&&!all){
+          toastr.info(translate('Check a Side Prompt for this character and choose its lorebook first.','STMemoryBooks_SlothSideSetupRequired'),'STMemoryBooks');
+          return '';
+        }
+        if(slothMiniBusy())return '';
+        let changed=0;
+        for(const item of targets)if(setSlothSideLinked(settings,item.id,ref,enabled))changed++;
+        if(changed){
+          await saveSettings();
+          const popup=currentPopupInstance;
+          if(popup?.dlg.open&&popup.stmbSlothChatKey===key&&getStmbChatKey()===key){
+            for(const control of popup.content.querySelectorAll('[data-stmb-side-preset-id]')){
+              const checked=isSlothSideLinked(settings,control.dataset.stmbSidePresetId,ref);
+              if(control.checked!==checked)control.checked=checked;
+            }
+          }
+        }
+        toastr.success(__st_t_tag`${enabled ? "Enabled" : "Disabled"} ${changed} side prompt${changed === 1 ? "" : "s"}`,'STMemoryBooks');
+        return '';
+      }
+    }
     const { findTemplateByName, upsertTemplate, listTemplates } =
       await import("./sidePromptsManager.js");
 
@@ -2514,15 +2572,23 @@ function findCachedSidePromptSetByName(name, entries = sidePromptSetNameCache) {
   return entries.find((entry) => entry.name.toLowerCase() === target) || null;
 }
 
+function getSidePromptCommandEntries(manualOnly=false){
+  const original=manualOnly?sidePromptNameCache.filter(entry=>entry.manualEnabled):sidePromptNameCache;
+  if(isOriginalMemoryBooksChat())return original;
+  const settings=extension_settings.STMemoryBooks,ref=getCurrentStmbChatRef();
+  const presets=manualOnly?getRunnableSlothSidePresets(settings,ref):getConfiguredSlothSidePresets(settings,ref);
+  const names=new Set();
+  return [...presets.map(preset=>({name:slothSideCommandName(preset),runtimeMacros:[],manualEnabled:true})),...original]
+    .filter(entry=>{const name=entry.name.toLowerCase();if(names.has(name))return false;names.add(name);return true;});
+}
+
 function buildSidePromptNameSuggestions(rawInput, options = {}) {
   const { manualOnly = false } = options;
   const input = String(rawInput || "").trimStart();
   const filter = input.startsWith('"') || input.startsWith("'")
     ? input.slice(1).toLowerCase()
     : input.toLowerCase();
-  const entries = manualOnly
-    ? sidePromptNameCache.filter((entry) => entry.manualEnabled)
-    : sidePromptNameCache;
+  const entries = getSidePromptCommandEntries(manualOnly);
   return entries.map((entry) =>
     new SlashCommandEnumValue(
       formatQuotedSidePromptName(entry.name),
@@ -2575,9 +2641,7 @@ const sidePromptTemplateEnumProvider = (executor, options = {}) => {
   const { manualOnly = false } = options;
   const rawInput = String(executor?.unnamedArgumentList?.[0]?.value || "");
   const draft = parseSidePromptCommandInput(rawInput, { allowIncomplete: true });
-  const entries = manualOnly
-    ? sidePromptNameCache.filter((entry) => entry.manualEnabled)
-    : sidePromptNameCache;
+  const entries = getSidePromptCommandEntries(manualOnly);
   if (draft.nameClosed) {
     const entry = findCachedSidePromptByName(draft.name, entries);
     if (entry) {
@@ -11954,7 +12018,7 @@ async function showSlothMiniInput({action,ref,signal,raw=''}) {
   }finally{signal?.removeEventListener('abort',abort);}
 }
 // The mini menu, existing STMB commands and Sloth aliases share this action lane.
-async function runSlothMiniAction(action,raw='',{direct=false}={}){
+async function runSlothMiniAction(action,raw='',{direct=false,presetIds=null}={}){
   const settings=initializeSettings(),ref=structuredClone(getCurrentStmbChatRef()),key=getStmbChatKey(ref);
   if(ref?.type!=='character'||!ref.fileName||getMemoryBooksMode(settings,ref,key)!=='sloth'){
     toastr.info(translate('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'),'STMemoryBooks');return '';
@@ -12004,7 +12068,8 @@ async function runSlothMiniAction(action,raw='',{direct=false}={}){
     }else if(action==='side'){
       const requestedRange=raw?parseSlothMiniRange(raw,chat.length):null;
       if(raw&&!requestedRange)throw new Error(translate('Chat message range (e.g. 120-145)','STMemoryBooks_SlothMiniRangeHelp'));
-      const result=await runNexusSidePromptFollowup({...getSlothProfileConfiguration(settings),...controls,preferRange:true,requestedRange});
+      const result=await runNexusSidePromptFollowup({...getSlothProfileConfiguration(settings),...controls,
+        preferRange:!presetIds||!!requestedRange,requestedRange,requestedPresetIds:presetIds});
       if(result?.saved)await refreshSlothRoleControls();
     }else if(action==='boundary-set'||action==='boundary-clear'){
       const clear=action==='boundary-clear';
@@ -14125,7 +14190,7 @@ function registerSlashCommands() {
           "STMemoryBooks_Slash_SidePrompt_ArgDesc",
         ),
         typeList: [ARGUMENT_TYPE.STRING],
-        isRequired: true,
+        isRequired: false,
         enumProvider: manualSidePromptTemplateEnumProvider,
       }),
     ],

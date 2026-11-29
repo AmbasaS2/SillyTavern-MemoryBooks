@@ -988,7 +988,7 @@ async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profil
     return { saved: count > 0, count, failed };
 }
 
-export async function runNexusSidePromptFollowup({ profileIndex, stConnectionProfileId, signal, onSaveStart, preferRange=false, requestedRange=null } = {}) {
+export async function runNexusSidePromptFollowup({ profileIndex, stConnectionProfileId, signal, onSaveStart, preferRange=false, requestedRange=null, requestedPresetIds=null } = {}) {
     if (collectorBusy) throw new Error('A Sloth operation is already in progress.');
     collectorBusy = true;
     try {
@@ -997,7 +997,8 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
         if(ref.type!=='character'||getMemoryBooksMode(settings,ref,getStmbChatKey(ref))!=='sloth')
             throw new Error(t('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'));
         signal?.throwIfAborted();
-        const runnable = getRunnableSlothSidePresets(settings, ref);
+        const runnable = requestedPresetIds===null
+            ?getRunnableSlothSidePresets(settings, ref):pickSlothSidePresets(settings, requestedPresetIds, ref);
         if (!runnable.length) {
             toastr.info(t('Check a Side Prompt for this character and choose its lorebook first.',
                 'STMemoryBooks_SlothSideSetupRequired'), 'STMemoryBooks');
@@ -1032,7 +1033,7 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
             '<select class="text_pole" id="stmb-sideprompt-source">' + options + '</select></label>' +
             '<label class="stmb-sloth-edit" id="stmb-mini-side-range-row">'+html(t('Chat message range (e.g. 120-145)','STMemoryBooks_SlothMiniRangeHelp'))+
             '<input class="text_pole" id="stmb-mini-side-range" type="text" placeholder="120-145"></label>'+
-            sidePromptCheckboxes(runnable, t('Choose prompts to run', 'STMemoryBooks_SlothSideChoose'),preferRange) +
+            sidePromptCheckboxes(runnable, t('Choose prompts to run', 'STMemoryBooks_SlothSideChoose'),preferRange||requestedPresetIds!==null) +
             '</div>'), POPUP_TYPE.CONFIRM, '', {
             wide: false, allowVerticalScrolling: true,
             okButton: t('Write drafts', 'STMemoryBooks_SlothSidePromptGenerate'),
