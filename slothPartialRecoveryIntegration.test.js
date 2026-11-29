@@ -8,6 +8,7 @@ import { isSlothRoleSyncPending } from './nexusAuxLinks.js';
 import {stageMemoryScenes,stageNexusEdits,getSlothHideRanges,normalizeSlothVisibleTail,
     fingerprintSlothChat,fingerprintSlothReviewedRanges} from './nexusCollectionPolicy.js';
 import {isCompletedSceneEntry,sceneNumberFromTitle} from './nexusSceneRotation.js';
+import {readSlothBookCoverage,mergeSlothCoverageRanges} from './slothMemoryBoundary.js';
 import {validateSlothSceneResponse} from './nexusSlothScenePrompt.js';
 import {commitSlothBooks} from './nexusCollectionCommit.js';
 import {commitSlothNexusMigration} from './nexusLegacyMigrationCommit.js';
@@ -125,6 +126,7 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
             return {raw:JSON.stringify(pending)};
         },
         composeSingleSlothCollection:compose,stageMemoryScenes,stageNexusEdits,isCompletedSceneEntry,
+        readSlothBookCoverage,mergeSlothCoverageRanges,
         fingerprintSlothChat,fingerprintSlothReviewedRanges,getSlothHideRanges,normalizeSlothVisibleTail,
         getRunnableSlothSidePresets:()=>[],createWorldInfoEntry:(_name,book)=>create(book),
         saveWorldInfo:async(name,book)=>{
