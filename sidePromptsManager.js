@@ -7,6 +7,7 @@ import { t as __st_t_tag, translate } from '../../../i18n.js';
 import { applySidePromptMacros, collectTemplateRuntimeMacros, hasTemplateRuntimeMacros } from './sidePromptMacros.js';
 import { DEFAULT_CLIP_REVIEW_PROMPT, DEFAULT_CLIP_SUGGESTIONS_PROMPT } from './clipPromptDefaults.js';
 import { CLIP_REVIEW_TEMPLATE_KEY } from './clipReviewPolicy.js';
+import { publishSlothSharedTemplates } from './slothSharedSideLibrary.js';
 
 const MODULE_NAME = 'STMemoryBooks-SidePromptsManager';
 const SIDE_PROMPTS_FILE = FILE_NAMES.SIDE_PROMPTS_FILE;
@@ -468,6 +469,7 @@ async function saveDoc(doc) {
     }
 
     cachedDoc = doc;
+    publishSlothSharedTemplates(doc.prompts);
     console.log(`${MODULE_NAME}: ${translate('Side prompts saved successfully', 'STMemoryBooks_SidePromptsSaved')}`);
 }
 
@@ -486,10 +488,12 @@ export async function loadSidePrompts() {
             headers: getRequestHeaders(),
         });
 
-        if (!res.ok) {
-            // Missing -> create base
+        if (res.status === 404) {
+            // Only a confirmed missing file can initialize the shared library.
             data = createBaseDoc();
             await saveDoc(data);
+        } else if (!res.ok) {
+            throw new Error('Could not read the Side Prompt library: '+res.status);
         } else {
             const text = await res.text();
             const parsed = JSON.parse(text);
@@ -502,9 +506,7 @@ export async function loadSidePrompts() {
                 } else {
                 // Validate as V2; if invalid generate base
                 if (!validateSidePromptsFileV2(parsed)) {
-                    console.warn(`${MODULE_NAME}: ${translate('Invalid side prompts file structure; recreating with built-ins', 'STMemoryBooks_InvalidSidePromptsFile')}`);
-                    data = createBaseDoc();
-                    await saveDoc(data);
+                    throw new Error('Invalid Side Prompt library; existing file was preserved.');
                 } else {
                     const beforeNormalize = JSON.stringify(parsed);
                     data = normalizeDoc(parsed);
@@ -517,12 +519,12 @@ export async function loadSidePrompts() {
             }
         }
     } catch (e) {
-        console.warn(`${MODULE_NAME}: ${translate('Error loading side prompts; creating base doc', 'STMemoryBooks_ErrorLoadingSidePrompts')}`, e);
-        data = createBaseDoc();
-        await saveDoc(data);
+        console.warn(`${MODULE_NAME}: Could not load the shared Side Prompt library; existing file was preserved.`, e);
+        throw e;
     }
 
     cachedDoc = data;
+    publishSlothSharedTemplates(data.prompts);
     return cachedDoc;
 }
 
@@ -1178,4 +1180,25 @@ export async function listByTrigger(kind) {
  */
 export function clearCache() {
     cachedDoc = null;
+    publishSlothSharedTemplates({});
+}
+
+/** Explicit Sloth save only. Never changes another template with a colliding key. */
+export async function saveSlothSharedSideTemplate({id,name,text,responseFormat}) {
+    const current=await getTemplate(id);
+    if(current && current.settings?.slothSharedPresetId!==id)
+        throw new Error('The shared library already contains a different prompt with this ID.');
+    return upsertTemplate({key:id,name,prompt:text,responseFormat,
+        ...(!current?{enabled:false,triggers:{commands:['sideprompt']}}:{}),
+        settings:{slothSharedPresetId:id}});
+}
+export async function removeSlothSharedSideTemplate(id) {
+    const template=await getTemplate(id);
+    if(!template || template.settings?.slothSharedPresetId!==id)
+        throw new Error('Use the Original template manager for this shared prompt.');
+    if(template.enabled || (await listSets()).some(set=>set.items.some(item=>item.promptKey===id)))
+        throw new Error('This prompt is used by Original mode. Remove its Original references first.');
+    const data=await loadSidePrompts(), previous=data.prompts[id];
+    delete data.prompts[id];
+    try{await saveDoc(data);}catch(error){data.prompts[id]=previous;throw error;}
 }

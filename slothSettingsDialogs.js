@@ -14,6 +14,9 @@ import { getActiveNexusRoleContext } from './nexusCharacterRolesRuntime.js';
 import { getCurrentStmbChatRef, getStmbChatKey } from './stmbJobs.js';
 import { getSlothSideContinuationOptions } from './nexusCollectorRuntime.js';
 import { markStmbPopup } from './utils.js';
+import { saveSlothSharedSideTemplate, removeSlothSharedSideTemplate } from './sidePromptsManager.js';
+import { getLocalSlothSidePresets } from './slothSidePrompts.js';
+import { getSlothTrackerInterval, normalizeSlothTrackerInterval } from './slothSharedSideLibrary.js';
 
 const t = (source, key) => translate(source, 'STMemoryBooks_' + key);
 const html = value => escapeHtml(String(value ?? ''));
@@ -404,17 +407,20 @@ export function mountSlothSidePromptSettings(target,settings) {
     };
     const save=async draft=>{
         const id=draft.id||'sloth-'+randomId();
-        const stored={id,name:draft.name,text:draft.text,responseFormat:draft.responseFormat};
-        const previous=getSlothSidePresets(settings).filter(record=>!record.builtin);
-        params.slothSidePresets=previous.some(record=>record.id===id)
-            ? previous.map(record=>record.id===id?stored:record) : [...previous,stored];
+        // An existing legacy preset keeps its ID, links and entry identity.
+        // Publish before removing the legacy local copy, never on popup open.
+        await saveSlothSharedSideTemplate({id,name:draft.name,text:draft.text,responseFormat:draft.responseFormat||''});
+        params.slothSidePresets=getLocalSlothSidePresets(settings).filter(record=>record.id!==id);
         if(draft.recallMode!==undefined)params.slothSideRecallModes={...params.slothSideRecallModes,
             [id]:normalizeSlothSideRecall(draft.recallMode)};
         await saveSettings();
         return id;
     };
     const remove=async id=>{
-        params.slothSidePresets=getSlothSidePresets(settings).filter(record=>!record.builtin&&record.id!==id);
+        const record=getSlothSidePresets(settings).find(item=>item.id===id);
+        if(record?.sharedOwned)await removeSlothSharedSideTemplate(id);
+        else if(record?.sharedKey)throw new Error('Use the Original template manager for this shared prompt.');
+        params.slothSidePresets=getLocalSlothSidePresets(settings).filter(record=>record.id!==id);
         if(params.slothSideRecallModes)delete params.slothSideRecallModes[id];
         await saveSettings();
     };
@@ -471,6 +477,7 @@ export function mountSlothSidePromptSettings(target,settings) {
             checkbox.dataset.stmbSidePresetId=row.record?.id||'';
             checkbox.disabled=!enabled||!row.record?.id;
             checkbox.checked=!!row.record?.id&&isSlothSideLinked(settings,row.record.id,ref);
+            row.refreshTracker?.();
         };
         checkbox.addEventListener('change',async()=>{
             try {
@@ -509,7 +516,31 @@ export function mountSlothSidePromptSettings(target,settings) {
                 },
             },
         });
+        const trackerRow=document.createElement('label');
+        trackerRow.className='stmb-sloth-select-row';
+        trackerRow.append(document.createTextNode(t('Tracker interval (0 = off)','SlothTrackerInterval')));
+        const tracker=document.createElement('input');
+        tracker.type='number';tracker.min='0';tracker.max='10000';tracker.step='1';tracker.className='text_pole';
+        tracker.title=t('Run this linked Side Prompt after this many visible messages. Interval trackers use their own source and review instead of running after memory collection.','SlothTrackerHelp');
+        tracker.setAttribute('aria-label',t('Tracker interval (0 = off)','SlothTrackerInterval'));
+        trackerRow.append(tracker);
+        wrapper.querySelector('.stmb-side-card-body').append(trackerRow);
+        row.refreshTracker=()=>{
+            tracker.disabled=!enabled||!row.record?.id||!isSlothSideLinked(settings,row.record.id,ref);
+            tracker.value=String(getSlothTrackerInterval(settings,row.record?.id,ref));
+        };
+        tracker.addEventListener('change',async()=>{
+            try{verifyChat();if(!row.record?.id||tracker.disabled)return;
+                const value=normalizeSlothTrackerInterval(tracker.value);
+                params.slothTrackerIntervals ||= {};
+                const key=JSON.stringify([ref.avatarUrl,row.record.id]);
+                if(value)params.slothTrackerIntervals[key]=value;else delete params.slothTrackerIntervals[key];
+                await saveSettings();
+            }catch(error){reportSettingsError(error);}
+            finally{row.refreshTracker();}
+        });
         refresh();
+        row.refreshTracker();
         refreshRemoveButtons();
         return wrapper;
     }
