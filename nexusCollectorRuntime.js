@@ -390,8 +390,10 @@ function manualSlothBoundary(markers, ref, messages=chat) {
     if(!record||record.chatKey!==getStmbChatKey(ref))return null;
     let valid=false;
     try {
-        valid=record.version===1&&Number.isSafeInteger(record.start)&&record.start>=0&&record.start<messages.length&&
-            fingerprintSlothReviewedRanges(messages,[[record.start,record.start]])===record.fingerprint;
+        const anchor=record.anchor??record.start;
+        valid=record.version===1&&Number.isSafeInteger(record.start)&&record.start>=0&&record.start<=messages.length&&
+            Number.isSafeInteger(anchor)&&anchor>=0&&anchor<messages.length&&(anchor===record.start||anchor===record.start-1)&&
+            fingerprintSlothReviewedRanges(messages,[[anchor,anchor]])===record.fingerprint;
     } catch { /* An edited or removed source must be reselected. */ }
     return {start:record.start,valid};
 }
@@ -1294,16 +1296,19 @@ export async function setSlothCollectionBoundary(start, expectedRef=getCurrentSt
     const ref=structuredClone(expectedRef),key=getStmbChatKey(ref),settings=extension_settings.STMemoryBooks;
     if(ref.type!=='character'||!ref.fileName||getStmbChatKey()!==key||getMemoryBooksMode(settings,ref,key)!=='sloth')
         throw new Error(t('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'));
-    if(start!==null&&(!Number.isSafeInteger(start)||start<0||start>=chat.length))throw new Error('Invalid collection start.');
+    if(start!==null&&(!Number.isSafeInteger(start)||start<0||!chat.length||start>chat.length))throw new Error('Invalid collection start.');
     const current=getSceneMarkers()?.slothManualBoundary??null;
-    const next=start===null?null:{version:1,chatKey:key,start,
-        fingerprint:fingerprintSlothReviewedRanges(chat,[[start,start]])};
+    // The original command may set the last existing message as its
+    // checkpoint. Anchor the next (not yet existing) message to its predecessor.
+    const anchor=start===null?null:Math.min(start,chat.length-1);
+    const next=start===null?null:{version:1,chatKey:key,start,anchor,
+        fingerprint:fingerprintSlothReviewedRanges(chat,[[anchor,anchor]])};
     collectorBusy=true;
     try {
         await patchVerifiedSlothMetadata(ref,markers=>{
             if(getStmbChatKey()!==key||getMemoryBooksMode(extension_settings.STMemoryBooks,ref,key)!=='sloth'||
                 stringify(markers.slothManualBoundary??null)!==stringify(current))throw slothWriteConflict();
-            if(next&&fingerprintSlothReviewedRanges(chat,[[start,start]])!==next.fingerprint)throw slothWriteConflict();
+            if(next&&(start>chat.length||fingerprintSlothReviewedRanges(chat,[[anchor,anchor]])!==next.fingerprint))throw slothWriteConflict();
             const updated={...markers};
             if(next)updated.slothManualBoundary=next;
             else delete updated.slothManualBoundary;
@@ -1705,7 +1710,7 @@ function collectionProfile(settings, profileIndex, stConnectionProfileId) {
         settings.profiles?.[profileIndex ?? settings.defaultProfile] || settings.profiles?.[settings.defaultProfile];
 }
 
-export async function runNexusCollector({profileIndex, stConnectionProfileId, automaticChatKey='', signal, onSaveStart, range=null}={}) {
+export async function runNexusCollector({profileIndex, stConnectionProfileId, automaticChatKey='', signal, onSaveStart, range=null, batch=false}={}) {
     if(collectorBusy || isSlothRoleSyncPending()) {
         if (automaticChatKey) return {saved:false,reason:'busy'};
         throw new Error('A Sloth collection is already in progress.');
@@ -1746,6 +1751,8 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             nexus:getNexusRoleResolutionForChatRef('nexus',ref,settings),
         };
         const initial=canStartNexusSetup(ref,settings);
+        if(batch&&(!range||automatic||initial||getRunnableSlothSidePresets(settings,ref).length))
+            throw new Error('Catch-up requires existing Nexus/Memory books, an explicit range, and no interactive Side Prompts. Run Side Prompts separately.');
         if (automatic && (initial || roles.memory.state!=='ready' || roles.nexus.state!=='ready' ||
             roles.memory.name===roles.nexus.name)) return {saved:false,reason:'books-unavailable'};
         if(!initial&&(roles.memory.state!=='ready'||roles.nexus.state!=='ready'||
@@ -2150,8 +2157,14 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             }
         }
         runMetric.status=needsRecovery||scenes.length&&!receiptVerified||hiddenMessages===null||reviewFailed||sideFailed?'partial':collection.replayed?'recovered':'saved';
+        // Catch-up may advance only if this entire requested eligible source
+        // was committed. The collector can split a range to fit its AI budget,
+        // or retain unfinished Scenes; neither case is a completed chunk.
+        const rangeCompleted=batch&&receiptVerified&&!needsRecovery&&!reviewFailed&&!sideFailed&&hiddenMessages!==null&&
+            liveSource.every(({id})=>scenes.some(event=>(event.collectedRanges??event.segments).some(([start,end])=>id>=start&&id<=end)));
         return {saved:true,scenes:scenes.length,nexusEdits:edits.length,skippedScenes,skippedNexusEdits,
-            receiptVerified,recoveryVerified,sidePromptsSaved,hiddenMessages,inputTokens:collection.inputTokens,inputTokensExact:collection.inputTokensExact,result:outcome};
+            receiptVerified,recoveryVerified,sidePromptsSaved,hiddenMessages,inputTokens:collection.inputTokens,inputTokensExact:collection.inputTokensExact,result:outcome,
+            ...(batch?{rangeCompleted}:{})};
     }catch(error){
         if(runMetric){
             if(commitStarted)runMetric.status='uncertain'; // no verified save count after an interrupted transaction

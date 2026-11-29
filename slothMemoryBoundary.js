@@ -4,10 +4,10 @@
 const validRange=(pair,length)=>Array.isArray(pair)&&pair.length===2&&
     pair.every(Number.isSafeInteger)&&pair[0]>=0&&pair[1]>=pair[0]&&pair[1]<length;
 
-// A boundary is only evidence of a contiguous collected prefix, never a
-// highest-ID checkpoint or a manually chosen future collection start.
-export function resolveSlothMemoryBoundary({chatLength,chatKey,roles,receipt,reviewedRanges=[]}){
-    if(!Number.isSafeInteger(chatLength)||chatLength<=0||!chatKey||!roles?.nexus||
+// The visible divider always starts at 0 and represents real evidence.
+// An explicit command checkpoint can query from a verified manual start.
+export function resolveSlothMemoryBoundary({chatLength,chatKey,roles,receipt,reviewedRanges=[],startAt=0}){
+    if(!Number.isSafeInteger(chatLength)||chatLength<=0||!Number.isSafeInteger(startAt)||startAt<0||startAt>chatLength||!chatKey||!roles?.nexus||
         !roles?.memory||roles.nexus===roles.memory)return null;
     const matching=receipt?.chatKey===chatKey&&receipt.books?.nexus===roles.nexus&&
         receipt.books?.memory===roles.memory;
@@ -15,7 +15,7 @@ export function resolveSlothMemoryBoundary({chatLength,chatKey,roles,receipt,rev
     const ranges=[...saved,...(Array.isArray(reviewedRanges)?reviewedRanges:[])]
         .filter(pair=>validRange(pair,chatLength)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
     if(!ranges.length)return null;
-    let next=0;
+    let next=startAt;
     for(const [start,end] of ranges){
         if(start>next)break;
         if(end>=next)next=end+1;
@@ -34,7 +34,7 @@ export function createSlothBoundaryResolver(fingerprint){
             cache=null;
             return true;
         },
-        resolve({chat,chatKey,roles,markers}){
+        resolve({chat,chatKey,roles,markers,startAt=0}){
             const reviewed=markers?.slothLegacyCoverage?.[JSON.stringify([roles?.nexus,roles?.memory])];
             let reviewedRanges=[];
             if(reviewed?.chatKey===chatKey&&reviewed.version===1&&Array.isArray(reviewed.ranges)){
@@ -50,7 +50,7 @@ export function createSlothBoundaryResolver(fingerprint){
                 }
                 if(cache.valid)reviewedRanges=cache.ranges;
             }else cache=null;
-            return resolveSlothMemoryBoundary({chatLength:chat.length,chatKey,roles,receipt:markers?.slothCollection,reviewedRanges});
+            return resolveSlothMemoryBoundary({chatLength:chat.length,chatKey,roles,receipt:markers?.slothCollection,reviewedRanges,startAt});
         },
     };
 }

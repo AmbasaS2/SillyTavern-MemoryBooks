@@ -19,7 +19,9 @@ import { resolveSidePromptConnection } from './sidePrompts.js';
 import { getEntryByTitle, upsertLorebookEntryByTitle } from './addlore.js';
 import { applyClipReviewSuggestion, isClipEntryTitle, showTopicalClipPopup } from './clipManager.js';
 import { createStmbInFlightTask, isStmbStopError, getCurrentManualLorebookResolution, markStmbPopup, withGoBackButton } from './utils.js';
-import { areStmbJobsEnabled, enqueueStmbJob, withStmbWriteLane } from './stmbJobs.js';
+import { areStmbJobsEnabled, enqueueStmbJob, withStmbWriteLane, getCurrentStmbChatRef } from './stmbJobs.js';
+import { getMemoryBooksMode } from './memoryBooksMode.js';
+import { getNexusRoleResolutionForChatRef } from './nexusCharacterRolesRuntime.js';
 import {
     CLIP_REVIEW_ENTRY_TITLE,
     CLIP_REVIEW_METADATA_KEY,
@@ -582,6 +584,15 @@ export async function executeQueuedMemoryAssistanceJob(job, context) {
 
 function getDefaultReviewLorebookName() {
     const settings = extension_settings?.STMemoryBooks;
+    const ref = getCurrentStmbChatRef();
+    if (getMemoryBooksMode(settings, ref) === 'sloth') {
+        const nexus = getNexusRoleResolutionForChatRef('nexus', ref, settings);
+        const memory = getNexusRoleResolutionForChatRef('memory', ref, settings);
+        // Clips and the Memory Assistance report are not Scenes. Do not
+        // fall back to a stale Original binding or put them in Memory.
+        return nexus.state === 'ready' && memory.state === 'ready' && nexus.name !== memory.name &&
+            Array.isArray(world_names) && world_names.includes(nexus.name) ? nexus.name : '';
+    }
     const manualMode = !!settings?.moduleSettings?.manualModeEnabled;
     const lorebookName = manualMode
         ? getCurrentManualLorebookResolution().lorebookName
