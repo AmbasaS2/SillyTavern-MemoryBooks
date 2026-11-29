@@ -5,7 +5,7 @@
 
 import { getMemoryBooksMode } from './memoryBooksMode.js';
 import { readSlothBookCoverage, mergeSlothCoverageRanges } from './slothMemoryBoundary.js';
-import { getSlothSourceConflict, sourceReferenceRanges, stageSlothSourceRepair, repairSlothSourceMarkers } from './slothSourceIntegrity.js';
+import { getSlothSourceConflict, sourceReferenceRanges, stageSlothSourceRepair, repairSlothSourceMarkers, verifiedSlothDeletionRebase } from './slothSourceIntegrity.js';
 import { sameSlothDraftBinding, canReplaySlothPartial } from './slothSingleRecovery.js';
 import { stableHashString } from './clipReviewPolicy.js';
 import { chat, eventSource, getRequestHeaders, menu_type, saveSettings, main_api } from '../../../../script.js';
@@ -1420,7 +1420,11 @@ export async function reviewSlothLegacyCoverage() {
         assertReviewedCache(roles.memory,memory);
         if(conflict){
             await readCurrentSlothChatForWrite(ref);verify();
-            const repair=stageSlothSourceRepair(latestMemory,chatIds,conflict.from);
+            // Only a single exact deletion with an unchanged surviving
+            // prefix can rebase existing numeric associations. Otherwise
+            // keep the conservative invalidation path.
+            const proof=verifiedSlothDeletionRebase(conflict,chat,sha256);
+            const repair=stageSlothSourceRepair(latestMemory,chatIds,conflict.from,proof,sha256);
             if(repair.changed.length){
                 await commitSlothNexusMigration({name:roles.memory,original:latestMemory,staged:repair.staged},{
                     loadFresh:loadServerWorld,save:(name,book)=>saveWorldInfo(name,book,true),
@@ -1431,7 +1435,7 @@ export async function reviewSlothLegacyCoverage() {
             }
             await patchVerifiedSlothMetadata(ref,markers=>{
                 verify();
-                const result=repairSlothSourceMarkers(markers,conflict,roles,next);
+                const result=repairSlothSourceMarkers(markers,conflict,roles,next,proof,sha256,repair.verifiedRanges);
                 if(result.slothManualBoundary&&!manualSlothBoundary(result,ref)?.valid)delete result.slothManualBoundary;
                 return result;
             });

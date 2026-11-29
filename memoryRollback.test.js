@@ -402,3 +402,20 @@ test('rollback reconciliation enables the newest version and groups renamed name
     assert.equal(older.disable, false);
     assert.equal(newest.disable, true);
 });
+
+test('Sloth exact deletion proof requires unique retained object identities and unchanged content',()=>{
+ const tracker=createMessageDeletionTracker();
+ const chat=Array.from({length:6},(_,i)=>({mes:i%2?'same':'other',send_date:'date'}));
+ tracker.snapshot('chat',chat);
+ chat.splice(2,1);
+ assert.equal(tracker.detect('chat',chat,{includeExactProof:true}).exact,true);
+ tracker.snapshot('chat',chat);
+ const replaced=structuredClone(chat);replaced.splice(1,1);
+ assert.equal(tracker.detect('chat',replaced,{includeExactProof:true}).exact,false);
+ tracker.snapshot('chat',chat);
+ chat[4].mes='edited in place';chat.splice(1,1);
+ assert.equal(tracker.detect('chat',chat,{includeExactProof:true}).exact,false);
+ const same={mes:'same'};const duplicate=[same,same,{mes:'tail'}];
+ tracker.snapshot('chat',duplicate);duplicate.splice(0,1);
+ assert.equal(tracker.detect('chat',duplicate,{includeExactProof:true}).exact,false);
+});

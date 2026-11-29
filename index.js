@@ -43,7 +43,7 @@ import {
   updateWorldInfoList,
   reloadEditor,
 } from "../../../world-info.js";
-import { lodash, Handlebars, DOMPurify } from "../../../../lib.js";
+import { lodash, Handlebars, DOMPurify, sha256 } from "../../../../lib.js";
 import { escapeHtml, getCharaFilename } from "../../../utils.js";
 import * as worldInfoHost from "../../../world-info.js";
 import { commitVerifiedWorldInfoBooks } from './nexusCollectionCommit.js';
@@ -91,7 +91,7 @@ import { mountSlothCollectionPrompts, mountSlothSidePromptSettings } from './slo
 import { showSlothCollectionStats } from './slothCollectionStatsDialog.js';
 import { DEFAULT_SLOTH_VISIBLE_TAIL, normalizeSlothVisibleTail, getNexusRecallModes, fingerprintSlothReviewedRanges } from './nexusCollectionPolicy.js';
 import { createSlothBoundaryResolver, countSlothUncollectedMessages } from './slothMemoryBoundary.js';
-import { getSlothSourceConflict, inspectSlothSourceMutation } from './slothSourceIntegrity.js';
+import { getSlothSourceConflict, inspectSlothSourceMutation, makeSlothDeletionRebase } from './slothSourceIntegrity.js';
 import { SLOTH_AUTOMATIC_DEFAULTS, getSlothAutomaticSettings } from './slothAutomaticCollection.js';
 import { parseSlothProfileChoice, getSlothProfileChoice, getSlothProfileOptionValue, resolveSlothProfileChoice, setGlobalSlothProfileChoice } from './slothProfileSelection.js';
 import { createBranchLorebookController } from "./branchLorebooks.js";
@@ -12284,7 +12284,12 @@ function recordSlothSourceMutation(change){
   const context=getSlothCoverageContext();
   if(!context)return;
   const markers=context.markers,prior=getSlothSourceConflict(markers,context.chatKey);
-  const conflict=inspectSlothSourceMutation({...context,change});
+  let conflict=inspectSlothSourceMutation({...context,change});
+  if(conflict&&!prior&&change.kind==='delete'&&change.deletion?.exact===true){
+    const id=globalThis.crypto?.randomUUID?.() || `stmb-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const rebase=makeSlothDeletionRebase(change.deletion,context.chat,sha256,id,context);
+    if(rebase)conflict={...conflict,rebase};
+  }
   let changed=false;
   if(conflict&&JSON.stringify(prior)!==JSON.stringify(conflict)){
     markers.slothSourceConflict=conflict;changed=true;
@@ -15279,7 +15284,9 @@ function setupEventListeners() {
     invalidateTrackerCheckpoints();
     const settings = initializeSettings();
     const chatKey = getStmbChatKey();
-    const detectedDeletion = memoryRollbackDeletionTracker.detect(chatKey, chat);
+    const detectedDeletion = memoryRollbackDeletionTracker.detect(chatKey, chat, {
+      includeExactProof: !isOriginalMemoryBooksChat(),
+    });
     const deletion = detectedDeletion || {
       start: Number(deletedId),
       end: Number(deletedId),
@@ -15291,7 +15298,7 @@ function setupEventListeners() {
     handleMessageDeletion(deletion, settings);
     // The host can report chat.length for a middle deletion. An unknown
     // start is not proof that the old collected prefix was untouched.
-    recordSlothSourceMutation({kind:'delete',start:detectedDeletion?.start??0});
+    recordSlothSourceMutation({kind:'delete',start:detectedDeletion?.start??0,deletion:detectedDeletion});
     slothBoundaryResolver.invalidate();
     refreshMemoryBoundaryUi();
     if (deletion.isTail) restoreNarratorCastFromTimeline();
