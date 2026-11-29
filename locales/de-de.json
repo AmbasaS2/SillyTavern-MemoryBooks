@@ -2141,5 +2141,10 @@
     "STMemoryBooks_SlothMiniClear": "Löschen",
     "STMemoryBooks_SlothMiniRecoverFirst": "Sammle zuerst Erinnerungen, um die zurückgehaltene Antwort zu prüfen.",
     "STMemoryBooks_SlothMiniSource": "Quelle",
-    "STMemoryBooks_SlothMiniChatRange": "Chat-Nachrichtenbereich"
+    "STMemoryBooks_SlothMiniChatRange": "Chat-Nachrichtenbereich",
+    "STMemoryBooks_SlothUndoHelp": "Nur die letzte geprüfte Sammlung wird zum Rückgängigmachen gespeichert. Automatisches Rückgängigmachen erfordert eine exakt bestätigte Löschung am Chatende und Übereinstimmung mit dem gespeicherten Chat. Ersteinrichtung, Ausblenden, neue Side-Prompt-Bücher und Konflikte müssen manuell geprüft werden.",
+    "STMemoryBooks_SlothUndoLatest": "Letzte geprüfte Sammlung rückgängig machen",
+    "STMemoryBooks_SlothUndoConfirm": "Bücher und Sammelstand vor der letzten Sammlung wiederherstellen? Geänderte Quellen oder Bücher verhindern dies.",
+    "STMemoryBooks_SlothUndoDone": "Letzte Sammlung wiederhergestellt.",
+    "STMemoryBooks_SlothUndoPending": "Schließe das unterbrochene Rückgängigmachen zuerst in der Erinnerungswerkstatt ab."
 }

@@ -2141,5 +2141,10 @@
     "STMemoryBooks_SlothMiniClear": "Hapus",
     "STMemoryBooks_SlothMiniRecoverFirst": "Kumpulkan memori dahulu untuk memeriksa respons yang disimpan.",
     "STMemoryBooks_SlothMiniSource": "Sumber",
-    "STMemoryBooks_SlothMiniChatRange": "Rentang pesan obrolan"
+    "STMemoryBooks_SlothMiniChatRange": "Rentang pesan obrolan",
+    "STMemoryBooks_SlothUndoHelp": "Hanya menyimpan pengumpulan terverifikasi terakhir untuk dibatalkan. Pembatalan otomatis memerlukan penghapusan tepat di akhir chat dan kecocokan dengan chat tersimpan. Penyiapan awal, penyembunyian, buku Side Prompt baru, dan konflik memerlukan peninjauan manual.",
+    "STMemoryBooks_SlothUndoLatest": "Batalkan pengumpulan terverifikasi terakhir",
+    "STMemoryBooks_SlothUndoConfirm": "Pulihkan buku dan titik pengumpulan sebelumnya? Perubahan sumber atau buku mencegah pembatalan.",
+    "STMemoryBooks_SlothUndoDone": "Pengumpulan terakhir dipulihkan.",
+    "STMemoryBooks_SlothUndoPending": "Selesaikan pembatalan yang terputus di Bengkel Memori dahulu."
 }

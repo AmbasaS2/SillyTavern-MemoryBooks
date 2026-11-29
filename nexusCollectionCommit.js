@@ -16,7 +16,7 @@ export async function commitSlothBooks(states,{loadFresh,save,withLocks,verifyOr
 
 // Shared with Original rollback; callers retain their own staging, origin checks,
 // and comparison rules. Acquire all book lanes in canonical order once.
-export async function commitVerifiedWorldInfoBooks(states,{loadFresh,save,withLocks,verifyOrigin,resetCache,verifyBeforeWrite},{equals=isEqual,label='World Info save'}={}) {
+export async function commitVerifiedWorldInfoBooks(states,{loadFresh,save,withLocks,verifyOrigin,resetCache,verifyBeforeWrite,verifyForward},{equals=isEqual,label='World Info save'}={}) {
     if(!Array.isArray(states) || !states.length ||
         new Set(states.map(s=>s.name)).size!==states.length ||
         states.some(s=>!s.name||!s.original?.entries||!s.staged?.entries)) {
@@ -43,6 +43,12 @@ export async function commitVerifiedWorldInfoBooks(states,{loadFresh,save,withLo
                 if(attempted.length && !equals(await loadFresh(state.name),state.original)){
                     throw new Error('World Info conflict in '+state.name+' during commit.');
                 }
+                // Async guard is forward-only, never compensation.
+                if(verifyForward){
+                    await verifyForward();
+                    if(!equals(await loadFresh(state.name),state.original))
+                        throw new Error('World Info conflict in '+state.name+' during commit.');
+                }
                 verifyOrigin();
                 verifyBeforeWrite?.(state.name,state.original);
                 // A rejected request might still have persisted before throwing.
@@ -60,6 +66,7 @@ export async function commitVerifiedWorldInfoBooks(states,{loadFresh,save,withLo
                     throw new Error('World Info conflict in '+state.name+' after writing all books.');
                 }
             }
+            if(verifyForward)await verifyForward();
             verifyOrigin();
             return {success:true,saved:attempted.map(s=>s.name)};
         }catch(error){

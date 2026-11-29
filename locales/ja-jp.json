@@ -2141,5 +2141,10 @@
     "STMemoryBooks_SlothMiniClear": "解除",
     "STMemoryBooks_SlothMiniRecoverFirst": "先に記憶収集を実行し、保留された応答を確認してください。",
     "STMemoryBooks_SlothMiniSource": "ソース",
-    "STMemoryBooks_SlothMiniChatRange": "チャットメッセージ範囲"
+    "STMemoryBooks_SlothMiniChatRange": "チャットメッセージ範囲",
+    "STMemoryBooks_SlothUndoHelp": "取り消し用に検証済みの最新収集のみを保持します。自動取り消しにはチャット末尾の正確な削除と保存済みチャットとの一致が必要です。初期設定、非表示化、新しいサイドプロンプト用ロアブック、競合は手動確認が必要です。",
+    "STMemoryBooks_SlothUndoLatest": "検証済みの最新収集を取り消す",
+    "STMemoryBooks_SlothUndoConfirm": "ロアブックと収集位置を最新収集前の状態に戻しますか？ 原文やロアブックが変更されている場合は実行できません。",
+    "STMemoryBooks_SlothUndoDone": "最新の収集を取り消しました。",
+    "STMemoryBooks_SlothUndoPending": "記憶の整備所で中断した取り消しを先に完了してください。"
 }

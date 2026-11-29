@@ -252,6 +252,11 @@ export const settingsTemplate = Handlebars.compile(`
               <button type="button" id="stmb-sloth-reminder-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-reminder-help" aria-label="Remind me about uncollected messages" data-i18n="[aria-label]STMemoryBooks_SlothReminderEnabled"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
             </div>
             <small id="stmb-sloth-reminder-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothReminderHelp" hidden>Only visible, uncollected chat messages after the collection start are counted. Reminders do not start a model request.</small>
+            <div class="stmb-sloth-help-row">
+              <label class="checkbox_label"><input id="stmb-sloth-auto-rollback" type="checkbox" {{#if slothAutoRollbackEnabled}}checked{{/if}}><span data-i18n="STMemoryBooks_AutoRollbackEnabled">Auto-rollback after message deletion</span></label>
+              <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-undo-help" aria-label="Auto-rollback after message deletion" data-i18n="[aria-label]STMemoryBooks_AutoRollbackEnabled"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+            </div>
+            <small id="stmb-sloth-undo-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothUndoHelp" hidden>Keeps the latest verified collection for undo. Automatic undo requires an exact tail deletion. First setup, Hide, new Side Prompt books and conflicts require manual review.</small>
             <label for="stmb-sloth-memory-reminder-interval" class="stmb-sloth-select-row">
               <span data-i18n="STMemoryBooks_SlothReminderInterval">Reminder interval (messages)</span>
               <input id="stmb-sloth-memory-reminder-interval" class="text_pole" type="number" min="1" step="1" value="{{slothMemoryReminderInterval}}">
@@ -361,8 +366,10 @@ export const settingsTemplate = Handlebars.compile(`
               <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-existing-heading">
                 <h4 id="stmb-workshop-existing-heading" data-i18n="STMemoryBooks_SlothWorkshopExisting">Memory management</h4>
                 {{#if slothSourceConflict}}<p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothSourceConflict">Review invalid source ranges in Memory Workshop before continuing.</p>{{/if}}
+                {{#if slothUndoPending}}<p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothUndoPending">Finish the interrupted undo in Memory Workshop first.</p>{{/if}}
                 <div class="stmb-workshop-action-list">
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="recall-apply"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRecallApplyExisting">Change existing memory injection</span></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="undo-latest"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothUndoLatest">Undo latest verified collection</span></button>
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="legacy-coverage"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothLegacyCoverage">Register previously summarized ranges</span></button>
                 </div>
               </section>

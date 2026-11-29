@@ -2141,5 +2141,10 @@
     "STMemoryBooks_SlothMiniClear": "Сбросить",
     "STMemoryBooks_SlothMiniRecoverFirst": "Сначала соберите воспоминания, чтобы проверить сохранённый ответ.",
     "STMemoryBooks_SlothMiniSource": "Источник",
-    "STMemoryBooks_SlothMiniChatRange": "Диапазон сообщений чата"
+    "STMemoryBooks_SlothMiniChatRange": "Диапазон сообщений чата",
+    "STMemoryBooks_SlothUndoHelp": "Хранит только последний проверенный сбор для отмены. Автоматическая отмена требует точного удаления в конце чата и совпадения с сохранённым чатом. Первоначальная настройка, скрытие, новые книги Side Prompt и конфликты требуют ручной проверки.",
+    "STMemoryBooks_SlothUndoLatest": "Отменить последний проверенный сбор",
+    "STMemoryBooks_SlothUndoConfirm": "Восстановить книги и точку сбора до последнего сбора? Изменения источников или книг блокируют отмену.",
+    "STMemoryBooks_SlothUndoDone": "Последний сбор отменён.",
+    "STMemoryBooks_SlothUndoPending": "Сначала завершите прерванную отмену в мастерской памяти."
 }

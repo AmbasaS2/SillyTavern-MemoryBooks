@@ -19,6 +19,8 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 > Back up chats, lorebooks and settings. Don't run the upstream extension and fork together.
 
+**Optional collection undo:** Enable Auto-rollback after message deletion under Advanced settings before collecting (off by default). Memory Workshop restores only the latest verified collection with existing Nexus, Memory and Side Prompt books. Automatic undo requires exact tail deletion and matching stored chat; first setup, Hide, partial saves, edited books and new links are excluded. Finish interrupted undo in Memory Workshop before collecting again.
+
 ## ⚡ Quick start
 
 **Once:** choose Nexus and Memory → collection AI → older-scene recall mode.
@@ -245,6 +247,8 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 > 실리태번 **확장 설치 → 주소 붙여넣기 → 설치 → 새로고침**
 >
 > 원본과 동시에 켜지 마세요! 기존 채팅·로어북·설정은 먼저 백업해 주세요.
+
+**선택 기능 / 마지막 수집 되돌리기:** 수집 전 고급 설정에서 메시지 삭제 시 자동 롤백을 켜야 합니다(기본 OFF). 기억 정비소에서 마지막 검증 수집만 되돌릴 수 있습니다. 최초 설정, 숨김, 부분 저장, 변경된 로어북 및 신규 연결은 제외하며 중단된 복원부터 완료해야 합니다.
 
 ## 이 확장, 누가 쓰면 좋을까? ✍️(◔◡◔)
 

@@ -2141,5 +2141,10 @@
     "STMemoryBooks_SlothMiniClear": "Kosongkan",
     "STMemoryBooks_SlothMiniRecoverFirst": "Kumpul memori dahulu untuk menyemak respons yang disimpan.",
     "STMemoryBooks_SlothMiniSource": "Sumber",
-    "STMemoryBooks_SlothMiniChatRange": "Julat mesej sembang"
+    "STMemoryBooks_SlothMiniChatRange": "Julat mesej sembang",
+    "STMemoryBooks_SlothUndoHelp": "Hanya menyimpan pengumpulan disahkan terakhir untuk dibuat asal. Pembatalan automatik memerlukan pemadaman tepat di hujung sembang dan padanan dengan sembang yang disimpan. Persediaan awal, penyembunyian, buku Side Prompt baharu dan konflik perlu disemak secara manual.",
+    "STMemoryBooks_SlothUndoLatest": "Batalkan pengumpulan disahkan terakhir",
+    "STMemoryBooks_SlothUndoConfirm": "Pulihkan buku dan titik pengumpulan sebelumnya? Perubahan sumber atau buku menghalang pembatalan.",
+    "STMemoryBooks_SlothUndoDone": "Pengumpulan terakhir dipulihkan.",
+    "STMemoryBooks_SlothUndoPending": "Selesaikan pembatalan yang terganggu di Bengkel Memori dahulu."
 }

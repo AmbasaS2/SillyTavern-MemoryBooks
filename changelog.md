@@ -7,6 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.4.0-ambasa.27 (November 29, 2026) — guarded collection undo
+- Opt-in latest verified collection undo for existing Nexus, Memory and Side Prompt books, with a bounded per-chat inverse journal, source, receipt and whole-book verification.
+- Exact tail deletion may trigger automatic undo; incomplete or changed sources, Hide, new books/links and conflicting edits are excluded. Interrupted undo retains a recovery marker. Optional journal failure does not discard valid memory or Side Prompt writes.
+- Existing write lanes and conditional compensation; no extra AI request, observer, listener or timer. Cross-device atomicity is not guaranteed by the host. Actual installed-device checks are separate.
+- Rollback baseline: `a23a7fd72dbcfc6a70f27963709455694231521b` (.26).
+
 ## v9.4.0-ambasa.13 (November 28, 2026) — Sloth fork
 - Reuse the verified multi-book save protocol in Original auto-rollback. Stage detached server snapshots, acquire all affected write lanes together, check native editor conflicts, verify saved data, and refuse to overwrite newer changes during compensation.
 - Cancel floating narrator and memory-boundary gestures on pointer cancellation, lost capture, blur, chat changes and UI removal. Listeners exist only during an active gesture.

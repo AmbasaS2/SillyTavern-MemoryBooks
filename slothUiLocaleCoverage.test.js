@@ -204,3 +204,5 @@ test('mini menu keys and placeholders cover all supported translations', () => {
         }
     }
 });
+
+test('undo controls and warnings are localized in every supported locale',()=>{for(const locale of locales){const translated=readLocale(locale);for(const key of ["STMemoryBooks_SlothUndoHelp","STMemoryBooks_SlothUndoLatest","STMemoryBooks_SlothUndoConfirm","STMemoryBooks_SlothUndoDone","STMemoryBooks_SlothUndoPending"]){assert.ok(typeof translated[key]==='string'&&translated[key].trim(),locale+': '+key);assert.deepEqual(placeholders(translated[key]),placeholders(reference[key]),locale+': '+key);}}});
