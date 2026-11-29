@@ -1,5 +1,10 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-11-29 — examples, cancellation and profile choice (9.4.0-ambasa.23)
+
+PR #36: explicit numeric example placeholders in both modes (Korean `예시)`, English fallback `Example)`), pending/active automatic Sloth collection cancellation via existing stop controls before durable save; optional chat-specific collection AI and separate Workshop AI (defaults: existing shared collection profile, Workshop inherits collection). Remembered profiles use stable keys; removed remembered Memory Books profile blocks collection instead of silently choosing another provider. Existing memory records, UID, Side Prompt inheritance, prompt content, layout and role semantics preserved. No added observer, listener or timer registrations. [Verification/build](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/actions/runs/46261524898); [four-extension integration](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/actions/runs/46261455970). Live PC/mobile and real-model smoke test not performed. Outstanding: actual safe multi-book rollback and source reindexing after edits/deletion; uncollected reminders, smart tracker, branch books, full original 9.5 profile parity and template-library consolidation. Do not claim those are implemented. Older entries below are historical.
+
+
 ## 2026-11-29 — canonical command compatibility (9.4.0-ambasa.22)
 
 Current development baseline: PR #35, verified bundle `cb71fc8`. Existing Memory Books command names dispatch by the selected Original/Sloth mode; old Sloth names are compatibility aliases. Keep the five existing mini-menu actions, configured Side Prompt workflow and visible layout. The collector and boundary share the same receipt/legacy/reviewed-range policy. Boundary and macro reads reuse existing book/cache lifecycle paths; no new observer, listener, polling or timer registration. Side Prompt checkbox state and canonical on/off commands share configured character links. Existing named templates/sets retain argument and macro handling. No user memory or lorebook migration is performed.
