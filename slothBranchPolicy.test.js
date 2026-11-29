@@ -11,7 +11,7 @@ test('branch selection, generation scope and pending gates isolate both parents 
  const s=settings();assert.equal(isSlothBranchRef(child),true);assert.equal(slothBranchPairBlocked(s,child,childKey,null),true);
  assert.equal(slothBranchSideDestinationAllowed(s,parent,parentKey,side),false);
  let lists={characterLore:[{world:'N'},{world:'M'},{world:'ordinary'},{world:side}]};scopeNexusWorldInfo(lists,{settings:s,ref:child,chatKey:childKey,avatar:'A.png'});
- assert.deepEqual(lists.characterLore.map(e=>e.world),['ordinary',side]); // an ordinary entry in own side destination is not a memory role
+ assert.deepEqual(lists.characterLore.map(e=>e.world),['ordinary']); // pending setup must not inject any branch-owned book
  s.nexusChatRoleOverrides[childKey]={version:1,avatar:'A.png',...childRoles,branchPending:true};
  assert.equal(slothBranchPairBlocked(s,child,childKey,childRoles),true);
  delete s.nexusChatRoleOverrides[childKey].branchPending;

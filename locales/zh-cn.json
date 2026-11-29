@@ -2146,5 +2146,16 @@
     "STMemoryBooks_SlothUndoLatest": "撤销最近一次已验证的收集",
     "STMemoryBooks_SlothUndoConfirm": "将世界书和收集位置恢复到最近一次收集前的状态？原文或世界书发生更改时将阻止撤销。",
     "STMemoryBooks_SlothUndoDone": "已撤销最近一次收集。",
-    "STMemoryBooks_SlothUndoPending": "请先在记忆维修站完成中断的撤销。"
+    "STMemoryBooks_SlothUndoPending": "请先在记忆维修站完成中断的撤销。",
+    "STMemoryBooks_SlothTrackerInterval": "追踪器间隔（0 = 关闭）",
+    "STMemoryBooks_SlothTrackerHelp": "每积累指定数量的可见消息，就运行关联的侧边提示词。间隔追踪器使用独立的原文范围和审核流程，而不是在记忆收集后运行。",
+    "STMemoryBooks_SlothTrackerReset": "从此处重新启动追踪器",
+    "STMemoryBooks_SlothTrackerResetConfirm": "从当前聊天末尾重新计数？现有记录与记忆收集范围不会改变。",
+    "STMemoryBooks_SlothTrackerResetDone": "已重置追踪器检查点。",
+    "STMemoryBooks_SlothBranchPending": "此分支需要独立的 Nexus 和 Memory 世界书。只有与父聊天已保存的末尾完全一致时才能复制记忆。较早的分支可从空世界书开始；已隐藏的消息保持隐藏。",
+    "STMemoryBooks_SlothBranchCopy": "复制已验证的父世界书",
+    "STMemoryBooks_SlothBranchEmpty": "使用空分支世界书开始",
+    "STMemoryBooks_SlothBranchAuto": "为已验证的末尾分支自动复制世界书",
+    "STMemoryBooks_SlothShareCustomPrompts": "共享现有自定义提示词",
+    "STMemoryBooks_SlothShareCustomDone": "已共享自定义提示词。请重新打开设置以刷新列表。"
 }

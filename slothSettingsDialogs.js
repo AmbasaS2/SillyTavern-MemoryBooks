@@ -449,8 +449,13 @@ export function mountSlothSidePromptSettings(target,settings) {
                 if(existing&&(existing.text!==preset.text||existing.name!==preset.name||existing.responseFormat!==preset.responseFormat))throw new Error('A shared prompt has a newer or different version. Open it to resolve the conflict.');
                 if(!existing)await saveSlothSharedSideTemplate(preset);
             }
-            // Every definition has been read back before removing local duplicates.
-            params.slothSidePresets=[];await saveSettings();publish.hidden=true;
+            // Remove only the unchanged local definitions that were shared by this operation.
+            const published=new Map(local.map(record=>[record.id,record]));
+            params.slothSidePresets=(params.slothSidePresets||[]).filter(record=>{
+                const before=published.get(record?.id);
+                return !before||record.name!==before.name||record.text!==before.text||(record.responseFormat||'')!==before.responseFormat;
+            });
+            await saveSettings();publish.hidden=!getLocalSlothSidePresets(settings).length;
             toastr.success(t('Custom prompts shared. Reopen the settings to refresh the list.','SlothShareCustomDone'),'STMemoryBooks');
         }catch(error){reportSettingsError(error);}finally{publish.disabled=false;}
     });

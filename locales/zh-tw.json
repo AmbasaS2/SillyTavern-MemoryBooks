@@ -2146,5 +2146,16 @@
     "STMemoryBooks_SlothUndoLatest": "復原最近一次已驗證的收集",
     "STMemoryBooks_SlothUndoConfirm": "將世界書和收集位置恢復至最近一次收集前的狀態？原文或世界書發生變更時將阻止復原。",
     "STMemoryBooks_SlothUndoDone": "已復原最近一次收集。",
-    "STMemoryBooks_SlothUndoPending": "請先在記憶維修站完成中斷的復原。"
+    "STMemoryBooks_SlothUndoPending": "請先在記憶維修站完成中斷的復原。",
+    "STMemoryBooks_SlothTrackerInterval": "追蹤器間隔（0 = 關閉）",
+    "STMemoryBooks_SlothTrackerHelp": "每累積指定數量的可見訊息，就執行已連結的側邊提示詞。間隔追蹤器使用獨立的原文範圍與審核流程，而不是在記憶收集後執行。",
+    "STMemoryBooks_SlothTrackerReset": "從此處重新啟動追蹤器",
+    "STMemoryBooks_SlothTrackerResetConfirm": "從目前聊天末尾重新計數？既有記錄與記憶收集範圍不會改變。",
+    "STMemoryBooks_SlothTrackerResetDone": "已重設追蹤器檢查點。",
+    "STMemoryBooks_SlothBranchPending": "此分支需要獨立的 Nexus 和 Memory 世界書。只有與父聊天已儲存的末尾完全一致時才能複製記憶。較早的分支可從空世界書開始；已隱藏的訊息保持隱藏。",
+    "STMemoryBooks_SlothBranchCopy": "複製已驗證的父世界書",
+    "STMemoryBooks_SlothBranchEmpty": "使用空分支世界書開始",
+    "STMemoryBooks_SlothBranchAuto": "為已驗證的末尾分支自動複製世界書",
+    "STMemoryBooks_SlothShareCustomPrompts": "共享現有自訂提示詞",
+    "STMemoryBooks_SlothShareCustomDone": "已共享自訂提示詞。請重新開啟設定以更新清單。"
 }

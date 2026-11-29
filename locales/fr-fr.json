@@ -2146,5 +2146,16 @@
     "STMemoryBooks_SlothUndoLatest": "Annuler la dernière collecte vérifiée",
     "STMemoryBooks_SlothUndoConfirm": "Restaurer les livres et le point de collecte précédents ? Les modifications des sources ou livres empêchent l’annulation.",
     "STMemoryBooks_SlothUndoDone": "Dernière collecte restaurée.",
-    "STMemoryBooks_SlothUndoPending": "Terminez d’abord l’annulation interrompue dans l’atelier des souvenirs."
+    "STMemoryBooks_SlothUndoPending": "Terminez d’abord l’annulation interrompue dans l’atelier des souvenirs.",
+    "STMemoryBooks_SlothTrackerInterval": "Intervalle du suivi (0 = désactivé)",
+    "STMemoryBooks_SlothTrackerHelp": "Exécute le Side Prompt lié après ce nombre de messages visibles. Le suivi par intervalle utilise sa propre plage de source et sa propre vérification au lieu de s’exécuter après la collecte des souvenirs.",
+    "STMemoryBooks_SlothTrackerReset": "Redémarrer le suivi à partir d’ici",
+    "STMemoryBooks_SlothTrackerResetConfirm": "Recommencer le comptage à la fin actuelle du chat ? Les notes et plages de souvenirs existantes restent inchangées.",
+    "STMemoryBooks_SlothTrackerResetDone": "Point de contrôle du suivi réinitialisé.",
+    "STMemoryBooks_SlothBranchPending": "Cette branche nécessite des lorebooks Nexus et Memory indépendants. Les souvenirs ne peuvent être copiés que si la branche correspond exactement à la fin enregistrée du chat parent. Une branche antérieure peut commencer avec des lorebooks vides ; les messages masqués restent masqués.",
+    "STMemoryBooks_SlothBranchCopy": "Copier les lorebooks parents vérifiés",
+    "STMemoryBooks_SlothBranchEmpty": "Commencer avec des lorebooks de branche vides",
+    "STMemoryBooks_SlothBranchAuto": "Copier automatiquement les lorebooks pour une branche de fin vérifiée",
+    "STMemoryBooks_SlothShareCustomPrompts": "Partager les prompts personnalisés existants",
+    "STMemoryBooks_SlothShareCustomDone": "Prompts personnalisés partagés. Rouvrez les paramètres pour actualiser la liste."
 }

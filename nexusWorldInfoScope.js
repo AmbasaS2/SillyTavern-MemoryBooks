@@ -44,8 +44,14 @@ export function scopeNexusWorldInfo(lists, { settings, ref, chatKey, avatar }) {
     const override = isSolo ? getNexusChatRoleOverride(overrides, ref, chatKey) : null;
     const branchBlocked=isSolo&&getMemoryBooksMode(settings,ref,chatKey)==='sloth'&&slothBranchPairBlocked(settings,ref,chatKey,override);
     const pair=isSolo&&!branchBlocked?(override?.invalid?null:override||getCharacterNexusRoles(defaults,avatar)):null;
+    const reservedCache=new Map();
+    const isReserved=book=>{
+        if(!reservedCache.has(book))reservedCache.set(book,isReservedSlothBranchBook(settings,chatKey,book));
+        return reservedCache.get(book);
+    };
+    const pendingSideBooks=branchBlocked?new Set(Object.values(settings?.moduleSettings?.slothSideChatBooks||{})):null;
     const allowed = new Set(isSolo
-        ? names(pair).filter(book => !isAssignedToAnotherNexusCharacter(settings, avatar, book)&&!isReservedSlothBranchBook(settings,chatKey,book))
+        ? names(pair).filter(book => !isAssignedToAnotherNexusCharacter(settings, avatar, book)&&!isReserved(book))
         : defaultBooks);
     const storyKey=pair?.nexus&&pair?.memory&&pair.nexus!==pair.memory&&allowed.has(pair.nexus)&&allowed.has(pair.memory)
         ?JSON.stringify([avatar,pair.nexus,pair.memory]):null;
@@ -64,7 +70,7 @@ export function scopeNexusWorldInfo(lists, { settings, ref, chatKey, avatar }) {
                 if(history?.storyKey ? !storyKey||history.storyKey!==storyKey : !sideChatKey||history?.chatKey!==sideChatKey)continue;
             }
             if (managed.has(entry?.world) && !allowed.has(entry.world)) continue;
-            if(isSolo&&isReservedSlothBranchBook(settings,chatKey,entry?.world))continue;
+            if(pendingSideBooks?.has(entry?.world)||isSolo&&isReserved(entry?.world))continue;
             if (entry?.STMB_slothSideNote) {
                 const stream = getSidePromptHistoryStreamKey(entry.STMB_sidePromptHistory);
                 if (stream && entry.STMB_slothSideBook) dedicated.add(stream);

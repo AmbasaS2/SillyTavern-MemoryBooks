@@ -2146,5 +2146,16 @@
     "STMemoryBooks_SlothUndoLatest": "Отменить последний проверенный сбор",
     "STMemoryBooks_SlothUndoConfirm": "Восстановить книги и точку сбора до последнего сбора? Изменения источников или книг блокируют отмену.",
     "STMemoryBooks_SlothUndoDone": "Последний сбор отменён.",
-    "STMemoryBooks_SlothUndoPending": "Сначала завершите прерванную отмену в мастерской памяти."
+    "STMemoryBooks_SlothUndoPending": "Сначала завершите прерванную отмену в мастерской памяти.",
+    "STMemoryBooks_SlothTrackerInterval": "Интервал трекера (0 = выкл.)",
+    "STMemoryBooks_SlothTrackerHelp": "Запускает связанный Side Prompt после указанного числа видимых сообщений. Интервальные трекеры используют собственный диапазон источника и проверку вместо запуска после сбора воспоминаний.",
+    "STMemoryBooks_SlothTrackerReset": "Перезапустить трекер отсюда",
+    "STMemoryBooks_SlothTrackerResetConfirm": "Начать отсчёт заново с текущего конца чата? Существующие заметки и охват воспоминаний не изменятся.",
+    "STMemoryBooks_SlothTrackerResetDone": "Контрольная точка трекера сброшена.",
+    "STMemoryBooks_SlothBranchPending": "Для этой ветки нужны отдельные книги Nexus и Memory. Воспоминания можно скопировать только при точном совпадении с сохранённым концом родительского чата. Более раннюю ветку можно начать с пустых книг; скрытые сообщения останутся скрытыми.",
+    "STMemoryBooks_SlothBranchCopy": "Копировать проверенные родительские книги",
+    "STMemoryBooks_SlothBranchEmpty": "Начать с пустых книг ветки",
+    "STMemoryBooks_SlothBranchAuto": "Автоматически копировать книги для проверенной ветки в конце чата",
+    "STMemoryBooks_SlothShareCustomPrompts": "Поделиться существующими пользовательскими промптами",
+    "STMemoryBooks_SlothShareCustomDone": "Пользовательские промпты добавлены в общую библиотеку. Откройте настройки заново, чтобы обновить список."
 }
