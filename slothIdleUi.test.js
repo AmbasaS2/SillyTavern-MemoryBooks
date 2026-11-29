@@ -99,7 +99,7 @@ test('dry-run and quiet starts do not cancel a scheduled Sloth collection',()=>{
  const segment=cut('  let slothGeneration = null;', '    // Clear any prior persistent failure toast');
  assert.ok(segment.includes('GENERATION_STARTED'));
  const code=segment+'\n  });\nthis.startState=()=>({slothGeneration,slothAutoTimer});this.setTimer=value=>{slothAutoTimer=value;};';
- let callback,cancelled=[];const env={eventSource:{on(_event,fn){callback=fn;}},event_types:{GENERATION_STARTED:'started'},isDryRun:false,clearTimeout:id=>cancelled.push(id),getStmbChatKey:()=> 'chat-1',chat:[{}],getMemoryBooksMode:()=> 'sloth',getCurrentStmbChatRef:()=> ({}),extension_settings:{STMemoryBooks:{}}};
+ let callback,cancelled=[];const env={cancelScheduledSlothAuto:()=>false,eventSource:{on(_event,fn){callback=fn;}},event_types:{GENERATION_STARTED:'started'},isDryRun:false,clearTimeout:id=>cancelled.push(id),getStmbChatKey:()=> 'chat-1',chat:[{}],getMemoryBooksMode:()=> 'sloth',getCurrentStmbChatRef:()=> ({}),extension_settings:{STMemoryBooks:{}}};
  vm.runInNewContext(code,env);env.setTimer(17);
  callback('normal',{},true);callback('quiet',{},false);
  assert.deepEqual(cancelled,[]);assert.equal(env.startState().slothAutoTimer,17);
@@ -115,7 +115,7 @@ test('Sloth auto collection is scheduled only by a completed normal reply, not g
    cut('  function scheduleSlothCollectionForReply(', '  eventSource.makeFirst(event_types.WORLDINFO_ENTRIES_LOADED')+
    '\nthis.receive=scheduleSlothCollectionForReply;';
  const callbacks={};const chat=[{is_user:true,mes:'question'}];
- const env={eventSource:{on(event,fn){callbacks[event]=fn;}},event_types:{GENERATION_STARTED:'start',GENERATION_ENDED:'end',GENERATION_STOPPED:'stop',CHAT_CHANGED:'chat'},isDryRun:false,
+ const env={cancelScheduledSlothAuto:()=>false,activeSlothAutomaticOperation:null,slothMiniMenu:null,AbortController,eventSource:{on(event,fn){callbacks[event]=fn;}},event_types:{GENERATION_STARTED:'start',GENERATION_ENDED:'end',GENERATION_STOPPED:'stop',CHAT_CHANGED:'chat'},isDryRun:false,
    getStmbChatKey:()=>key,chat,extension_settings:{STMemoryBooks:{}},getMemoryBooksMode:()=> 'sloth',getCurrentStmbChatRef:()=>({}),
    getSlothAutomaticSettings:()=>({enabled}),getSlothProfileConfiguration:()=>({}),streamingProcessor:null,
    setTimeout:fn=>{const id=++next;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),
@@ -152,4 +152,7 @@ test('Sloth auto collection is scheduled only by a completed normal reply, not g
  assert.equal(timers.size,1);
  callbacks.chat();
  assert.equal(timers.size,0,'chat switch cancels a previously queued timer');
+ callbacks.start('normal',{},false);chat.push({mes:'reply stopped by slash'});env.receive(6,'normal');
+ assert.equal(timers.size,1);assert.equal(env.cancelScheduledSlothAuto(),true);assert.equal(timers.size,0);
+ assert.equal(env.cancelScheduledSlothAuto(),false);
 });

@@ -2262,7 +2262,8 @@ async function handleNextMemoryCommand(namedArgs, unnamedArgs) {
  * Panic button: stop all in-flight STMB generation everywhere.
  */
 async function handleStmbStopCommand(namedArgs, unnamedArgs) {
-  const slothStopped = cancelSlothMiniOperation({ allChats: true });
+  const scheduledStopped = cancelScheduledSlothAuto();
+  const slothStopped = cancelSlothMiniOperation({ allChats: true }) || scheduledStopped;
   const before = getStmbInFlightCount();
   const { stoppedCount } = stmbStopAllInFlight();
   const canceledJobs = cancelAllStmbJobs();
@@ -11934,6 +11935,8 @@ async function runCancellableSlothButton(button, start, labels={}) {
 
 let slothMiniMenu=null;
 let activeSlothMiniOperation=null;
+let activeSlothAutomaticOperation=null;
+let cancelScheduledSlothAuto=()=>false;
 const SLOTH_MINI_LABELS={
   menu:['Memory Books menu','STMemoryBooks_SlothMiniMenu'],
   collect:['Collect memories','STMemoryBooks_SlothCollectionTitle'],
@@ -11951,7 +11954,8 @@ const SLOTH_MINI_LABELS={
 const slothMiniLabel=key=>translate(...(SLOTH_MINI_LABELS[key]??SLOTH_MINI_LABELS.menu));
 function readSlothMiniStatus() {
   const key=getStmbChatKey(), progress=getSlothCollectionProgress(key);
-  const operation=activeSlothMiniOperation?.chatKey===key?activeSlothMiniOperation:null;
+  const active=activeSlothMiniOperation??activeSlothAutomaticOperation;
+  const operation=active?.chatKey===key?active:null;
   const settingsRun=activeSlothCollectionButton?.chatKey===key?activeSlothCollectionButton:null;
   if(!progress&&!operation)return null;
   const kind=progress?.kind??operation?.action??'collect';
@@ -11961,14 +11965,14 @@ function readSlothMiniStatus() {
     cancellable:!!(operation||settingsRun),saving:!!(operation?.saving||settingsRun?.saving||progress?.saving)};
 }
 function cancelSlothMiniOperation({allChats=false}={}){
-  const active=activeSlothMiniOperation??activeSlothCollectionButton;
+  const active=activeSlothMiniOperation??activeSlothCollectionButton??activeSlothAutomaticOperation;
   if(!active||(!allChats&&active.chatKey!==getStmbChatKey())||active.saving||
       getSlothCollectionProgress(active.chatKey)?.saving||active.controller.signal.aborted)return false;
   active.controller.abort();
   return true;
 }
 function slothMiniBusy(){
-  return !!(activeSlothMiniOperation||activeSlothCollectionButton||isSlothOperationBusy()||
+  return !!(activeSlothMiniOperation||activeSlothCollectionButton||activeSlothAutomaticOperation||isSlothOperationBusy()||
     isSlothRoleSyncPending()||isMemoryProcessing()||hasPendingProgress()||streamingProcessor);
 }
 async function showSlothMiniInput({action,ref,signal,raw=''}) {
@@ -12911,7 +12915,12 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
         interval.max = String(max);
         interval.value = String(threshold);
       }
-      if (e.target.id === 'stmb-sloth-auto-enabled' && !params.slothAutoEnabled) invalidateSlothAutomaticProgress();
+      if (e.target.id === 'stmb-sloth-auto-enabled' && !params.slothAutoEnabled) {
+        cancelScheduledSlothAuto();
+        const active=activeSlothAutomaticOperation;
+        if(active&&!active.saving)active.controller.abort();
+        invalidateSlothAutomaticProgress();
+      }
       syncSlothAutomaticStatus();
       await saveSettings();
       return;
@@ -15194,6 +15203,12 @@ function setupEventListeners() {
 
   let slothGeneration = null;
   let slothAutoTimer;
+  cancelScheduledSlothAuto=()=>{
+    const pending=slothAutoTimer!==undefined||Boolean(slothGeneration?.automatic);
+    if(slothAutoTimer!==undefined)clearTimeout(slothAutoTimer);
+    slothAutoTimer=undefined;slothGeneration=null;
+    return pending;
+  };
   eventSource.on(event_types.GENERATION_STARTED, (type, options, dryRun) => {
     // Dry runs and background generations are not a new visible RP reply.
     // Keep an already scheduled automatic collection intact.
@@ -15249,16 +15264,23 @@ function setupEventListeners() {
     if (!getSlothAutomaticSettings(extension_settings.STMemoryBooks).enabled) return;
     slothAutoTimer = setTimeout(async () => {
       slothAutoTimer = undefined;
-      if (slothGeneration || completed.key !== getStmbChatKey() ||
+      if (slothGeneration || completed.key !== getStmbChatKey() || activeSlothAutomaticOperation ||
           !getSlothAutomaticSettings(extension_settings.STMemoryBooks).enabled) return;
+      const controller=new AbortController();
+      const operation={chatKey:completed.key,controller,saving:false,action:'automatic',startedAt:Date.now()};
+      activeSlothAutomaticOperation=operation;
       try {
         const outcome=await runNexusCollector({
           ...getSlothProfileConfiguration(extension_settings.STMemoryBooks),automaticChatKey:completed.key,
+          signal:controller.signal,onSaveStart:()=>{operation.saving=true;},
         });
         if (outcome?.receiptVerified && completed.key === getStmbChatKey()) refreshMemoryBoundaryDivider();
         if (outcome?.saved) await refreshSlothRoleControls();
-      } catch (error) { console.warn('🦥 STMemoryBooks', 'Automatic Sloth collection stopped:',error); }
-      finally { syncSlothAutomaticStatus(); }
+      } catch (error) { if(!controller.signal.aborted)console.warn('🦥 STMemoryBooks', 'Automatic Sloth collection stopped:',error); }
+      finally {
+        if(activeSlothAutomaticOperation===operation)activeSlothAutomaticOperation=null;
+        syncSlothAutomaticStatus();slothMiniMenu?.refresh();
+      }
     }, 900);
   }
   eventSource.on(event_types.GENERATION_ENDED, () => {

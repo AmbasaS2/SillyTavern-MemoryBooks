@@ -111,11 +111,15 @@ test('catch-up advances over verified/no-source chunks but stops before paying f
 });
 test('global stop aborts the shared action across chat switches but not an operation that is saving',()=>{
     const active={chatKey:'old',controller:new AbortController(),saving:false};
-    const env={activeSlothMiniOperation:active,activeSlothCollectionButton:null,getStmbChatKey:()=> 'new',getSlothCollectionProgress:()=>null};
+    const env={activeSlothMiniOperation:active,activeSlothCollectionButton:null,activeSlothAutomaticOperation:null,getStmbChatKey:()=> 'new',getSlothCollectionProgress:()=>null};
     const cancel=vm.runInNewContext(slice('function cancelSlothMiniOperation','function slothMiniBusy')+'\ncancelSlothMiniOperation',env);
     assert.equal(cancel(),false);assert.equal(cancel({allChats:true}),true);assert.equal(active.controller.signal.aborted,true);
     env.activeSlothMiniOperation={chatKey:'old',controller:new AbortController(),saving:true};
     assert.equal(cancel({allChats:true}),false);assert.equal(env.activeSlothMiniOperation.controller.signal.aborted,false);
+    env.activeSlothMiniOperation=null;env.activeSlothAutomaticOperation={chatKey:'new',controller:new AbortController(),saving:false};
+    assert.equal(cancel({allChats:true}),true);assert.equal(env.activeSlothAutomaticOperation.controller.signal.aborted,true);
+    env.activeSlothAutomaticOperation={chatKey:'new',controller:new AbortController(),saving:true};
+    assert.equal(cancel({allChats:true}),false);assert.equal(env.activeSlothAutomaticOperation.controller.signal.aborted,false);
 });
 test('Sloth memory assistance uses the non-Scene Nexus role and fails closed without both books',()=>{
     const review=readFileSync(new URL('./clipReview.js',import.meta.url),'utf8');
