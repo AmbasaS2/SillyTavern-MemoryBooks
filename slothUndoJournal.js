@@ -84,6 +84,8 @@ export function validateSlothUndoOrigin(journal,{chatKey,roles,markers,chat,dele
         !Array.isArray(journal.books)||journal.books.length<2||new Set(journal.books.map(b=>b.name)).size!==journal.books.length||
         ![roles.nexus,roles.memory].every(n=>journal.books.some(b=>b.name===n))||
         !Array.isArray(journal.source)||!journal.source.length)throw Error('No matching verified collection history.');
+    const pending=markers?.slothUndoPending;
+    if(pending&&(pending.version!==1||pending.chatKey!==chatKey||pending.id!==journal.id))throw Error('A different undo is pending.');
     const conflict=markers?.slothSourceConflict;
     if(conflict){
         if(!deletion||conflict.chatKey!==chatKey||conflict.reason!=='delete'||!same(conflict.books,roles)||
@@ -111,6 +113,6 @@ export function restoreSlothUndoMarkers(markers,journal){
     const next={...markers};
     if(journal.beforeReceipt)next.slothCollection=structuredClone(journal.beforeReceipt);
     else delete next.slothCollection;
-    delete next.slothAutomatic;delete next.slothSourceConflict;
+    delete next.slothAutomatic;delete next.slothSourceConflict;delete next.slothUndoPending;
     return next;
 }

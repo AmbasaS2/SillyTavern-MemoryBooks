@@ -51,3 +51,10 @@ test('retry after book save is idempotent, prepared history cannot be used, repe
  const currentBooks=fresh();currentBooks.set('N',later);
  assert.deepEqual(stageSlothUndoBooks(prepared,currentBooks,hash)[0].staged,N);
 });
+
+test('pending undo marker must identify this journal and is cleared only with receipt restoration',()=>{
+ const j=journal(),pending={version:1,chatKey,id:j.id},m={...markers,slothCollection:current,slothUndoPending:pending};
+ assert.equal(validateSlothUndoOrigin({...j,phase:'undoing'},{chatKey,roles,markers:m,chat},hash),true);
+ assert.throws(()=>validateSlothUndoOrigin(j,{chatKey,roles,markers:{...m,slothUndoPending:{...pending,id:'different'}},chat},hash),/different undo/);
+ assert.deepEqual(restoreSlothUndoMarkers(m,j),markers);
+});

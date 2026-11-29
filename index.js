@@ -12120,6 +12120,7 @@ async function runSlothMiniAction(action,raw='',{direct=false,presetIds=null}={}
     toastr.info(translate('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'),'STMemoryBooks');return '';
   }
   if(slothMiniBusy()){toastr.info(translate('Finish the current memory operation before changing modes.','STMemoryBooks_ModeBusy'),'STMemoryBooks');return '';}
+  if(getSceneMarkers()?.slothUndoPending){toastr.warning('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks');return '';}
   const controller=new AbortController(),operation={action:action==='catchup'?'collect':action,chatKey:key,controller,saving:false,startedAt:Date.now()};
   activeSlothMiniOperation=operation;slothMiniMenu?.refresh();
   const controls={signal:controller.signal,onSaveStart:()=>{operation.saving=true;slothMiniMenu?.refresh();}};
@@ -12267,6 +12268,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   };
   const action = button.dataset.stmbSlothAction;
   if (!Object.hasOwn(actions, action)) return;
+  if(getSceneMarkers()?.slothUndoPending&&action!=='undo-latest'){toastr.warning('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks');return;}
   const buttons = popupElement.querySelectorAll('button[data-stmb-sloth-action]');
   for (const item of buttons) item.disabled = !['collect','nexus-health-review'].includes(action) || item !== button;
   try {
@@ -12404,6 +12406,7 @@ function syncSlothAutomaticStatus() {
 // User-initiated role changes synchronize the real character auxiliary list.
 // Do not auto-attach detached books during chat loads or settings refreshes.
 async function changeSlothRoleLinks(settings, ref, edit, ensure = []) {
+  if(getSceneMarkers()?.slothUndoPending)throw new Error('Finish the interrupted undo in Memory Workshop first.');
   return withSlothRoleSync(async () => {
     const sloth = getActiveNexusRoleContext(settings);
     const avatar = ref?.avatarUrl;
