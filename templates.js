@@ -240,10 +240,10 @@ export const settingsTemplate = Handlebars.compile(`
           <div class="stmb-sloth-advanced-fields">
             <label class="checkbox_label">
               <input id="stmb-sloth-composer-enabled" type="checkbox" {{#if slothComposerEnabled}}checked{{/if}}>
-              <span data-i18n="STMemoryBooks_SlothComposerToggle">Show the collection icon</span>
+              <span data-i18n="STMemoryBooks_SlothComposerToggle">Show Memory Books mini menu</span>
             </label>
             <div class="stmb-sloth-select-row stmb-sloth-icon-field stmb-sloth-compact-field">
-              <span id="stmb-sloth-composer-icon-label" data-i18n="STMemoryBooks_SlothComposerIcon">Collect button icon</span>
+              <span id="stmb-sloth-composer-icon-label" data-i18n="STMemoryBooks_SlothComposerIcon">Mini menu icon</span>
               <button type="button" id="stmb-sloth-icon-trigger" class="stmb-sloth-icon-only" aria-labelledby="stmb-sloth-composer-icon-label"
                 aria-expanded="false" aria-controls="stmb-sloth-icon-popover" title="{{slothComposerIcon.title}}">
                 <i class="fa-solid fa-{{slothComposerIcon.id}}" aria-hidden="true"></i>
@@ -261,14 +261,14 @@ export const settingsTemplate = Handlebars.compile(`
               </div>
             </div>
             <label for="stmb-sloth-composer-position" class="stmb-sloth-select-row stmb-sloth-compact-field">
-              <span data-i18n="STMemoryBooks_SlothComposerPosition">Collection icon position</span>
+              <span data-i18n="STMemoryBooks_SlothComposerPosition">Mini menu icon position</span>
               <select id="stmb-sloth-composer-position" class="text_pole">
                 <option value="left" {{#unless slothComposerOnRight}}selected{{/unless}} data-i18n="STMemoryBooks_SlothComposerLeft">Left · Extensions menu</option>
                 <option value="right" {{#if slothComposerOnRight}}selected{{/if}} data-i18n="STMemoryBooks_SlothComposerRight">Right icon row</option>
               </select>
             </label>
             <label for="stmb-sloth-composer-size" class="stmb-sloth-select-row stmb-sloth-compact-field">
-              <span data-i18n="STMemoryBooks_SlothComposerSize">Collect button size</span>
+              <span data-i18n="STMemoryBooks_SlothComposerSize">Mini menu icon size</span>
               <select id="stmb-sloth-composer-size" class="text_pole">
                 {{#each slothComposerSizes}}<option value="{{size}}" {{#if selected}}selected{{/if}}>{{size}} px</option>{{/each}}
               </select>

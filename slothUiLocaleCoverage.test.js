@@ -168,3 +168,38 @@ test('Portuguese has the group-consolidation display strings', () => {
         assert.ok(typeof translated[key] === 'string' && translated[key].trim(), key);
     }
 });
+
+const miniKeys = [
+  "STMemoryBooks_SlothMiniMenu",
+  "STMemoryBooks_SlothMiniPartial",
+  "STMemoryBooks_SlothMiniSide",
+  "STMemoryBooks_SlothMiniSetBoundary",
+  "STMemoryBooks_SlothMiniClearBoundary",
+  "STMemoryBooks_SlothMiniBoundary",
+  "STMemoryBooks_SlothMiniBoundaryStale",
+  "STMemoryBooks_SlothMiniProgress",
+  "STMemoryBooks_SlothMiniAutomatic",
+  "STMemoryBooks_SlothMiniPreparing",
+  "STMemoryBooks_SlothMiniWaiting",
+  "STMemoryBooks_SlothMiniRetained",
+  "STMemoryBooks_SlothMiniReviewing",
+  "STMemoryBooks_SlothMiniClearHelp",
+  "STMemoryBooks_SlothMiniPartialHelp",
+  "STMemoryBooks_SlothMiniSetHelp",
+  "STMemoryBooks_SlothMiniRangeHelp",
+  "STMemoryBooks_SlothMiniStartInput",
+  "STMemoryBooks_SlothMiniMarked",
+  "STMemoryBooks_SlothMiniClear",
+  "STMemoryBooks_SlothMiniRecoverFirst",
+  "STMemoryBooks_SlothMiniSource",
+  "STMemoryBooks_SlothMiniChatRange"
+];
+test('mini menu keys and placeholders cover all supported translations', () => {
+    for (const locale of locales) {
+        const translated=readLocale(locale);
+        for (const key of miniKeys) {
+            assert.ok(typeof translated[key]==='string' && translated[key].trim(),locale+': '+key);
+            assert.deepEqual(placeholders(translated[key]),placeholders(reference[key]),locale+': '+key);
+        }
+    }
+});

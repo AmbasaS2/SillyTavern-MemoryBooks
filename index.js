@@ -13914,7 +13914,7 @@ function registerSlashCommands() {
   SlashCommandParser.addCommandObject(SlashCommand.fromProps({
     name: 'sloth-collect',
     callback: () => runSlothMiniAction('collect'),
-    helpString: translate('Opens the same collection plan.', 'STMemoryBooks_SlothCommandHelp'),
+    helpString: translate('Collects uncollected memories.', 'STMemoryBooks_SlothCommandHelp'),
   }));
   for(const [name,action,description] of [
     ['sloth-collect-range','partial','X-Y'],
