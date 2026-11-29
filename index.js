@@ -73,7 +73,7 @@ import {
   setCharacterNexusRole, moveCharacterNexusRoles, removeCharacterNexusRoles,
 } from './nexusCharacterRoles.js';
 import { getActiveNexusRoleContext, getCurrentNexusRoleResolution, getNexusRoleResolutionForChatRef } from './nexusCharacterRolesRuntime.js';
-import { isSlothBranchRef,slothBranchPairBlocked,slothBranchForbiddenBooks } from './slothBranchPolicy.js';
+import { isSlothBranchRef,slothBranchPairBlocked,slothBranchForbiddenBooks,isReservedSlothBranchBook } from './slothBranchPolicy.js';
 import { isAssignedToAnotherNexusCharacter, isManagedNexusWorld, rememberNexusChatWorlds, scopeNexusWorldInfo } from './nexusWorldInfoScope.js';
 import {
   getNexusChatRoleOverride, setNexusChatRoleOverride, clearNexusChatRoleOverride, renameNexusChatRoleOverride,
@@ -11417,8 +11417,9 @@ function buildSlothTemplateData(settings) {
   const slothAutomatic = getSlothAutomaticSettings(settings);
   const slothAutoLinkCharacterBooks = autoLinkCharacterBooks(settings);
   const slothLinkedBooksOnly = settings.moduleSettings.slothLinkedBooksOnly !== false;
-  const unlinkedBooks = slothLinkedBooksOnly ? [] : sloth.worldNames.filter(name => !sloth.linkedBooks.includes(name));
-  const roleOptions = (role) => sloth.linkedBooks.map(name => ({
+  const roleAllowed=name=>!isReservedSlothBranchBook(settings,getStmbChatKey(slothChatRef),name)&&(!slothBranch||!slothBranchForbiddenBooks(settings,slothChatRef,getStmbChatKey(slothChatRef)).has(name));
+  const unlinkedBooks = slothLinkedBooksOnly ? [] : sloth.worldNames.filter(name => !sloth.linkedBooks.includes(name)&&roleAllowed(name));
+  const roleOptions = (role) => sloth.linkedBooks.filter(roleAllowed).map(name => ({
     name,
     selected: slothSelectedRoles[role] === name,
     disabled: slothSelectedRoles[role === 'nexus' ? 'memory' : 'nexus'] === name,
@@ -11488,6 +11489,7 @@ function buildSlothTemplateData(settings) {
 async function buildSettingsTemplateData({ includeSidePromptSets = false } = {}) {
   const settings = initializeSettings();
   await SummaryPromptManager.firstRunInitIfMissing(settings);
+  try{await listTemplates();}catch(error){console.warn('🦥 STMemoryBooks: Shared Side Prompt library unavailable',error);}
   const sceneMarkers = getSceneMarkers();
 
   // Build Regex script options (Global, Scoped, Preset), include disabled too.
@@ -12433,7 +12435,7 @@ async function changeSlothRoleLinks(settings, ref, edit, ensure = []) {
     }
     const sync = autoLinkCharacterBooks(settings);
     if (ensure.some(name => !world_names.includes(name) ||
-        isAssignedToAnotherNexusCharacter(settings, avatar, name) ||
+        isAssignedToAnotherNexusCharacter(settings, avatar, name) || isReservedSlothBranchBook(settings,chatKey,name) ||
         (!sync && !sloth.linkedBooks.includes(name)))) {
       throw new Error(translate('Choose an available lorebook for this character.', 'STMemoryBooks_SlothAutoLinkInvalid'));
     }
@@ -15477,13 +15479,16 @@ function setupEventListeners() {
       try {
         const options={...getSlothProfileConfiguration(extension_settings.STMemoryBooks),automaticChatKey:completed.key,
           signal:controller.signal,onSaveStart:()=>{operation.saving=true;}};
-        const outcome=getSlothAutomaticSettings(extension_settings.STMemoryBooks).enabled?await runNexusCollector(options):null;
-        if (outcome?.receiptVerified && completed.key === getStmbChatKey()) refreshMemoryBoundaryDivider();
-        if (outcome?.saved) await refreshSlothRoleControls();
-        if(!controller.signal.aborted&&!slothGeneration&&completed.key===getStmbChatKey()&&trackersEnabled()){
+        // Trackers review visible source before optional collection can Hide it.
+        if(trackersEnabled()){
+          try{const tracked=await runSlothTrackers(options);if(tracked?.saved)await refreshSlothRoleControls();}
+          catch(error){if(!controller.signal.aborted)console.warn('🦥 STMemoryBooks: tracker stopped',error);}
+        }
+        if(!controller.signal.aborted&&!slothGeneration&&completed.key===getStmbChatKey()&&getSlothAutomaticSettings(extension_settings.STMemoryBooks).enabled){
           operation.saving=false;
-          const tracked=await runSlothTrackers(options);
-          if(tracked?.saved)await refreshSlothRoleControls();
+          const outcome=await runNexusCollector(options);
+          if (outcome?.receiptVerified && completed.key === getStmbChatKey()) refreshMemoryBoundaryDivider();
+          if (outcome?.saved) await refreshSlothRoleControls();
         }
       } catch (error) { if(!controller.signal.aborted)console.warn('🦥 STMemoryBooks', 'Automatic Sloth collection stopped:',error); }
       finally {

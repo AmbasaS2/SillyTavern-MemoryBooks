@@ -1185,14 +1185,20 @@ export function clearCache() {
 
 /** Explicit Sloth save only. Never changes another template with a colliding key. */
 export async function saveSlothSharedSideTemplate({id,name,text,responseFormat}) {
+    clearCache();
     const current=await getTemplate(id);
     if(current && current.settings?.slothSharedPresetId!==id)
         throw new Error('The shared library already contains a different prompt with this ID.');
-    return upsertTemplate({key:id,name,prompt:text,responseFormat,
+    const key=await upsertTemplate({key:id,name,prompt:text,responseFormat,
         ...(!current?{enabled:false,triggers:{commands:['sideprompt']}}:{}),
         settings:{slothSharedPresetId:id}});
+    clearCache();const saved=await getTemplate(key);
+    if(saved?.prompt!==text||saved?.name!==name||saved?.responseFormat!==(responseFormat||'')||saved?.settings?.slothSharedPresetId!==id)throw new Error('Shared prompt save could not be verified. The local preset was retained.');
+    try{window.dispatchEvent(new CustomEvent('stmb-sideprompts-updated'));}catch{}
+    return key;
 }
 export async function removeSlothSharedSideTemplate(id) {
+    clearCache();
     const template=await getTemplate(id);
     if(!template || template.settings?.slothSharedPresetId!==id)
         throw new Error('Use the Original template manager for this shared prompt.');
@@ -1201,4 +1207,6 @@ export async function removeSlothSharedSideTemplate(id) {
     const data=await loadSidePrompts(), previous=data.prompts[id];
     delete data.prompts[id];
     try{await saveDoc(data);}catch(error){data.prompts[id]=previous;throw error;}
+    clearCache();if(await getTemplate(id))throw new Error('Shared prompt deletion could not be verified.');
+    try{window.dispatchEvent(new CustomEvent('stmb-sideprompts-updated'));}catch{}
 }

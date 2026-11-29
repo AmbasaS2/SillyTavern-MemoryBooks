@@ -437,7 +437,24 @@ export function mountSlothSidePromptSettings(target,settings) {
     addIcon.className='fa-solid fa-plus';
     addIcon.setAttribute('aria-hidden','true');
     add.append(addIcon,document.createTextNode(t('Add Side Prompt','SlothSideAdd')));
-    target.append(list,add);
+    const publish=document.createElement('button');publish.type='button';publish.className='menu_button';
+    publish.textContent=t('Share existing custom prompts','SlothShareCustomPrompts');
+    publish.hidden=!getLocalSlothSidePresets(settings).length;
+    publish.addEventListener('click',async()=>{
+        publish.disabled=true;
+        try{
+            const local=getLocalSlothSidePresets(settings);
+            for(const preset of local){
+                const existing=getSlothSidePresets(settings).find(record=>record.id===preset.id&&record.sharedOwned);
+                if(existing&&(existing.text!==preset.text||existing.name!==preset.name||existing.responseFormat!==preset.responseFormat))throw new Error('A shared prompt has a newer or different version. Open it to resolve the conflict.');
+                if(!existing)await saveSlothSharedSideTemplate(preset);
+            }
+            // Every definition has been read back before removing local duplicates.
+            params.slothSidePresets=[];await saveSettings();publish.hidden=true;
+            toastr.success(t('Custom prompts shared. Reopen the settings to refresh the list.','SlothShareCustomDone'),'STMemoryBooks');
+        }catch(error){reportSettingsError(error);}finally{publish.disabled=false;}
+    });
+    target.append(list,add,publish);
     const rows=[];
     let sequence=0;
     const persistSlots=async()=>{

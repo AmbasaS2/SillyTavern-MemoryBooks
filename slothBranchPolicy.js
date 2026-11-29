@@ -23,7 +23,18 @@ export function slothBranchPairBlocked(settings,ref,key,pair){
         names(pair).some(name=>forbidden.has(name));
 }
 export function slothBranchSideStorageKey(ref,id){return JSON.stringify([ref.avatarUrl,ref.fileName,id]);}
+export function isReservedSlothBranchBook(settings,key,book){
+    if(!book||book===':little-things:')return false;
+    const own=settings?.nexusChatRoleOverrides?.[key];
+    const mapped=Object.entries(settings?.moduleSettings?.slothSideChatBooks||{}).filter(([,v])=>v===book);
+    const owner=k=>{try{const t=JSON.parse(k);return 'character:'+t[0]+':'+t[1];}catch{return '';}};
+    if(mapped.some(([k])=>owner(k)!==key))return true;
+    if(/^Sloth (?:Nexus|Memory|Side) Branch [a-f0-9]{16}$/u.test(book))
+        return !names(own).includes(book)&&!mapped.some(([k])=>owner(k)===key);
+    return false;
+}
 export function slothBranchSideDestinationAllowed(settings,ref,key,book){
+    if(isReservedSlothBranchBook(settings,key,book))return false;
     if(!isSlothBranchRef(ref))return true;
     const raw=settings?.nexusChatRoleOverrides?.[key];
     if(slothBranchPairBlocked(settings,ref,key,raw))return false;
@@ -81,7 +92,7 @@ export function stageSlothBranchBook(book,{parent,child,parentRoles,childRoles,m
 export function stageSlothBranchMarkers(current,parentMarkers,{parentKey,childKey,parentRoles,childRoles,chatLength,copy}){
     const next={...current};
     // A fresh branch must never discard a receipt actually created by this child.
-    if(current?.slothCollection?.chatKey===childKey&&!current?.slothBranchSetup)
+    if(current?.slothCollection?.chatKey===childKey&&current?.slothBranchSetup?.chatKey!==childKey)
         throw new Error('This branch already has collection history. Resolve its bindings without resetting history.');
     for(const field of ['slothCollection','slothAutomatic','slothUndoPending','slothSourceConflict','slothCollectionDraft',
         'slothLegacyCoverage','slothManualBoundary','slothTrackerCheckpoints','highestMemoryProcessed','sceneStart','sceneEnd'])
@@ -98,7 +109,7 @@ export function stageSlothBranchMarkers(current,parentMarkers,{parentKey,childKe
         const legacy=parentMarkers?.slothLegacyCoverage?.[JSON.stringify([parentRoles.nexus,parentRoles.memory])];
         if(legacy?.chatKey===parentKey&&Array.isArray(legacy.ranges)&&legacy.ranges.every(r=>rangeValid(r,chatLength)))
             next.slothLegacyCoverage={[JSON.stringify([childRoles.nexus,childRoles.memory])]:{...structuredClone(legacy),chatKey:childKey}};
-        // Tracker attempts, manual boundary and undo are not portable receipts.
+        // Attempted-but-unsaved tracker state and undo handles are not portable.
     }
     next.slothBranchSetup={version:1,chatKey:childKey,books:childRoles,source:copy?'verified-tip':'empty'};
     return next;

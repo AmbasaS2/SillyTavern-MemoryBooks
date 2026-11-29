@@ -1,7 +1,7 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { slothBranchPairBlocked } from './slothBranchPolicy.js';
+import { slothBranchPairBlocked,isReservedSlothBranchBook } from './slothBranchPolicy.js';
 import { getMemoryBooksMode } from './memoryBooksMode.js';
 import { getNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
 import { getCharacterNexusRoles } from './nexusCharacterRoles.js';
@@ -45,7 +45,7 @@ export function scopeNexusWorldInfo(lists, { settings, ref, chatKey, avatar }) {
     const branchBlocked=isSolo&&getMemoryBooksMode(settings,ref,chatKey)==='sloth'&&slothBranchPairBlocked(settings,ref,chatKey,override);
     const pair=isSolo&&!branchBlocked?(override?.invalid?null:override||getCharacterNexusRoles(defaults,avatar)):null;
     const allowed = new Set(isSolo
-        ? names(pair).filter(book => !isAssignedToAnotherNexusCharacter(settings, avatar, book))
+        ? names(pair).filter(book => !isAssignedToAnotherNexusCharacter(settings, avatar, book)&&!isReservedSlothBranchBook(settings,chatKey,book))
         : defaultBooks);
     const storyKey=pair?.nexus&&pair?.memory&&pair.nexus!==pair.memory&&allowed.has(pair.nexus)&&allowed.has(pair.memory)
         ?JSON.stringify([avatar,pair.nexus,pair.memory]):null;
@@ -64,6 +64,7 @@ export function scopeNexusWorldInfo(lists, { settings, ref, chatKey, avatar }) {
                 if(history?.storyKey ? !storyKey||history.storyKey!==storyKey : !sideChatKey||history?.chatKey!==sideChatKey)continue;
             }
             if (managed.has(entry?.world) && !allowed.has(entry.world)) continue;
+            if(isSolo&&isReservedSlothBranchBook(settings,chatKey,entry?.world))continue;
             if (entry?.STMB_slothSideNote) {
                 const stream = getSidePromptHistoryStreamKey(entry.STMB_sidePromptHistory);
                 if (stream && entry.STMB_slothSideBook) dedicated.add(stream);

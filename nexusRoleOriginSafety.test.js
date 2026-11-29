@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { getCharacterNexusRoles, getLinkedCharacterWorlds, resolveCharacterNexusRole } from './nexusCharacterRoles.js';
 import { getNexusChatRoleOverride, setNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
+import { slothBranchPairBlocked } from './slothBranchPolicy.js';
 import { isAssignedToAnotherNexusCharacter } from './nexusWorldInfoScope.js';
 
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -32,7 +33,7 @@ function originHarness() {
     }};
     const scope = { getMemoryBooksMode, characters, world_info, world_names, getCharacterNexusRoles,
         getLinkedCharacterWorlds, resolveCharacterNexusRole, getNexusChatRoleOverride,
-        isAssignedToAnotherNexusCharacter,
+        isAssignedToAnotherNexusCharacter,slothBranchPairBlocked,
         getStmbChatKey: ref => 'character:' + ref.avatarUrl + ':' + ref.fileName,
         getCurrentNexusRoleResolution: () => ({ state:'ready', name:'B Memory' }) };
     const resolve = vm.runInNewContext(originSource + '\ngetNexusRoleResolutionForChatRef', scope);
@@ -152,4 +153,19 @@ test('default Sloth without role setup does not silently fall through to legacy 
     assert.equal(h.resolve('memory',a,h.settings).state,'mode-pending');
     h.settings.characterMemoryBooksModes={'A.png':'original'};
     assert.equal(h.resolve('memory',a,h.settings).state,'unassigned');
+});
+
+test('native branches cannot resolve the parent default even before any copy exists',()=>{
+    const h=originHarness(),ref={type:'character',avatarUrl:'A.png',fileName:'chat-a - Branch #1',mainChat:'chat-a'};
+    const key='character:A.png:'+ref.fileName;
+    assert.equal(h.resolve('memory',ref,h.settings).state,'branch-pending');
+    h.settings.nexusChatRoleOverrides={};
+    setNexusChatRoleOverride(h.settings.nexusChatRoleOverrides,ref,key,{nexus:'A Nexus',memory:'A Memory'});
+    assert.equal(h.resolve('nexus',ref,h.settings).state,'branch-pending');
+    h.world_info.charLore[0].extraBooks.push('Branch N','Branch M');h.world_names.push('Branch N','Branch M');
+    setNexusChatRoleOverride(h.settings.nexusChatRoleOverrides,ref,key,{nexus:'Branch N',memory:'Branch M'});
+    h.settings.nexusChatRoleOverrides[key].branchPending=true;
+    assert.equal(h.resolve('nexus',ref,h.settings).state,'branch-pending');
+    delete h.settings.nexusChatRoleOverrides[key].branchPending;
+    assert.equal(h.resolve('memory',ref,h.settings).name,'Branch M');
 });
