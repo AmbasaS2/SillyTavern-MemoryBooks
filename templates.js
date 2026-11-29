@@ -715,7 +715,7 @@ export const generalSettingsTemplate = Handlebars.compile(`
             <small class="opacity50p" data-i18n="STMemoryBooks_MaxTokensDesc">Maximum number of tokens to use for memory summaries.</small>
             <input type="number" id="stmb-max-tokens" class="text_pole"
                 value="{{maxTokens}}" min="0" step="1"
-                placeholder="4000">
+                placeholder="Example) 4000" data-i18n="[placeholder]STMemoryBooks_Example4000">
         </label>
     </div>
 
@@ -725,7 +725,7 @@ export const generalSettingsTemplate = Handlebars.compile(`
             <small class="opacity50p" data-i18n="STMemoryBooks_TokenWarningDesc">Show confirmation dialog when estimated input tokens exceed this threshold. Default: 30,000</small>
             <input type="number" id="stmb-token-warning-threshold" class="text_pole"
                 value="{{tokenWarningThreshold}}" min="1000" max="200000" step="1000"
-                placeholder="30000">
+                placeholder="Example) 30000" data-i18n="[placeholder]STMemoryBooks_Example30000">
         </label>
     </div>
 
@@ -783,7 +783,7 @@ export const generalSettingsTemplate = Handlebars.compile(`
             <small class="opacity50p" data-i18n="STMemoryBooks_UnhiddenCountDesc">Number of recent messages to leave visible when auto-hiding (0 = hide all up to scene end)</small>
             <input type="number" id="stmb-unhidden-entries-count" class="text_pole"
                 value="{{unhiddenEntriesCount}}" min="0" max="50" step="1"
-                placeholder="2">
+                placeholder="Example) 2" data-i18n="[placeholder]STMemoryBooks_Example2">
         </label>
     </div>
 
@@ -840,7 +840,7 @@ export const automaticMemoriesSettingsTemplate = Handlebars.compile(`
             <small class="opacity50p" data-i18n="STMemoryBooks_AutoSummaryIntervalDesc">Number of messages after which to automatically create a memory summary.</small>
             <input type="number" id="stmb-auto-summary-interval" class="text_pole"
                 value="{{autoSummaryInterval}}" min="5" max="200" step="1"
-                placeholder="50">
+                placeholder="Example) 50" data-i18n="[placeholder]STMemoryBooks_Example50">
         </label>
     </div>
 
@@ -849,7 +849,7 @@ export const automaticMemoriesSettingsTemplate = Handlebars.compile(`
             <h4 data-i18n="STMemoryBooks_AutoSummaryBuffer">Auto-Summary Buffer:</h4>
             <small class="opacity50p" data-i18n="STMemoryBooks_AutoSummaryBufferDesc">Delay auto-summary by X messages (belated generation). Default 2, max 50.</small>
             <input type="number" id="stmb-auto-summary-buffer" class="text_pole"
-                value="{{autoSummaryBuffer}}" min="0" max="50" step="1" placeholder="0">
+                value="{{autoSummaryBuffer}}" min="0" max="50" step="1" placeholder="Example) 0" data-i18n="[placeholder]STMemoryBooks_Example0">
         </label>
     </div>
 

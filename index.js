@@ -11988,7 +11988,8 @@ async function showSlothMiniInput({action,ref,signal,raw=''}) {
   if(!isClear){
     const label=document.createElement('label');label.className='stmb-sloth-edit';
     label.textContent=isRange?translate('Chat message range (e.g. 120-145)','STMemoryBooks_SlothMiniRangeHelp'):translate('First message number','STMemoryBooks_SlothMiniStartInput');
-    input=document.createElement('input');input.className='text_pole';input.type='text';input.placeholder=isRange?'120-145':'120';
+    input=document.createElement('input');input.className='text_pole';input.type='text';input.placeholder=translate(isRange?'Example) 120-145':'Example) 120',
+      isRange?'STMemoryBooks_ExampleRange':'STMemoryBooks_ExampleStart');
     input.value=raw||(isRange?'':prior?.valid?String(prior.start):'');label.append(input);root.append(label);
     if(isRange&&marked){
       const use=document.createElement('button');use.type='button';use.className='menu_button stmb-mini-marked';
