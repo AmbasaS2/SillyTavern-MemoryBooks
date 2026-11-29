@@ -2145,5 +2145,9 @@
     "STMemoryBooks_Example0": "예시) 0",
     "STMemoryBooks_SlothRememberProfile": "이 채팅의 수집 AI 기억하기",
     "STMemoryBooks_SlothMaintenanceAI": "기억 정비소 AI",
-    "STMemoryBooks_SlothMaintenanceInherit": "수집 AI 사용"
+    "STMemoryBooks_SlothMaintenanceInherit": "수집 AI 사용",
+    "STMemoryBooks_SlothReminderEnabled": "미수집 메시지 알림",
+    "STMemoryBooks_SlothReminderInterval": "알림 간격 (메시지)",
+    "STMemoryBooks_SlothReminderHelp": "수집 시작점 이후 아직 수집하지 않은 숨김 처리되지 않은 메시지만 계산합니다. 알림 자체는 AI 요청을 실행하지 않습니다.",
+    "STMemoryBooks_SlothReminderToast": "아직 수집하지 않은 메시지가 {{count}}개 있습니다. 기억 수집을 고려해 보세요."
 }
