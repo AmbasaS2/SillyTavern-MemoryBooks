@@ -83,7 +83,8 @@ import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCo
   beginSlothLorebookRename, observeSlothLorebookSave, finishSlothLorebookRename, finishPendingSlothLorebookRenames,
   hasPendingSlothSideRename, SLOTH_RENAME_RETRIED_EVENT,
   getSlothAutomaticProgress, invalidateSlothAutomaticProgress, isSlothOperationBusy, hasSlothPaidDraft,
-  refreshSlothPaidDraft, isSlothRecoveryUnavailable } from './nexusCollectorRuntime.js';
+  refreshSlothPaidDraft, isSlothRecoveryUnavailable, getSlothCollectionBoundary, setSlothCollectionBoundary } from './nexusCollectorRuntime.js';
+import { createSlothMiniMenu, parseSlothMiniRange, parseSlothMiniStart } from './slothMiniMenu.js';
 import { mountSlothCollectionPrompts, mountSlothSidePromptSettings } from './slothSettingsDialogs.js';
 import { showSlothCollectionStats } from './slothCollectionStatsDialog.js';
 import { DEFAULT_SLOTH_VISIBLE_TAIL, normalizeSlothVisibleTail, getNexusRecallModes } from './nexusCollectionPolicy.js';
@@ -290,6 +291,8 @@ import {
   initStmbJobsIfTopInfoBarEnabled,
   registerStmbJobExecutor,
   subscribeToStmbJobs,
+  getSlothCollectionProgress,
+  subscribeSlothCollectionProgress,
   updateHighestMemoryProcessedForChatRef,
   withStmbWriteLane,
 } from "./stmbJobs.js";
@@ -1580,6 +1583,7 @@ async function handleChatChanged(chatId) {
   invalidateSlothAutomaticProgress();
   syncSlothAutomaticStatus();
   invalidateTrackerCheckpoints();
+  slothMiniMenu?.close();
   syncSlothComposerButton();
   memoryReminderController?.dismiss();
   progressChatLoaded();
@@ -11726,7 +11730,7 @@ function getSlothProfileConfiguration(settings) {
   };
 }
 
-async function runSlothCollectionEntryPoint({ signal, onSaveStart } = {}) {
+async function runSlothCollectionEntryPoint({ signal, onSaveStart, range=null } = {}) {
   const settings = initializeSettings();
   const ref = getCurrentStmbChatRef();
   if (getMemoryBooksMode(settings, ref, getStmbChatKey(ref)) !== 'sloth') {
@@ -11746,7 +11750,7 @@ async function runSlothCollectionEntryPoint({ signal, onSaveStart } = {}) {
     return '';
   }
   try {
-    const result = await runNexusCollector({ ...getSlothProfileConfiguration(settings), signal, onSaveStart });
+    const result = await runNexusCollector({ ...getSlothProfileConfiguration(settings), signal, onSaveStart, range });
     if (result?.saved) await refreshSlothRoleControls();
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -11771,7 +11775,7 @@ function cancelSlothCollectionFrom(button) {
 async function runCancellableSlothButton(button, start, labels={}) {
   if (cancelSlothCollectionFrom(button) || activeSlothCollectionButton) return;
   const controller = new AbortController();
-  const run = {button,controller,saving:false};
+  const run = {button,controller,saving:false,chatKey:getStmbChatKey()};
   activeSlothCollectionButton = run;
   const glyph = button.querySelector('i');
   const previous = {title:button.getAttribute('title'),label:button.getAttribute('aria-label'),
@@ -11815,6 +11819,127 @@ async function runCancellableSlothButton(button, start, labels={}) {
   }
 }
 
+let slothMiniMenu=null;
+let activeSlothMiniOperation=null;
+const SLOTH_MINI_LABELS={
+  menu:['Memory Books menu','STMemoryBooks_SlothMiniMenu'],
+  collect:['Collect memories','STMemoryBooks_SlothCollectionTitle'],
+  partial:['Collect a range','STMemoryBooks_SlothMiniPartial'],
+  side:['Refresh Side Prompts','STMemoryBooks_SlothMiniSide'],
+  'boundary-set':['Set collection start','STMemoryBooks_SlothMiniSetBoundary'],
+  'boundary-clear':['Clear collection start','STMemoryBooks_SlothMiniClearBoundary'],
+  start:['Collection start: #{{start}}','STMemoryBooks_SlothMiniBoundary'],
+  stale:['The collection start changed. Set or clear it again.','STMemoryBooks_SlothMiniBoundaryStale'],
+  cancel:['Cancel','STMemoryBooks_Cancel'],
+  progress:['Progress','STMemoryBooks_SlothMiniProgress'],
+  automatic:['Automatic collection','STMemoryBooks_SlothMiniAutomatic'],
+  preparing:['Preparing','STMemoryBooks_SlothMiniPreparing'],
+};
+const slothMiniLabel=key=>translate(...(SLOTH_MINI_LABELS[key]??SLOTH_MINI_LABELS.menu));
+function readSlothMiniStatus() {
+  const key=getStmbChatKey(), progress=getSlothCollectionProgress(key);
+  const operation=activeSlothMiniOperation?.chatKey===key?activeSlothMiniOperation:null;
+  const settingsRun=activeSlothCollectionButton?.chatKey===key?activeSlothCollectionButton:null;
+  if(!progress&&!operation)return null;
+  const kind=progress?.kind??operation?.action??'collect';
+  return {label:slothMiniLabel(kind),text:progress?.text??slothMiniLabel('preparing'),
+    startedAt:operation?.startedAt??progress?.startedAt??Date.now(),
+    completed:progress?.completed,total:progress?.total,
+    cancellable:!!(operation||settingsRun),saving:!!(operation?.saving||settingsRun?.saving||progress?.saving)};
+}
+function cancelSlothMiniOperation(){
+  const active=activeSlothMiniOperation??activeSlothCollectionButton;
+  if(active?.chatKey===getStmbChatKey()&&!active.saving&&!getSlothCollectionProgress()?.saving)active.controller.abort();
+}
+function slothMiniBusy(){
+  return !!(activeSlothMiniOperation||activeSlothCollectionButton||isSlothOperationBusy()||
+    isSlothRoleSyncPending()||isMemoryProcessing()||hasPendingProgress()||streamingProcessor);
+}
+async function showSlothMiniInput({action,ref,signal,raw=''}) {
+  const isRange=action==='partial', isClear=action==='boundary-clear';
+  const key=getStmbChatKey(ref), labels=SLOTH_MINI_LABELS;
+  const markers=getSceneMarkers()||{};
+  const marked=parseSlothMiniRange(String(markers.sceneStart)+'-'+String(markers.sceneEnd),chat.length);
+  const prior=getSlothCollectionBoundary(ref);
+  const prompt=isClear?translate('Clear only the manually set start? Saved memories and collection records stay unchanged.','STMemoryBooks_SlothMiniClearHelp'):
+    isRange?translate('Enter a message range. Already collected messages are skipped.','STMemoryBooks_SlothMiniPartialHelp'):
+    translate('Choose the first message to collect. Earlier messages are not marked as collected or hidden.','STMemoryBooks_SlothMiniSetHelp');
+  const root=document.createElement('div');root.className='stmb-sloth-review stmb-mini-input';
+  const title=document.createElement('h3');title.textContent=slothMiniLabel(action);root.append(title);
+  const help=document.createElement('p');help.textContent=prompt;root.append(help);
+  let input=null,preview=null;
+  if(!isClear){
+    const label=document.createElement('label');label.className='stmb-sloth-edit';
+    label.textContent=isRange?translate('Chat message range (e.g. 120-145)','STMemoryBooks_SlothMiniRangeHelp'):translate('First message number','STMemoryBooks_SlothMiniStartInput');
+    input=document.createElement('input');input.className='text_pole';input.type='text';input.placeholder=isRange?'120-145':'120';
+    input.value=raw||(isRange?'':prior?.valid?String(prior.start):'');label.append(input);root.append(label);
+    if(isRange&&marked){
+      const use=document.createElement('button');use.type='button';use.className='menu_button';
+      use.textContent=translate('Use marked scene','STMemoryBooks_SlothMiniMarked')+' #'+marked.join('-');
+      use.addEventListener('click',()=>{input.value=marked.join('-');input.dispatchEvent(new Event('input',{bubbles:true}));});root.append(use);
+    }
+    preview=document.createElement('small');preview.setAttribute('role','status');root.append(preview);
+  }
+  const value=()=>isClear?true:isRange?parseSlothMiniRange(input.value,chat.length):parseSlothMiniStart(input.value,chat.length);
+  const valid=()=>getStmbChatKey()===key&&(isClear||value()!==null);
+  const popup=markStmbPopup(new Popup(root,POPUP_TYPE.CONFIRM,'',{wide:false,allowVerticalScrolling:true,
+    okButton:translate(isRange?'Collect memories':isClear?'Clear':'Save',isRange?'STMemoryBooks_SlothCollectionTitle':isClear?'STMemoryBooks_SlothMiniClear':'STMemoryBooks_Save'),
+    cancelButton:translate('Cancel','STMemoryBooks_Cancel'),onClosing:({result})=>result!==POPUP_RESULT.AFFIRMATIVE||valid()}));
+  const update=()=>{
+    const ok=popup.dlg.querySelector('.popup-button-ok');if(ok)ok.disabled=!valid();
+    if(preview){const v=value(),ids=Array.isArray(v)?[v[0],v[1]]:v===null?[]:[v];
+      preview.textContent=[...new Set(ids)].map(id=>'#'+id+' '+String(chat[id]?.mes??'').trim().slice(0,80)).join('\n');}
+  };
+  input?.addEventListener('input',update);update();
+  const abort=()=>{void popup.completeCancelled();};
+  signal?.addEventListener('abort',abort,{once:true});
+  try{
+    signal?.throwIfAborted();
+    if(await popup.show()!==POPUP_RESULT.AFFIRMATIVE||!valid())return {confirmed:false};
+    signal?.throwIfAborted();return {confirmed:true,value:value()};
+  }finally{signal?.removeEventListener('abort',abort);}
+}
+async function runSlothMiniAction(action,raw=''){
+  const settings=initializeSettings(),ref=structuredClone(getCurrentStmbChatRef()),key=getStmbChatKey(ref);
+  if(ref?.type!=='character'||!ref.fileName||getMemoryBooksMode(settings,ref,key)!=='sloth'){
+    toastr.info(translate('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'),'STMemoryBooks');return '';
+  }
+  if(slothMiniBusy()){toastr.info(translate('Finish the current memory operation before changing modes.','STMemoryBooks_ModeBusy'),'STMemoryBooks');return '';}
+  const controller=new AbortController(),operation={action,chatKey:key,controller,saving:false,startedAt:Date.now()};
+  activeSlothMiniOperation=operation;slothMiniMenu?.refresh();
+  const controls={signal:controller.signal,onSaveStart:()=>{operation.saving=true;slothMiniMenu?.refresh();}};
+  try{
+    if(action==='collect')await runSlothCollectionEntryPoint(controls);
+    else if(action==='partial'){
+      const choice=await showSlothMiniInput({action,ref,signal:controller.signal,raw});
+      if(choice.confirmed)await runSlothCollectionEntryPoint({...controls,range:choice.value});
+    }else if(action==='side'){
+      const requestedRange=raw?parseSlothMiniRange(raw,chat.length):null;
+      if(raw&&!requestedRange)throw new Error(translate('Chat message range (e.g. 120-145)','STMemoryBooks_SlothMiniRangeHelp'));
+      const result=await runNexusSidePromptFollowup({...getSlothProfileConfiguration(settings),...controls,preferRange:true,requestedRange});
+      if(result?.saved)await refreshSlothRoleControls();
+    }else if(action==='boundary-set'||action==='boundary-clear'){
+      const choice=await showSlothMiniInput({action,ref,signal:controller.signal,raw});
+      if(choice.confirmed){
+        controls.onSaveStart();
+        await setSlothCollectionBoundary(action==='boundary-clear'?null:choice.value,ref);
+        await refreshSlothRoleControls();
+      }
+    }
+  }catch(error){
+    if(controller.signal.aborted)toastr.info(translate('Memory collection canceled.','STMemoryBooks_SlothCollectionCanceled'),'STMemoryBooks');
+    else toastr.error(error?.message||String(error),'STMemoryBooks',{timeOut:8500});
+  }finally{activeSlothMiniOperation=null;slothMiniMenu?.refresh();}
+  return '';
+}
+function ensureSlothMiniMenu(){
+  if(slothMiniMenu)return slothMiniMenu;
+  slothMiniMenu=createSlothMiniMenu({labels:slothMiniLabel,readStatus:readSlothMiniStatus,readBoundary:()=>getSlothCollectionBoundary(),
+    isBusy:slothMiniBusy,onAction:runSlothMiniAction,onCancel:cancelSlothMiniOperation});
+  subscribeSlothCollectionProgress(()=>slothMiniMenu?.refresh());
+  return slothMiniMenu;
+}
+
 function syncSlothComposerButton(settings = extension_settings.STMemoryBooks) {
   const existingSlot = document.getElementById('stmb-sloth-composer-slot');
   const ref = getCurrentStmbChatRef();
@@ -11822,6 +11947,7 @@ function syncSlothComposerButton(settings = extension_settings.STMemoryBooks) {
     ? document.getElementById('rightSendForm') : null;
   const anchor = rightToolbar ? null : document.querySelector('#leftSendForm #extensionsMenuButton');
   if ((!rightToolbar && !anchor) || ref?.type !== 'character' || !ref.fileName || getMemoryBooksMode(settings, ref, getStmbChatKey(ref)) !== 'sloth' || settings?.moduleSettings?.slothComposerEnabled === false) {
+    slothMiniMenu?.attach(null);
     existingSlot?.remove();
     return;
   }
@@ -11833,14 +11959,14 @@ function syncSlothComposerButton(settings = extension_settings.STMemoryBooks) {
   if (!existing) {
     button.type = 'button';
     button.id = 'stmb-sloth-composer';
-    const label = translate('Collect memories','STMemoryBooks_SlothCollectionTitle');
+    const label = slothMiniLabel('menu');
     button.title = label;
     button.setAttribute('aria-label', label);
     const glyph = document.createElement('i');
     glyph.setAttribute('aria-hidden','true');
     button.append(glyph);
     slot.append(button);
-    button.addEventListener('click', () => runCancellableSlothButton(button, runSlothCollectionEntryPoint));
+
   }
   if (activeSlothCollectionButton?.button !== button) {
     button.firstElementChild.className = 'fa-solid fa-' + getSlothComposerIcon(settings);
@@ -11853,10 +11979,11 @@ function syncSlothComposerButton(settings = extension_settings.STMemoryBooks) {
     slot.style.order = getComputedStyle(anchor).order;
     if (anchor.nextElementSibling !== slot) anchor.after(slot);
   }
+  ensureSlothMiniMenu().attach(button);
 }
 
 async function runSlothSettingsAction(button, popupElement, settings) {
-  if (cancelSlothCollectionFrom(button) || activeSlothCollectionButton) return;
+  if (cancelSlothCollectionFrom(button) || activeSlothCollectionButton || activeSlothMiniOperation || isSlothOperationBusy()) return;
   if (getMemoryBooksMode(settings, getCurrentStmbChatRef(), getStmbChatKey()) !== 'sloth') return;
   if (popupElement.querySelector('button[data-stmb-sloth-action]:disabled')) return;
   const choice = popupElement.querySelector('#stmb-sloth-profile-select')?.value || '';
@@ -13786,9 +13913,20 @@ function processExistingMessages() {
 function registerSlashCommands() {
   SlashCommandParser.addCommandObject(SlashCommand.fromProps({
     name: 'sloth-collect',
-    callback: runSlothCollectionEntryPoint,
+    callback: () => runSlothMiniAction('collect'),
     helpString: translate('Opens the same collection plan.', 'STMemoryBooks_SlothCommandHelp'),
   }));
+  for(const [name,action,description] of [
+    ['sloth-collect-range','partial','X-Y'],
+    ['sloth-side-refresh','side','X-Y'],
+    ['sloth-set-start','boundary-set','N'],
+    ['sloth-clear-start','boundary-clear',''],
+  ]){
+    SlashCommandParser.addCommandObject(SlashCommand.fromProps({name,
+      callback:(_args,value)=>runSlothMiniAction(action,String(value??'').trim()),
+      helpString:slothMiniLabel(action),
+      ...(description?{unnamedArgumentList:[SlashCommandArgument.fromProps({description,typeList:[ARGUMENT_TYPE.STRING],isRequired:false})]}:{})}));
+  }
   SlashCommandParser.addCommandObject(SlashCommand.fromProps({
     name: "memory-assist",
     callback: (_namedArgs, unnamedArgs) => runMemoryAssistanceCommand(unnamedArgs),
