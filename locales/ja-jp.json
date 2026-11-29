@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_Profile_UseGlobalDefault": "全体のデフォルトを使用",
+    "STMemoryBooks_Profile_MissingFallback": "プロファイルが見つかりません — デフォルトを使用",
+    "STMemoryBooks_Profile_RememberChat": "プロファイルの選択はこのチャットに記憶されます。",
+    "STMemoryBooks_Consolidation_ConnectionProfile": "統合用の接続プロファイル",
+    "STMemoryBooks_Consolidation_UseChatProfile": "チャットのプロファイル／デフォルトを使用",
+    "STMemoryBooks_Consolidation_ConnectionProfileHelp": "すべての統合プロンプトと統合済み要約の再生成に適用されます。チャットのプロファイルの接続設定を上書きします。",
     "STMemoryBooks_SlothRecallApplyExisting": "既存記憶の注入方式を変更",
     "STMemoryBooks_SlothRecallNoChange": "変更対象はありません。",
     "STMemoryBooks_SlothRecallApplyConfirm": "既存の {{count}} 項目の注入方式を変更しますか？ 除外：{{skipped}}（キーワード不足または複合ロール）。",

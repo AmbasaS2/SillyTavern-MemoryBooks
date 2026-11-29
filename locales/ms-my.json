@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_Profile_UseGlobalDefault": "Gunakan lalai global",
+    "STMemoryBooks_Profile_MissingFallback": "Profil tiada — menggunakan lalai",
+    "STMemoryBooks_Profile_RememberChat": "Pilihan profil diingati untuk sembang ini.",
+    "STMemoryBooks_Consolidation_ConnectionProfile": "Profil sambungan konsolidasi",
+    "STMemoryBooks_Consolidation_UseChatProfile": "Gunakan profil sembang/lalai",
+    "STMemoryBooks_Consolidation_ConnectionProfileHelp": "Digunakan untuk semua prom konsolidasi dan penjanaan semula ringkasan terkonsolidasi. Menggantikan sambungan profil sembang.",
     "STMemoryBooks_SlothRecallApplyExisting": "Ubah suntikan ingatan sedia ada",
     "STMemoryBooks_SlothRecallNoChange": "Tiada perubahan diperlukan.",
     "STMemoryBooks_SlothRecallApplyConfirm": "Ubah suntikan {{count}} entri? Dilangkau: {{skipped}} (kata kunci tiada atau peranan campuran).",

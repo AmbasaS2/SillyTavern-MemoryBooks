@@ -542,10 +542,13 @@ export const settingsTemplate = Handlebars.compile(`
 
         <div class="world_entry_form_control">
             <select id="stmb-profile-select" class="text_pole">
+                <option value="inherit" {{#if inheritChatProfile}}selected{{/if}} data-i18n="STMemoryBooks_Profile_UseGlobalDefault">Use global default</option>
+                {{#if missingChatProfile}}<option value="missing" selected data-i18n="STMemoryBooks_Profile_MissingFallback">Missing profile — using the default</option>{{/if}}
                 {{#each profiles}}
-                <option value="{{@index}}" {{#if isDefault}}selected{{/if}}>{{name}}{{#if isDefault}} (Default){{/if}}</option>
+                <option value="{{@index}}" {{#if isSelected}}selected{{/if}}>{{name}}{{#if isDefault}} (Default){{/if}}</option>
                 {{/each}}
             </select>
+            <details><summary aria-label="Profile selections are remembered for this chat." data-i18n="[aria-label]STMemoryBooks_Profile_RememberChat"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></summary><small data-i18n="STMemoryBooks_Profile_RememberChat">Profile selections are remembered for this chat.</small></details>
         </div>
 
         <div id="stmb-profile-summary" class="padding10 marginBot10">

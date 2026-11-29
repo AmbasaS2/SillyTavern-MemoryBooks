@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_Profile_UseGlobalDefault": "Utiliser le profil global par défaut",
+    "STMemoryBooks_Profile_MissingFallback": "Profil manquant — utilisation du profil par défaut",
+    "STMemoryBooks_Profile_RememberChat": "Le profil sélectionné est mémorisé pour ce chat.",
+    "STMemoryBooks_Consolidation_ConnectionProfile": "Profil de connexion pour la consolidation",
+    "STMemoryBooks_Consolidation_UseChatProfile": "Utiliser le profil du chat ou par défaut",
+    "STMemoryBooks_Consolidation_ConnectionProfileHelp": "S’applique à tous les prompts de consolidation et à la régénération des résumés consolidés. Remplace la connexion du profil du chat.",
     "STMemoryBooks_SlothRecallApplyExisting": "Modifier l’injection des souvenirs existants",
     "STMemoryBooks_SlothRecallNoChange": "Aucun changement nécessaire.",
     "STMemoryBooks_SlothRecallApplyConfirm": "Modifier l’injection de {{count}} entrées ? Ignorées : {{skipped}} (mots-clés absents ou rôles mixtes).",

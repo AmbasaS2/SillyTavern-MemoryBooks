@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_Profile_UseGlobalDefault": "使用全局默认配置",
+    "STMemoryBooks_Profile_MissingFallback": "配置文件缺失 — 使用默认配置",
+    "STMemoryBooks_Profile_RememberChat": "此聊天会记住所选的配置文件。",
+    "STMemoryBooks_Consolidation_ConnectionProfile": "整合连接配置文件",
+    "STMemoryBooks_Consolidation_UseChatProfile": "使用聊天／默认配置文件",
+    "STMemoryBooks_Consolidation_ConnectionProfileHelp": "适用于所有整合提示和已整合摘要的重新生成。覆盖聊天配置文件的连接设置。",
     "STMemoryBooks_SlothRecallApplyExisting": "更改现有记忆的注入方式",
     "STMemoryBooks_SlothRecallNoChange": "没有需要更改的条目。",
     "STMemoryBooks_SlothRecallApplyConfirm": "更改 {{count}} 个现有条目的注入方式？跳过 {{skipped}} 个（缺少关键词或混合角色）。",
