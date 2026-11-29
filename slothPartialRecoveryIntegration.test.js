@@ -28,7 +28,7 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
     timeline:'Unknown',scene:'The letter was delivered.',result:'The letter arrived.',keywords:['letter']});
 
 function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
-    failUpload=false,failRead=false,legacyDraft=false,importantLt=false}={}) {
+    failUpload=false,failRead=false,legacyDraft=false,importantLt=false,cancelRange=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
     const chat=Array.from({length:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
@@ -39,6 +39,7 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
     const books={N:{entries:{1:{uid:1,comment:'LT 01 | The gate',content:'The gate was open.'},
         2:{uid:2,comment:'LT 02 | The letter',content:'The letter was expected.'}}},M:{entries:{}}};
     let markers={},calls=0,dialogs=0;
+    const confirmedRanges=[];
     const logs=[],stats=[];
     const good={kind:'lt',action:'append',uid:1,text:'The gate was closed.'};
     const bad=importantLt?{kind:'lt',action:'replace_exact',uid:2,find:'The letter was expected.',text:'The letter was promised.',risk:'ordinary'}:{kind:'lt',action:'append',uid:99,text:'The letter arrived.'};
@@ -105,6 +106,10 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
             const next=await patch(markers);
             markers=clone(next);diskMarkers=clone(next);diskChat=clone(chat);metadataWrites++;
         },
+        confirmSlothSourceRange:async messages=>{
+            confirmedRanges.push(Array.from(messages,message=>message.id));
+            return !cancelRange;
+        },
         choosePaidSlothDraft:async(record,_binding,_signal,options)=>{
             dialogs++;
             if(legacyDraft&&!options?.partialReplay){
@@ -135,7 +140,7 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
         setSlothCollectionProgress:()=>{},t:s=>s,toastr:{info:s=>logs.push(s),warning:s=>logs.push(s),success:s=>logs.push(s)},console:{warn(){}},
     });
     const session=makeRun();
-    return {chat,books,logs,stats,run:()=>makeRun()({}),runSameSession:()=>session({}),allowUpload:()=>{failUpload=false;},
+    return {chat,books,logs,stats,confirmedRanges,run:()=>makeRun()({}),runSameSession:()=>session({}),allowUpload:()=>{failUpload=false;},
         get diskChat(){return diskChat;},get metadataWrites(){return metadataWrites;},get recoveryRecord(){return recoveryRecord();},
         get fileWrites(){return fileWrites;},get bookWrites(){return bookWrites;},get markers(){return markers;},get calls(){return calls;},get dialogs(){return dialogs;}};
 }
@@ -145,6 +150,7 @@ test('partial commit then reload recovers only pending Nexus edit even with zero
     const first=await h.run();
     assert.equal(first.saved,true);
     assert.equal(first.hiddenMessages,2);
+    assert.deepEqual(h.confirmedRanges,[[0,1]]);
     assert.equal(first.skippedNexusEdits,1);
     assert.equal(h.calls,1);
     assert.equal(Object.keys(h.books.M.entries).length,1);
@@ -300,4 +306,16 @@ test('v4 partial LT hold retains original, policy version and previously saved S
     assert.equal(h.recoveryRecord,null);
     assert.equal(h.stats[1].evidencePolicyVersion,4);
     assert.equal(h.stats[1].groups.collection.requests,0);
+});
+
+test('cancelling manual source confirmation performs no AI request or writes',async()=>{
+    const h=harness({cancelRange:true});
+    const result=await h.run();
+    assert.equal(result.saved,false);
+    assert.equal(result.reason,'range-cancelled');
+    assert.deepEqual(h.confirmedRanges,[[0,1]]);
+    assert.equal(h.calls,0);
+    assert.equal(h.fileWrites,0);
+    assert.equal(h.metadataWrites,0);
+    assert.equal(h.bookWrites,0);
 });

@@ -15,7 +15,8 @@ jobs:
           node-version: '22'
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile --ignore-scripts
-      - run: node --test
+      - name: Run complete regression suite
+        run: node --test
       - name: Verify compact collection forms in Chromium
         run: |
           node --input-type=module <<'NODE'
