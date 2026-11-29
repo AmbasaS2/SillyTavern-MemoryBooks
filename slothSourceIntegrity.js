@@ -9,20 +9,45 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const validDeletion=d=>d&&[d.start,d.end,d.count,d.previousLength,d.currentLength].every(Number.isSafeInteger)&&
     d.start>=0&&d.count>0&&d.end===d.start+d.count-1&&d.previousLength===d.currentLength+d.count&&
     d.currentLength>0&&d.end<d.previousLength;
+const MAX_REBASE_ENTRIES=256;
+const validDigest=value=>typeof value==='string'&&/^[a-f0-9]{64}$/u.test(value);
 const validRebase=p=>validDeletion(p)&&typeof p.id==='string'&&p.id.length>0&&
-    typeof p.fingerprint==='string'&&p.fingerprint.length>0;
-export function makeSlothDeletionRebase(deletion,chat,fingerprint,id){
-    if(deletion?.exact!==true||!validDeletion(deletion)||chat.length!==deletion.currentLength||typeof id!=='string'||!id)return null;
+    validDigest(p.fingerprint)&&validDigest(p.receiptDigest)&&Array.isArray(p.entries)&&p.entries.length<=MAX_REBASE_ENTRIES&&
+    p.entries.every(item=>Array.isArray(item)&&item.length===2&&typeof item[0]==='string'&&validDigest(item[1]))&&
+    new Set(p.entries.map(item=>item[0])).size===p.entries.length;
+function prefixDigest(chat,length,hash){
+    const source=chat.slice(0,length).map(message=>{
+        if(typeof message?.mes!=='string')throw Error('Missing source message.');
+        return [message.name,message.mes,message.is_user,message.send_date,message.swipe_id??null];
+    });
+    return hash(JSON.stringify(source));
+}
+const entryDigest=(key,entry,hash,source=numericSource(entry))=>
+    hash(JSON.stringify([key,entry.uid,entry.STMB_chatId,entry.content,source]));
+const receiptDigest=(receipt,hash)=>hash(JSON.stringify(receipt??null));
+export function makeSlothDeletionRebase(deletion,chat,hash,id,context){
+    if(deletion?.exact!==true||!validDeletion(deletion)||chat.length!==deletion.currentLength||typeof id!=='string'||!id||
+        !context?.memoryBook?.entries||typeof hash!=='function')return null;
     try{
         const {start,end,count,previousLength,currentLength}=deletion;
-        const proof={id,start,end,count,previousLength,currentLength,fingerprint:fingerprint(chat,[[0,currentLength-1]])};
+        const ids=new Set((context.chatIds||[]).map(String).filter(Boolean));
+        // Record bounded, exact-chat source baselines at the deletion event,
+        // not at repair time. Newly added/edited entries must not be shifted.
+        const entries=[];
+        for(const [key,entry] of Object.entries(context.memoryBook.entries)){
+            if(!exact(entry?.STMB_chatId,ids)||!sourceReferenceRanges(entry).some(([,end])=>end>=start))continue;
+            if(entries.length>=MAX_REBASE_ENTRIES)return null;
+            entries.push([key,entryDigest(key,entry,hash)]);
+        }
+        const proof={id,start,end,count,previousLength,currentLength,fingerprint:prefixDigest(chat,currentLength,hash),
+            entries,receiptDigest:receiptDigest(context.markers?.slothCollection,hash)};
         return validRebase(proof)?proof:null;
     }catch{return null;}
 }
-export function verifiedSlothDeletionRebase(conflict,chat,fingerprint){
+export function verifiedSlothDeletionRebase(conflict,chat,hash){
     const p=conflict?.rebase;
     if(conflict?.reason!=='delete'||!validRebase(p)||p.start!==conflict.from||chat.length<p.currentLength)return null;
-    try{return fingerprint(chat,[[0,p.currentLength-1]])===p.fingerprint?p:null;}catch{return null;}
+    try{return prefixDigest(chat,p.currentLength,hash)===p.fingerprint?p:null;}catch{return null;}
 }
 const withoutRebase=conflict=>{
     if(!conflict?.rebase)return conflict;
@@ -88,22 +113,30 @@ export function inspectSlothSourceMutation({markers,chatKey,roles,memoryBook,cha
     return {version:1,chatKey,from:Math.min(old?.from??from,from),reason:old?.reason==='delete'?'delete':change.kind,
         books:{nexus:roles.nexus,memory:roles.memory}};
 }
-export function stageSlothSourceRepair(memory,chatIds,from,proof=null){
+export function stageSlothSourceRepair(memory,chatIds,from,proof=null,hash=null){
     if(!Number.isSafeInteger(from)||from<0||!memory?.entries)throw Error('Invalid source repair.');
-    const ids=new Set(chatIds.map(String).filter(Boolean)),staged=structuredClone(memory),changed=[],rebased=[];
-    if(proof&&(!validRebase(proof)||proof.start!==from))throw Error('Invalid deletion rebase proof.');
+    const ids=new Set(chatIds.map(String).filter(Boolean)),staged=structuredClone(memory),changed=[],rebased=[],verifiedRanges=[];
+    if(proof&&(!validRebase(proof)||proof.start!==from||typeof hash!=='function'))throw Error('Invalid deletion rebase proof.');
+    const baseline=new Map(proof?.entries||[]);
+    const addCoverage=entry=>{
+        if(Array.isArray(entry.STMB_collectedRanges))for(const range of entry.STMB_collectedRanges)
+            if(validPair(range))verifiedRanges.push([...range]);
+    };
     for(const [key,entry] of Object.entries(staged.entries)){
         if(!exact(entry?.STMB_chatId,ids)||!sourceReferenceRanges(entry).some(([,end])=>end>=from))continue;
         const prior=entry.STMB_slothSourceRebase;
         // If the book was saved but the chat receipt failed, a retry must
         // never subtract the same deletion twice. A changed stamped entry
         // is not a verified retry and falls back to quarantine.
-        if(proof&&prior?.id===proof.id&&same(numericSource(entry),prior.after))continue;
-        const mapping=proof&&prior?.id!==proof.id?rebaseEntrySource(entry,proof):null;
+        const originalDigest=baseline.get(key);
+        if(proof&&originalDigest&&prior?.id===proof.id&&same(numericSource(entry),prior.after)&&
+            entryDigest(key,entry,hash,prior.before)===originalDigest){addCoverage(entry);continue;}
+        const mapping=proof&&originalDigest&&prior?.id!==proof.id&&entryDigest(key,entry,hash)===originalDigest
+            ?rebaseEntrySource(entry,proof):null;
         if(mapping){
             Object.assign(entry,mapping.after);
             entry.STMB_slothSourceRebase={version:1,id:proof.id,before:mapping.before,after:mapping.after};
-            changed.push(key);rebased.push(key);continue;
+            changed.push(key);rebased.push(key);addCoverage(entry);continue;
         }
         // Keep the original numeric provenance for manual recovery. These are
         // no longer current indices; do not let the collector or split/merge
@@ -115,18 +148,36 @@ export function stageSlothSourceRepair(memory,chatIds,from,proof=null){
         entry.STMB_collectedRanges=[];
         changed.push(key);
     }
-    return {staged,changed,rebased};
+    return {staged,changed,rebased,verifiedRanges};
 }
-export function repairSlothSourceMarkers(markers,conflict,roles,review,proof=null){
-    if(proof&&(!validRebase(proof)||proof.start!==conflict.from||!same(proof,conflict.rebase)))throw Error('Invalid deletion rebase proof.');
+function coveredBy(pair,ranges){
+    let next=pair[0];
+    for(const [a,b] of ranges.filter(validPair).sort((a,b)=>a[0]-b[0]||a[1]-b[1])){
+        if(a>next)break;
+        if(b>=next)next=b+1;
+        if(next>pair[1])return true;
+    }
+    return false;
+}
+export function repairSlothSourceMarkers(markers,conflict,roles,review,proof=null,hash=null,verifiedRanges=[]){
+    if(proof&&(!validRebase(proof)||proof.start!==conflict.from||!same(proof,conflict.rebase)||typeof hash!=='function'))
+        throw Error('Invalid deletion rebase proof.');
     const next={...markers};
     const receipt=markers.slothCollection;
     // Preserve only provably unaffected receipts. A reviewed range is
     // separately fingerprinted against the current chat; sourceThrough is
     // deliberately cleared because it may represent changed Nexus facts.
     if(receipt?.chatKey===conflict.chatKey&&receipt.books?.nexus===roles.nexus&&receipt.books?.memory===roles.memory){
+        const unchanged=proof&&receiptDigest(receipt,hash)===proof.receiptDigest;
         next.slothCollection={...receipt,savedRanges:(Array.isArray(receipt.savedRanges)?receipt.savedRanges:[])
-            .map(pair=>proof?rebasePair(pair,proof):validPair(pair)&&pair[1]<conflict.from?[...pair]:null).filter(Boolean)};
+            .map(pair=>{
+                if(!validPair(pair))return null;
+                if(pair[1]<conflict.from)return [...pair];
+                const shifted=unchanged?rebasePair(pair,proof):null;
+                // A stale receipt alone is never evidence for a shifted
+                // range. Require actual matching rebased Scene coverage.
+                return shifted&&coveredBy(shifted,verifiedRanges)?shifted:null;
+            }).filter(Boolean)};
         delete next.slothCollection.sourceThrough;
     }
     const pair=JSON.stringify([roles.nexus,roles.memory]),coverage={...markers.slothLegacyCoverage};

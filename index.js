@@ -43,7 +43,7 @@ import {
   updateWorldInfoList,
   reloadEditor,
 } from "../../../world-info.js";
-import { lodash, Handlebars, DOMPurify } from "../../../../lib.js";
+import { lodash, Handlebars, DOMPurify, sha256 } from "../../../../lib.js";
 import { escapeHtml, getCharaFilename } from "../../../utils.js";
 import * as worldInfoHost from "../../../world-info.js";
 import { commitVerifiedWorldInfoBooks } from './nexusCollectionCommit.js';
@@ -12287,7 +12287,7 @@ function recordSlothSourceMutation(change){
   let conflict=inspectSlothSourceMutation({...context,change});
   if(conflict&&!prior&&change.kind==='delete'&&change.deletion?.exact===true){
     const id=globalThis.crypto?.randomUUID?.() || `stmb-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const rebase=makeSlothDeletionRebase(change.deletion,context.chat,fingerprintSlothReviewedRanges,id);
+    const rebase=makeSlothDeletionRebase(change.deletion,context.chat,sha256,id,context);
     if(rebase)conflict={...conflict,rebase};
   }
   let changed=false;

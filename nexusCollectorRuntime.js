@@ -1423,8 +1423,8 @@ export async function reviewSlothLegacyCoverage() {
             // Only a single exact deletion with an unchanged surviving
             // prefix can rebase existing numeric associations. Otherwise
             // keep the conservative invalidation path.
-            const proof=verifiedSlothDeletionRebase(conflict,chat,fingerprintSlothReviewedRanges);
-            const repair=stageSlothSourceRepair(latestMemory,chatIds,conflict.from,proof);
+            const proof=verifiedSlothDeletionRebase(conflict,chat,sha256);
+            const repair=stageSlothSourceRepair(latestMemory,chatIds,conflict.from,proof,sha256);
             if(repair.changed.length){
                 await commitSlothNexusMigration({name:roles.memory,original:latestMemory,staged:repair.staged},{
                     loadFresh:loadServerWorld,save:(name,book)=>saveWorldInfo(name,book,true),
@@ -1435,7 +1435,7 @@ export async function reviewSlothLegacyCoverage() {
             }
             await patchVerifiedSlothMetadata(ref,markers=>{
                 verify();
-                const result=repairSlothSourceMarkers(markers,conflict,roles,next,proof);
+                const result=repairSlothSourceMarkers(markers,conflict,roles,next,proof,sha256,repair.verifiedRanges);
                 if(result.slothManualBoundary&&!manualSlothBoundary(result,ref)?.valid)delete result.slothManualBoundary;
                 return result;
             });
