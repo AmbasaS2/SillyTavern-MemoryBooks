@@ -15,7 +15,7 @@ export function parseSlothMiniStart(raw,length) {
 export function createSlothMiniMenu({labels,readStatus,readBoundary,isBusy,onAction,onCancel}) {
     const items=[['collect','book-open'],['partial','arrows-left-right'],['side','rotate'],['boundary-set','bookmark'],['boundary-clear','eraser']];
     let trigger=null, panel=null, header=null, stage=null, elapsed=null, cancel=null, bar=null, footer=null, buttons=[], timer=null;
-    let open=false, frame=null, clockStartedAt=null, viewport=null;
+    let open=false, frame=null, clockStartedAt=null, viewport=null, alignment='left';
     const text=(key)=>labels(key);
     const create=(tag,className,content)=>{const node=document.createElement(tag);if(className)node.className=className;if(content!==undefined)node.textContent=content;return node;};
     const icon=name=>{const node=create('i','fa-solid fa-'+name);node.setAttribute('aria-hidden','true');return node;};
@@ -31,7 +31,8 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,isBusy,onAct
         const placeAbove=above>=Math.min(panel.scrollHeight,240)||above>=below;
         panel.style.maxHeight=Math.max(36,placeAbove?above:below)+'px';
         const rect=panel.getBoundingClientRect();
-        panel.style.left=Math.max(leftEdge+margin,Math.min(anchor.left+(anchor.width-rect.width)/2,rightEdge-rect.width-margin))+'px';
+        const alignedLeft=alignment==='right'?anchor.right-rect.width:anchor.left;
+        panel.style.left=Math.max(leftEdge+margin,Math.min(alignedLeft,rightEdge-rect.width-margin))+'px';
         panel.style.top=Math.max(topEdge+margin,Math.min(placeAbove?anchor.top-gap-rect.height:anchor.bottom+gap,bottomEdge-rect.height-margin))+'px';
     }
     function queuePosition(){
@@ -155,9 +156,16 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,isBusy,onAct
         if(frame!==null){window.cancelAnimationFrame(frame);frame=null;}position();
         if(event?.detail===0)buttons.find(button=>!button.disabled)?.focus();
     }
-    function attach(button) {
-        if(button===trigger){refresh();return;}
-        close();trigger?.removeEventListener('click',toggle);trigger=button;
+    function attach(button, side='left') {
+        const nextAlignment=side==='right'?'right':'left';
+        if(button===trigger){
+            const changed=alignment!==nextAlignment;
+            alignment=nextAlignment;
+            refresh();
+            if(changed)queuePosition();
+            return;
+        }
+        close();trigger?.removeEventListener('click',toggle);trigger=button;alignment=nextAlignment;
         if(button){button.setAttribute('aria-expanded','false');button.setAttribute('aria-haspopup','dialog');
             button.setAttribute('aria-controls','stmb-sloth-mini-menu');button.addEventListener('click',toggle);refresh();}
     }

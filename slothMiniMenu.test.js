@@ -19,7 +19,7 @@ class Element extends Target {
     get value(){return this._value;}
     set value(v){this._value=v;this.setAttribute('value',v);}
     contains(node){return node===this||this.children.some(c=>c.contains(node));}
-    getBoundingClientRect(){return {left:100,top:400,bottom:420,width:20,height:100};}
+    getBoundingClientRect(){return {left:100,right:120,top:400,bottom:420,width:this.className==='stmb-mini-menu'?Number.parseFloat(this.style.width)||170:20,height:100};}
     focus(){}
     find(cls){return this.className===cls?this:this.children.map(c=>c.find(cls)).find(Boolean);}
 }
@@ -112,4 +112,44 @@ test('compact menu caps width at 170px and fits smaller viewports',t=>{
     f.menu.close();
     assert.equal(f.timers.size,0);
     assert.equal(f.frames.size,0);
+});
+
+test('mini menu aligns with the composer icon edge on either toolbar',t=>{
+    const f=fixture(t);
+    f.trigger.getBoundingClientRect=()=>({left:80,right:104,top:400,bottom:424,width:24,height:24});
+    f.menu.attach(f.trigger,'left');
+    f.trigger.emit('click');
+    const panel=f.body.find('stmb-mini-menu');
+    assert.equal(panel.style.left,'80px');
+    assert.equal(panel.style.top,'295px');
+    f.menu.close();
+    f.trigger.getBoundingClientRect=()=>({left:396,right:420,top:400,bottom:424,width:24,height:24});
+    f.menu.attach(f.trigger,'right');
+    f.trigger.emit('click');
+    assert.equal(panel.style.left,'250px');
+    assert.equal(panel.style.top,'295px');
+    f.menu.close();
+});
+test('edge alignment clamps only when necessary and follows changed toolbar without extra idle frames',t=>{
+    const f=fixture(t);
+    f.trigger.getBoundingClientRect=()=>({left:220,right:244,top:400,bottom:424,width:24,height:24});
+    f.trigger.emit('click');
+    const panel=f.body.find('stmb-mini-menu');
+    assert.equal(panel.style.left,'220px');
+    f.menu.attach(f.trigger,'left');
+    assert.equal(f.frames.size,0);
+    f.menu.attach(f.trigger,'right');
+    assert.equal(f.frames.size,1);
+    f.flush();
+    assert.equal(panel.style.left,'74px');
+    f.trigger.getBoundingClientRect=()=>({left:10,right:34,top:400,bottom:424,width:24,height:24});
+    f.win.emit('resize');f.flush();
+    assert.equal(panel.style.left,'6px');
+    f.menu.attach(f.trigger,'left');
+    f.trigger.getBoundingClientRect=()=>({left:480,right:504,top:400,bottom:424,width:24,height:24});
+    f.flush();
+    assert.equal(panel.style.left,'324px');
+    f.menu.close();
+    assert.equal(f.frames.size,0);
+    assert.equal(f.timers.size,0);
 });

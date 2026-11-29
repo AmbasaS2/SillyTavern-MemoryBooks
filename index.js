@@ -11983,7 +11983,7 @@ function syncSlothComposerButton(settings = extension_settings.STMemoryBooks) {
     slot.style.order = getComputedStyle(anchor).order;
     if (anchor.nextElementSibling !== slot) anchor.after(slot);
   }
-  ensureSlothMiniMenu().attach(button);
+  ensureSlothMiniMenu().attach(button, rightToolbar ? 'right' : 'left');
 }
 
 async function runSlothSettingsAction(button, popupElement, settings) {
