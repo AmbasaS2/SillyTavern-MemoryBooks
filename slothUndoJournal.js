@@ -85,12 +85,14 @@ export function validateSlothUndoOrigin(journal,{chatKey,roles,markers,chat,dele
         ![roles.nexus,roles.memory].every(n=>journal.books.some(b=>b.name===n))||
         !Array.isArray(journal.source)||!journal.source.length)throw Error('No matching verified collection history.');
     const pending=markers?.slothUndoPending;
-    if(pending&&(pending.version!==1||pending.chatKey!==chatKey||pending.id!==journal.id))throw Error('A different undo is pending.');
+    if(pending&&(journal.phase!=='undoing'||pending.version!==1||pending.chatKey!==chatKey||pending.id!==journal.id))throw Error('A different undo is pending.');
     const conflict=markers?.slothSourceConflict;
     if(conflict){
         if(!deletion||conflict.chatKey!==chatKey||conflict.reason!=='delete'||!same(conflict.books,roles)||
             deletion.start!==conflict.from||deletion.end!==deletion.previousLength-1||deletion.currentLength!==deletion.start||
             chat.length<deletion.currentLength||journal.priorThrough>=deletion.start||
+            (markers?.slothManualBoundary?.anchor??-1)>=deletion.start||
+            deletion.receiptDigest!==hash(JSON.stringify(markers.slothCollection??null))||
             !journal.source.some(([id])=>id>=deletion.start&&id<=deletion.end))throw Error('The deleted source cannot be rolled back safely.');
     }else if(deletion)throw Error('Deletion proof does not match current source state.');
     for(const [id,proof] of journal.source){

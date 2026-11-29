@@ -31,13 +31,14 @@ test('all books and chat identity must match; no partial overwrite on changed or
  }
 });
 test('verified tail deletion only; prior coverage, middle deletion and ambiguous conflict block',()=>{
- const j=journal(),deletion={start:4,end:5,previousLength:6,currentLength:4};
+ const j=journal(),deletion={start:4,end:5,previousLength:6,currentLength:4,receiptDigest:hash(JSON.stringify(current))};
  const conflict={chatKey,books:roles,from:4,reason:'delete'};
  const context={chatKey,roles,markers:{...markers,slothCollection:current,slothSourceConflict:conflict},chat:chat.slice(0,4),deletion};
  assert.equal(validateSlothUndoOrigin(j,context,hash),true);
  assert.throws(()=>validateSlothUndoOrigin(j,{...context,deletion:null},hash));
  assert.throws(()=>validateSlothUndoOrigin(j,{...context,deletion:{...deletion,end:4}},hash));
  assert.throws(()=>validateSlothUndoOrigin({...j,priorThrough:4},context,hash));
+ assert.throws(()=>validateSlothUndoOrigin(j,{...context,deletion:{...deletion,receiptDigest:'stale'}},hash));
 });
 test('retry after book save is idempotent, prepared history cannot be used, repeated book updates merge inverse',()=>{
  const j=journal(),books=fresh();books.set('N',structuredClone(N));
