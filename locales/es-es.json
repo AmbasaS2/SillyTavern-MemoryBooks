@@ -2146,5 +2146,16 @@
     "STMemoryBooks_SlothUndoLatest": "Deshacer la última recopilación verificada",
     "STMemoryBooks_SlothUndoConfirm": "¿Restaurar los libros y el punto de recopilación anterior? Los cambios en las fuentes o libros lo impiden.",
     "STMemoryBooks_SlothUndoDone": "Última recopilación restaurada.",
-    "STMemoryBooks_SlothUndoPending": "Completa la reversión interrumpida en el Taller de recuerdos."
+    "STMemoryBooks_SlothUndoPending": "Completa la reversión interrumpida en el Taller de recuerdos.",
+    "STMemoryBooks_SlothTrackerInterval": "Intervalo del rastreador (0 = desactivado)",
+    "STMemoryBooks_SlothTrackerHelp": "Ejecuta el Side Prompt vinculado tras esta cantidad de mensajes visibles. Los rastreadores por intervalo usan su propio rango de origen y revisión en lugar de ejecutarse tras la recopilación de recuerdos.",
+    "STMemoryBooks_SlothTrackerReset": "Reiniciar el rastreador desde aquí",
+    "STMemoryBooks_SlothTrackerResetConfirm": "¿Volver a contar desde el final actual del chat? Las notas y los rangos de recuerdos existentes no cambian.",
+    "STMemoryBooks_SlothTrackerResetDone": "Punto de control del rastreador restablecido.",
+    "STMemoryBooks_SlothBranchPending": "Esta rama necesita lorebooks Nexus y Memory independientes. Solo se pueden copiar recuerdos si coincide exactamente con el final guardado del chat padre. Una rama anterior puede empezar con lorebooks vacíos; los mensajes ocultos siguen ocultos.",
+    "STMemoryBooks_SlothBranchCopy": "Copiar lorebooks padre verificados",
+    "STMemoryBooks_SlothBranchEmpty": "Empezar con lorebooks de rama vacíos",
+    "STMemoryBooks_SlothBranchAuto": "Copiar lorebooks automáticamente en una rama verificada del final",
+    "STMemoryBooks_SlothShareCustomPrompts": "Compartir prompts personalizados existentes",
+    "STMemoryBooks_SlothShareCustomDone": "Prompts personalizados compartidos. Vuelve a abrir los ajustes para actualizar la lista."
 }

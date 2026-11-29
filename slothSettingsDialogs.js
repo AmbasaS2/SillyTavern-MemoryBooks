@@ -12,8 +12,12 @@ import { getSlothSideDestination, getSlothSidePresets, getSlothSideRecall,
     isSlothSideLinked, setSlothSideLinked, normalizeSlothSideRecall, SLOTH_CREATE_SIDE_BOOK, slothSideBookName, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
 import { getActiveNexusRoleContext } from './nexusCharacterRolesRuntime.js';
 import { getCurrentStmbChatRef, getStmbChatKey } from './stmbJobs.js';
-import { getSlothSideContinuationOptions } from './nexusCollectorRuntime.js';
+import { getSlothSideContinuationOptions, resetSlothTrackerCheckpoint } from './nexusCollectorRuntime.js';
 import { markStmbPopup } from './utils.js';
+import { saveSlothSharedSideTemplate, removeSlothSharedSideTemplate } from './sidePromptsManager.js';
+import { isSlothBranchRef,slothBranchSideStorageKey,slothBranchSideDestinationAllowed } from './slothBranchPolicy.js';
+import { getLocalSlothSidePresets } from './slothSidePrompts.js';
+import { getSlothTrackerInterval, normalizeSlothTrackerInterval } from './slothSharedSideLibrary.js';
 
 const t = (source, key) => translate(source, 'STMemoryBooks_' + key);
 const html = value => escapeHtml(String(value ?? ''));
@@ -377,12 +381,15 @@ export function mountSlothSidePromptSettings(target,settings) {
             record.id===SLOTH_QUOTES_ID?t(record.name,'SlothMemorableQuotes'):record.name}));
     const destination={
         enabled,
-        books:()=>[...new Set(getActiveNexusRoleContext(settings).worldNames)],
+        books:()=>[...new Set(getActiveNexusRoleContext(settings).worldNames)].filter(book=>slothBranchSideDestinationAllowed(settings,ref,chatKey,book)),
         automaticName:()=>slothSideBookName(getActiveNexusRoleContext(settings).character, [], '', t('MemoryBook Side Prompt','SlothSideBookSuffix')),
         get:id=>getSlothSideDestination(settings,id,ref),
         setBook:async(id,book)=>{
             verifyChat();
-            params.slothSideBooks={...params.slothSideBooks,[JSON.stringify([ref.avatarUrl,id])]:book};
+            if(isSlothBranchRef(ref)){
+                if(book&&book!==SLOTH_CREATE_SIDE_BOOK&&!slothBranchSideDestinationAllowed(settings,ref,chatKey,book))throw new Error('Choose a Side Prompt book belonging to this branch.');
+                params.slothSideChatBooks={...params.slothSideChatBooks,[slothBranchSideStorageKey(ref,id)]:book};
+            }else params.slothSideBooks={...params.slothSideBooks,[JSON.stringify([ref.avatarUrl,id])]:book};
             await saveSettings();
         },
         listEntries:(book,id)=>getSlothSideContinuationOptions(book,id,ref),
@@ -404,17 +411,20 @@ export function mountSlothSidePromptSettings(target,settings) {
     };
     const save=async draft=>{
         const id=draft.id||'sloth-'+randomId();
-        const stored={id,name:draft.name,text:draft.text,responseFormat:draft.responseFormat};
-        const previous=getSlothSidePresets(settings).filter(record=>!record.builtin);
-        params.slothSidePresets=previous.some(record=>record.id===id)
-            ? previous.map(record=>record.id===id?stored:record) : [...previous,stored];
+        // An existing legacy preset keeps its ID, links and entry identity.
+        // Publish before removing the legacy local copy, never on popup open.
+        await saveSlothSharedSideTemplate({id,name:draft.name,text:draft.text,responseFormat:draft.responseFormat||''});
+        params.slothSidePresets=getLocalSlothSidePresets(settings).filter(record=>record.id!==id);
         if(draft.recallMode!==undefined)params.slothSideRecallModes={...params.slothSideRecallModes,
             [id]:normalizeSlothSideRecall(draft.recallMode)};
         await saveSettings();
         return id;
     };
     const remove=async id=>{
-        params.slothSidePresets=getSlothSidePresets(settings).filter(record=>!record.builtin&&record.id!==id);
+        const record=getSlothSidePresets(settings).find(item=>item.id===id);
+        if(record?.sharedOwned)await removeSlothSharedSideTemplate(id);
+        else if(record?.sharedKey)throw new Error('Use the Original template manager for this shared prompt.');
+        params.slothSidePresets=getLocalSlothSidePresets(settings).filter(record=>record.id!==id);
         if(params.slothSideRecallModes)delete params.slothSideRecallModes[id];
         await saveSettings();
     };
@@ -427,7 +437,29 @@ export function mountSlothSidePromptSettings(target,settings) {
     addIcon.className='fa-solid fa-plus';
     addIcon.setAttribute('aria-hidden','true');
     add.append(addIcon,document.createTextNode(t('Add Side Prompt','SlothSideAdd')));
-    target.append(list,add);
+    const publish=document.createElement('button');publish.type='button';publish.className='menu_button';
+    publish.textContent=t('Share existing custom prompts','SlothShareCustomPrompts');
+    publish.hidden=!getLocalSlothSidePresets(settings).length;
+    publish.addEventListener('click',async()=>{
+        publish.disabled=true;
+        try{
+            const local=getLocalSlothSidePresets(settings);
+            for(const preset of local){
+                const existing=getSlothSidePresets(settings).find(record=>record.id===preset.id&&record.sharedOwned);
+                if(existing&&(existing.text!==preset.text||existing.name!==preset.name||existing.responseFormat!==preset.responseFormat))throw new Error('A shared prompt has a newer or different version. Open it to resolve the conflict.');
+                if(!existing)await saveSlothSharedSideTemplate(preset);
+            }
+            // Remove only the unchanged local definitions that were shared by this operation.
+            const published=new Map(local.map(record=>[record.id,record]));
+            params.slothSidePresets=(params.slothSidePresets||[]).filter(record=>{
+                const before=published.get(record?.id);
+                return !before||record.name!==before.name||record.text!==before.text||(record.responseFormat||'')!==before.responseFormat;
+            });
+            await saveSettings();publish.hidden=!getLocalSlothSidePresets(settings).length;
+            toastr.success(t('Custom prompts shared. Reopen the settings to refresh the list.','SlothShareCustomDone'),'STMemoryBooks');
+        }catch(error){reportSettingsError(error);}finally{publish.disabled=false;}
+    });
+    target.append(list,add,publish);
     const rows=[];
     let sequence=0;
     const persistSlots=async()=>{
@@ -471,6 +503,7 @@ export function mountSlothSidePromptSettings(target,settings) {
             checkbox.dataset.stmbSidePresetId=row.record?.id||'';
             checkbox.disabled=!enabled||!row.record?.id;
             checkbox.checked=!!row.record?.id&&isSlothSideLinked(settings,row.record.id,ref);
+            row.refreshTracker?.();
         };
         checkbox.addEventListener('change',async()=>{
             try {
@@ -509,7 +542,45 @@ export function mountSlothSidePromptSettings(target,settings) {
                 },
             },
         });
+        const trackerRow=document.createElement('label');
+        trackerRow.className='stmb-sloth-select-row';
+        trackerRow.append(document.createTextNode(t('Tracker interval (0 = off)','SlothTrackerInterval')));
+        const tracker=document.createElement('input');
+        tracker.type='number';tracker.min='0';tracker.max='10000';tracker.step='1';tracker.className='text_pole';
+        tracker.title=t('Run this linked Side Prompt after this many visible messages. Interval trackers use their own source and review instead of running after memory collection.','SlothTrackerHelp');
+        tracker.setAttribute('aria-label',t('Tracker interval (0 = off)','SlothTrackerInterval'));
+        trackerRow.append(tracker);
+        const reset=document.createElement('button');
+        reset.type='button';reset.className='menu_button';
+        reset.textContent=t('Restart tracker from here','SlothTrackerReset');
+        reset.addEventListener('click',async()=>{
+            try{
+                verifyChat();const id=row.record?.id;if(!id)return;
+                const text=t('Start counting from the current chat end? Existing notes and memory coverage are unchanged.','SlothTrackerResetConfirm');
+                if(await markStmbPopup(new Popup(html(text),POPUP_TYPE.CONFIRM,'')).show()!==POPUP_RESULT.AFFIRMATIVE)return;
+                verifyChat();if(row.record?.id!==id)return;
+                await resetSlothTrackerCheckpoint(id,ref);
+                toastr.success(t('Tracker checkpoint reset.','SlothTrackerResetDone'),'STMemoryBooks');
+            }catch(error){reportSettingsError(error);}
+        });
+        wrapper.querySelector('.stmb-side-card-body').append(trackerRow,reset);
+        row.refreshTracker=()=>{
+            tracker.disabled=!enabled||!row.record?.id||!isSlothSideLinked(settings,row.record.id,ref);
+            tracker.value=String(getSlothTrackerInterval(settings,row.record?.id,ref));
+            reset.disabled=tracker.disabled;
+        };
+        tracker.addEventListener('change',async()=>{
+            try{verifyChat();if(!row.record?.id||tracker.disabled)return;
+                const value=normalizeSlothTrackerInterval(tracker.value);
+                params.slothTrackerIntervals ||= {};
+                const key=JSON.stringify([ref.avatarUrl,row.record.id]);
+                if(value)params.slothTrackerIntervals[key]=value;else delete params.slothTrackerIntervals[key];
+                await saveSettings();
+            }catch(error){reportSettingsError(error);}
+            finally{row.refreshTracker();}
+        });
         refresh();
+        row.refreshTracker();
         refreshRemoveButtons();
         return wrapper;
     }

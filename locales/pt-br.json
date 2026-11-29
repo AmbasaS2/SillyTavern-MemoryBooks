@@ -2145,5 +2145,16 @@
     "STMemoryBooks_SlothUndoLatest": "Desfazer a última coleta verificada",
     "STMemoryBooks_SlothUndoConfirm": "Restaurar os livros e o ponto de coleta anteriores? Alterações nas fontes ou nos livros impedem a reversão.",
     "STMemoryBooks_SlothUndoDone": "Última coleta restaurada.",
-    "STMemoryBooks_SlothUndoPending": "Conclua a reversão interrompida na Oficina de Memórias."
+    "STMemoryBooks_SlothUndoPending": "Conclua a reversão interrompida na Oficina de Memórias.",
+    "STMemoryBooks_SlothTrackerInterval": "Intervalo do rastreador (0 = desativado)",
+    "STMemoryBooks_SlothTrackerHelp": "Executa o Side Prompt vinculado após esse número de mensagens visíveis. Os rastreadores por intervalo usam sua própria faixa de origem e revisão em vez de executar após a coleta de memórias.",
+    "STMemoryBooks_SlothTrackerReset": "Reiniciar o rastreador daqui",
+    "STMemoryBooks_SlothTrackerResetConfirm": "Recomeçar a contagem a partir do final atual do chat? As notas e faixas de memória existentes permanecem inalteradas.",
+    "STMemoryBooks_SlothTrackerResetDone": "Ponto de controle do rastreador redefinido.",
+    "STMemoryBooks_SlothBranchPending": "Esta ramificação precisa de lorebooks Nexus e Memory independentes. As memórias só podem ser copiadas quando a ramificação coincide exatamente com o final salvo do chat pai. Uma ramificação anterior pode começar com lorebooks vazios; mensagens ocultas continuam ocultas.",
+    "STMemoryBooks_SlothBranchCopy": "Copiar lorebooks pai verificados",
+    "STMemoryBooks_SlothBranchEmpty": "Começar com lorebooks de ramificação vazios",
+    "STMemoryBooks_SlothBranchAuto": "Copiar lorebooks automaticamente em uma ramificação de final verificada",
+    "STMemoryBooks_SlothShareCustomPrompts": "Compartilhar prompts personalizados existentes",
+    "STMemoryBooks_SlothShareCustomDone": "Prompts personalizados compartilhados. Reabra as configurações para atualizar a lista."
 }

@@ -19,6 +19,12 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 > Back up chats, lorebooks and settings. Don't run the upstream extension and fork together.
 
+**Side Prompt library and trackers:** Compatible Original prompts appear in the Sloth selector without adopting Original targets or triggers. Use Share existing custom prompts to publish your old custom definitions; the Original manager remains the editor for Original definitions. Summary contracts and prompts requiring custom command macros remain mode-specific. Set a linked Side Prompt's tracker interval to a positive number to review visible messages on completed replies; 0 disables it. Trackers do not advance collection receipts or Hide messages.
+
+**Native branches:** Copy verified parent books only at an identical saved chat tip, or choose empty independent books for earlier branches. Optional automatic exact-tip copy is off by default. Unfinished setup prevents parent-book injection and writes. Existing hidden messages stay hidden. Never reconstruct past Nexus facts from the current parent snapshot.
+
+**선택형 트래커 / 분기:** 사이드 프롬프트에서 기존 사용자 정의 프롬프트 공유 및 실행 주기(0=끄기)를 설정할 수 있습니다. 트래커는 별도 검토·저장 기록을 사용하며 메시지를 숨기지 않습니다. 네이티브 분기는 원본과 저장된 원문이 정확히 일치하는 마지막 시점만 복사하거나 빈 Nexus/Memory로 시작합니다. 자동 복사는 기본 꺼짐입니다.
+
 **Optional collection undo:** Enable Auto-rollback after message deletion under Advanced settings before collecting (off by default). Memory Workshop restores only the latest verified collection with existing Nexus, Memory and Side Prompt books. Automatic undo requires exact tail deletion and matching stored chat; first setup, Hide, partial saves, edited books and new links are excluded. Finish interrupted undo in Memory Workshop before collecting again.
 
 ## ⚡ Quick start

@@ -2146,5 +2146,16 @@
     "STMemoryBooks_SlothUndoLatest": "Letzte geprüfte Sammlung rückgängig machen",
     "STMemoryBooks_SlothUndoConfirm": "Bücher und Sammelstand vor der letzten Sammlung wiederherstellen? Geänderte Quellen oder Bücher verhindern dies.",
     "STMemoryBooks_SlothUndoDone": "Letzte Sammlung wiederhergestellt.",
-    "STMemoryBooks_SlothUndoPending": "Schließe das unterbrochene Rückgängigmachen zuerst in der Erinnerungswerkstatt ab."
+    "STMemoryBooks_SlothUndoPending": "Schließe das unterbrochene Rückgängigmachen zuerst in der Erinnerungswerkstatt ab.",
+    "STMemoryBooks_SlothTrackerInterval": "Tracker-Intervall (0 = aus)",
+    "STMemoryBooks_SlothTrackerHelp": "Führt den verknüpften Side Prompt nach der angegebenen Anzahl sichtbarer Nachrichten aus. Intervall-Tracker verwenden einen eigenen Quellbereich und eine eigene Prüfung statt der Ausführung nach der Erinnerungssammlung.",
+    "STMemoryBooks_SlothTrackerReset": "Tracker ab hier neu starten",
+    "STMemoryBooks_SlothTrackerResetConfirm": "Ab dem aktuellen Chatende neu zählen? Vorhandene Notizen und erfasste Erinnerungsbereiche bleiben unverändert.",
+    "STMemoryBooks_SlothTrackerResetDone": "Tracker-Prüfpunkt zurückgesetzt.",
+    "STMemoryBooks_SlothBranchPending": "Dieser Zweig benötigt separate Nexus- und Memory-Lorebooks. Erinnerungen können nur bei exakter Übereinstimmung mit dem gespeicherten Ende des Elternchats kopiert werden. Frühere Zweige können mit leeren Lorebooks beginnen; ausgeblendete Nachrichten bleiben ausgeblendet.",
+    "STMemoryBooks_SlothBranchCopy": "Verifizierte Eltern-Lorebooks kopieren",
+    "STMemoryBooks_SlothBranchEmpty": "Mit leeren Zweig-Lorebooks beginnen",
+    "STMemoryBooks_SlothBranchAuto": "Lorebooks bei verifiziertem Zweig am Chatende automatisch kopieren",
+    "STMemoryBooks_SlothShareCustomPrompts": "Vorhandene benutzerdefinierte Prompts teilen",
+    "STMemoryBooks_SlothShareCustomDone": "Benutzerdefinierte Prompts geteilt. Öffnen Sie die Einstellungen erneut, um die Liste zu aktualisieren."
 }

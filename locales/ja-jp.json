@@ -2146,5 +2146,16 @@
     "STMemoryBooks_SlothUndoLatest": "検証済みの最新収集を取り消す",
     "STMemoryBooks_SlothUndoConfirm": "ロアブックと収集位置を最新収集前の状態に戻しますか？ 原文やロアブックが変更されている場合は実行できません。",
     "STMemoryBooks_SlothUndoDone": "最新の収集を取り消しました。",
-    "STMemoryBooks_SlothUndoPending": "記憶の整備所で中断した取り消しを先に完了してください。"
+    "STMemoryBooks_SlothUndoPending": "記憶の整備所で中断した取り消しを先に完了してください。",
+    "STMemoryBooks_SlothTrackerInterval": "トラッカー間隔（0 = オフ）",
+    "STMemoryBooks_SlothTrackerHelp": "表示中のメッセージが指定数に達すると、リンクされたサイドプロンプトを実行します。間隔トラッカーは記憶収集後ではなく、独自の原文範囲と確認手順を使用します。",
+    "STMemoryBooks_SlothTrackerReset": "ここからトラッカーを再開",
+    "STMemoryBooks_SlothTrackerResetConfirm": "現在のチャット末尾から数え直しますか？既存の記録と記憶収集範囲は変更されません。",
+    "STMemoryBooks_SlothTrackerResetDone": "トラッカーの基準点をリセットしました。",
+    "STMemoryBooks_SlothBranchPending": "この分岐には独立した Nexus と Memory のロアブックが必要です。保存済みの親チャットの末尾と完全に一致する場合のみ記憶をコピーできます。過去の分岐は空のロアブックから開始できます。非表示メッセージはそのままです。",
+    "STMemoryBooks_SlothBranchCopy": "確認済みの親ロアブックをコピー",
+    "STMemoryBooks_SlothBranchEmpty": "空の分岐ロアブックで開始",
+    "STMemoryBooks_SlothBranchAuto": "確認済みの末尾分岐でロアブックを自動コピー",
+    "STMemoryBooks_SlothShareCustomPrompts": "既存のカスタムプロンプトを共有",
+    "STMemoryBooks_SlothShareCustomDone": "カスタムプロンプトを共有しました。設定を開き直して一覧を更新してください。"
 }

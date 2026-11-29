@@ -7,6 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.4.0-ambasa.28 (November 30, 2026) — Sloth compatibility
+- Compatible Side Prompt definitions share the Original library; custom Sloth definitions can be explicitly published without changing IDs. Mode-specific triggers, targets, recall and summary contracts remain separate.
+- Opt-in interval Side Prompt trackers use the existing completed-reply scheduler, independent attempted/verified source checkpoints, review and verified saves. No Scene receipt or Hide from a tracker.
+- Native branch setup creates independent Nexus/Memory and configured Side Prompt copies only for an exact verified parent tip, or empty books for a historical branch. Parent recovery/undo handles are not transferred. Pending setup is blocked until its new files, links and receipts have been verified.
+- Rollback baseline: `4857b90f5701a68ab68f2547f8e2211cf850074e` (.27). Actual device and host cross-session race checks remain separate.
+
 ## v9.4.0-ambasa.27 (November 29, 2026) — guarded collection undo
 - Opt-in latest verified collection undo for existing Nexus, Memory and Side Prompt books, with a bounded per-chat inverse journal, source, receipt and whole-book verification.
 - Exact tail deletion may trigger automatic undo; incomplete or changed sources, Hide, new books/links and conflicting edits are excluded. Interrupted undo retains a recovery marker. Optional journal failure does not discard valid memory or Side Prompt writes.

@@ -3,6 +3,8 @@
 
 import { classifyNexusLegacyTitle } from './nexusLegacyMigration.js';
 import { isCompletedSceneEntry } from './nexusSceneRotation.js';
+import { isSlothBranchRef, slothBranchSideStorageKey } from './slothBranchPolicy.js';
+import { mergeSlothSideTemplates, getSlothTrackerInterval } from './slothSharedSideLibrary.js';
 
 export const SLOTH_NO_SIDE_DETAILS = '[[NO_NEW_DETAILS]]';
 
@@ -111,19 +113,23 @@ Context: [brief factual situation; addressee if known]
     builtin: true,
 });
 
-export function getSlothSidePresets(settings) {
+export function getLocalSlothSidePresets(settings) {
     const entries = settings?.moduleSettings?.slothSidePresets;
     const custom = Array.isArray(entries) ? entries.filter(preset => preset &&
         typeof preset.id === 'string' && /^sloth-[a-f0-9-]+$/u.test(preset.id) &&
         typeof preset.name === 'string' && preset.name.trim() &&
         typeof preset.text === 'string' && preset.text.trim()).map(({id,name,text,responseFormat}) =>
             ({id,name,text,responseFormat:typeof responseFormat === 'string' ? responseFormat : ''})) : [];
-    return [DIARY, NPC_DIRECTORY, MEMORABLE_QUOTES, ...custom];
+    return custom;
+}
+
+export function getSlothSidePresets(settings) {
+    return [DIARY, NPC_DIRECTORY, MEMORABLE_QUOTES, ...mergeSlothSideTemplates(getLocalSlothSidePresets(settings))];
 }
 
 export function getSlothSideDestination(settings, id, ref) {
     const module = settings?.moduleSettings;
-    const choice = module?.slothSideBooks?.[JSON.stringify([ref?.avatarUrl, id])];
+    const choice = isSlothBranchRef(ref)?module?.slothSideChatBooks?.[slothBranchSideStorageKey(ref,id)]:module?.slothSideBooks?.[JSON.stringify([ref?.avatarUrl, id])];
     const create = choice === SLOTH_CREATE_SIDE_BOOK;
     const book = !create && typeof choice === 'string' ? choice : '';
     const entry = module?.slothSideEntries?.[JSON.stringify([ref?.avatarUrl, ref?.fileName, id])];
@@ -157,7 +163,7 @@ export function getConfiguredSlothSidePresets(settings,ref){
 export function getRunnableSlothSidePresets(settings, ref) {
     return getSlothSidePresets(settings).filter(preset => isSlothSideLinked(settings, preset.id, ref))
         .map(preset => ({ ...preset, recall: getSlothSideRecall(settings, preset.id),
-            destination: getSlothSideDestination(settings, preset.id, ref) }))
+            destination: getSlothSideDestination(settings, preset.id, ref), ...(getSlothTrackerInterval(settings,preset.id,ref)>0?{trackerInterval:getSlothTrackerInterval(settings,preset.id,ref)}:{}) }))
         .filter(({ destination }) => destination.book || destination.create);
 }
 

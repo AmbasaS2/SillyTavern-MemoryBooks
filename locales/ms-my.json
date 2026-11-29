@@ -2146,5 +2146,16 @@
     "STMemoryBooks_SlothUndoLatest": "Batalkan pengumpulan disahkan terakhir",
     "STMemoryBooks_SlothUndoConfirm": "Pulihkan buku dan titik pengumpulan sebelumnya? Perubahan sumber atau buku menghalang pembatalan.",
     "STMemoryBooks_SlothUndoDone": "Pengumpulan terakhir dipulihkan.",
-    "STMemoryBooks_SlothUndoPending": "Selesaikan pembatalan yang terganggu di Bengkel Memori dahulu."
+    "STMemoryBooks_SlothUndoPending": "Selesaikan pembatalan yang terganggu di Bengkel Memori dahulu.",
+    "STMemoryBooks_SlothTrackerInterval": "Selang penjejak (0 = mati)",
+    "STMemoryBooks_SlothTrackerHelp": "Jalankan Side Prompt yang dipautkan selepas bilangan mesej yang kelihatan ini dicapai. Penjejak selang menggunakan julat sumber dan semakan tersendiri, bukan berjalan selepas pengumpulan ingatan.",
+    "STMemoryBooks_SlothTrackerReset": "Mulakan semula penjejak dari sini",
+    "STMemoryBooks_SlothTrackerResetConfirm": "Kira semula dari akhir sembang semasa? Nota dan liputan ingatan sedia ada tidak berubah.",
+    "STMemoryBooks_SlothTrackerResetDone": "Titik semak penjejak ditetapkan semula.",
+    "STMemoryBooks_SlothBranchPending": "Cabang ini memerlukan lorebook Nexus dan Memory berasingan. Ingatan hanya boleh disalin apabila cabang sepadan tepat dengan akhir sembang induk yang disimpan. Cabang terdahulu boleh bermula dengan lorebook kosong; mesej tersembunyi kekal tersembunyi.",
+    "STMemoryBooks_SlothBranchCopy": "Salin lorebook induk yang disahkan",
+    "STMemoryBooks_SlothBranchEmpty": "Mula dengan lorebook cabang kosong",
+    "STMemoryBooks_SlothBranchAuto": "Salin lorebook secara automatik untuk cabang akhir yang disahkan",
+    "STMemoryBooks_SlothShareCustomPrompts": "Kongsi prompt tersuai sedia ada",
+    "STMemoryBooks_SlothShareCustomDone": "Prompt tersuai dikongsi. Buka semula tetapan untuk menyegarkan senarai."
 }

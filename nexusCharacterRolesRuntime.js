@@ -4,6 +4,7 @@
 // Read-only runtime adapter for SillyTavern character-linked World Info.
 // Does not attach, create or edit lorebooks, and never copies chat progress.
 
+import { slothBranchPairBlocked } from './slothBranchPolicy.js';
 import { getMemoryBooksMode } from './memoryBooksMode.js';
 import { characters, this_chid } from '../../../../script.js';
 import { selected_group } from '../../../group-chats.js';
@@ -55,6 +56,7 @@ export function getNexusRoleResolutionForChatRef(role, chatRef, settings = exten
     });
     const override = getNexusChatRoleOverride(
         settings?.nexusChatRoleOverrides, chatRef, getStmbChatKey(chatRef));
+    if (slothBranchPairBlocked(settings,chatRef,getStmbChatKey(chatRef),override)) return {state:'branch-pending',name:'',role};
     if (override?.invalid) return { state: 'invalid-override', name: '', role };
     const result = resolveCharacterNexusRole({
         roles: override ? { [avatar]: override } : settings?.nexusCharacterRoles,

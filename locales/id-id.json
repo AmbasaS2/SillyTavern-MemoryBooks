@@ -2146,5 +2146,16 @@
     "STMemoryBooks_SlothUndoLatest": "Batalkan pengumpulan terverifikasi terakhir",
     "STMemoryBooks_SlothUndoConfirm": "Pulihkan buku dan titik pengumpulan sebelumnya? Perubahan sumber atau buku mencegah pembatalan.",
     "STMemoryBooks_SlothUndoDone": "Pengumpulan terakhir dipulihkan.",
-    "STMemoryBooks_SlothUndoPending": "Selesaikan pembatalan yang terputus di Bengkel Memori dahulu."
+    "STMemoryBooks_SlothUndoPending": "Selesaikan pembatalan yang terputus di Bengkel Memori dahulu.",
+    "STMemoryBooks_SlothTrackerInterval": "Interval pelacak (0 = nonaktif)",
+    "STMemoryBooks_SlothTrackerHelp": "Jalankan Side Prompt tertaut setelah jumlah pesan terlihat ini tercapai. Pelacak interval memakai rentang sumber dan peninjauan sendiri, bukan berjalan setelah pengumpulan ingatan.",
+    "STMemoryBooks_SlothTrackerReset": "Mulai ulang pelacak dari sini",
+    "STMemoryBooks_SlothTrackerResetConfirm": "Hitung ulang dari akhir chat saat ini? Catatan dan cakupan ingatan yang ada tidak berubah.",
+    "STMemoryBooks_SlothTrackerResetDone": "Titik pemeriksaan pelacak diatur ulang.",
+    "STMemoryBooks_SlothBranchPending": "Cabang ini memerlukan lorebook Nexus dan Memory terpisah. Ingatan hanya dapat disalin jika cabang sama persis dengan akhir chat induk yang tersimpan. Cabang sebelumnya dapat dimulai dengan lorebook kosong; pesan tersembunyi tetap tersembunyi.",
+    "STMemoryBooks_SlothBranchCopy": "Salin lorebook induk terverifikasi",
+    "STMemoryBooks_SlothBranchEmpty": "Mulai dengan lorebook cabang kosong",
+    "STMemoryBooks_SlothBranchAuto": "Salin lorebook otomatis untuk cabang akhir terverifikasi",
+    "STMemoryBooks_SlothShareCustomPrompts": "Bagikan prompt khusus yang ada",
+    "STMemoryBooks_SlothShareCustomDone": "Prompt khusus dibagikan. Buka kembali pengaturan untuk memperbarui daftar."
 }
