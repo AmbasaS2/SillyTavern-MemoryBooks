@@ -666,7 +666,7 @@ export async function composeApprovedSlothCollection(options) {
 export async function composeSingleSlothCollection(options) {
     const {nexus,memory,messages,profile,settings,characterContext='',initial=false,
         partialSource=false,signal=null,verifyOrigin=()=>{},reviewSummaries=false,
-        rawDraft=null,onDraft=()=>{},lockedScenes=[],committedEdits=[],strictNexusEvidence=typeof rawDraft!=='string',evidencePolicyVersion=4,onRequestMetric=null}=options;
+        rawDraft=null,onDraft=()=>{},lockedScenes=[],committedEdits=[],strictNexusEvidence=typeof rawDraft!=='string',evidencePolicyVersion=4,onRequestMetric=null,onPhase=null}=options;
     const ids=messages.map(m=>m.id);
     const recent=Object.values(memory?.entries||{}).filter(e=>!e.disable&&isCompletedSceneEntry(e))
         .sort((a,b)=>sceneNumberFromTitle(a.comment)-sceneNumberFromTitle(b.comment))
@@ -724,6 +724,7 @@ export async function composeSingleSlothCollection(options) {
         else if(Number.isFinite(estimate?.input))inputTokens=estimate.input;
     },verifyOrigin,onRequestMetric);
     const replayed=typeof rawDraft==='string';
+    onPhase?.(replayed?'Reviewing retained response':'Waiting for AI',replayed?'STMemoryBooks_SlothMiniRetained':'STMemoryBooks_SlothMiniWaiting');
     const raw=replayed ? parseSingleSlothCollectionDraft(rawDraft) :
         await ask(prompt,'Single collection',async (response,phase)=>{
             await onDraft(response);
@@ -747,6 +748,7 @@ export async function composeSingleSlothCollection(options) {
     }
     let reviewFailed=false;
     if(reviewSummaries&&!replayed&&plan.events.length){
+        onPhase?.('Reviewing summaries','STMemoryBooks_SlothMiniReviewing');
         try {
             const repairs=await reviewSlothSceneDrafts({events:plan.events,messages,scenes:drafts,settings,ask});
             for(const [id,repair] of repairs)drafts.set(id,repair);

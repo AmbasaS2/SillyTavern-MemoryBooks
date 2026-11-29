@@ -68,6 +68,7 @@ let jobsRows = null;
 let jobsActions = null;
 let missingTopInfoBarNoticeShown = false;
 let slothCollectionProgress = null;
+const slothProgressListeners=new Set();
 let legacyJobsSummary = '';
 
 function placeJobsTopBarButton(topBar, wrapper) {
@@ -830,10 +831,19 @@ function renderJobsSummary() {
     jobsPanel.classList.toggle('stmb-jobs-sloth-active', Boolean(progress));
 }
 
-export function setSlothCollectionProgress(chatKey, text) {
-    if (!jobsUiInitialized || (!text && slothCollectionProgress?.chatKey !== chatKey)) return;
-    slothCollectionProgress = text ? { chatKey, text } : null;
+export function getSlothCollectionProgress(chatKey=getStmbChatKey()) {
+    return slothCollectionProgress?.chatKey===chatKey?{...slothCollectionProgress}:null;
+}
+export function subscribeSlothCollectionProgress(listener) {
+    slothProgressListeners.add(listener);
+    return ()=>slothProgressListeners.delete(listener);
+}
+export function setSlothCollectionProgress(chatKey, text, details={}) {
+    if (!text && slothCollectionProgress?.chatKey !== chatKey) return;
+    const startedAt=slothCollectionProgress?.chatKey===chatKey?slothCollectionProgress.startedAt:Date.now();
+    slothCollectionProgress = text ? {chatKey,text,startedAt,...details} : null;
     renderJobsSummary();
+    for(const listener of slothProgressListeners)try{listener();}catch{/* Status is optional. */}
 }
 
 function renderStmbJobsUi() {
