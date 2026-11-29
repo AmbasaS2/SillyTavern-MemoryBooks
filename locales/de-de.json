@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_Profile_UseGlobalDefault": "Globalen Standard verwenden",
+    "STMemoryBooks_Profile_MissingFallback": "Profil fehlt — Standard wird verwendet",
+    "STMemoryBooks_Profile_RememberChat": "Die Profilauswahl wird für diesen Chat gespeichert.",
+    "STMemoryBooks_Consolidation_ConnectionProfile": "Verbindungsprofil für die Konsolidierung",
+    "STMemoryBooks_Consolidation_UseChatProfile": "Chat-/Standardprofil verwenden",
+    "STMemoryBooks_Consolidation_ConnectionProfileHelp": "Gilt für alle Konsolidierungs-Prompts und die Neugenerierung konsolidierter Zusammenfassungen. Überschreibt die Verbindung des Chat-Profils.",
     "STMemoryBooks_SlothRecallApplyExisting": "Einfügung bestehender Erinnerungen ändern",
     "STMemoryBooks_SlothRecallNoChange": "Keine Änderungen erforderlich.",
     "STMemoryBooks_SlothRecallApplyConfirm": "Einfügung für {{count}} Einträge ändern? Übersprungen: {{skipped}} (fehlende Schlüsselwörter oder gemischte Rollen).",

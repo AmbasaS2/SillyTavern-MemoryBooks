@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_Profile_UseGlobalDefault": "전역 기본값 사용",
+    "STMemoryBooks_Profile_MissingFallback": "프로필 없음 — 기본값 사용",
+    "STMemoryBooks_Profile_RememberChat": "이 채팅의 프로필 선택을 기억합니다.",
+    "STMemoryBooks_Consolidation_ConnectionProfile": "통합 연결 프로필",
+    "STMemoryBooks_Consolidation_UseChatProfile": "채팅/기본 프로필 사용",
+    "STMemoryBooks_Consolidation_ConnectionProfileHelp": "모든 통합 프롬프트와 통합된 요약 재생성에 적용됩니다. 채팅 프로필의 연결을 재정의합니다.",
     "STMemoryBooks_SlothRecallApplyExisting": "기존 기억 주입 방식 변경",
     "STMemoryBooks_SlothRecallNoChange": "변경할 항목이 없습니다.",
     "STMemoryBooks_SlothRecallApplyConfirm": "기존 항목 {{count}}개의 주입 방식을 변경할까요? 제외 {{skipped}}개 (키워드가 없거나 유형이 복합적임).",

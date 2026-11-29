@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_Profile_UseGlobalDefault": "Использовать глобальный профиль по умолчанию",
+    "STMemoryBooks_Profile_MissingFallback": "Профиль отсутствует — используется профиль по умолчанию",
+    "STMemoryBooks_Profile_RememberChat": "Выбор профиля запоминается для этого чата.",
+    "STMemoryBooks_Consolidation_ConnectionProfile": "Профиль подключения для консолидации",
+    "STMemoryBooks_Consolidation_UseChatProfile": "Использовать профиль чата / по умолчанию",
+    "STMemoryBooks_Consolidation_ConnectionProfileHelp": "Применяется ко всем промптам консолидации и повторной генерации консолидированных сводок. Переопределяет подключение профиля чата.",
     "STMemoryBooks_SlothRecallApplyExisting": "Изменить вставку существующих воспоминаний",
     "STMemoryBooks_SlothRecallNoChange": "Изменения не нужны.",
     "STMemoryBooks_SlothRecallApplyConfirm": "Изменить вставку {{count}} записей? Пропущено: {{skipped}} (нет ключевых слов или смешанные роли).",

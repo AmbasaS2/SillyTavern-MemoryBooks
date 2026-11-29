@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_Profile_UseGlobalDefault": "使用全域預設設定",
+    "STMemoryBooks_Profile_MissingFallback": "設定檔遺失 — 使用預設設定",
+    "STMemoryBooks_Profile_RememberChat": "此聊天會記住所選的設定檔。",
+    "STMemoryBooks_Consolidation_ConnectionProfile": "整合連接設定檔",
+    "STMemoryBooks_Consolidation_UseChatProfile": "使用聊天／預設設定檔",
+    "STMemoryBooks_Consolidation_ConnectionProfileHelp": "適用於所有整合提示及已整合摘要的重新產生。覆蓋聊天設定檔的連接設定。",
     "STMemoryBooks_SlothRecallApplyExisting": "變更現有記憶的注入方式",
     "STMemoryBooks_SlothRecallNoChange": "沒有需要變更的項目。",
     "STMemoryBooks_SlothRecallApplyConfirm": "變更 {{count}} 個現有項目的注入方式？略過 {{skipped}} 個（缺少關鍵詞或複合角色）。",

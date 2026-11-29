@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_Profile_UseGlobalDefault": "Gunakan default global",
+    "STMemoryBooks_Profile_MissingFallback": "Profil tidak ditemukan — menggunakan default",
+    "STMemoryBooks_Profile_RememberChat": "Pilihan profil diingat untuk chat ini.",
+    "STMemoryBooks_Consolidation_ConnectionProfile": "Profil koneksi konsolidasi",
+    "STMemoryBooks_Consolidation_UseChatProfile": "Gunakan profil chat/default",
+    "STMemoryBooks_Consolidation_ConnectionProfileHelp": "Berlaku untuk semua prompt konsolidasi dan pembuatan ulang ringkasan terkonsolidasi. Menggantikan koneksi profil chat.",
     "STMemoryBooks_SlothRecallApplyExisting": "Ubah injeksi ingatan yang ada",
     "STMemoryBooks_SlothRecallNoChange": "Tidak ada perubahan diperlukan.",
     "STMemoryBooks_SlothRecallApplyConfirm": "Ubah injeksi {{count}} entri? Dilewati: {{skipped}} (kata kunci kosong atau peran campuran).",
