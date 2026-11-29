@@ -1,20 +1,55 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { isCompletedSceneEntry } from './nexusSceneRotation.js';
+
+const EMPTY_RANGES=Object.freeze([]);
 const validRange=(pair,length)=>Array.isArray(pair)&&pair.length===2&&
     pair.every(Number.isSafeInteger)&&pair[0]>=0&&pair[1]>=pair[0]&&pair[1]<length;
 
+// Read the exact same coverage contract for the collector and boundary.
+export function readSlothBookCoverage(memoryBook, chatIds) {
+    const ids=new Set((chatIds||[]).map(value=>String(value||'')).filter(Boolean));
+    const ranges=[];
+    for(const entry of Object.values(memoryBook?.entries||{})){
+        if(!ids.has(String(entry?.STMB_chatId||'')))continue;
+        const legacy=entry.stmemorybooks===true&&isCompletedSceneEntry(entry)&&
+            Number.isSafeInteger(entry.STMB_start)&&Number.isSafeInteger(entry.STMB_end)?
+            [[entry.STMB_start,entry.STMB_end]]:[];
+        const coverage=Object.hasOwn(entry,'STMB_collectedRanges')?entry.STMB_collectedRanges:
+            entry.STMB_sourceRanges??legacy;
+        if(Array.isArray(coverage))for(const pair of coverage)ranges.push(pair);
+    }
+    return ranges;
+}
+
+export function mergeSlothCoverageRanges({chatLength,chatKey,roles,receipt,reviewedRanges=[],bookRanges=[]}){
+    const matching=receipt?.chatKey===chatKey&&receipt.books?.nexus===roles?.nexus&&
+        receipt.books?.memory===roles?.memory;
+    const saved=matching&&Array.isArray(receipt.savedRanges)?receipt.savedRanges:[];
+    const ranges=[...saved,...reviewedRanges,...bookRanges].filter(pair=>validRange(pair,chatLength))
+        .sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    const merged=[];
+    for(const pair of ranges){
+        const last=merged.at(-1);
+        if(last&&pair[0]<=last[1]+1)last[1]=Math.max(last[1],pair[1]);
+        else merged.push([...pair]);
+    }
+    return merged;
+}
+
 // The visible divider always starts at 0 and represents real evidence.
 // An explicit command checkpoint can query from a verified manual start.
-export function resolveSlothMemoryBoundary({chatLength,chatKey,roles,receipt,reviewedRanges=[],startAt=0}){
+export function resolveSlothMemoryBoundary({chatLength,chatKey,roles,receipt,reviewedRanges=[],bookRanges=[],startAt=0}){
     if(!Number.isSafeInteger(chatLength)||chatLength<=0||!Number.isSafeInteger(startAt)||startAt<0||startAt>chatLength||!chatKey||!roles?.nexus||
         !roles?.memory||roles.nexus===roles.memory)return null;
-    const matching=receipt?.chatKey===chatKey&&receipt.books?.nexus===roles.nexus&&
-        receipt.books?.memory===roles.memory;
-    const saved=matching&&Array.isArray(receipt.savedRanges)?receipt.savedRanges:[];
-    const ranges=[...saved,...(Array.isArray(reviewedRanges)?reviewedRanges:[])]
-        .filter(pair=>validRange(pair,chatLength)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
-    if(!ranges.length)return null;
+    const ranges=mergeSlothCoverageRanges({chatLength,chatKey,roles,receipt,
+        reviewedRanges:Array.isArray(reviewedRanges)?reviewedRanges:[],bookRanges});
+    return boundaryFromCoverage(ranges,chatLength,startAt);
+}
+
+function boundaryFromCoverage(ranges,chatLength,startAt){
+    if(!ranges.length||!Number.isSafeInteger(startAt)||startAt<0||startAt>chatLength||chatLength<=0)return null;
     let next=startAt;
     for(const [start,end] of ranges){
         if(start>next)break;
@@ -26,17 +61,31 @@ export function resolveSlothMemoryBoundary({chatLength,chatKey,roles,receipt,rev
 // Fingerprint reviewed legacy ranges once per receipt/loaded chat, not once
 // per reply. The existing message-change events invalidate affected ranges.
 export function createSlothBoundaryResolver(fingerprint){
-    let cache=null;
+    let cache=null,bookCache=null,mergedCache=null;
     return {
+        invalidateBook(name){
+            if(!bookCache||bookCache.name!==name)return false;
+            bookCache=null;mergedCache=null;
+            return true;
+        },
         invalidate(messageId){
             if(!cache)return false;
             if(Number.isSafeInteger(messageId)&&!cache.ranges.some(([start,end])=>messageId>=start&&messageId<=end))return false;
-            cache=null;
+            cache=null;mergedCache=null;
             return true;
         },
-        resolve({chat,chatKey,roles,markers,startAt=0}){
+        resolve({chat,chatKey,roles,markers,startAt=0,memoryBook=null,chatIds=[]}){
+            if(!chatKey||!roles?.nexus||!roles?.memory||roles.nexus===roles.memory)return null;
+            let bookRanges=EMPTY_RANGES;
+            if(memoryBook){
+                const identity=JSON.stringify([chatKey,roles.memory,chatIds]);
+                if(bookCache?.book!==memoryBook||bookCache.identity!==identity){
+                    bookCache={book:memoryBook,identity,name:roles.memory,ranges:readSlothBookCoverage(memoryBook,chatIds)};
+                }
+                bookRanges=bookCache.ranges;
+            }else bookCache=null;
             const reviewed=markers?.slothLegacyCoverage?.[JSON.stringify([roles?.nexus,roles?.memory])];
-            let reviewedRanges=[];
+            let reviewedRanges=EMPTY_RANGES;
             if(reviewed?.chatKey===chatKey&&reviewed.version===1&&Array.isArray(reviewed.ranges)){
                 if(cache?.record!==reviewed||cache?.chat!==chat||cache?.chatKey!==chatKey){
                     const ranges=reviewed.ranges.filter(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(Number.isSafeInteger)&&pair[0]>=0&&pair[1]>=pair[0]);
@@ -50,7 +99,14 @@ export function createSlothBoundaryResolver(fingerprint){
                 }
                 if(cache.valid)reviewedRanges=cache.ranges;
             }else cache=null;
-            return resolveSlothMemoryBoundary({chatLength:chat.length,chatKey,roles,receipt:markers?.slothCollection,reviewedRanges,startAt});
+            const receipt=markers?.slothCollection;
+            const roleKey=JSON.stringify([chatKey,roles.nexus,roles.memory]);
+            if(!mergedCache||mergedCache.roleKey!==roleKey||mergedCache.receipt!==receipt||
+                mergedCache.reviewedRanges!==reviewedRanges||mergedCache.bookRanges!==bookRanges||mergedCache.length!==chat.length){
+                mergedCache={roleKey,receipt,reviewedRanges,bookRanges,length:chat.length,
+                    ranges:mergeSlothCoverageRanges({chatLength:chat.length,chatKey,roles,receipt,reviewedRanges,bookRanges})};
+            }
+            return boundaryFromCoverage(mergedCache.ranges,chat.length,startAt);
         },
     };
 }

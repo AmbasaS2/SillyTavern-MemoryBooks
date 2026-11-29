@@ -4,6 +4,7 @@
 // Classify and write memories in one request, then validate, stage and save.
 
 import { getMemoryBooksMode } from './memoryBooksMode.js';
+import { readSlothBookCoverage, mergeSlothCoverageRanges } from './slothMemoryBoundary.js';
 import { sameSlothDraftBinding, canReplaySlothPartial } from './slothSingleRecovery.js';
 import { stableHashString } from './clipReviewPolicy.js';
 import { chat, eventSource, getRequestHeaders, menu_type, saveSettings, main_api } from '../../../../script.js';
@@ -404,38 +405,11 @@ function activeSource(ref, memoryBook, roleNames, afterId = -1, selectedRange = 
     const receipt=markers.slothCollection;
     const prior=receipt?.chatKey===currentKey&&receipt.books?.nexus===roleNames.nexus&&receipt.books?.memory===roleNames.memory
         ? receipt : {chatKey:currentKey,savedRanges:[]};
-    const ranges=[];
-    const addRange=pair=>{
-        if(!Array.isArray(pair)||pair.length!==2)return;
-        const [start,end]=pair;
-        if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||
-            start<0||end<start||end>=chat.length)return;
-        ranges.push([start,end]);
-    };
-    for(const pair of prior.savedRanges||[])addRange(pair);
     const reviewed=getSlothLegacyCoverage(markers,currentKey,roleNames);
     assertSlothLegacyCoverage(reviewed);
-    for(const pair of reviewed?.ranges||[])addRange(pair);
-    // Existing entries for THIS exact chat are also authoritative receipts.
-    const sourceChatIds=new Set([String(ref.fileName||''),String(ref.chatId||'')].filter(Boolean));
-    for(const entry of Object.values(memoryBook?.entries||{})){
-        if(!sourceChatIds.has(String(entry?.STMB_chatId||'')))continue;
-        // Explicit same-chat legacy Memory receipts are safe to inherit; a
-        // manually written Scene with no source receipt still needs review.
-        const legacy=entry.stmemorybooks===true&&isCompletedSceneEntry(entry)&&
-            Number.isSafeInteger(entry.STMB_start)&&Number.isSafeInteger(entry.STMB_end)?
-            [[entry.STMB_start,entry.STMB_end]]:[];
-        const coverage=Object.hasOwn(entry,'STMB_collectedRanges')?entry.STMB_collectedRanges:
-            entry.STMB_sourceRanges??legacy;
-        for(const pair of Array.isArray(coverage)?coverage:[])addRange(pair);
-    }
-    ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
-    const merged=[];
-    for(const pair of ranges){
-        const last=merged.at(-1);
-        if(last&&pair[0]<=last[1]+1)last[1]=Math.max(last[1],pair[1]);
-        else merged.push(pair);
-    }
+    const merged=mergeSlothCoverageRanges({chatLength:chat.length,chatKey:currentKey,roles:roleNames,
+        receipt:prior,reviewedRanges:reviewed?.ranges||[],
+        bookRanges:readSlothBookCoverage(memoryBook,[ref.fileName,ref.chatId])});
     const boundary=selectedRange?null:manualSlothBoundary(markers,ref);
     if(boundary&&!boundary.valid)throw new Error(t('The collection start changed. Set or clear it again.','STMemoryBooks_SlothMiniBoundaryStale'));
     const source=[];

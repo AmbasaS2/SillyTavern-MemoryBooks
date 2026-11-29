@@ -263,7 +263,7 @@ import {
   selectPreviousMemoryContext,
 } from "./memoryRegeneration.js";
 import {
-  refreshMemoryTierMacroCache,
+  refreshMemoryTierMacroCache as refreshMemoryTierMacroCounts,
   registerMemoryTierMacros,
   updateMemoryTierMacroCache,
 } from "./memoryTierMacros.js";
@@ -891,14 +891,15 @@ const slothBoundaryResolver = createSlothBoundaryResolver(fingerprintSlothReview
 function getMemoryBoundaryTarget(startAt = 0) {
   if (!isOriginalMemoryBooksChat()) {
     const markers = getSceneMarkers();
-    if (!markers?.slothCollection && !markers?.slothLegacyCoverage) return null;
+    // Read the assigned Memory book from the host cache, never from a render-path fetch.
     const ref = getCurrentStmbChatRef();
     const chatKey = getStmbChatKey(ref);
     const settings = extension_settings.STMemoryBooks;
     const nexus = getNexusRoleResolutionForChatRef('nexus', ref, settings);
     const memory = getNexusRoleResolutionForChatRef('memory', ref, settings);
     if (nexus.state !== 'ready' || memory.state !== 'ready') return null;
-    return slothBoundaryResolver.resolve({chat,chatKey,roles:{nexus:nexus.name,memory:memory.name},markers,startAt});
+    return slothBoundaryResolver.resolve({chat,chatKey,roles:{nexus:nexus.name,memory:memory.name},markers,startAt,
+      memoryBook:worldInfoHost.worldInfoCache?.get(memory.name),chatIds:[ref.fileName,ref.chatId]});
   }
   const highest = getHighestMemoryProcessed();
   if (!Number.isFinite(highest)) return null;
@@ -1409,6 +1410,13 @@ function checkMemoryReminders(options) {
     return;
   }
   return getMemoryReminderController().check(options);
+}
+
+// Use the existing macro-cache read after chat/role changes. Rendering remains synchronous.
+async function refreshMemoryTierMacroCache() {
+  const key=getStmbChatKey();
+  await refreshMemoryTierMacroCounts();
+  if(key===getStmbChatKey()&&!isOriginalMemoryBooksChat())refreshMemoryBoundaryDivider();
 }
 
 function refreshMemoryBoundaryUi() {
@@ -14979,6 +14987,10 @@ function setupEventListeners() {
       scheduleSlothRenameCheck();
     invalidateTrackerCheckpoints();
     updateMemoryTierMacroCache(name, data);
+    if(!isOriginalMemoryBooksChat()&&getCurrentNexusRoleResolution('memory').name===name){
+      slothBoundaryResolver.invalidateBook(name);
+      refreshMemoryBoundaryDivider();
+    }
     if (name === getCurrentLorebookEditorName()) scheduleLorebookRegenerationActionsRefresh();
     if (currentPopupInstance?.dlg.open) populateInlineButtons();
   });
