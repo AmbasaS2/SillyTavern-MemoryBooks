@@ -168,8 +168,11 @@ test('NPC workshop discovers directories, preserves unrelated entries and exclud
     const sourceBook={entries:{1:{uid:1,comment:'NPC Directory',content:'## Imani\nKeeper.'},
         2:{uid:2,comment:'Other',content:'Other details.'},
         3:{uid:3,comment:'NPC - Mira',content:'Foreign.',STMB_sidePromptHistory:{storyKey:'foreign'}},
-        4:{uid:4,comment:'PanelAssets',content:'=== NPC DIRECTORY ==='}}};
-    assert.deepEqual(listSlothNpcWorkshopSources(sourceBook,storyKey).map(row=>row.uid),[1]);
+        4:{uid:4,comment:'PanelAssets',content:'=== NPC DIRECTORY ==='},
+        5:{uid:5,comment:'NPC - Protected',content:'Panel source.',position:7},
+        6:{uid:6,comment:'NPC Directory',content:'Outlet source.',outletName:'Panel'},
+        7:{uid:7,comment:'NPC - Imani',content:'Valid source.'}}};
+    assert.deepEqual(listSlothNpcWorkshopSources(sourceBook,storyKey).map(row=>row.uid),[1,7]);
     const prompt=buildSlothNpcPrompt({records:[],source:[{id:0,mes:'Imani'}],fromLorebook:true});
     assert.match(prompt,/historical records/);
     assert.match(prompt,/Split directories/);
