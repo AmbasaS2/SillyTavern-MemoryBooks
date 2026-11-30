@@ -25,6 +25,10 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 **선택형 트래커 / 분기:** 사이드 프롬프트에서 기존 사용자 정의 프롬프트 공유 및 실행 주기(0=끄기)를 설정할 수 있습니다. 트래커는 별도 검토·저장 기록을 사용하며 메시지를 숨기지 않습니다. 분기 채팅은 별도 설정 없이 캐릭터의 연결된 로어북을 사용합니다. 기억을 분리하려면 **로어북 준비 → 채팅별 로어북 / 분기**에서 원본 로어북 복사(마지막 저장 시점) 또는 빈 로어북으로 시작을 선택하세요. 자동 복사나 강제 선택 절차는 없습니다.
 
+**Summary review AI (optional):** In Collection settings, enable Review and retry summaries and select Summary review AI. Use collection AI inherits the current collection profile; selecting a different Memory Books or SillyTavern connection profile affects only the optional second review request. Disabled review and retained-response reuse do not trigger an extra request. A missing or failed review profile does not silently switch to another provider; original draft validation remains in place.
+
+**요약 검증 AI (선택):** 수집 설정에서 요약 검증 및 재시도를 켜고 요약 검증 AI를 선택합니다. 수집 AI 사용이 기본값이며 메모리북 또는 실리태번 연결 프로필을 별도로 지정할 수 있습니다. 첫 수집 AI에는 영향을 주지 않습니다. 검증을 끄거나 보류 응답을 재사용하면 추가 요청을 하지 않습니다.
+
 **Collection undo:** Memory Workshop can undo the latest verified collection with existing Nexus, Memory and Side Prompt books. It also restores messages hidden by that collection. Automatic rollback after verified tail deletion is a separate setting under Advanced settings → Chat and memory management. First setup, partial saves, externally edited books and new links can prevent undo. Resume interrupted undo in Memory Workshop.
 
 **NPC records (optional):** Nexus and Memory are the only required books. Open **NPC management (optional)** below Side Prompts to connect an existing NPC book or choose Not used. **Memory Workshop → Manage NPCs** creates a named book or reviews individual NPC copies and optional AI-assisted split/update proposals; AI analysis requires separate consent. Original records are preserved, and verified active individual copies replace matching Nexus sources only in that story. Enable **NPC records** under Side Prompts only if you want to update a connected book. Normal collection does not create an NPC book. Restore shared built-in Side Prompts in the Original manager.
