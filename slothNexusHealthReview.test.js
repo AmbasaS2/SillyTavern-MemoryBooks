@@ -151,7 +151,9 @@ test('health runtime preserves pending recovery, refuses stale roles or snapshot
 });
 test('health analysis uses exactly one guarded request; opening the original health panel is still read-only',async()=>{
     const start=ai.indexOf('export async function suggestSlothNexusHealthReview(');assert.ok(start>=0);
-    const segment=ai.slice(start).replace('export async','async');
+    // Isolate this function instead of assuming it is the last export in the module.
+    const next=ai.indexOf('\nexport async function ',start+1);
+    const segment=ai.slice(start,next<0?undefined:next).replace('export async','async');
     let calls=0;
     const analyze=vm.runInNewContext(segment+'\nsuggestSlothNexusHealthReview',{
         buildSlothHealthReviewPrompt,validateSlothHealthReview,
