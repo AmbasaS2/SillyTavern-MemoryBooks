@@ -216,6 +216,8 @@ Enter only ranges covered by the selected Memory book, e.g. `0-18, 22-25`. Match
 
 Select Original in Usage mode. Range selection, Memories, Clips, Topical Clips, Side Prompts, consolidation and compression remain available. See [original guide](./Start_Here.md).
 
+If the chat or the original entry changes while reviewing a Clip edit, reopen the review before saving.
+
 </details>
 
 ## 📊 How much AI did collection use?
@@ -576,6 +578,8 @@ Nexus가 너무 뚱뚱해졌나 싶을 때.
 <summary>📕 기존 메모리북을 쓰고 싶다면?</summary>
 
 사용 모드를 기존 메모리북으로 바꾸면 원본 구간 지정·일반 기억·클립·주제별 클립·사이드 프롬프트·통합·압축을 쓸 수 있습니다. 탭만 바꾸는 것과 모드 변경은 다릅니다. 그룹 채팅은 기존 모드를 사용합니다.
+
+클립 편집을 검토하는 동안 채팅이나 원본 항목이 변경되면 검토를 다시 열고 저장하세요.
 
 [원본 기능 전체 사용설명서](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/blob/main/Start_Here.md)
 

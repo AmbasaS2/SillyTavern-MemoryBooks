@@ -1511,6 +1511,7 @@ export async function upsertLorebookEntryByTitle(lorebookName, lorebookData, tit
         entryOverrides = {},
         metadataFactory = null,
         sidePromptHistory = null,
+        save = (name, book) => saveWorldInfo(name, book, true),
     } = options;
 
     if (!lorebookName || !lorebookData || !title) {
@@ -1590,7 +1591,7 @@ export async function upsertLorebookEntryByTitle(lorebookName, lorebookData, tit
     }
 
     if (sidePromptHistory) await saveSidePromptLorebookChecked(lorebookName, lorebookData);
-    else await saveWorldInfo(lorebookName, lorebookData, true);
+    else await save(lorebookName, lorebookData);
     if (refreshEditor) {
         await Promise.resolve(reloadEditor(lorebookName));
     }
