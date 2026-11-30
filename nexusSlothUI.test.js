@@ -223,7 +223,7 @@ test('branch options are optional, collapsed and mutually exclusive; the regular
 });
 test('advanced settings group AI, reminders, mini menu and chat management without reordering related controls apart',()=>{
     const html=file('./templates.js');const p=html.slice(html.indexOf('id="stmb-sloth-advanced"'),html.indexOf('id="stmb-manage-memories"'));
-    const order=['SlothAdvancedAI','stmb-sloth-remember-profile','stmb-sloth-profile-select','stmb-sloth-review-profile','stmb-sloth-side-translation-profile','stmb-sloth-maintenance-profile','SlothAdvancedReminders','stmb-sloth-memory-reminders','stmb-sloth-memory-reminder-interval','SlothAdvancedMiniMenu','stmb-sloth-composer-enabled','stmb-sloth-composer-size','SlothAdvancedChat','stmb-sloth-auto-link-character-books','stmb-sloth-auto-rollback','stmb-sloth-hide-after','stmb-sloth-hide-recent'];
+    const order=['SlothAdvancedAI','stmb-sloth-remember-profile','stmb-sloth-chat-profile-select','stmb-sloth-review-profile','stmb-sloth-side-translation-profile','stmb-sloth-maintenance-profile','SlothAdvancedReminders','stmb-sloth-memory-reminders','stmb-sloth-memory-reminder-interval','SlothAdvancedMiniMenu','stmb-sloth-composer-enabled','stmb-sloth-composer-size','SlothAdvancedChat','stmb-sloth-auto-link-character-books','stmb-sloth-auto-rollback','stmb-sloth-hide-after','stmb-sloth-hide-recent'];
     let last=-1;for(const x of order){const next=p.indexOf(x);assert.ok(next>last,x);last=next;}
     assert.equal((p.match(/class="stmb-sloth-settings-rule"/g)||[]).length,3);
     assert.match(p,/Works even when automatic collection is off/);
@@ -361,17 +361,65 @@ test('Side Prompt translation AI is a separate advanced selector',()=>{
     assert.match(runtime,/profile:translationProfile/);
 });
 
-test('collection AI selector stays together with chat-specific profile checkbox in Advanced',()=>{
-    const h=file('./templates.js');
+test('default collection AI stays in Collection and optional chat AI appears only in Advanced',()=>{
+    const h=file('./templates.js'),source=file('./index.js'),css=file('./style.css');
     const collection=h.indexOf('id="stmb-sloth-collection-settings"'),advanced=h.indexOf('id="stmb-sloth-advanced"');
-    const remember=h.indexOf('id="stmb-sloth-remember-profile"'),profile=h.indexOf('id="stmb-sloth-profile-select"'),review=h.indexOf('id="stmb-sloth-review-profile"');
-    assert.ok(collection<advanced&&advanced<remember&&remember<profile&&profile<review);
-    assert.doesNotMatch(h.slice(collection,advanced),/id="stmb-sloth-profile-select"/);
-    assert.equal((h.match(/id="stmb-sloth-profile-select"/g)||[]).length,1);
-    const select=h.slice(profile,h.indexOf('</select>',profile));
-    assert.match(select,/slothConnectionProfileMissing/);
-    assert.match(select,/slothProfileMissing/);
-    assert.match(select,/isSlothProfile/);
-    assert.match(select,/slothConnectionProfiles/);
-    assert.doesNotMatch(select.split('>')[0],/disabled|hidden/);
+    const remember=h.indexOf('id="stmb-sloth-remember-profile"'),profile=h.indexOf('id="stmb-sloth-profile-select"');
+    const chat=h.indexOf('id="stmb-sloth-chat-profile-select"'),review=h.indexOf('id="stmb-sloth-review-profile"');
+    assert.ok(collection<profile&&profile<advanced&&advanced<remember&&remember<chat&&chat<review);
+    for(const id of ['stmb-sloth-profile-select','stmb-sloth-chat-profile-select'])
+        assert.equal(h.split('id="'+id+'"').length-1,1);
+    assert.match(h,/id="stmb-sloth-chat-profile-row"[^>]+\{\{#unless slothRememberProfile\}\}hidden\{\{\/unless\}\}/);
+    assert.match(h,/id="stmb-sloth-chat-profile-select"[^>]+\{\{#unless slothRememberProfile\}\}disabled\{\{\/unless\}\}/);
+    assert.match(css,/#stmb-sloth-chat-profile-row\[hidden\]/);
+    assert.match(h.slice(chat,h.indexOf('</select>',chat)),/slothChatMissing[\s\S]+isChatProfile[\s\S]+chatSelected/);
+    assert.match(source,/chatRow\.hidden=!markers\.slothChatProfile/);
+    assert.match(source,/'stmb-sloth-profile-select':defaultValue/);
+    assert.match(source,/'stmb-sloth-chat-profile-select':chatValue/);
+});
+
+test('actual profile change handler keeps global and chat-only settings independent and toggles visibility',async()=>{
+    const {parseSlothProfileChoice,getSlothProfileChoice,getSlothProfileOptionValue,setGlobalSlothProfileChoice}=await import('./slothProfileSelection.js');
+    const source=file('./index.js');
+    const sync=source.slice(source.indexOf('function syncSlothProfileSelectors('),source.indexOf('async function runSlothCollectionEntryPoint('));
+    const start=source.indexOf("    if(e.target.matches('#stmb-sloth-profile-select,");
+    const handler=source.slice(start,source.indexOf('    if (e.target.matches("#stmb-profile-select"))',start));
+    const settings={defaultProfile:0,profiles:[{profileKey:'a',name:'A'},{profileKey:'b',name:'B'}],moduleSettings:{slothProfileName:'A'}};
+    const markers={};
+    const makeSelect=()=>({value:'',disabled:false,options:[{value:'0'},{value:'1'},{value:'st:chat'},{value:'inherit'}],querySelectorAll(){return[];},append(o){this.options.push(o);}});
+    const nodes=new Map([['stmb-sloth-profile-select',makeSelect()],['stmb-sloth-chat-profile-select',makeSelect()],['stmb-sloth-remember-profile',{}],['stmb-sloth-chat-profile-row',{}]]);
+    const dlg={open:true,querySelector:q=>nodes.get(q.slice(1))};
+    const currentPopupInstance={dlg,stmbSlothChatKey:'test'};
+    let saves=0,metadataSaves=0;
+    const api=vm.runInNewContext(sync+'\n(async function change(e){'+handler+'})',{
+        settings,currentPopupInstance,popupElement:dlg,getSceneMarkers:()=>markers,getStmbChatKey:()=>'test',getCurrentStmbChatRef:()=>({}),getMemoryBooksMode:()=>'sloth',
+        parseSlothProfileChoice,getSlothProfileChoice,getSlothProfileOptionValue,setGlobalSlothProfileChoice,
+        structuredClone,saveSettings:async()=>{saves++;},saveMetadataForCurrentContext:()=>{metadataSaves++;},translate:s=>s,
+    });
+    const apply=(id,value,checked)=>api({target:{id,value,checked,matches:()=>true}});
+    const value=id=>nodes.get(id).value;
+    const visible=()=>!nodes.get('stmb-sloth-chat-profile-row').hidden;
+    await apply('stmb-sloth-profile-select','0');
+    assert.equal(visible(),false);
+    assert.equal(nodes.get('stmb-sloth-chat-profile-select').disabled,true);
+    await apply('stmb-sloth-remember-profile','',true);
+    assert.equal(visible(),true);
+    assert.equal(nodes.get('stmb-sloth-chat-profile-select').disabled,false);
+    assert.equal(value('stmb-sloth-chat-profile-select'),'0');
+    await apply('stmb-sloth-chat-profile-select','st:chat');
+    assert.equal(settings.moduleSettings.slothProfileKey,'a');
+    assert.equal(getSlothProfileChoice(settings,markers).id,'chat');
+    assert.equal(value('stmb-sloth-profile-select'),'0');
+    await apply('stmb-sloth-profile-select','1');
+    assert.equal(settings.moduleSettings.slothProfileKey,'b');
+    assert.equal(getSlothProfileChoice(settings,markers).id,'chat');
+    assert.equal(value('stmb-sloth-chat-profile-select'),'st:chat');
+    await apply('stmb-sloth-remember-profile','',false);
+    assert.equal(visible(),false);
+    assert.equal(getSlothProfileChoice(settings,markers).key,'b');
+    const before=metadataSaves;
+    await apply('stmb-sloth-chat-profile-select','0');
+    assert.equal(metadataSaves,before);
+    assert.equal(settings.moduleSettings.slothProfileKey,'b');
+    assert.equal(saves,2);
 });

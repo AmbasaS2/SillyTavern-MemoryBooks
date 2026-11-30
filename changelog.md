@@ -8,7 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 ← [Back to README](readme.md)
 
 ## v9.4.0-ambasa.39 (November 30, 2026) — collection AI placement and idle boundary performance
-- Keep the collection AI selector next to its chat-specific checkbox in Advanced → AI settings. Existing default and per-chat profile choices are unchanged.
+- Keep the shared collection AI selector in Collection settings. Advanced → AI settings displays an independent per-chat selector only while the per-chat override is enabled. Preserve existing saved profile choices and request routing.
 - Reuse the read-only host lorebook cache identity for memory-boundary and reminder reads. Avoid repeatedly cloning a whole Memory book; preserve replacement and explicit invalidation handling.
 
 ## v9.4.0-ambasa.38 (November 30, 2026) — advanced AI settings

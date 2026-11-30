@@ -76,9 +76,9 @@ Back up first and check linked books. Register verified previously summarized so
 
 ### ③ Choose the collection AI
 
-**Advanced settings → AI settings → Memory collection AI.** Use a saved Chat Completion or Memory Books profile. Your RP model stays unchanged.
+**Collection settings → Memory collection AI.** Use a saved Chat Completion or Memory Books profile. Your RP model stays unchanged. To override it for this chat only, enable Remember collection AI for this chat under Advanced settings → AI settings and choose the profile in the newly displayed selector.
 
-<img src="assets/readme/mobile/ui-collection-settings.svg" width="480" alt="advanced collection AI settings" />
+<img src="assets/readme/mobile/ui-collection-settings.svg" width="480" alt="collection settings" />
 
 Review and retry summaries is off by default; it can add one request. Start with the default Sloth summary prompt. The prompt library supports viewing, copying, editing, saving, renaming and compatible JSON import/export.
 
@@ -339,11 +339,13 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 
 **3. 수집에 사용할 AI 정하기**
 
-> 고급 설정 → AI 설정 → **수집에 사용할 AI** 선택
+> 수집 설정 → **수집에 사용할 AI** 선택
 >
 > 실리태번 채팅 완성 연결 프로필 또는 메모리북 AI 프로필. 평소 롤플 모델은 그대로입니다.
+>
+> 이 채팅에서만 다른 AI를 쓰려면 고급 설정 → AI 설정 → **이 채팅 수집 AI 별도 기억**을 켜고, 새로 표시되는 선택창에서 지정합니다.
 
-<img src="assets/readme/mobile/ui-collection-settings.svg" width="480" alt="advanced collection AI settings" />
+<img src="assets/readme/mobile/ui-collection-settings.svg" width="480" alt="collection settings" />
 
 - 요약 검증 및 재시도: 기본 꺼짐. 큰 누락·왜곡을 점검하며 AI 요청이 최대 한 번 더 발생할 수 있어요.
 - 요약 프롬프트: 처음엔 기본 게으름뱅이 프롬프트로 시작하세요.
