@@ -73,7 +73,7 @@ function harness(ranges, deletion, { scope = ROLLBACK_SCOPE_AFFECTED } = {}) {
             for (let id = Number(start); id <= Number(end); id++) state.messages[id].is_system = false;
             if (state.switchOnCommand) state.chatId = 'other';
         },
-        translate: text => text, chat_metadata: {},
+        translate: text => text, formatSlothException: error => error?.message || String(error), chat_metadata: {},
         saveMetadataForCurrentContext: () => state.metadataSaves.push({ chatId: state.chatId, ...state.markers }),
         invalidatePendingProgress: () => { state.invalidations++; },
         eventSource: { emit: () => {} }, MEMORY_TIER_CACHE_REFRESH_EVENT: 'refresh',
