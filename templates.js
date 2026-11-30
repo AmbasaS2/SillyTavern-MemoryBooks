@@ -180,23 +180,6 @@ export const settingsTemplate = Handlebars.compile(`
         <details id="stmb-sloth-collection-settings" class="stmb-workspace-panel stmb-workspace-drawer" aria-labelledby="stmb-sloth-settings-title">
           <summary id="stmb-sloth-settings-title" data-i18n="STMemoryBooks_SlothCollectionSettings">Collection settings</summary>
         <div class="stmb-sloth-settings-fields">
-        <label for="stmb-sloth-profile-select" class="stmb-sloth-select-row">
-            <span data-i18n="STMemoryBooks_SlothAIModule">Memory collection AI</span>
-            <select id="stmb-sloth-profile-select" class="text_pole">
-                {{#if slothConnectionProfileMissing}}
-                <option value="st:{{slothConnectionProfileId}}" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
-                {{/if}}
-                {{#if slothProfileMissing}}
-                <option value="missing" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
-                {{/if}}
-                {{#each slothProfiles}}
-                <option value="{{@index}}" {{#unless @root.slothConnectionProfileId}}{{#if isSlothProfile}}selected{{/if}}{{/unless}}>{{name}}</option>
-                {{/each}}
-                {{#each slothConnectionProfiles}}
-                <option value="st:{{id}}" {{#if selected}}selected{{/if}} title="{{model}}">{{name}}</option>
-                {{/each}}
-            </select>
-        </label>
         <div class="stmb-sloth-help-row">
           <label class="checkbox_label">
             <input id="stmb-sloth-summary-review" type="checkbox" aria-describedby="stmb-sloth-summary-review-help" {{#if slothSummaryReview}}checked{{/if}}>
@@ -282,6 +265,23 @@ export const settingsTemplate = Handlebars.compile(`
             </div>
             <small id="stmb-sloth-remember-profile-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothRememberProfileHelp" hidden>When enabled, the collection AI selection is saved only for this chat. When disabled, this chat follows the default collection AI and selection changes update the default.</small>
             {{#if slothCharacterAvailable}}
+            <label for="stmb-sloth-profile-select" class="stmb-sloth-select-row">
+                <span data-i18n="STMemoryBooks_SlothAIModule">Memory collection AI</span>
+                <select id="stmb-sloth-profile-select" class="text_pole">
+                    {{#if slothConnectionProfileMissing}}
+                    <option value="st:{{slothConnectionProfileId}}" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
+                    {{/if}}
+                    {{#if slothProfileMissing}}
+                    <option value="missing" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
+                    {{/if}}
+                    {{#each slothProfiles}}
+                    <option value="{{@index}}" {{#unless @root.slothConnectionProfileId}}{{#if isSlothProfile}}selected{{/if}}{{/unless}}>{{name}}</option>
+                    {{/each}}
+                    {{#each slothConnectionProfiles}}
+                    <option value="st:{{id}}" {{#if selected}}selected{{/if}} title="{{model}}">{{name}}</option>
+                    {{/each}}
+                </select>
+            </label>
             <label for="stmb-sloth-review-profile" class="stmb-sloth-select-row">
               <span data-i18n="STMemoryBooks_SlothReviewAI">Summary review AI</span>
               <select id="stmb-sloth-review-profile" class="text_pole" {{#unless slothSummaryReview}}disabled{{/unless}}>

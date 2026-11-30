@@ -223,7 +223,7 @@ test('branch options are optional, collapsed and mutually exclusive; the regular
 });
 test('advanced settings group AI, reminders, mini menu and chat management without reordering related controls apart',()=>{
     const html=file('./templates.js');const p=html.slice(html.indexOf('id="stmb-sloth-advanced"'),html.indexOf('id="stmb-manage-memories"'));
-    const order=['SlothAdvancedAI','stmb-sloth-remember-profile','stmb-sloth-review-profile','stmb-sloth-side-translation-profile','stmb-sloth-maintenance-profile','SlothAdvancedReminders','stmb-sloth-memory-reminders','stmb-sloth-memory-reminder-interval','SlothAdvancedMiniMenu','stmb-sloth-composer-enabled','stmb-sloth-composer-size','SlothAdvancedChat','stmb-sloth-auto-link-character-books','stmb-sloth-auto-rollback','stmb-sloth-hide-after','stmb-sloth-hide-recent'];
+    const order=['SlothAdvancedAI','stmb-sloth-remember-profile','stmb-sloth-profile-select','stmb-sloth-review-profile','stmb-sloth-side-translation-profile','stmb-sloth-maintenance-profile','SlothAdvancedReminders','stmb-sloth-memory-reminders','stmb-sloth-memory-reminder-interval','SlothAdvancedMiniMenu','stmb-sloth-composer-enabled','stmb-sloth-composer-size','SlothAdvancedChat','stmb-sloth-auto-link-character-books','stmb-sloth-auto-rollback','stmb-sloth-hide-after','stmb-sloth-hide-recent'];
     let last=-1;for(const x of order){const next=p.indexOf(x);assert.ok(next>last,x);last=next;}
     assert.equal((p.match(/class="stmb-sloth-settings-rule"/g)||[]).length,3);
     assert.match(p,/Works even when automatic collection is off/);
@@ -359,4 +359,19 @@ test('Side Prompt translation AI is a separate advanced selector',()=>{
     assert.match(source,/slothSideTranslationProfile/);
     assert.match(runtime,/resolveSlothTranslationProfile\(settings,profile\)/);
     assert.match(runtime,/profile:translationProfile/);
+});
+
+test('collection AI selector stays together with chat-specific profile checkbox in Advanced',()=>{
+    const h=file('./templates.js');
+    const collection=h.indexOf('id="stmb-sloth-collection-settings"'),advanced=h.indexOf('id="stmb-sloth-advanced"');
+    const remember=h.indexOf('id="stmb-sloth-remember-profile"'),profile=h.indexOf('id="stmb-sloth-profile-select"'),review=h.indexOf('id="stmb-sloth-review-profile"');
+    assert.ok(collection<advanced&&advanced<remember&&remember<profile&&profile<review);
+    assert.doesNotMatch(h.slice(collection,advanced),/id="stmb-sloth-profile-select"/);
+    assert.equal((h.match(/id="stmb-sloth-profile-select"/g)||[]).length,1);
+    const select=h.slice(profile,h.indexOf('</select>',profile));
+    assert.match(select,/slothConnectionProfileMissing/);
+    assert.match(select,/slothProfileMissing/);
+    assert.match(select,/isSlothProfile/);
+    assert.match(select,/slothConnectionProfiles/);
+    assert.doesNotMatch(select.split('>')[0],/disabled|hidden/);
 });

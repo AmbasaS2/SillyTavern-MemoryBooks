@@ -7,6 +7,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.4.0-ambasa.39 (November 30, 2026) — collection AI placement and idle boundary performance
+- Keep the collection AI selector next to its chat-specific checkbox in Advanced → AI settings. Existing default and per-chat profile choices are unchanged.
+- Reuse the read-only host lorebook cache identity for memory-boundary and reminder reads. Avoid repeatedly cloning a whole Memory book; preserve replacement and explicit invalidation handling.
+
+## v9.4.0-ambasa.38 (November 30, 2026) — advanced AI settings
+- Move the optional summary review AI selector to Advanced → AI settings while keeping its opt-in checkbox in Collection settings.
+
 ## v9.4.0-ambasa.37 (November 30, 2026) — consistent Hide policy
 - Apply the same opt-in Hide and recent saved-message tail to manual and automatic Sloth memory collection. Preserve receipt verification, recovery, undo, and Original mode. Update the automatic collection help in supported UI locales.
 
