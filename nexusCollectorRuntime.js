@@ -25,6 +25,7 @@ import { escapeHtml } from '../../../utils.js';
 import { translate } from '../../../i18n.js';
 import { getCurrentStmbChatRef, getStmbChatKey, patchStmbMetadataForChatRef, setSlothCollectionProgress, withStmbWriteLane } from './stmbJobs.js';
 import { getSceneMarkers } from './sceneManager.js';
+import { waitForProgressChatSave } from './stmbProgress.js';
 import { getActiveNexusRoleContext, getNexusRoleResolutionForChatRef } from './nexusCharacterRolesRuntime.js';
 import { parseReviewedSegments, fingerprintSlothChat, fingerprintSlothReviewedRanges, stageNexusEdits, stageMemoryScenes,
     listSlothUntrackedScenes, findSlothLegacyEvidence,
@@ -1660,6 +1661,7 @@ export async function setSlothCollectionBoundary(start, expectedRef=getCurrentSt
         fingerprint:fingerprintSlothReviewedRanges(chat,[[anchor,anchor]])};
     collectorBusy=true;
     try {
+        await waitForProgressChatSave(ref);
         await patchVerifiedSlothMetadata(ref,markers=>{
             if(getStmbChatKey()!==key||getMemoryBooksMode(extension_settings.STMemoryBooks,ref,key)!=='sloth'||
                 stringify(markers.slothManualBoundary??null)!==stringify(current))throw slothWriteConflict();

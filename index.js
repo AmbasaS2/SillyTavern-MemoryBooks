@@ -1953,7 +1953,7 @@ async function validateStmbCatchupNonInteractive(settings, chunks) {
         return __st_t_tag`/stmb-catchup is non-interactive. Select a valid ${isManualMode ? "manual" : "chat-bound"} lorebook before running it.`;
       }
     } catch (error) {
-      return __st_t_tag`/stmb-catchup is non-interactive. The selected lorebook "${lorebookName}" could not be loaded: ${error.message}`;
+      return __st_t_tag`/stmb-catchup is non-interactive. The selected lorebook "${lorebookName}" could not be loaded: ${formatSlothException(error)}`;
     }
   }
 
@@ -1994,7 +1994,7 @@ async function validateStmbCatchupNonInteractive(settings, chunks) {
         return __st_t_tag`/stmb-catchup is non-interactive. Chunk ${chunk.start}-${chunk.end} is estimated at ${estimatedTokens} tokens, above the token warning threshold (${tokenThreshold}). Increase the threshold or use a smaller interval.`;
       }
     } catch (error) {
-      return __st_t_tag`/stmb-catchup cannot run non-interactively because chunk ${chunk.start}-${chunk.end} cannot be compiled: ${error.message}`;
+      return __st_t_tag`/stmb-catchup cannot run non-interactively because chunk ${chunk.start}-${chunk.end} cannot be compiled: ${formatSlothException(error)}`;
     }
   }
 
@@ -2214,7 +2214,7 @@ async function handleStmbCatchupCommand(namedArgs) {
   } catch (error) {
     console.error('🦥 STMemoryBooks', "STMemoryBooks: /stmb-catchup failed:", error);
     toastr.error(
-      __st_t_tag`Failed to run /stmb-catchup: ${error.message}`,
+      __st_t_tag`Failed to run /stmb-catchup: ${formatSlothException(error)}`,
       translate("STMemoryBooks", "index.toast.title"),
     );
   }
@@ -2543,7 +2543,7 @@ async function handleSidePromptToggle(namedArgs, unnamedArgs, enabled) {
   } catch (e) {
     console.error('🦥 STMemoryBooks', "STMemoryBooks: sideprompt enable/disable failed:", e);
     toastr.error(
-      __st_t_tag`Failed to toggle side prompt: ${e.message}`,
+      __st_t_tag`Failed to toggle side prompt: ${formatSlothException(e)}`,
       translate("STMemoryBooks", "index.toast.title"),
     );
   }
@@ -6253,7 +6253,7 @@ async function executeMemoryGeneration(
             : `${sceneData.sceneStart}-${sceneData.sceneEnd}`,
       };
       const failureMessage =
-        __st_t_tag`AI failed to generate valid memory${codeTag}: ${error.message}${retryMsg}`;
+        __st_t_tag`AI failed to generate valid memory${codeTag}: ${formatSlothException(error)}${retryMsg}`;
       const rawResponseLinkLabel = translate(
         "Raw response from AI",
         "STMemoryBooks_RawResponseFromAI",
@@ -6282,7 +6282,7 @@ async function executeMemoryGeneration(
         });
     } else if (error.name === "InvalidProfileError") {
       toastr.error(
-        __st_t_tag`Profile configuration error: ${error.message}${retryMsg}`,
+        __st_t_tag`Profile configuration error: ${formatSlothException(error)}${retryMsg}`,
         "STMemoryBooks",
         {
           timeOut: 8000,
@@ -6290,7 +6290,7 @@ async function executeMemoryGeneration(
       );
     } else {
       toastr.error(
-        __st_t_tag`Failed to create memory: ${error.message}${retryMsg}`,
+        __st_t_tag`Failed to create memory: ${formatSlothException(error)}${retryMsg}`,
         "STMemoryBooks",
       );
     }
@@ -7548,7 +7548,7 @@ async function initiateMemoryCreation(selectedProfileIndex = null) {
       error,
     );
     toastr.error(
-      __st_t_tag`An unexpected error occurred: ${error.message}`,
+      __st_t_tag`An unexpected error occurred: ${formatSlothException(error)}`,
       "STMemoryBooks",
     );
     return false;
@@ -7907,7 +7907,7 @@ function renderManualGroupLorebookBindings(container, stmbData) {
         } catch (error) {
           console.error('🦥 STMemoryBooks', "STMemoryBooks: Failed to assign character lorebook:", error);
           select.value = currentLorebook;
-          toastr.error(error?.message || String(error), "STMemoryBooks");
+          toastr.error(formatSlothException(error), "STMemoryBooks");
           return;
         }
 
@@ -9123,7 +9123,7 @@ async function importPrompts(event, popup) {
   } catch (error) {
     console.error('🦥 STMemoryBooks', "STMemoryBooks: Error importing prompts:", error);
     toastr.error(
-      __st_t_tag`Failed to import prompts: ${error.message}`,
+      __st_t_tag`Failed to import prompts: ${formatSlothException(error)}`,
       "STMemoryBooks",
     );
   }
@@ -9681,7 +9681,7 @@ async function importArcPrompts(event, popup) {
   } catch (error) {
     console.error('🦥 STMemoryBooks', "STMemoryBooks: Error importing arc prompts:", error);
     toastr.error(
-      __st_t_tag`Failed to import prompts: ${error.message}`,
+      __st_t_tag`Failed to import prompts: ${formatSlothException(error)}`,
       "STMemoryBooks",
     );
   }
@@ -10609,7 +10609,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
         } catch (err) {
           console.error('🦥 STMemoryBooks', "STMemoryBooks: Arc prompts rebuild failed:", err);
           toastr.error(
-            __st_t_tag`Failed to rebuild consolidation prompts: ${err.message}`,
+            __st_t_tag`Failed to rebuild consolidation prompts: ${formatSlothException(err)}`,
             "STMemoryBooks",
           );
         }
@@ -10809,7 +10809,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
         consolidationWorkItems = readyItems;
       }
     } catch (error) {
-      toastr.error(error.message || String(error), "STMemoryBooks");
+      toastr.error(formatSlothException(error), "STMemoryBooks");
       return;
     }
 
@@ -10905,7 +10905,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
           );
         } catch (e) {
           if (isStmbStopError(e)) return;
-          toastr.error(__st_t_tag`Summary analysis failed for "${workItem.lorebookName}": ${e.message}`, "STMemoryBooks");
+          toastr.error(__st_t_tag`Summary analysis failed for "${workItem.lorebookName}": ${formatSlothException(e)}`, "STMemoryBooks");
           return;
         }
         const itemCandidates = Array.isArray(itemAnalysis?.summaryCandidates)
@@ -10946,7 +10946,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
           totalCreated += Array.isArray(result?.results) ? result.results.length : itemCandidates.length;
         } catch (e) {
           if (isStmbStopError(e)) return;
-          toastr.error(__st_t_tag`Failed to commit summaries for "${workItem.lorebookName}": ${e.message}`, "STMemoryBooks");
+          toastr.error(__st_t_tag`Failed to commit summaries for "${workItem.lorebookName}": ${formatSlothException(e)}`, "STMemoryBooks");
           return;
         }
       }
@@ -10969,7 +10969,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
           );
         } catch (e) {
           if (isStmbStopError(e)) return;
-          toastr.error(__st_t_tag`Summary analysis failed for "${workItem.lorebookName}": ${e.message}`, "STMemoryBooks");
+          toastr.error(__st_t_tag`Summary analysis failed for "${workItem.lorebookName}": ${formatSlothException(e)}`, "STMemoryBooks");
           return;
         }
         const itemCandidates = Array.isArray(itemAnalysis?.summaryCandidates)
@@ -11089,7 +11089,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
 
       if (e?.name === "ArcAIResponseError") {
         lastArcFailureToast = toastr.error(
-          __st_t_tag`Summary analysis failed (invalid JSON): ${e.message}`,
+          __st_t_tag`Summary analysis failed (invalid JSON): ${formatSlothException(e)}`,
           "STMemoryBooks",
           {
             timeOut: 0,
@@ -11107,7 +11107,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
         );
       } else {
         toastr.error(
-          __st_t_tag`Summary analysis failed: ${e.message}`,
+          __st_t_tag`Summary analysis failed: ${formatSlothException(e)}`,
           "STMemoryBooks",
         );
       }
@@ -11305,14 +11305,14 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
         return;
       }
       toastr.error(
-        __st_t_tag`Failed to commit summaries: ${e.message}`,
+        __st_t_tag`Failed to commit summaries: ${formatSlothException(e)}`,
         "STMemoryBooks",
       );
     }
   } catch (error) {
     console.error('🦥 STMemoryBooks', "STMemoryBooks: showSummaryConsolidationPopup failed:", error);
     toastr.error(
-      __st_t_tag`Failed to open consolidate popup: ${error.message}`,
+      __st_t_tag`Failed to open consolidate popup: ${formatSlothException(error)}`,
       "STMemoryBooks",
     );
   }
@@ -11989,7 +11989,7 @@ async function runSlothCollectionEntryPoint({ signal, onSaveStart, range=null, b
   } catch (error) {
     if (signal?.aborted) throw error;
     console.error('🦥 STMemoryBooks', 'Sloth operation stopped:', error);
-    toastr.error(error.message, 'STMemoryBooks', {timeOut:8500});
+    toastr.error(formatSlothException(error), 'STMemoryBooks', {timeOut:8500});
   }
   return '';
 }
@@ -12038,7 +12038,7 @@ async function runCancellableSlothButton(button, start, labels={}) {
         'STMemoryBooks',{timeOut:2500});
     } else {
       console.error('🦥 STMemoryBooks', 'Sloth operation stopped:',error);
-      toastr.error(error?.message || String(error),'STMemoryBooks',{timeOut:8500});
+      toastr.error(formatSlothException(error),'STMemoryBooks',{timeOut:8500});
     }
   } finally {
     activeSlothCollectionButton = null;
@@ -12213,7 +12213,7 @@ async function runSlothMiniAction(action,raw='',{direct=false,presetIds=null}={}
     }
   }catch(error){
     if(controller.signal.aborted)toastr.info(translate('Memory collection canceled.','STMemoryBooks_SlothCollectionCanceled'),'STMemoryBooks');
-    else toastr.error(error?.message||String(error),'STMemoryBooks',{timeOut:8500});
+    else toastr.error(formatSlothException(error),'STMemoryBooks',{timeOut:8500});
   }finally{activeSlothMiniOperation=null;slothMiniMenu?.refresh();}
   return '';
 }
@@ -12313,7 +12313,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     }
   } catch (error) {
     console.error('🦥 STMemoryBooks', 'Sloth operation stopped:', error);
-    toastr.error(error?.message || String(error), 'STMemoryBooks', { timeOut: 10000 });
+    toastr.error(formatSlothException(error), 'STMemoryBooks', { timeOut: 10000 });
   } finally {
     button.disabled=false;
     slothSettingsActionActive=false;
@@ -12755,7 +12755,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
     void reconcileCurrentManualGroupStloFilters(initializeSettings()).catch(error => {
       originalSettingsPrepared = false;
       console.warn('🦥 STMemoryBooks', 'STMemoryBooks: Could not prepare original STLO filters.',error);
-      toastr.warning(error?.message || String(error),'STMemoryBooks');
+      toastr.warning(formatSlothException(error),'STMemoryBooks');
     });
   };
 
@@ -12875,7 +12875,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       const ensure = [roles.nexus,roles.memory].filter(name => name && sloth.worldNames.includes(name) && !sloth.linkedBooks.includes(name));
       try {
         if (autoLinkCharacterBooks(settings) && ensure.length) await changeSlothRoleLinks(settings,ref,()=>false,ensure);
-      } catch (err) { toastr.warning(err?.message || String(err), 'STMemoryBooks'); }
+      } catch (err) { toastr.warning(formatSlothException(err), 'STMemoryBooks'); }
       await refreshSlothRoleControls({forceRoles:true});
       return;
     }
@@ -13146,7 +13146,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
           throw new Error(translate('Finish the current memory operation before changing modes.','STMemoryBooks_ModeBusy'));
         }
         await prepareSlothBranch({copy:e.target.value==='copy'});
-      }catch(error){toastr.warning(error?.message||String(error),'STMemoryBooks');}
+      }catch(error){toastr.warning(formatSlothException(error),'STMemoryBooks');}
       finally{
         for(const radio of radios){radio.checked=false;radio.disabled=false;}
         if(currentPopupInstance?.dlg===popupElement&&getStmbChatKey()===key)await refreshSlothRoleControls({forceRoles:true});
@@ -13176,7 +13176,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
           return changed;
         });
       } catch (err) {
-        toastr.warning(err?.message || String(err), 'STMemoryBooks');
+        toastr.warning(formatSlothException(err), 'STMemoryBooks');
       }
       await refreshSlothRoleControls({forceRoles:true});
       return;
@@ -13186,7 +13186,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       const ref=getCurrentStmbChatRef(),name=String(e.target.value||'');
       e.target.disabled=true;
       try{await bindExistingSlothNpcBook(name,ref);}
-      catch(error){toastr.warning(error?.message||String(error),'STMemoryBooks');}
+      catch(error){toastr.warning(formatSlothException(error),'STMemoryBooks');}
       finally{await refreshSlothRoleControls({forceRoles:true});}
       return;
     }
@@ -13219,7 +13219,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
           return changed;
         },name?[name]:[]);
       } catch (err) {
-        toastr.warning(err?.message || String(err), 'STMemoryBooks');
+        toastr.warning(formatSlothException(err), 'STMemoryBooks');
       }
       await refreshSlothRoleControls({forceRoles:true});
       return;
@@ -14896,7 +14896,7 @@ async function recoverDeletedMessageRollbackUnhide(chatKey, chatId) {
       const unsafe = states.filter(state => error.records.includes(state.data[pendingDeletedUnhideKey]));
       if (unsafe.length === 0) throw error;
       if (!warned) {
-        toastr.warning(error.message, undefined, { timeOut: 10000, extendedTimeOut: 1000 });
+        toastr.warning(formatSlothException(error), undefined, { timeOut: 10000, extendedTimeOut: 1000 });
         warned = true;
       }
       await clearDeletedMessageRollbackUnhide(unsafe);
@@ -14913,7 +14913,7 @@ function queueDeletedMessageRollbackUnhideRecovery(chatKey, chatId) {
   memoryRollbackChains.set(chatKey, current);
   current.catch(error => {
     console.error('🦥 STMemoryBooks', "STMemoryBooks: Message rollback unhide recovery failed:", error);
-    toastr.error(error?.message || String(error), translate("Memory rollback failed", "STMemoryBooks_AutoRollback_Failed"), {
+    toastr.error(formatSlothException(error), translate("Memory rollback failed", "STMemoryBooks_AutoRollback_Failed"), {
       timeOut: 0, extendedTimeOut: 0,
     });
   }).finally(() => {
@@ -15213,7 +15213,7 @@ async function executeChildChatAutoRollback({ chatId, boundary }) {
     await current;
   } catch (error) {
     console.error('🦥 STMemoryBooks', "STMemoryBooks: Branch/checkpoint auto-rollback failed:", error);
-    toastr.error(error?.message || String(error), translate("Memory rollback failed", "STMemoryBooks_AutoRollback_Failed"), {
+    toastr.error(formatSlothException(error), translate("Memory rollback failed", "STMemoryBooks_AutoRollback_Failed"), {
       timeOut: 0,
       extendedTimeOut: 0,
     });
@@ -15230,7 +15230,7 @@ function queueMemoryAutoRollback({ chatKey, chatId, deletion }) {
   memoryRollbackChains.set(chatKey, current);
   current.catch(error => {
     console.error('🦥 STMemoryBooks', "STMemoryBooks: Memory auto-rollback failed:", error);
-    toastr.error(error?.message || String(error), translate("Memory rollback failed", "STMemoryBooks_AutoRollback_Failed"), {
+    toastr.error(formatSlothException(error), translate("Memory rollback failed", "STMemoryBooks_AutoRollback_Failed"), {
       timeOut: 0,
       extendedTimeOut: 0,
     });
@@ -15272,22 +15272,29 @@ function setupEventListeners() {
   };
   eventSource.on(SLOTH_RENAME_RETRIED_EVENT,refreshAfterSlothRename);
   let slothRenameCheckTimer=null;
-  let slothRenameCheckRevision=0;
+  let slothRenameCheckRunning=false;
   function scheduleSlothRenameCheck(remaining=20) {
-    const revision=++slothRenameCheckRevision;
-    clearTimeout(slothRenameCheckTimer);
-    if(!hasPendingSlothLorebookRenames())return;
+    if(!hasPendingSlothLorebookRenames()){
+      clearTimeout(slothRenameCheckTimer);slothRenameCheckTimer=null;return;
+    }
+    // A normal editor selection must not restart an existing rename check.
+    if(slothRenameCheckTimer!==null||slothRenameCheckRunning)return;
+    let delay=350;
     const check=async()=>{
-      let pending=true;
+      slothRenameCheckTimer=null;
+      if(!hasPendingSlothLorebookRenames())return;
+      slothRenameCheckRunning=true;
       try {
         const result=await finishPendingSlothLorebookRenames();
-        pending=result.pending;
         if(result.changed)refreshAfterSlothRename();
       }catch(error){console.warn('🦥 STMemoryBooks', 'Memory Books lorebook rename verification stopped:',error);}
-      if(revision===slothRenameCheckRevision&&pending&&hasPendingSlothLorebookRenames()&&remaining-->1)
-        slothRenameCheckTimer=setTimeout(check,500);
+      finally{slothRenameCheckRunning=false;}
+      if(hasPendingSlothLorebookRenames()&&remaining-->1){
+        delay=Math.min(2000,Math.max(500,delay*2));
+        slothRenameCheckTimer=setTimeout(check,delay);
+      }
     };
-    slothRenameCheckTimer=setTimeout(check,350);
+    slothRenameCheckTimer=setTimeout(check,delay);
   }
   eventSource.on(event_types.WORLDINFO_UPDATED, (name, data) => {
     if(observeSlothLorebookSave(name, data, world_names, getCurrentLorebookEditorName()))
@@ -15901,7 +15908,7 @@ async function applyManualFixedJson(correctedRaw) {
     }
     console.error('🦥 STMemoryBooks', "STMemoryBooks: Manual JSON repair failed:", error);
     toastr.error(
-      __st_t_tag`Failed to create memory from corrected JSON: ${error.message}`,
+      __st_t_tag`Failed to create memory from corrected JSON: ${formatSlothException(error)}`,
       "STMemoryBooks",
     );
   } finally {
@@ -16131,7 +16138,7 @@ async function applyManualFixedSummaryJson(correctedRaw) {
     }
     console.error('🦥 STMemoryBooks', "STMemoryBooks: applyManualFixedSummaryJson failed:", e);
     toastr.error(
-      __st_t_tag`Failed to apply corrected summary JSON: ${e.message}`,
+      __st_t_tag`Failed to apply corrected summary JSON: ${formatSlothException(e)}`,
       "STMemoryBooks",
     );
   } finally {
@@ -16520,12 +16527,14 @@ async function init() {
       const jsonData = await loadLocaleJson(current);
       if (jsonData) {
         addLocaleData(current, jsonData);
+        registerSlothExceptionLocale(current,jsonData,localeData?.en||{});
       }
     } catch (e) {
       console.warn('🦥 STMemoryBooks', "STMemoryBooks: Failed to load JSON locale bundle:", e);
     }
 
-    // Merge statically-bundled locales (English fallback, and any inline bundles)
+    // Host addLocaleData preserves existing translations. English only fills
+    // missing keys; never install an English dictionary ahead of the host locale.
     if (localeData && typeof localeData === "object") {
       if (localeData[current]) {
         addLocaleData(current, localeData[current]);
@@ -16824,4 +16833,4 @@ $(document).ready(() => {
   setTimeout(init, 2000);
 });
 
-import { slothToastr as toastr } from './sloth-notifications.js';
+import { slothToastr as toastr, formatSlothException, registerSlothExceptionLocale } from './sloth-notifications.js';
