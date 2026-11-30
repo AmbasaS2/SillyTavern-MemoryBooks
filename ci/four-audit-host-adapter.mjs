@@ -32,7 +32,7 @@ one("await openPage();", `page.on('console',m=>{if(m.text().startsWith('AUDIT_')
     await openPage();`);
 one("await detail.locator('.slb-library-editor-text').fill(newCore);", `await detail.locator('.slb-library-editor-text').fill(newCore);
     console.log('AUDIT_FILLED '+JSON.stringify(await detail.locator('.slb-library-editor-text').inputValue()));`);
-one("await detail.locator('[data-action=\\"save-edit\\"]').evaluate(e=>e.click());", `await detail.locator('[data-action="save-edit"]').evaluate(e=>e.click());
+one("await detail.locator('[data-action=\"save-edit\"]').evaluate(e=>e.click());", `await detail.locator('[data-action="save-edit"]').evaluate(e=>e.click());
     await pause(800);
     console.log('AUDIT_AFTER '+JSON.stringify(await page.evaluate(()=>({toasts:[...document.querySelectorAll('#toast-container .toast-message')].map(e=>e.textContent),editor:document.querySelector('.slb-library-editor-text')?.value}))));`);
 const target=path.join(manager,'ci/sloth-four-audit-host.mjs');
