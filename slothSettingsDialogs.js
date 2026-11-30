@@ -547,7 +547,7 @@ export function mountSlothSidePromptSettings(target,settings) {
         trackerRow.append(document.createTextNode(t('Tracker interval (0 = off)','SlothTrackerInterval')));
         const tracker=document.createElement('input');
         tracker.type='number';tracker.min='0';tracker.max='10000';tracker.step='1';tracker.className='text_pole';
-        tracker.title=t('Run this linked Side Prompt after this many visible messages. Interval trackers use their own source and review instead of running after memory collection.','SlothTrackerHelp');
+        tracker.title=t('Automatically run only this linked Side Prompt after this many visible messages, even with automatic memory collection off. Uses a separate source range and review; never collects Scenes or hides chat.','SlothTrackerHelp');
         tracker.setAttribute('aria-label',t('Tracker interval (0 = off)','SlothTrackerInterval'));
         trackerRow.append(tracker);
         const reset=document.createElement('button');

@@ -1332,6 +1332,13 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 .popup.stmb-popup .stmb-sloth-settings-fields > .stmb-sloth-help-row { min-height: 24px; }
 .popup.stmb-popup .stmb-sloth-settings-fields .stmb-sloth-help-row > label { word-break: keep-all; }
 .popup.stmb-popup .stmb-sloth-advanced-fields { gap: 8px; }
+.popup.stmb-popup .stmb-sloth-advanced-heading {
+    margin: 2px 0 0; font-size: 1em; font-weight: 600; text-align: start;
+}
+.popup.stmb-popup .stmb-sloth-chat-books { margin-block: 4px; min-width: 0; }
+.popup.stmb-popup .stmb-sloth-chat-books > summary { flex-wrap: wrap; }
+.popup.stmb-popup .stmb-sloth-branch-status { font-size: .85em; margin: 2px 0; overflow-wrap: anywhere; }
+.popup.stmb-popup .stmb-sloth-chat-books[open] > summary { margin-block-end: 5px; }
 /* Automatic status reuses the existing collection check, never a timer. */
 .popup.stmb-popup .stmb-sloth-auto-progress { display: grid; gap: 4px; text-align: start; }
 .popup.stmb-popup .stmb-sloth-auto-progress[hidden],

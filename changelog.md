@@ -7,6 +7,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.4.0-ambasa.29 (November 30, 2026) — clearer Sloth settings
+- Fold chat-specific lorebooks and branch controls; use a readable status for native branches rather than a locked checkbox. Long explanations are behind the info button.
+- Group advanced settings and clarify independent reminders/Side Prompt trackers and limits of undo when Hide is used.
+- Remove five Sloth-only slash command registrations; canonical commands and internal mini-menu actions remain. Sloth accepts /stmb-set-highest -1 to start at zero.
+
 ## v9.4.0-ambasa.28 (November 30, 2026) — Sloth compatibility
 - Compatible Side Prompt definitions share the Original library; custom Sloth definitions can be explicitly published without changing IDs. Mode-specific triggers, targets, recall and summary contracts remain separate.
 - Opt-in interval Side Prompt trackers use the existing completed-reply scheduler, independent attempted/verified source checkpoints, review and verified saves. No Scene receipt or Hide from a tracker.

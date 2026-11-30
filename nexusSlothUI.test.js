@@ -204,3 +204,23 @@ test('Memory Workshop groups existing actions without extra rendering and only L
     assert.equal(ko.STMemoryBooks_SlothHealthReviewTitle,'AI 기억 분석 및 정리');
     assert.equal(ko.STMemoryBooks_SlothLegacyCoverage,'기존 요약 범위 등록');
 });
+
+
+test('chat-specific books and branching are collapsed, with an independent status instead of a disabled switch',()=>{
+    const html=file('./templates.js');
+    const panel=html.slice(html.indexOf('<details id="stmb-sloth-chat-books"'),html.indexOf('{{#if slothMissingCompanion}}'));
+    assert.doesNotMatch(panel.split('>')[0],/\bopen\b/);
+    assert.match(panel,/\{\{#if slothBranch\}\}[\s\S]+STMemoryBooks_SlothBranchIndependent[\s\S]+\{\{else\}\}[\s\S]+id="stmb-sloth-chat-override"/);
+    assert.doesNotMatch(panel,/id="stmb-sloth-chat-override"[^>]+disabled/);
+    assert.match(panel,/aria-controls="stmb-sloth-branch-help"/);
+    assert.match(panel,/id="stmb-sloth-branch-help"[^>]+hidden/);
+    assert.match(file('./index.js'),/if\(isSlothBranchRef\(ref\)\)throw new Error/);
+});
+test('advanced settings group AI, reminders, mini menu and chat management without reordering related controls apart',()=>{
+    const html=file('./templates.js');const p=html.slice(html.indexOf('id="stmb-sloth-advanced"'),html.indexOf('id="stmb-manage-memories"'));
+    const order=['SlothAdvancedAI','stmb-sloth-remember-profile','stmb-sloth-maintenance-profile','SlothAdvancedReminders','stmb-sloth-memory-reminders','stmb-sloth-memory-reminder-interval','SlothAdvancedMiniMenu','stmb-sloth-composer-enabled','stmb-sloth-composer-size','SlothAdvancedChat','stmb-sloth-auto-rollback','stmb-sloth-hide-after'];
+    let last=-1;for(const x of order){const next=p.indexOf(x);assert.ok(next>last,x);last=next;}
+    assert.equal((p.match(/class="stmb-sloth-settings-rule"/g)||[]).length,3);
+    assert.match(p,/Works even when automatic collection is off/);
+    assert.match(p,/Collections that hide messages[^<]+cannot be undone/);
+});

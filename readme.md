@@ -19,13 +19,13 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 > Back up chats, lorebooks and settings. Don't run the upstream extension and fork together.
 
-**Side Prompt library and trackers:** Compatible Original prompts appear in the Sloth selector without adopting Original targets or triggers. Use Share existing custom prompts to publish your old custom definitions; the Original manager remains the editor for Original definitions. Summary contracts and prompts requiring custom command macros remain mode-specific. Set a linked Side Prompt's tracker interval to a positive number to review visible messages on completed replies; 0 disables it. Trackers do not advance collection receipts or Hide messages.
+**Side Prompt library and trackers:** Compatible Original prompts appear in the Sloth selector without adopting Original targets or triggers. Use Share existing custom prompts to publish your old custom definitions; the Original manager remains the editor for Original definitions. Summary contracts and prompts requiring custom command macros remain mode-specific. Set a linked Side Prompt's tracker interval to a positive number to review visible messages on completed replies even when automatic memory collection is off; 0 disables it. Trackers do not advance collection receipts or Hide messages.
 
-**Native branches:** Copy verified parent books only at an identical saved chat tip, or choose empty independent books for earlier branches. Optional automatic exact-tip copy is off by default. Unfinished setup prevents parent-book injection and writes. Existing hidden messages stay hidden. Never reconstruct past Nexus facts from the current parent snapshot.
+**Chat-specific books / branches:** Expand this collapsed section under Lorebook setup. Native branches always use independent books, so the normal chat-only switch is replaced with a status. Copy parent books only at an identical saved chat tip, or choose empty independent books for earlier branches. Optional automatic exact-tip copy is off by default. Unfinished setup prevents parent-book injection and writes. Existing hidden messages stay hidden. Never reconstruct past Nexus facts from the current parent snapshot.
 
 **선택형 트래커 / 분기:** 사이드 프롬프트에서 기존 사용자 정의 프롬프트 공유 및 실행 주기(0=끄기)를 설정할 수 있습니다. 트래커는 별도 검토·저장 기록을 사용하며 메시지를 숨기지 않습니다. 네이티브 분기는 원본과 저장된 원문이 정확히 일치하는 마지막 시점만 복사하거나 빈 Nexus/Memory로 시작합니다. 자동 복사는 기본 꺼짐입니다.
 
-**Optional collection undo:** Enable Auto-rollback after message deletion under Advanced settings before collecting (off by default). Memory Workshop restores only the latest verified collection with existing Nexus, Memory and Side Prompt books. Automatic undo requires exact tail deletion and matching stored chat; first setup, Hide, partial saves, edited books and new links are excluded. Finish interrupted undo in Memory Workshop before collecting again.
+**Optional collection undo:** Enable Collection undo / automatic rollback under Advanced settings → Chat and memory management before collecting (off by default). Memory Workshop restores only the latest verified collection with existing Nexus, Memory and Side Prompt books. Automatic undo requires exact tail deletion and matching stored chat; first setup, Hide, partial saves, edited books and new links are excluded. Finish interrupted undo in Memory Workshop before collecting again.
 
 ## ⚡ Quick start
 
@@ -121,7 +121,7 @@ Tap the collection icon next to the chat input to access these five actions with
 - **Set collection start:** enter 120 to start future normal collections at message 120. Earlier messages are not marked as collected or hidden. `/stmb-set-highest 119`
 - **Clear collection start:** clears only the manually set start. Saved memories and actual collection records remain intact. `/stmb-set-highest none`
 
-The same Memory Books commands follow the selected mode. `/stmb-set-highest N` means the next eligible message is N+1, so use `119` to start at message 120. Existing `/sloth-*` commands remain compatibility aliases; no separate workflow is needed. `/sideprompt` opens the configured prompt picker in Sloth mode; named templates and sets keep their original arguments.
+The same Memory Books commands follow the selected mode. `/stmb-set-highest N` means the next eligible message is N+1, so use `119` to start at message 120. Only the canonical Memory Books commands are registered. Use `/stmb-set-highest -1` in Sloth mode to explicitly start at message 0; `none` clears the manual start. `/sideprompt` opens the configured prompt picker in Sloth mode; named templates and sets keep their original arguments.
 
 <img src="assets/readme/mobile/ui-sloth-mini-boundary.svg" width="480" alt="Set and clear collection start" />
 
@@ -418,7 +418,7 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 - **수집 시작점 지정:** 120번을 지정하면 이후 일반 수집은 120번부터 시작합니다. 앞의 메시지를 수집 완료로 기록하거나 숨기지 않아요. `/stmb-set-highest 119`
 - **수집 경계 초기화:** 수동 지정한 시작점만 초기화합니다. 기존 기억과 실제 수집 기록은 그대로 유지돼요. `/stmb-set-highest none`
 
-기존 메모리북 명령어는 선택한 모드에 따라 실행됩니다. `/stmb-set-highest N`은 N+1번부터 수집한다는 뜻이므로 120번부터 수집하려면 `119`를 입력하세요. 예전 `/sloth-*` 명령어도 호환용으로 작동하지만 별도로 외울 필요는 없어요. 게으름뱅이 모드에서 `/sideprompt`는 설정한 프롬프트 선택 창을 열며 이름을 지정하는 기존 템플릿·세트 명령어도 유지합니다.
+기존 메모리북 명령어는 선택한 모드에 따라 실행됩니다. `/stmb-set-highest N`은 N+1번부터 수집한다는 뜻이므로 120번부터 수집하려면 `119`를 입력하세요. 게으름뱅이 전용 명령어는 제거했고 기존 메모리북 명령어만 사용합니다. 0번부터 수집을 직접 지정하려면 `/stmb-set-highest -1`, 수동 시작점 해제는 `/stmb-set-highest none`입니다. 게으름뱅이 모드에서 `/sideprompt`는 설정한 프롬프트 선택 창을 열며 이름을 지정하는 기존 템플릿·세트 명령어도 유지합니다.
 
 <img src="assets/readme/mobile/ui-sloth-mini-boundary.svg" width="480" alt="Set and clear collection start" />
 
@@ -472,7 +472,7 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 
 > **🎛️ 고급 설정**
 >
-> 수집 아이콘 표시 여부 / 모양 / 위치 / 크기(기본 14px).
+> AI 설정 / 알림 / 미니 메뉴 / 채팅 및 기억 관리로 나뉩니다. 미수집 메시지 알림은 자동 수집을 꺼도 사용할 수 있어요. 수집 아이콘 표시 여부 / 모양 / 위치 / 크기(기본 14px).
 >
 > 저장한 구간을 /hide 처리하기(기본 꺼짐), 숨길 때 남겨 둘 수집 메시지 수(기본 0).
 
