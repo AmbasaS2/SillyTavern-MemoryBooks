@@ -1,5 +1,9 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-11-30 — .46 Keep Outlet entries out of NPC Workshop sources
+
+NPC Workshop omits Outlet entries from both source selection and analysis even when their titles match an NPC or directory. Individual NPC entries and ordinary directories stay available. Rollback baseline: .45 `6234a92`.
+
 ## 2026-11-30 — .45 Clarify concurrent lorebook role changes
 
 If a character's lorebook assignment is still being verified, a second selection shows a retry notice in the current SillyTavern language. The existing guard rejects the overlapping write and preserves the first assignment. Once verification finishes, both roles can be assigned in sequence. The translation uses the existing exception formatter and covers all 11 supported non-English locales. Rollback baseline: .44 `f1acc4d`.

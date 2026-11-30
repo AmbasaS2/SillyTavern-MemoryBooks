@@ -259,7 +259,8 @@ export function listSlothNpcWorkshopSources(book,storyKey){
     return Object.entries(book?.entries||{}).flatMap(([key,entry])=>{
         if(!Number.isSafeInteger(entry?.uid)||entry.uid<0||String(entry.uid)!==key||
             typeof entry.content!=='string'||!entry.content.trim()||entry.STMB_slothLegacyArchive||
-            entry.stmemorybooks||entry.stmbSummary||entry.stmbArc||isCompletedSceneEntry(entry)||
+            entry.stmemorybooks||entry.stmbSummary||entry.stmbArc||
+            Number(entry.position)===7||String(entry.outletName??'').trim()||isCompletedSceneEntry(entry)||
             /^(?:Kinks|PanelAssets)\b/iu.test(entry.comment||''))return [];
         const history=entry.STMB_sidePromptHistory;
         if(history?.storyKey&&history.storyKey!==storyKey)return [];
