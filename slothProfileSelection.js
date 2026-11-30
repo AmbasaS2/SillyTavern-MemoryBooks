@@ -11,8 +11,10 @@ export function parseSlothProfileChoice(settings,value){
 export function globalSlothProfileChoice(settings){
     const params=settings.moduleSettings||{},profiles=settings.profiles||[];
     if(params.slothConnectionProfileId)return {kind:'connection',id:String(params.slothConnectionProfileId)};
-    const profile=profiles.find(p=>params.slothProfileKey&&p.profileKey===params.slothProfileKey)||
-        profiles.find(p=>p.name===params.slothProfileName)||profiles[settings.defaultProfile]||profiles[0];
+    // Only legacy settings without a stable key may resolve by name.
+    // An externally removed explicit choice must not silently route to a different AI.
+    if(params.slothProfileKey)return {kind:'profile',key:params.slothProfileKey};
+    const profile=profiles.find(p=>p.name===params.slothProfileName)||profiles[settings.defaultProfile]||profiles[0];
     return profile?.profileKey?{kind:'profile',key:profile.profileKey}:null;
 }
 export function resolveSlothProfileChoice(settings,choice){
@@ -45,6 +47,22 @@ export function setGlobalSlothProfileChoice(settings,choice){
         params.slothProfileKey=choice.key;
     }else return false;
     return true;
+}
+
+/** On an explicit profile deletion, move the shared choice to the surviving default.
+ * A stale choice from outside this UI stays missing until explicitly reselected.
+ * Chat-specific and independent AI overrides must not be rewritten.
+ */
+export function resetDeletedGlobalSlothProfile(settings,deletedProfile,previousChoice){
+    const params=settings.moduleSettings||{};
+    if(params.slothConnectionProfileId||!deletedProfile?.profileKey||
+        previousChoice?.kind!=='profile'||previousChoice.key!==deletedProfile.profileKey||
+        (params.slothProfileKey?params.slothProfileKey!==deletedProfile.profileKey:
+            !params.slothProfileName||params.slothProfileName!==deletedProfile.name)||
+        settings.profiles.some(p=>p.profileKey===deletedProfile.profileKey))return null;
+    const {profileIndex}=resolveSlothProfileChoice(settings,null);
+    const fallback=parseSlothProfileChoice(settings,String(profileIndex));
+    return fallback&&setGlobalSlothProfileChoice(settings,fallback)?settings.profiles[profileIndex]:null;
 }
 
 /** An explicit missing review profile stays missing; never fall back to another paid provider. */

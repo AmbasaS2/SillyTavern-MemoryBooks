@@ -39,15 +39,13 @@ export async function commitVerifiedWorldInfoBooks(states,{loadFresh,save,withLo
         const attempted=[];
         try {
             for(const state of ordered){
-                // The first save gives other editors time to change the second book.
-                if(attempted.length && !equals(await loadFresh(state.name),state.original)){
-                    throw new Error('World Info conflict in '+state.name+' during commit.');
-                }
+                // Other writers can change even the first book while the remaining
+                // preflight reads run. Keep the single-book fast path unless an async
+                // forward guard creates another gap. This is not a server-side CAS.
                 // Async guard is forward-only, never compensation.
-                if(verifyForward){
-                    await verifyForward();
-                    if(!equals(await loadFresh(state.name),state.original))
-                        throw new Error('World Info conflict in '+state.name+' during commit.');
+                if(verifyForward)await verifyForward();
+                if((ordered.length>1||verifyForward) && !equals(await loadFresh(state.name),state.original)){
+                    throw new Error('World Info conflict in '+state.name+' during commit.');
                 }
                 verifyOrigin();
                 verifyBeforeWrite?.(state.name,state.original);
