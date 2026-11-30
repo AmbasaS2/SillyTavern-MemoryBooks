@@ -164,17 +164,6 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
 const originalMessages=messages=>messages.map(m=>({id:m.id,name:m.name,
     mes:m.mes,is_user:!!m.is_user,send_date:m.send_date}));
 const compact=messages=>JSON.stringify(originalMessages(messages));
-// Optional preview only; use the explicitly resolved translation connection.
-export async function translateSlothSideDraft({source,locale,profile,settings,signal,verifyOrigin=()=>{}}) {
-    verifyOrigin();
-    const prompt=buildSideDraftTranslationPrompt(source,locale);
-    const ask=requester(profile,settings,signal,true);
-    const text=await ask(prompt,'Side draft translation',raw=>String(raw??'').trim());
-    signal?.throwIfAborted();
-    verifyOrigin();
-    if(!text)throw new Error('Empty Side Prompt translation.');
-    return text;
-}
 const SCENE_KEYWORD_GUIDANCE = 'Include up to five distinct, short recall keywords. Prefer specific names, objects, actions or quoted phrases that might recur in dialogue. Avoid full sentences.';
 async function requestValidatedDraft(prompt, phase, ask, validate, correction, fallback) {
     let received = false;
@@ -999,4 +988,16 @@ export async function suggestSlothNexusHealthReview({catalog,profile,settings,si
     const raw=await ask(prompt,'Nexus health review');
     verifyOrigin();
     return validateSlothHealthReview(catalog,raw);
+}
+
+// Optional preview only; use the explicitly resolved translation connection.
+export async function translateSlothSideDraft({source,locale,profile,settings,signal,verifyOrigin=()=>{}}) {
+    verifyOrigin();
+    const prompt=buildSideDraftTranslationPrompt(source,locale);
+    const ask=requester(profile,settings,signal,true);
+    const text=await ask(prompt,'Side draft translation',raw=>String(raw??'').trim());
+    signal?.throwIfAborted();
+    verifyOrigin();
+    if(!text)throw new Error('Empty Side Prompt translation.');
+    return text;
 }

@@ -1,5 +1,5 @@
 // Side Prompt translation is a read-only, popup-local preview. No extension
-// bridge, saved translations, extra settings, automatic requests or writes.
+// bridge, saved translations, automatic requests or writes.
 // The English body-translation guidance is copied from Lorebook Manager's
 // lore-translation.js (5bfe93b); there is no runtime dependency.
 export function buildSideDraftTranslationPrompt(source, locale) {
