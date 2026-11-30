@@ -1344,7 +1344,11 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 }
 .popup.stmb-popup .stmb-sloth-settings-fields > .stmb-sloth-help-row { min-height: 24px; }
 .popup.stmb-popup .stmb-sloth-settings-fields .stmb-sloth-help-row > label { word-break: keep-all; }
-.popup.stmb-popup .stmb-sloth-advanced-fields { gap: 4px; }
+.popup.stmb-popup .stmb-sloth-advanced-fields { gap: 3px; align-content:start; }
+.popup.stmb-popup .stmb-sloth-advanced-fields > :is(label,div,h4,hr) { margin-block:0; }
+.popup.stmb-popup .stmb-sloth-advanced-fields .stmb-sloth-select-row { gap:2px; }
+.popup.stmb-popup .stmb-sloth-advanced-fields .stmb-sloth-help-row { min-height:24px; }
+.popup.stmb-popup .stmb-sloth-advanced-fields .stmb-sloth-settings-rule { margin-block:3px; }
 .popup.stmb-popup .stmb-sloth-advanced-fields .stmb-sloth-help:not([hidden]) { margin: 0 0 3px; }
 .popup.stmb-popup .stmb-sloth-advanced-fields .stmb-sloth-settings-rule { margin-block: 2px; }
 .popup.stmb-popup .stmb-sloth-composer-picker {
@@ -1978,3 +1982,15 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 .popup.stmb-popup .stmb-npc-adopt-list { display:grid; gap:5px; min-width:0; }
 .popup.stmb-popup .stmb-npc-adopt-row { display:grid; gap:2px; min-width:0; text-align:start; }
 .popup.stmb-popup .stmb-npc-adopt-row input[type="text"],.popup.stmb-popup .stmb-npc-adopt-row .text_pole { width:100%; margin:0; }
+
+
+/* NPC Workshop: compact fields, readable source previews and native scrolling. */
+.popup.stmb-popup .stmb-npc-workshop {text-align:start;min-width:0;gap:6px;}
+.popup.stmb-popup .stmb-npc-workshop :is(h3,h4,p,ul,pre) {margin:0;}
+.popup.stmb-popup .stmb-npc-workshop .stmb-npc-adopt-list {gap:0;border:1px solid var(--SmartThemeBorderColor);border-radius:6px;overflow:hidden;}
+.popup.stmb-popup .stmb-npc-workshop .stmb-npc-adopt-row {padding:6px 8px;border-bottom:1px solid var(--SmartThemeBorderColor);gap:3px;}
+.popup.stmb-popup .stmb-npc-workshop .stmb-npc-adopt-row:last-child {border-bottom:0;}
+.popup.stmb-popup .stmb-npc-workshop details {min-width:0;max-width:100%;text-align:start;}
+.popup.stmb-popup :is(.stmb-npc-workshop,.stmb-sloth-side-draft) pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:32vh;overflow:auto;font:inherit;line-height:1.4;}
+.popup.stmb-popup .stmb-npc-workshop .stmb-sloth-edit {gap:2px;margin:0;}
+.popup.stmb-popup .stmb-npc-workshop .stmb-sloth-edit :is(select,input) {min-height:28px;width:100%;box-sizing:border-box;margin:0;}

@@ -815,8 +815,8 @@ export async function compressSlothScene({entry,amount,focus,profile,settings,ve
  * Optional, explicitly invoked repair of ALREADY SAVED completed Scenes.
  * No model output can save data or authorize a causal merge on its own.
  */
-export async function suggestSlothSceneMerges({memory,chatIds,profile,settings,signal=null}) {
-    const catalog=buildNexusSceneMergeCatalog(memory,chatIds);
+export async function suggestSlothSceneMerges({memory,chatIds,profile,settings,signal=null,selectedUids=null}) {
+    const catalog=buildNexusSceneMergeCatalog(memory,chatIds,{selectedUids});
     if(catalog.length<2)return [];
     const ask=requester(profile,settings,signal);
     const prompt=[

@@ -9,7 +9,7 @@ import { SPLIT_ARCHIVE, SPLIT_FROM } from './nexusSceneSplitArchives.js';
 
 const assert = (value, message) => { if (!value) throw new Error(message); };
 
-export function buildNexusSceneMergeCatalog(memory, chatIds) {
+export function buildNexusSceneMergeCatalog(memory, chatIds, {selectedUids=null,maxChars=60000}={}) {
     assert(Array.isArray(chatIds) && chatIds.some(id => typeof id === 'string' && id.trim()),
         'A stable source chat identity is required.');
     // Fail on invalid/incomplete history before exposing anything to an AI.
@@ -30,10 +30,12 @@ export function buildNexusSceneMergeCatalog(memory, chatIds) {
             Number.isSafeInteger(entry.STMB_start) && Number.isSafeInteger(entry.STMB_end)
                 ? [[entry.STMB_start, entry.STMB_end]] : [],
     })).sort((a, b) => a.number - b.number);
-    if (JSON.stringify(catalog).length > 60000) {
+    const selected=selectedUids===null?catalog:catalog.filter(entry=>selectedUids.includes(entry.uid));
+    if(selectedUids!==null)assert(selected.length===selectedUids.length,'Scene merge selection contains an unknown or duplicate UID.');
+    if (JSON.stringify(selected).length > maxChars) {
         throw new Error('Existing Scene texts are too large for a safe single AI merge scan. Nothing changed.');
     }
-    return catalog;
+    return selected;
 }
 
 export function validateNexusSceneMergeCandidates(memory, catalog, response) {

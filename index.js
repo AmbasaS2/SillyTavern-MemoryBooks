@@ -12267,10 +12267,11 @@ function syncSlothComposerButton(settings = extension_settings.STMemoryBooks) {
   ensureSlothMiniMenu().attach(button, rightToolbar ? 'right' : 'left');
 }
 
+let slothSettingsActionActive=false;
 async function runSlothSettingsAction(button, popupElement, settings) {
   if (cancelSlothCollectionFrom(button) || activeSlothCollectionButton || activeSlothMiniOperation || isSlothOperationBusy()) return;
   if (getMemoryBooksMode(settings, getCurrentStmbChatRef(), getStmbChatKey()) !== 'sloth') return;
-  if (popupElement.querySelector('button[data-stmb-sloth-action]:disabled')) return;
+  if (slothSettingsActionActive || button.disabled) return;
   if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey())&&['merge','split'].includes(button.dataset.stmbSlothAction)){
     toastr.warning(translate('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict'),'STMemoryBooks');return;
   }
@@ -12289,7 +12290,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
       }),
     'collection-stats': () => showSlothCollectionStats(),
     'legacy-coverage': () => reviewSlothLegacyCoverage(),
-    'npc-migrate': () => migrateSlothNpcBook(),
+    'npc-migrate': () => migrateSlothNpcBook(maintenanceProfile),
     'undo-latest': () => runSlothUndoLatest(),
     merge: () => runNexusSceneMerge(maintenanceProfile),
     split: () => runNexusSceneSplit(maintenanceProfile),
@@ -12299,8 +12300,11 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   const action = button.dataset.stmbSlothAction;
   if (!Object.hasOwn(actions, action)) return;
   if(hasLocalSlothUndoPending(getSceneMarkers(),getCurrentStmbChatRef())&&action!=='undo-latest'){toastr.warning(translate('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'),'STMemoryBooks');return;}
-  const buttons = popupElement.querySelectorAll('button[data-stmb-sloth-action]');
-  for (const item of buttons) item.disabled = !['collect','nexus-health-review'].includes(action) || item !== button;
+  // A native child popup can cause a settings rerender. Never use a disabled
+  // sibling (or an old NodeList) as the operation lock.
+  slothSettingsActionActive=true;
+  const cancellable=['collect','nexus-health-review'].includes(action);
+  if(!cancellable)button.disabled=true;
   try {
     const result = await actions[action]();
     if (result?.saved) {
@@ -12311,7 +12315,8 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     console.error('🦥 STMemoryBooks', 'Sloth operation stopped:', error);
     toastr.error(error?.message || String(error), 'STMemoryBooks', { timeOut: 10000 });
   } finally {
-    for (const item of buttons) item.disabled = false;
+    button.disabled=false;
+    slothSettingsActionActive=false;
   }
 }
 

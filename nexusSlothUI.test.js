@@ -249,3 +249,34 @@ test('Scene merge asks for consent before AI analysis',()=>{
     assert.ok(body.indexOf('confirmation.show()')<body.indexOf('await suggestSlothSceneMerges'));
     assert.match(body,/reason:'analysis-cancelled'/);
 });
+
+
+test('Workshop cancel or error releases only its own lock, not unrelated disabled controls',async()=>{
+    const js=file('./index.js');
+    const start=js.indexOf('let slothSettingsActionActive=false;');
+    const end=js.indexOf('// Keep the Sloth action',start);
+    assert.ok(start>=0&&end>start);
+    const block=js.slice(start,end);
+    const other={disabled:true,dataset:{stmbSlothAction:'nexus-health'}};
+    const npc={disabled:false,dataset:{stmbSlothAction:'npc-migrate'}};
+    const next={disabled:false,dataset:{stmbSlothAction:'recall-apply'}};
+    let calls=0,release;
+    const popup={querySelector:()=>other,querySelectorAll:()=>[npc,other,next]};
+    const ctx={cancelSlothCollectionFrom:()=>false,activeSlothCollectionButton:null,activeSlothMiniOperation:null,
+        isSlothOperationBusy:()=>false,getMemoryBooksMode:()=> 'sloth',getCurrentStmbChatRef:()=>({}),getStmbChatKey:()=> 'chat',
+        getSlothSourceConflict:()=>false,getSceneMarkers:()=>({}),getSlothProfileConfiguration:()=>({}),
+        hasLocalSlothUndoPending:()=>false,migrateSlothNpcBook:()=>new Promise(resolve=>{release=resolve}),
+        applySlothNexusRecallSettings:async()=>{calls++;return {saved:false};},
+        currentPopupInstance:null,console,toastr:{warning(){},error(){}},translate:value=>value};
+    const action=vm.runInNewContext(block+'\nrunSlothSettingsAction',ctx);
+    const pending=action(npc,popup,{});
+    assert.equal(npc.disabled,true);
+    await action(next,popup,{});
+    assert.equal(calls,0);
+    release({saved:false});await pending;
+    assert.equal(npc.disabled,false);
+    assert.equal(other.disabled,true);
+    await action(next,popup,{});
+    assert.equal(calls,1);
+    assert.equal(next.disabled,false);
+});

@@ -419,7 +419,7 @@ export const settingsTemplate = Handlebars.compile(`
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="recall-apply"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRecallApplyExisting">Change existing memory injection</span></button>
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="undo-latest"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothUndoLatest">Undo latest verified collection</span></button>
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="legacy-coverage"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothLegacyCoverage">Register previously summarized ranges</span></button>
-                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="npc-migrate"><i class="fa-solid fa-address-book" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothNpcMigrateAction">Move Nexus NPC records</span></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="npc-migrate"><i class="fa-solid fa-address-book" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothNpcMigrateAction">Manage NPCs</span></button>
                 </div>
               </section>
             </div>
