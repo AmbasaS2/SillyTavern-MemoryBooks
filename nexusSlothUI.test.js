@@ -361,7 +361,7 @@ test('Side Prompt translation AI is a separate advanced selector',()=>{
     assert.match(runtime,/profile:translationProfile/);
 });
 
-test('default collection AI stays in Collection and optional chat AI appears only in Advanced',()=>{
+test('default collection AI stays in Collection and chat AI stays visible but disabled when unchecked in Advanced',()=>{
     const h=file('./templates.js'),source=file('./index.js'),css=file('./style.css');
     const collection=h.indexOf('id="stmb-sloth-collection-settings"'),advanced=h.indexOf('id="stmb-sloth-advanced"');
     const remember=h.indexOf('id="stmb-sloth-remember-profile"'),profile=h.indexOf('id="stmb-sloth-profile-select"');
@@ -369,16 +369,17 @@ test('default collection AI stays in Collection and optional chat AI appears onl
     assert.ok(collection<profile&&profile<advanced&&advanced<remember&&remember<chat&&chat<review);
     for(const id of ['stmb-sloth-profile-select','stmb-sloth-chat-profile-select'])
         assert.equal(h.split('id="'+id+'"').length-1,1);
-    assert.match(h,/id="stmb-sloth-chat-profile-row"[^>]+\{\{#unless slothRememberProfile\}\}hidden\{\{\/unless\}\}/);
+    assert.doesNotMatch(h,/id="stmb-sloth-chat-profile-row"[^>]+hidden/);
     assert.match(h,/id="stmb-sloth-chat-profile-select"[^>]+\{\{#unless slothRememberProfile\}\}disabled\{\{\/unless\}\}/);
-    assert.match(css,/#stmb-sloth-chat-profile-row\[hidden\]/);
+    assert.doesNotMatch(css,/#stmb-sloth-chat-profile-row\[hidden\]/);
     assert.match(h.slice(chat,h.indexOf('</select>',chat)),/slothChatMissing[\s\S]+isChatProfile[\s\S]+chatSelected/);
-    assert.match(source,/chatRow\.hidden=!markers\.slothChatProfile/);
+    assert.doesNotMatch(source,/chatRow\.hidden/);
+    assert.match(source,/if\(id==='stmb-sloth-chat-profile-select'\)select\.disabled=!markers\.slothChatProfile/);
     assert.match(source,/'stmb-sloth-profile-select':defaultValue/);
     assert.match(source,/'stmb-sloth-chat-profile-select':chatValue/);
 });
 
-test('actual profile change handler keeps global and chat-only settings independent and toggles visibility',async()=>{
+test('actual profile change handler keeps global and chat-only settings independent and toggles enabled state',async()=>{
     const {parseSlothProfileChoice,getSlothProfileChoice,getSlothProfileOptionValue,setGlobalSlothProfileChoice}=await import('./slothProfileSelection.js');
     const source=file('./index.js');
     const sync=source.slice(source.indexOf('function syncSlothProfileSelectors('),source.indexOf('async function runSlothCollectionEntryPoint('));
@@ -400,7 +401,7 @@ test('actual profile change handler keeps global and chat-only settings independ
     const value=id=>nodes.get(id).value;
     const visible=()=>!nodes.get('stmb-sloth-chat-profile-row').hidden;
     await apply('stmb-sloth-profile-select','0');
-    assert.equal(visible(),false);
+    assert.equal(visible(),true);
     assert.equal(nodes.get('stmb-sloth-chat-profile-select').disabled,true);
     await apply('stmb-sloth-remember-profile','',true);
     assert.equal(visible(),true);
@@ -415,8 +416,9 @@ test('actual profile change handler keeps global and chat-only settings independ
     assert.equal(getSlothProfileChoice(settings,markers).id,'chat');
     assert.equal(value('stmb-sloth-chat-profile-select'),'st:chat');
     await apply('stmb-sloth-remember-profile','',false);
-    assert.equal(visible(),false);
+    assert.equal(visible(),true);
     assert.equal(getSlothProfileChoice(settings,markers).key,'b');
+    assert.equal(nodes.get('stmb-sloth-chat-profile-select').disabled,true);
     const before=metadataSaves;
     await apply('stmb-sloth-chat-profile-select','0');
     assert.equal(metadataSaves,before);

@@ -282,7 +282,7 @@ export const settingsTemplate = Handlebars.compile(`
             </div>
             <small id="stmb-sloth-remember-profile-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothRememberProfileHelp" hidden>When enabled, choose a collection AI below for this chat only. When disabled, this chat uses the default AI in Collection settings.</small>
             {{#if slothCharacterAvailable}}
-            <label id="stmb-sloth-chat-profile-row" for="stmb-sloth-chat-profile-select" class="stmb-sloth-select-row" {{#unless slothRememberProfile}}hidden{{/unless}}>
+            <label id="stmb-sloth-chat-profile-row" for="stmb-sloth-chat-profile-select" class="stmb-sloth-select-row">
               <span data-i18n="STMemoryBooks_SlothAIModule">Memory collection AI</span>
               <select id="stmb-sloth-chat-profile-select" class="text_pole" {{#unless slothRememberProfile}}disabled{{/unless}}>
                 {{#if slothChatMissing}}
