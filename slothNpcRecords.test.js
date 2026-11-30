@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SLOTH_NPC_RECORDS_ID,listSlothNpcRecords,stageSlothNpcMigration,readSlothNpcChanges,stageSlothNpcChange,hasSlothNpcChatBinding,canBindSlothNpcBook,listSlothNpcAdoptionEntries,stageSlothNpcAdoption } from './slothNpcRecords.js';
-import { scopeNexusWorldInfo } from './nexusWorldInfoScope.js';
+import { scopeNexusWorldInfo,isManagedNexusWorld } from './nexusWorldInfoScope.js';
 import { getSlothSideDestination } from './slothSidePrompts.js';
 import { stageSlothSideIdentityRename } from './slothSideIdentity.js';
 
@@ -126,4 +126,12 @@ test('NPC book cannot also be a managed Nexus, Memory or another side destinatio
     assert.equal(canBindSlothNpcBook(settings,ref,'NPC',false),true);
     assert.equal(canBindSlothNpcBook(settings,ref,'NPC',true),false);
     assert.equal(canBindSlothNpcBook(settings,ref,'Existing NPC',false),true);
+});
+
+
+test('a character NPC destination is protected from Original memory writes, but blank roles are not reserved',()=>{
+    const settings={moduleSettings:{slothSideBooks:{[JSON.stringify(['A.png',SLOTH_NPC_RECORDS_ID])]:'NPC'}}};
+    assert.equal(isManagedNexusWorld(settings,'NPC'),true);
+    settings.moduleSettings.slothSideBooks[JSON.stringify(['A.png',SLOTH_NPC_RECORDS_ID])]='';
+    assert.equal(isManagedNexusWorld(settings,''),false);
 });

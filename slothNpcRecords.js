@@ -79,6 +79,7 @@ export function slothNpcBinding(settings,ref,chatScope){
         key:JSON.stringify(chatScope?[ref.avatarUrl,ref.fileName,SLOTH_NPC_RECORDS_ID]:[ref.avatarUrl,SLOTH_NPC_RECORDS_ID])};
 }
 export function isSlothNpcBoundBook(settings,name){
+    if(!name)return false;
     return ['slothSideBooks','slothSideChatBooks'].some(registry=>Object.entries(settings?.moduleSettings?.[registry]||{})
         .some(([key,book])=>{try{return book===name&&JSON.parse(key).at(-1)===SLOTH_NPC_RECORDS_ID;}catch{return false;}}));
 }

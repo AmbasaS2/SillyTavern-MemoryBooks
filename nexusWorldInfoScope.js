@@ -6,13 +6,13 @@ import { getMemoryBooksMode } from './memoryBooksMode.js';
 import { getNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
 import { getCharacterNexusRoles } from './nexusCharacterRoles.js';
 import { getSidePromptHistoryStreamKey } from './sidePromptHistory.js';
-import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding } from './slothNpcRecords.js';
+import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding,isSlothNpcBoundBook } from './slothNpcRecords.js';
 import { stableHashString } from './clipReviewPolicy.js';
 
 const names = roles => [roles?.nexus, roles?.memory].filter(name => typeof name === 'string' && name.trim());
 
 export function isManagedNexusWorld(settings, book) {
-    return [settings?.nexusCharacterRoles, settings?.nexusChatRoleOverrides]
+    return isSlothNpcBoundBook(settings,book) || [settings?.nexusCharacterRoles, settings?.nexusChatRoleOverrides]
         .some(store => Object.values(store || {}).some(roles => names(roles).includes(book))) ||
         Object.values(settings?.nexusChatScopedWorlds || {}).some(books => Array.isArray(books) && books.includes(book)) ||
         Object.values(settings?.moduleSettings?.slothSideChatBooks || {}).includes(book);
