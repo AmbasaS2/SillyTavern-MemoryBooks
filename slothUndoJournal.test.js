@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers} from './slothUndoJournal.js';
+import {createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers,getInheritedSlothUndoOrigin,hasLocalSlothUndoPending} from './slothUndoJournal.js';
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const roles={nexus:'N',memory:'M'},chatKey='chat';
 const N={entries:{1:{uid:1,content:'before',constant:true},9:{uid:9,content:'protected',outletName:'x'}}},M={entries:{2:{uid:2,content:'old scene',STMB_chatId:'c',STMB_sourceRanges:[[0,1]],constant:true}}};
@@ -15,6 +15,16 @@ const state=(name,original,staged)=>({name,original,staged});
 function journal(){let j=createSlothUndoJournal({id:'one',chatKey,roles,states:[state('N',N,afterN),state('M',M,afterM)],chat,sourceIds:[2,3,4,5],markers,chatIds:['c']},hash);
  j=appendSlothUndoBook(j,state('S',side,afterSide),hash);return readySlothUndoJournal(j,current,hash);}
 const fresh=()=>new Map([['N',structuredClone(afterN)],['M',structuredClone(afterM)],['S',structuredClone(afterSide)]]);
+test('only a valid marker for another chat of the same character is treated as inherited',()=>{
+ const ref={type:'character',avatarUrl:'A.png',fileName:'branch'};
+ const pending={version:1,id:'one',chatKey:'character:A.png:parent'};
+ assert.equal(getInheritedSlothUndoOrigin(pending,ref).fileName,'parent');
+ assert.equal(hasLocalSlothUndoPending({slothUndoPending:pending},ref),false);
+ for(const other of ['character:A.png:branch','character:B.png:parent','group:42:parent','character:A.png:../parent']){
+  assert.equal(hasLocalSlothUndoPending({slothUndoPending:{...pending,chatKey:other}},ref),true);
+ }
+ assert.equal(hasLocalSlothUndoPending({slothUndoPending:{...pending,version:2}},ref),true);
+});
 test('inverse restores Nexus content, Scene creation and rotation, Side Prompt and receipt without touching protected entries',()=>{
  const j=journal(),m={...markers,slothCollection:current};
  assert.equal(validateSlothUndoOrigin(j,{chatKey,roles,markers:m,chat},hash),true);

@@ -1,9 +1,12 @@
 {
+    "STMemoryBooks_SlothProviderRequestFailed": "Permintaan model gagal. Periksa profil koneksi.",
+    "STMemoryBooks_SlothProviderRequestStatus": "Permintaan model gagal (HTTP {{status}}). Periksa profil koneksi.",
+    "STMemoryBooks_SlothLorebookReadFailed": "Buku lore “{{name}}” tidak dapat dibaca dari SillyTavern (HTTP {{status}}).",
     "STMemoryBooks_SlothBranchCopyTipRequired": "Salin buku lore dari pesan terakhir yang tersimpan di obrolan induk. Untuk cabang dari pesan sebelumnya, mulai dengan buku kosong.",
     "STMemoryBooks_SlothBranchUseLinked": "Lanjutkan dengan buku lore tertaut",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "Gunakan buku lore yang tertaut ke karakter di obrolan ini? Obrolan yang menggunakan buku yang sama berbagi ingatan.",
     "STMemoryBooks_SlothBranchChooseBooks": "Pilih cara cabang ini menggunakan buku lore di Buku khusus obrolan / cabang terlebih dahulu.",
-    "STMemoryBooks_SlothBranchOptionsHelp": "Gunakan buku lore tertaut untuk melanjutkan cerita yang sama. Untuk memisahkan ingatan, salin buku dari akhir obrolan induk yang tersimpan atau mulai dengan buku kosong dari pesan sebelumnya.",
+    "STMemoryBooks_SlothBranchOptionsHelp": "Secara default buku yang tertaut digunakan. Pilih opsi hanya jika cabang memerlukan buku sendiri. Penyalinan dapat dilakukan dari keadaan terakhir chat asal yang disimpan. Cabang sebelumnya dapat dimulai dengan buku kosong. Pesan yang disembunyikan tetap tersembunyi.",
     "STMemoryBooks_Profile_UseGlobalDefault": "Gunakan default global",
     "STMemoryBooks_Profile_MissingFallback": "Profil tidak ditemukan — menggunakan default",
     "STMemoryBooks_Profile_RememberChat": "Pilihan profil diingat untuk chat ini.",
@@ -119,7 +122,7 @@
     "STMemoryBooks_SlothAutoLastChecked": "Pemeriksaan terakhir: {{count}} / {{threshold}} {{unit}}",
     "STMemoryBooks_SlothAutoUpperBound": "Pemeriksaan terakhir: maksimal {{count}} {{unit}} (hitungan tepat ditunda)",
     "STMemoryBooks_SlothAutoWaiting": "Siap — diperiksa setelah balasan berikutnya.",
-    "STMemoryBooks_SlothHideRecent": "Pesan terkumpul terbaru yang tetap terlihat",
+    "STMemoryBooks_SlothHideRecent": "Pesan terbaru yang tetap terlihat setelah koleksi",
     "STMemoryBooks_SlothHideHelpTitle": "Cara menyembunyikan pesan",
     "STMemoryBooks_SlothHideHelp": "Jika Anda memilih menyembunyikan pesan setelah pengumpulan, 0 menyembunyikan semua pesan yang disimpan pada pengumpulan ini. Angka 6 menyisakan enam pesan tersimpan terakhir. Pesan yang belum dikumpulkan tetap terlihat.",
     "STMemoryBooks_SlothCommandHelp": "Kumpulkan memori yang belum diproses.",
@@ -2001,7 +2004,7 @@
     "STMemoryBooks_SlothRecoveryNotDurable": "Respons dipertahankan di tab ini, tetapi file pemulihan belum diverifikasi. Coba lagi tanpa permintaan AI lain sebelum menyimpan ingatan.",
     "STMemoryBooks_SlothRecoveryUnavailable": "File pemulihan tidak dapat diperiksa. Pengumpulan otomatis dijeda.",
     "STMemoryBooks_SlothPaidDraftFailed": "Respons AI yang diterima telah dipertahankan. Tekan Kumpulkan lagi untuk memeriksa atau memproses ulang tanpa permintaan AI lain.",
-    "STMemoryBooks_SlothAutoLinkCharacterBooks": "Sinkronkan lorebook tambahan karakter secara otomatis",
+    "STMemoryBooks_SlothAutoLinkCharacterBooks": "Tautkan buku karakter otomatis",
     "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Menetapkan atau menghapus Nexus dan Memory juga memperbarui lorebook tambahan karakter.",
     "STMemoryBooks_SlothAutoLinkReconnect": "Hubungkan kembali lorebook terpilih",
     "STMemoryBooks_SlothAutoLinkInvalid": "Pilih lorebook yang tersedia untuk karakter ini.",
@@ -2171,5 +2174,7 @@
     "STMemoryBooks_SlothAdvancedMiniMenu": "Menu mini",
     "STMemoryBooks_SlothAdvancedChat": "Pengelolaan chat dan memori",
     "STMemoryBooks_SlothUndoEnabled": "Pemulihan otomatis setelah penghapusan",
-    "STMemoryBooks_SlothReminderHelp": "Tetap berfungsi saat koleksi otomatis mati. Hanya menghitung pesan terlihat yang belum dikoleksi setelah titik awal; tidak memanggil AI."
+    "STMemoryBooks_SlothReminderHelp": "Tetap berfungsi saat koleksi otomatis mati. Hanya menghitung pesan terlihat yang belum dikoleksi setelah titik awal; tidak memanggil AI.",
+    "STMemoryBooks_SlothBranchSettings": "Buku chat cabang",
+    "STMemoryBooks_SlothBranchFinishPending": "Selesaikan penyalinan buku cabang yang sedang berlangsung terlebih dahulu."
 }

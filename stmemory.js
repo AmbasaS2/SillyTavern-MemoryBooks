@@ -427,7 +427,11 @@ async function sendViaChatCompletionService(body, signal, presetName = '', conne
             // A direct retry would discard the connection profile's key,
             // routing and preset, and can compound a provider rate limit.
             // ST wraps connection-profile provider failures in a generic error.
-            throw error?.cause instanceof Error ? error.cause : error;
+            const cause=error?.cause instanceof Error ? error.cause : error;
+            if(!singleAttempt)throw cause;
+            throw Object.assign(new Error(cause?.message||String(cause),{cause}),{
+                code:'STMB_PROVIDER_REQUEST_FAILED',status:cause?.status??error?.status,
+            });
         }
         console.warn('🦥 STMemoryBooks', `${MODULE_NAME}: ChatCompletionService request failed; falling back to STMB request path.`, error);
         return { result: null, error };
@@ -675,6 +679,7 @@ export async function sendRawCompletionRequest({
             providerBody = '';
         }
         const err = new Error(`LLM request failed: ${res.status} ${res.statusText}`);
+        err.code = 'STMB_PROVIDER_REQUEST_FAILED';
         err.status = res.status;
         if (providerBody) {
             err.providerBody = providerBody;

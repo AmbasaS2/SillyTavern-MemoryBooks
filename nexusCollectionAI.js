@@ -142,9 +142,19 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
             verifyOrigin();
             return estimate;
         }:null;
-        const {text,full}=await requestCompletion({...connection,prompt,extra,signal,singleAttempt,...(beforeRequest?{beforeRequest}:{}),...(onRequestMetric?{onRequestMetric,metricPhase:phase==='Summary review'?'review':'collection'}:{})});
+        let response;
+        try{
+            response=await requestCompletion({...connection,prompt,extra,signal,singleAttempt,...(beforeRequest?{beforeRequest}:{}),...(onRequestMetric?{onRequestMetric,metricPhase:phase==='Summary review'?'review':'collection'}:{})});
+        }catch(error){
+            if(error?.code!=='STMB_PROVIDER_REQUEST_FAILED')throw error;
+            const message=Number.isInteger(error.status)
+                ?translate('The model request failed (HTTP {{status}}). Check the connection profile.','STMemoryBooks_SlothProviderRequestStatus').replace('{{status}}',String(error.status))
+                :translate('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed');
+            throw new Error(message,{cause:error});
+        }
+        const {text,full}=response;
         if(signal?.aborted)throw new Error('Collection cancelled.');
-        if(full?.error)throw new Error(phase+': the selected provider returned an error instead of a draft.',{cause:full.error});
+        if(full?.error)throw new Error(translate('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed'),{cause:full.error});
         onUsage(full?.usage,phase,estimate);
         return parse(text,phase);
     };

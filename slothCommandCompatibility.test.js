@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {parseSlothMiniRange,parseSlothMiniStart} from './slothMiniMenu.js';
 import {resolveSlothMemoryBoundary} from './slothMemoryBoundary.js';
+import {hasLocalSlothUndoPending} from './slothUndoJournal.js';
 
 const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
 const slice=(a,b)=>{const start=source.indexOf(a),end=source.indexOf(b,start+a.length);assert.ok(start>=0&&end>start);return source.slice(start,end);};
@@ -84,7 +85,7 @@ function actionFixture(){
     const calls=[],results=[],notices=[];let popupCount=0;
     const chat=Array.from({length:100},(_,i)=>({mes:String(i)}));
     const ref={type:'character',fileName:'chat'};
-    const env={initializeSettings:()=>({}),structuredClone,getCurrentStmbChatRef:()=>ref,getStmbChatKey:()=> 'chat',
+    const env={initializeSettings:()=>({}),structuredClone,getCurrentStmbChatRef:()=>ref,getStmbChatKey:()=> 'chat',hasLocalSlothUndoPending,
         getMemoryBooksMode:()=> 'sloth',isOriginalMemoryBooksChat:()=>false,extension_settings:{STMemoryBooks:{}},chat,getSceneMarkers:()=>({}),
         slothMiniBusy:()=>false,slothMiniMenu:{refresh(){}},activeSlothMiniOperation:null,AbortController,parseSlothMiniRange,parseSlothMiniStart,
         showSlothMiniInput:async()=>{popupCount++;return {confirmed:true,value:[20,25]};},

@@ -1,9 +1,12 @@
 {
+    "STMemoryBooks_SlothProviderRequestFailed": "Falló la solicitud al modelo. Revisa el perfil de conexión.",
+    "STMemoryBooks_SlothProviderRequestStatus": "Falló la solicitud al modelo (HTTP {{status}}). Revisa el perfil de conexión.",
+    "STMemoryBooks_SlothLorebookReadFailed": "No se pudo leer el libro «{{name}}» desde SillyTavern (HTTP {{status}}).",
     "STMemoryBooks_SlothBranchCopyTipRequired": "Copia los libros desde el último mensaje guardado del chat original. Si la rama empieza antes, usa libros vacíos.",
     "STMemoryBooks_SlothBranchUseLinked": "Continuar con los libros vinculados",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "¿Usar en este chat los libros vinculados al personaje? Los chats que usan los mismos libros comparten recuerdos.",
     "STMemoryBooks_SlothBranchChooseBooks": "Primero elige cómo usa los libros esta rama en Libros por chat / ramas.",
-    "STMemoryBooks_SlothBranchOptionsHelp": "Usa los libros vinculados para continuar la misma historia. Para separar los recuerdos, copia los libros al final guardado del chat original o empieza con libros vacíos desde un punto anterior.",
+    "STMemoryBooks_SlothBranchOptionsHelp": "Por defecto se usan los libros vinculados. Elige una opción solo si la rama necesita libros independientes. La copia es posible desde el último estado guardado del chat original. Las ramas anteriores pueden comenzar con libros vacíos. Los mensajes ocultos permanecen ocultos.",
     "STMemoryBooks_Profile_UseGlobalDefault": "Usar el valor predeterminado global",
     "STMemoryBooks_Profile_MissingFallback": "Falta el perfil — se usa el predeterminado",
     "STMemoryBooks_Profile_RememberChat": "La selección del perfil se recuerda para este chat.",
@@ -119,7 +122,7 @@
     "STMemoryBooks_SlothAutoLastChecked": "Última comprobación: {{count}} / {{threshold}} {{unit}}",
     "STMemoryBooks_SlothAutoUpperBound": "Última comprobación: como máximo {{count}} {{unit}} (recuento exacto pendiente)",
     "STMemoryBooks_SlothAutoWaiting": "Listo: se comprobará después de la siguiente respuesta.",
-    "STMemoryBooks_SlothHideRecent": "Mensajes recopilados recientes que se mantienen visibles",
+    "STMemoryBooks_SlothHideRecent": "Mensajes recientes que permanecen visibles tras recopilar",
     "STMemoryBooks_SlothHideHelpTitle": "Cómo funciona ocultar mensajes",
     "STMemoryBooks_SlothHideHelp": "Si eliges ocultar mensajes tras recopilar recuerdos, 0 oculta todos los mensajes guardados esta vez. Con 6 siguen visibles los últimos seis mensajes guardados. Los mensajes que aún no se han guardado siguen visibles.",
     "STMemoryBooks_SlothCommandHelp": "Recopila los recuerdos pendientes.",
@@ -2001,7 +2004,7 @@
     "STMemoryBooks_SlothRecoveryNotDurable": "La respuesta se conserva en esta pestaña, pero el archivo de recuperación no está verificado. Reintenta sin otra solicitud a la IA antes de guardar los recuerdos.",
     "STMemoryBooks_SlothRecoveryUnavailable": "No se pudo comprobar el archivo de recuperación. La recopilación automática está en pausa.",
     "STMemoryBooks_SlothPaidDraftFailed": "Se ha conservado la respuesta de la IA. Vuelve a pulsar Recopilar para revisarla o reprocesarla sin otra solicitud a la IA.",
-    "STMemoryBooks_SlothAutoLinkCharacterBooks": "Sincronizar automáticamente los lorebooks adicionales del personaje",
+    "STMemoryBooks_SlothAutoLinkCharacterBooks": "Vincular automáticamente los libros del personaje",
     "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Al asignar o desasignar Nexus y Memory, también se actualizan los lorebooks adicionales del personaje.",
     "STMemoryBooks_SlothAutoLinkReconnect": "Volver a vincular los lorebooks seleccionados",
     "STMemoryBooks_SlothAutoLinkInvalid": "Elige un lorebook disponible para este personaje.",
@@ -2171,5 +2174,7 @@
     "STMemoryBooks_SlothAdvancedMiniMenu": "Minimenú",
     "STMemoryBooks_SlothAdvancedChat": "Gestión del chat y recuerdos",
     "STMemoryBooks_SlothUndoEnabled": "Reversión automática tras eliminar mensajes",
-    "STMemoryBooks_SlothReminderHelp": "Funciona aunque la recopilación automática esté desactivada. Solo cuenta los mensajes visibles aún no recopilados desde el punto de inicio; no llama a la IA."
+    "STMemoryBooks_SlothReminderHelp": "Funciona aunque la recopilación automática esté desactivada. Solo cuenta los mensajes visibles aún no recopilados desde el punto de inicio; no llama a la IA.",
+    "STMemoryBooks_SlothBranchSettings": "Libros del chat de la rama",
+    "STMemoryBooks_SlothBranchFinishPending": "Termina primero la copia de libros de la rama en curso."
 }

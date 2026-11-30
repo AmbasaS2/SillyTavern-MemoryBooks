@@ -155,13 +155,13 @@ test('default Sloth without role setup does not silently fall through to legacy 
     assert.equal(h.resolve('memory',a,h.settings).state,'unassigned');
 });
 
-test('native branches cannot resolve the parent default even before any copy exists',()=>{
+test('unprepared native branches resolve ordinary linked books; only an actual pending copy is blocked',()=>{
     const h=originHarness(),ref={type:'character',avatarUrl:'A.png',fileName:'chat-a - Branch #1',mainChat:'chat-a'};
     const key='character:A.png:'+ref.fileName;
-    assert.equal(h.resolve('memory',ref,h.settings).state,'branch-pending');
+    assert.equal(h.resolve('memory',ref,h.settings).name,'A Memory');
     h.settings.nexusChatRoleOverrides={};
     setNexusChatRoleOverride(h.settings.nexusChatRoleOverrides,ref,key,{nexus:'A Nexus',memory:'A Memory'});
-    assert.equal(h.resolve('nexus',ref,h.settings).state,'branch-pending');
+    assert.equal(h.resolve('nexus',ref,h.settings).name,'A Nexus');
     h.world_info.charLore[0].extraBooks.push('Branch N','Branch M');h.world_names.push('Branch N','Branch M');
     setNexusChatRoleOverride(h.settings.nexusChatRoleOverrides,ref,key,{nexus:'Branch N',memory:'Branch M'});
     h.settings.nexusChatRoleOverrides[key].branchPending=true;

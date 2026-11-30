@@ -1,9 +1,12 @@
 {
+    "STMemoryBooks_SlothProviderRequestFailed": "模型請求失敗。請檢查連線設定。",
+    "STMemoryBooks_SlothProviderRequestStatus": "模型請求失敗（HTTP {{status}}）。請檢查連線設定。",
+    "STMemoryBooks_SlothLorebookReadFailed": "無法從 SillyTavern 讀取世界書「{{name}}」（HTTP {{status}}）。",
     "STMemoryBooks_SlothBranchCopyTipRequired": "請從原聊天最後一則已儲存的訊息複製世界書。若從較早的訊息分支，請使用空白世界書。",
     "STMemoryBooks_SlothBranchUseLinked": "使用已連結的世界書繼續",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "要在這個聊天中使用角色已連結的世界書嗎？使用同一本世界書的聊天會共用記憶。",
     "STMemoryBooks_SlothBranchChooseBooks": "請先在「聊天專用世界書 / 分支」中選擇世界書的使用方式。",
-    "STMemoryBooks_SlothBranchOptionsHelp": "使用已連結的世界書可以延續同一故事。若要分開記憶，可在原聊天已儲存的結尾複製世界書，或從較早的訊息使用空白世界書。",
+    "STMemoryBooks_SlothBranchOptionsHelp": "預設使用已連結的世界書。僅在需要分支專用世界書時選擇一個選項。原書複製僅適用於原聊天最後儲存的時間點。較早的分支可從空世界書開始。已隱藏的訊息保持隱藏。",
     "STMemoryBooks_Profile_UseGlobalDefault": "使用全域預設設定",
     "STMemoryBooks_Profile_MissingFallback": "設定檔遺失 — 使用預設設定",
     "STMemoryBooks_Profile_RememberChat": "此聊天會記住所選的設定檔。",
@@ -119,7 +122,7 @@
     "STMemoryBooks_SlothAutoLastChecked": "上次檢查：{{count}} / {{threshold}} {{unit}}",
     "STMemoryBooks_SlothAutoUpperBound": "上次檢查：最多 {{count}} {{unit}}（暫緩精確計數）",
     "STMemoryBooks_SlothAutoWaiting": "已準備就緒，下次回覆後檢查。",
-    "STMemoryBooks_SlothHideRecent": "保留顯示的最新已收集訊息數",
+    "STMemoryBooks_SlothHideRecent": "收集後保留可見的最近訊息數",
     "STMemoryBooks_SlothHideHelpTitle": "隱藏訊息說明",
     "STMemoryBooks_SlothHideHelp": "選擇收集後隱藏訊息時，此設定才會生效。設為 0 會隱藏本次儲存的所有訊息。設為 6 會保留最後儲存的六則訊息。尚未收集的訊息仍然可見。",
     "STMemoryBooks_SlothCommandHelp": "收集尚未收集的記憶。",
@@ -2001,7 +2004,7 @@
     "STMemoryBooks_SlothRecoveryNotDurable": "回覆保留在目前分頁，但復原檔案尚未驗證。儲存記憶前請在不發起新 AI 請求的情況下重試。",
     "STMemoryBooks_SlothRecoveryUnavailable": "無法檢查復原檔案。自動收集已暫停。",
     "STMemoryBooks_SlothPaidDraftFailed": "已保留收到的 AI 回覆。再次點選收集即可檢查或重新處理，無需再次請求 AI。",
-    "STMemoryBooks_SlothAutoLinkCharacterBooks": "自動同步角色附加世界書",
+    "STMemoryBooks_SlothAutoLinkCharacterBooks": "自動連結角色世界書",
     "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "指定或取消 Nexus 和 Memory 時，也會更新角色的附加世界書。",
     "STMemoryBooks_SlothAutoLinkReconnect": "重新連結所選世界書",
     "STMemoryBooks_SlothAutoLinkInvalid": "請選擇此角色可用的世界書。",
@@ -2171,5 +2174,7 @@
     "STMemoryBooks_SlothAdvancedMiniMenu": "迷你選單",
     "STMemoryBooks_SlothAdvancedChat": "聊天與記憶管理",
     "STMemoryBooks_SlothUndoEnabled": "刪除訊息時自動回復",
-    "STMemoryBooks_SlothReminderHelp": "關閉自動收集後仍可使用。只統計收集起點後尚未收集的可見訊息，不呼叫 AI。"
+    "STMemoryBooks_SlothReminderHelp": "關閉自動收集後仍可使用。只統計收集起點後尚未收集的可見訊息，不呼叫 AI。",
+    "STMemoryBooks_SlothBranchSettings": "分支聊天世界書設定",
+    "STMemoryBooks_SlothBranchFinishPending": "請先完成正在進行的分支世界書複製。"
 }

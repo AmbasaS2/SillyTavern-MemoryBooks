@@ -1,9 +1,12 @@
 {
+    "STMemoryBooks_SlothProviderRequestFailed": "Die Modellanfrage ist fehlgeschlagen. Prüfe das Verbindungsprofil.",
+    "STMemoryBooks_SlothProviderRequestStatus": "Die Modellanfrage ist fehlgeschlagen (HTTP {{status}}). Prüfe das Verbindungsprofil.",
+    "STMemoryBooks_SlothLorebookReadFailed": "Das Weltenbuch „{{name}}“ konnte nicht aus SillyTavern gelesen werden (HTTP {{status}}).",
     "STMemoryBooks_SlothBranchCopyTipRequired": "Kopiere Weltenbücher von der letzten gespeicherten Nachricht des Elternchats. Starte bei einem früheren Abzweig mit leeren Büchern.",
     "STMemoryBooks_SlothBranchUseLinked": "Mit verknüpften Weltenbüchern fortfahren",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "Die mit der Figur verknüpften Weltenbücher in diesem Chat verwenden? Chats mit denselben Büchern teilen ihre Erinnerungen.",
     "STMemoryBooks_SlothBranchChooseBooks": "Wähle zuerst unter Chatspezifische Bücher / Verzweigungen, wie dieser Zweig Weltenbücher verwendet.",
-    "STMemoryBooks_SlothBranchOptionsHelp": "Verknüpfte Weltenbücher setzen dieselbe Geschichte fort. Für getrennte Erinnerungen kannst du am gespeicherten Ende die Bücher kopieren oder bei einem früheren Abzweig mit leeren Büchern beginnen.",
+    "STMemoryBooks_SlothBranchOptionsHelp": "Standardmäßig werden die verknüpften Lorebücher verwendet. Wähle nur dann eine Option, wenn der Zweig eigene Bücher benötigt. Eine Kopie ist am letzten gespeicherten Stand des ursprünglichen Chats möglich. Frühere Zweige können mit leeren Büchern beginnen. Ausgeblendete Nachrichten bleiben ausgeblendet.",
     "STMemoryBooks_Profile_UseGlobalDefault": "Globalen Standard verwenden",
     "STMemoryBooks_Profile_MissingFallback": "Profil fehlt — Standard wird verwendet",
     "STMemoryBooks_Profile_RememberChat": "Die Profilauswahl wird für diesen Chat gespeichert.",
@@ -119,7 +122,7 @@
     "STMemoryBooks_SlothAutoLastChecked": "Zuletzt geprüft: {{count}} / {{threshold}} {{unit}}",
     "STMemoryBooks_SlothAutoUpperBound": "Zuletzt geprüft: höchstens {{count}} {{unit}} (genaue Zählung ausstehend)",
     "STMemoryBooks_SlothAutoWaiting": "Bereit – Prüfung nach der nächsten Antwort.",
-    "STMemoryBooks_SlothHideRecent": "Neueste gesammelte Nachrichten sichtbar lassen",
+    "STMemoryBooks_SlothHideRecent": "Nach dem Sammeln sichtbare letzte Nachrichten",
     "STMemoryBooks_SlothHideHelpTitle": "So funktioniert das Ausblenden",
     "STMemoryBooks_SlothHideHelp": "Wenn du Nachrichten nach der Sammlung ausblendest, blendet 0 alle diesmal gespeicherten Nachrichten aus. Bei 6 bleiben die letzten sechs gespeicherten Nachrichten sichtbar. Nicht gesammelte Nachrichten bleiben sichtbar.",
     "STMemoryBooks_SlothCommandHelp": "Sammelt noch nicht erfasste Erinnerungen.",
@@ -2001,7 +2004,7 @@
     "STMemoryBooks_SlothRecoveryNotDurable": "Die Antwort bleibt in diesem Tab, aber die Wiederherstellungsdatei ist nicht verifiziert. Versuche es vor dem Speichern der Erinnerungen erneut, ohne eine weitere KI-Anfrage zu senden.",
     "STMemoryBooks_SlothRecoveryUnavailable": "Die Wiederherstellungsdatei konnte nicht geprüft werden. Die automatische Sammlung ist pausiert.",
     "STMemoryBooks_SlothPaidDraftFailed": "Die KI-Antwort wurde aufbewahrt. Klicke erneut auf Sammeln, um sie ohne weitere KI-Anfrage zu prüfen oder erneut zu verarbeiten.",
-    "STMemoryBooks_SlothAutoLinkCharacterBooks": "Zusätzliche Charakter-Lorebooks automatisch synchronisieren",
+    "STMemoryBooks_SlothAutoLinkCharacterBooks": "Charakter-Lorebücher automatisch verknüpfen",
     "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Das Zuweisen oder Entfernen von Nexus und Memory aktualisiert auch die zusätzlichen Lorebooks des Charakters.",
     "STMemoryBooks_SlothAutoLinkReconnect": "Ausgewählte Lorebooks erneut verknüpfen",
     "STMemoryBooks_SlothAutoLinkInvalid": "Wähle ein für diesen Charakter verfügbares Lorebook.",
@@ -2171,5 +2174,7 @@
     "STMemoryBooks_SlothAdvancedMiniMenu": "Mini-Menü",
     "STMemoryBooks_SlothAdvancedChat": "Chat- und Speicherverwaltung",
     "STMemoryBooks_SlothUndoEnabled": "Automatischer Rollback nach Löschung",
-    "STMemoryBooks_SlothReminderHelp": "Funktioniert auch bei deaktivierter automatischer Sammlung. Zählt nur sichtbare, noch nicht gesammelte Nachrichten nach dem Startpunkt; kein KI-Aufruf."
+    "STMemoryBooks_SlothReminderHelp": "Funktioniert auch bei deaktivierter automatischer Sammlung. Zählt nur sichtbare, noch nicht gesammelte Nachrichten nach dem Startpunkt; kein KI-Aufruf.",
+    "STMemoryBooks_SlothBranchSettings": "Lorebücher für den Zweig-Chat",
+    "STMemoryBooks_SlothBranchFinishPending": "Beende zuerst den laufenden Kopiervorgang für die Zweigbücher."
 }

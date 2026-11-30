@@ -19,10 +19,12 @@ test('a provider error inside an HTTP success response is not treated as AI JSON
     const makeRequest=vm.runInNewContext(source.slice(start,end)+'\nrequester',{
         resolveConnection:()=>({api:'nanogpt',model:'active-model'}),
         oai_settings:{},
+        translate:message=>message,
         parseStrictJSON:parse,
         requestCompletion:async()=>({text:'',full:{error:{message:'Bad Request'}}}),
     });
-    await assert.rejects(makeRequest({},{})('original','Scene'),/selected provider returned an error/);
+    await assert.rejects(makeRequest({},{})('original','Scene'),error=>
+        /model request failed/i.test(error.message)&&error.cause?.message==='Bad Request');
 });
 test('strict JSON parser accepts exact JSON and a JSON fence without rewriting malformed values',()=>{
     assert.equal(parse('{"events":[]}', 'plan').events.length,0);

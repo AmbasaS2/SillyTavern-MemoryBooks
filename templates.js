@@ -92,14 +92,6 @@ export const settingsTemplate = Handlebars.compile(`
               <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothMissingRole">A selected book is no longer linked to this character. Reconnect it or choose another.</p>
               {{/if}}{{/if}}
             {{/if}}
-            <div class="stmb-sloth-help-row">
-            <label class="checkbox_label stmb-sloth-chat-override" for="stmb-sloth-auto-link-character-books">
-              <input id="stmb-sloth-auto-link-character-books" type="checkbox" aria-describedby="stmb-sloth-auto-link-help" {{#if slothAutoLinkCharacterBooks}}checked{{/if}}>
-              <span data-i18n="STMemoryBooks_SlothAutoLinkCharacterBooks">Automatically sync character lorebooks</span>
-            </label>
-            <button type="button" id="stmb-sloth-auto-link-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-auto-link-help" aria-label="Automatically sync character lorebooks" data-i18n="[aria-label]STMemoryBooks_SlothAutoLinkCharacterBooks"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
-            </div>
-            <small id="stmb-sloth-auto-link-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothAutoLinkCharacterBooksHelp" hidden>Assigning or clearing Nexus and Memory also updates the character's auxiliary lorebooks.</small>
             {{#if slothCanReconnect}}
             <button type="button" id="stmb-sloth-reconnect-role-books" class="menu_button" data-i18n="STMemoryBooks_SlothAutoLinkReconnect">Reconnect selected lorebooks</button>
             {{/if}}
@@ -110,38 +102,37 @@ export const settingsTemplate = Handlebars.compile(`
             </label>
             {{/if}}
             <details id="stmb-sloth-chat-books" class="stmb-workspace-drawer stmb-sloth-chat-books">
-              <summary><span data-i18n="STMemoryBooks_SlothChatBooksSettings">Chat-specific books / branches</span>{{#if slothBranchPending}}<span class="stmb-sloth-branch-status" data-i18n="STMemoryBooks_SlothBranchNeedsBooks">Branch setup needed</span>{{/if}}</summary>
-              {{#if slothBranch}}
-                {{#unless slothBranchPending}}<p class="stmb-sloth-branch-status" data-i18n="STMemoryBooks_SlothBranchIndependent">Using independent branch books</p>{{/unless}}
-                {{#if slothBranchPending}}
-                <div class="stmb-sloth-controls">
-                  {{#if slothBranchCanUseLinked}}
-                  <button type="button" class="menu_button" data-stmb-sloth-action="branch-linked" data-i18n="STMemoryBooks_SlothBranchUseLinked">Continue with linked lorebooks</button>
-                  {{/if}}
-                  <button type="button" class="menu_button" data-stmb-sloth-action="branch-copy" data-i18n="STMemoryBooks_SlothBranchCopy">Copy parent lorebooks</button>
-                  <button type="button" class="menu_button" data-stmb-sloth-action="branch-empty" data-i18n="STMemoryBooks_SlothBranchEmpty">Start with empty lorebooks</button>
-                </div>
-                {{/if}}
-              {{else}}
-                {{#if slothChatOverrideAvailable}}
-                <div class="stmb-sloth-help-row">
-                  <label class="checkbox_label stmb-sloth-chat-override" for="stmb-sloth-chat-override">
-                    <input id="stmb-sloth-chat-override" type="checkbox" aria-describedby="stmb-sloth-chat-override-help" {{#if slothChatOverrideActive}}checked{{/if}}>
-                    <span data-i18n="STMemoryBooks_SlothChatOverride">Choose books for this chat only</span>
-                  </label>
-                  <button type="button" id="stmb-sloth-chat-override-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-chat-override-help" aria-label="Choose books for this chat only" data-i18n="[aria-label]STMemoryBooks_SlothChatOverride"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
-                </div>
-                <small id="stmb-sloth-chat-override-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothChatOverrideHelp" hidden>Other chats still use the character's default books.</small>
-                {{/if}}
-                {{#if slothChatOverrideInvalid}}
-                <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothChatOverrideInvalid">This chat override is invalid. Turn it off, or choose two different connected lorebooks.</p>
-                {{/if}}
-              {{/if}}
+              <summary><span data-i18n="STMemoryBooks_SlothChatBooksSettings">Chat-specific books / branches</span></summary>
+              {{#if slothChatOverrideAvailable}}
               <div class="stmb-sloth-help-row">
-                <label class="checkbox_label" for="stmb-sloth-copy-on-branch"><input id="stmb-sloth-copy-on-branch" type="checkbox" aria-describedby="stmb-sloth-branch-help" {{#if slothCopyOnBranch}}checked{{/if}}><span data-i18n="STMemoryBooks_SlothBranchAuto">Automatically copy books when branching</span></label>
-                <button type="button" id="stmb-sloth-branch-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-branch-help" aria-label="Branch lorebook help" data-i18n="[aria-label]STMemoryBooks_SlothChatBooksSettings"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+                <label class="checkbox_label stmb-sloth-chat-override" for="stmb-sloth-chat-override">
+                  <input id="stmb-sloth-chat-override" type="checkbox" aria-describedby="stmb-sloth-chat-override-help" {{#if slothChatOverrideActive}}checked{{/if}}>
+                  <span data-i18n="STMemoryBooks_SlothChatOverride">Choose books for this chat only</span>
+                </label>
+                <button type="button" id="stmb-sloth-chat-override-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-chat-override-help" aria-label="Choose books for this chat only" data-i18n="[aria-label]STMemoryBooks_SlothChatOverride"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
               </div>
-              <small id="stmb-sloth-branch-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothBranchOptionsHelp" hidden>Choose linked lorebooks to continue the same story. To keep memories separate, copy the parent lorebooks from its saved tip or start with empty lorebooks from an earlier message.</small>
+              <small id="stmb-sloth-chat-override-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothChatOverrideHelp" hidden>Other chats still use the character's default books.</small>
+              {{/if}}
+              {{#if slothChatOverrideInvalid}}
+              <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothChatOverrideInvalid">This chat override is invalid. Turn it off, or choose two different connected lorebooks.</p>
+              {{/if}}
+              {{#if slothBranch}}
+              <hr class="stmb-sloth-settings-rule">
+              <div class="stmb-sloth-help-row">
+                <strong id="stmb-sloth-branch-label" data-i18n="STMemoryBooks_SlothBranchSettings">Branch chat lorebooks</strong>
+                <button type="button" id="stmb-sloth-branch-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-branch-help" aria-label="Branch lorebook help" data-i18n="[aria-label]STMemoryBooks_SlothBranchSettings"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+              </div>
+              <small id="stmb-sloth-branch-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothBranchOptionsHelp" hidden>By default the chat uses its linked lorebooks. Select an option to make separate books for this branch. Copying requires the parent's last saved message; an earlier branch can start with empty books. Already hidden messages stay hidden.</small>
+              {{#if slothBranchIndependent}}
+                <p class="stmb-sloth-branch-status"><span data-i18n="STMemoryBooks_SlothBranchIndependent">Using independent branch books</span>{{#if slothBranchCopied}}: <span data-i18n="STMemoryBooks_SlothBranchCopy">Copy parent lorebooks</span>{{/if}}{{#if slothBranchEmpty}}: <span data-i18n="STMemoryBooks_SlothBranchEmpty">Start with empty lorebooks</span>{{/if}}</p>
+              {{else}}
+                <div class="stmb-sloth-branch-options" role="radiogroup" aria-labelledby="stmb-sloth-branch-label">
+                  <label class="checkbox_label"><input type="radio" name="stmb-sloth-branch-choice" value="copy"><span data-i18n="STMemoryBooks_SlothBranchCopy">Copy parent lorebooks</span></label>
+                  <label class="checkbox_label"><input type="radio" name="stmb-sloth-branch-choice" value="empty"><span data-i18n="STMemoryBooks_SlothBranchEmpty">Start with empty lorebooks</span></label>
+                </div>
+                {{#if slothBranchPending}}<small class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothBranchFinishPending">Finish the pending lorebook copy before choosing a different option.</small>{{/if}}
+              {{/if}}
+              {{/if}}
             </details>
             {{#if slothMissingCompanion}}
             <div class="stmb-sloth-controls stmb-sloth-companion-controls">
@@ -338,28 +329,40 @@ export const settingsTemplate = Handlebars.compile(`
             </label>
             <hr class="stmb-sloth-settings-rule">
             <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedChat">Chat and memory management</h4>
+            {{#if slothCharacterAvailable}}
+            <div class="stmb-sloth-help-row">
+            <label class="checkbox_label" for="stmb-sloth-auto-link-character-books">
+              <input id="stmb-sloth-auto-link-character-books" type="checkbox" aria-describedby="stmb-sloth-auto-link-help" {{#if slothAutoLinkCharacterBooks}}checked{{/if}}>
+              <span data-i18n="STMemoryBooks_SlothAutoLinkCharacterBooks">Automatically link character lorebooks</span>
+            </label>
+            <button type="button" id="stmb-sloth-auto-link-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-auto-link-help" aria-label="Automatically link character lorebooks" data-i18n="[aria-label]STMemoryBooks_SlothAutoLinkCharacterBooks"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+            </div>
+            <small id="stmb-sloth-auto-link-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothAutoLinkCharacterBooksHelp" hidden>Assigning or clearing Nexus and Memory also updates the character's auxiliary lorebooks.</small>
+            {{/if}}
             <div class="stmb-sloth-help-row">
               <label class="checkbox_label"><input id="stmb-sloth-auto-rollback" type="checkbox" {{#if slothAutoRollbackEnabled}}checked{{/if}}><span data-i18n="STMemoryBooks_SlothUndoEnabled">Automatic rollback after message deletion</span></label>
               <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-undo-help" aria-label="Automatic rollback after message deletion" data-i18n="[aria-label]STMemoryBooks_SlothUndoEnabled"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
             </div>
             <small id="stmb-sloth-undo-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothUndoHelp" hidden>Undo the latest verified collection and its Hide changes in Memory Workshop. This switch adds automatic rollback after verified deletion at the end of the chat.</small>
             <div class="stmb-sloth-hide-setting">
-              <label class="checkbox_label">
-                <input id="stmb-sloth-hide-after" type="checkbox" {{#if slothHideAfter}}checked{{/if}}>
-                <span data-i18n="STMemoryBooks_SlothHideAfter">Hide saved chat messages after collection</span>
-              </label>
-              <label for="stmb-sloth-hide-recent" class="stmb-sloth-inline-field">
-                <span data-i18n="STMemoryBooks_SlothHideRecent">Recent collected messages to keep visible</span>
-                <input id="stmb-sloth-hide-recent" type="number" min="0" max="9999" class="text_pole" value="{{slothHideRecent}}">
-              </label>
-              <button id="stmb-sloth-hide-help-toggle" type="button" class="stmb-sloth-info"
-                aria-expanded="false" aria-controls="stmb-sloth-hide-help" aria-label="How hiding works"
-                data-i18n="[aria-label]STMemoryBooks_SlothHideHelpTitle">
-                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-              </button>
+              <div class="stmb-sloth-help-row">
+                <label class="checkbox_label">
+                  <input id="stmb-sloth-hide-after" type="checkbox" {{#if slothHideAfter}}checked{{/if}}>
+                  <span data-i18n="STMemoryBooks_SlothHideAfter">Hide saved chat messages after collection</span>
+                </label>
+                <button id="stmb-sloth-hide-help-toggle" type="button" class="stmb-sloth-info"
+                  aria-expanded="false" aria-controls="stmb-sloth-hide-help" aria-label="How hiding works"
+                  data-i18n="[aria-label]STMemoryBooks_SlothHideHelpTitle">
+                  <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                </button>
+              </div>
               <small id="stmb-sloth-hide-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothHideHelp" hidden>
                 When you choose to hide messages after collection, 0 hides everything saved in that run. 6 keeps the last six saved messages visible. Messages that were not saved stay visible.
               </small>
+              <label for="stmb-sloth-hide-recent" class="stmb-sloth-select-row">
+                <span data-i18n="STMemoryBooks_SlothHideRecent">Recent collected messages to keep visible</span>
+                <input id="stmb-sloth-hide-recent" type="number" min="0" max="9999" class="text_pole" value="{{slothHideRecent}}">
+              </label>
             </div>
           </div>
         </details>

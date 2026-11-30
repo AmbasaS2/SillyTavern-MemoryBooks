@@ -1,7 +1,7 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { slothBranchPairBlocked,makeSlothBranchBookGuard } from './slothBranchPolicy.js';
+import { slothBranchPairBlocked,makeSlothBranchBookGuard,usesSlothBranchBooks } from './slothBranchPolicy.js';
 import { getMemoryBooksMode } from './memoryBooksMode.js';
 import { getNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
 import { getCharacterNexusRoles } from './nexusCharacterRoles.js';
@@ -45,7 +45,7 @@ export function scopeNexusWorldInfo(lists, { settings, ref, chatKey, avatar }) {
     const override = isSolo ? getNexusChatRoleOverride(overrides, ref, chatKey) : null;
     const branchBlocked=isSolo&&getMemoryBooksMode(settings,ref,chatKey)==='sloth'&&slothBranchPairBlocked(settings,ref,chatKey,override);
     const pair=isSolo&&!branchBlocked?(override?.invalid?null:override||getCharacterNexusRoles(defaults,avatar)):null;
-    const isReserved=makeSlothBranchBookGuard(settings,isSolo?chatKey:null);
+    const isReserved=makeSlothBranchBookGuard(settings,isSolo?chatKey:null,isSolo&&usesSlothBranchBooks(settings,ref,chatKey));
     const pendingSideBooks=branchBlocked?new Set(Object.values(settings?.moduleSettings?.slothSideChatBooks||{})):null;
     const allowed = new Set(isSolo
         ? names(pair).filter(book => !isAssignedToAnotherNexusCharacter(settings, avatar, book)&&!isReserved(book))
