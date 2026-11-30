@@ -1,0 +1,205 @@
+diff --git a/AMBASA_NEXUS_DEV.md b/AMBASA_NEXUS_DEV.md
+index 78dff93..152b103 100644
+--- a/AMBASA_NEXUS_DEV.md
++++ b/AMBASA_NEXUS_DEV.md
+@@ -1,5 +1,9 @@
+ # 🦥 게으름뱅이 시스템 · Memory Books fork development
+ 
++## 2026-11-30 — .45 Clarify concurrent lorebook role changes
++
++If a character's lorebook assignment is still being verified, a second selection shows a retry notice in the current SillyTavern language. The existing guard rejects the overlapping write and preserves the first assignment. Once verification finishes, both roles can be assigned in sequence. The translation uses the existing exception formatter and covers all 11 supported non-English locales. Rollback baseline: .44 `f1acc4d`.
++
+ ## 2026-11-30 — .44 Sloth workspace dialog sizing
+ 
+ Use the same standard SillyTavern dialog sizing and placement as Lorebook Ordering for the Sloth settings tab. The Original tab still uses its wide layout. The existing tab-selection path updates the native layout classes and adds no resize listener or observer. The Advanced profile label explicitly identifies the AI for this chat only. Rollback baseline `.43` `bde8701`.
+diff --git a/locales.js b/locales.js
+index 6b3143c..c504541 100644
+--- a/locales.js
++++ b/locales.js
+@@ -615,6 +615,7 @@ export const localeData_en = {
+     'STMemoryBooks_SlothAutoLinkInvalid': "Choose an available lorebook for this character.",
+     'STMemoryBooks_SlothAutoLinkUnsupported': "This SillyTavern version does not support updating character auxiliary lorebooks.",
+     'STMemoryBooks_SlothAutoLinkVerify': "Could not verify the saved character lorebook links. Reload and check the links.",
++    'STMemoryBooks_SlothAutoLinkBusy': 'A character lorebook change is already in progress. Wait for it to finish and try again.',
+     'STMemoryBooks_SlothInvalidChoice': 'Choose a lorebook linked to the current character.',
+     'STMemoryBooks_SlothRoleSaved': '🦥 Sloth · lorebook roles saved.',
+     'STMemoryBooks_SlothDifferentBooks': 'Nexus and Memory must use different lorebooks.',
+diff --git a/locales/de-de.json b/locales/de-de.json
+index 22db85b..fb63982 100644
+--- a/locales/de-de.json
++++ b/locales/de-de.json
+@@ -1,4 +1,5 @@
+ {
++    "STMemoryBooks_SlothAutoLinkBusy": "Eine Änderung an den Charakter-Lorebüchern wird gerade gespeichert. Warte, bis sie abgeschlossen ist, und versuche es erneut.",
+     "STMemoryBooks_SlothSideTranslationAI": "KI für Side-Prompt-Übersetzung",
+     "STMemoryBooks_SlothMergeConsent": "Gespeicherte Szenen mit der ausgewählten KI der Erinnerungswerkstatt auf mögliche Zusammenführungen prüfen. Dabei kann KI-Nutzung anfallen. Kein Lorebook wird geändert, bevor ein Zusammenführungsvorschlag separat bestätigt wurde.",
+     "STMemoryBooks_SlothNpcRecords": "NPC-Einträge",
+diff --git a/locales/es-es.json b/locales/es-es.json
+index 67af890..0a6330c 100644
+--- a/locales/es-es.json
++++ b/locales/es-es.json
+@@ -1,4 +1,5 @@
+ {
++    "STMemoryBooks_SlothAutoLinkBusy": "Ya se está guardando un cambio en los libros de lore del personaje. Espera a que termine y vuelve a intentarlo.",
+     "STMemoryBooks_SlothSideTranslationAI": "IA de traducción de Side Prompts",
+     "STMemoryBooks_SlothMergeConsent": "Analizar las escenas guardadas con la IA seleccionada del taller de recuerdos. Puede consumir uso de IA. No se modificará ningún libro de lore hasta aprobar por separado una propuesta de fusión.",
+     "STMemoryBooks_SlothNpcRecords": "Registros de PNJ",
+diff --git a/locales/fr-fr.json b/locales/fr-fr.json
+index f14a4b3..7d652f1 100644
+--- a/locales/fr-fr.json
++++ b/locales/fr-fr.json
+@@ -1,4 +1,5 @@
+ {
++    "STMemoryBooks_SlothAutoLinkBusy": "Une modification des livres de lore du personnage est en cours d’enregistrement. Attendez la fin de l’enregistrement, puis réessayez.",
+     "STMemoryBooks_SlothSideTranslationAI": "IA de traduction des prompts secondaires",
+     "STMemoryBooks_SlothMergeConsent": "Analyser les scènes enregistrées avec l’IA sélectionnée de l’atelier des souvenirs. Cette opération peut consommer des crédits IA. Aucun lorebook ne sera modifié avant l’approbation séparée d’une proposition de fusion.",
+     "STMemoryBooks_SlothNpcRecords": "Fiches de PNJ",
+diff --git a/locales/id-id.json b/locales/id-id.json
+index 842d756..33a587d 100644
+--- a/locales/id-id.json
++++ b/locales/id-id.json
+@@ -1,4 +1,5 @@
+ {
++    "STMemoryBooks_SlothAutoLinkBusy": "Perubahan lorebook karakter sedang disimpan. Tunggu hingga selesai, lalu coba lagi.",
+     "STMemoryBooks_SlothSideTranslationAI": "AI terjemahan Side Prompt",
+     "STMemoryBooks_SlothMergeConsent": "Analisis Scene tersimpan dengan AI Bengkel Memori yang dipilih. Penggunaan AI dapat dikenakan biaya. Tidak ada lorebook yang diubah sebelum usulan penggabungan disetujui secara terpisah.",
+     "STMemoryBooks_SlothNpcRecords": "Catatan NPC",
+diff --git a/locales/ja-jp.json b/locales/ja-jp.json
+index 7c29c3a..ad9b12e 100644
+--- a/locales/ja-jp.json
++++ b/locales/ja-jp.json
+@@ -1,4 +1,5 @@
+ {
++    "STMemoryBooks_SlothAutoLinkBusy": "キャラクターのロアブックの変更を保存中です。完了してから選び直してください。",
+     "STMemoryBooks_SlothSideTranslationAI": "サイドプロンプト翻訳 AI",
+     "STMemoryBooks_SlothMergeConsent": "選択した記憶整備所のAIで、保存済みSceneの統合候補を分析します。AIの利用量が発生する場合があります。統合案を別途承認するまでロアブックは変更されません。",
+     "STMemoryBooks_SlothNpcRecords": "NPC 記録",
+diff --git a/locales/ko-kr.json b/locales/ko-kr.json
+index 430a089..ba9f1c7 100644
+--- a/locales/ko-kr.json
++++ b/locales/ko-kr.json
+@@ -1,4 +1,5 @@
+ {
++    "STMemoryBooks_SlothAutoLinkBusy": "캐릭터 로어북 연결을 저장 중입니다. 저장이 끝나면 다시 선택해 주세요.",
+     "STMemoryBooks_SlothSideTranslationAI": "사이드 프롬프트 번역 AI",
+     "STMemoryBooks_SlothWorkshopRecallNpcMode": "NPC 주입 설정",
+     "STMemoryBooks_SlothWorkshopRecallNpcBlocked": "NPC 로어북 연동 상태를 먼저 확인하십시오.",
+diff --git a/locales/ms-my.json b/locales/ms-my.json
+index 7ba3033..14cefde 100644
+--- a/locales/ms-my.json
++++ b/locales/ms-my.json
+@@ -1,4 +1,5 @@
+ {
++    "STMemoryBooks_SlothAutoLinkBusy": "Perubahan buku lore watak sedang disimpan. Tunggu sehingga selesai, kemudian cuba lagi.",
+     "STMemoryBooks_SlothSideTranslationAI": "AI terjemahan Side Prompt",
+     "STMemoryBooks_SlothMergeConsent": "Analisis Scene yang disimpan menggunakan AI Bengkel Memori yang dipilih. Penggunaan AI mungkin dikenakan caj. Tiada lorebook diubah sehingga cadangan penggabungan diluluskan secara berasingan.",
+     "STMemoryBooks_SlothNpcRecords": "Rekod NPC",
+diff --git a/locales/pt-br.json b/locales/pt-br.json
+index af8fd39..dad4c5b 100644
+--- a/locales/pt-br.json
++++ b/locales/pt-br.json
+@@ -1,4 +1,5 @@
+ {
++    "STMemoryBooks_SlothAutoLinkBusy": "Uma alteração nos livros de lore do personagem está sendo salva. Aguarde a conclusão e tente novamente.",
+     "STMemoryBooks_SlothSideTranslationAI": "IA de tradução de prompts auxiliares",
+     "STMemoryBooks_SlothMergeConsent": "Analise as cenas salvas com a IA selecionada da oficina de memórias. Pode haver consumo de IA. Nenhum livro de lore será alterado até a aprovação separada de uma proposta de mesclagem.",
+     "STMemoryBooks_SlothNpcRecords": "Registros de NPC",
+diff --git a/locales/ru-ru.json b/locales/ru-ru.json
+index ab5bcd6..17a1798 100644
+--- a/locales/ru-ru.json
++++ b/locales/ru-ru.json
+@@ -1,4 +1,5 @@
+ {
++    "STMemoryBooks_SlothAutoLinkBusy": "Изменение книг знаний персонажа уже сохраняется. Дождитесь завершения и повторите попытку.",
+     "STMemoryBooks_SlothSideTranslationAI": "ИИ для перевода боковых промптов",
+     "STMemoryBooks_SlothMergeConsent": "Проанализировать сохранённые сцены с помощью выбранного ИИ мастерской памяти. Возможен расход лимита ИИ. Книги знаний не изменяются до отдельного подтверждения предложенного объединения.",
+     "STMemoryBooks_SlothNpcRecords": "Записи о NPC",
+diff --git a/locales/zh-cn.json b/locales/zh-cn.json
+index 56a740b..2ab59d1 100644
+--- a/locales/zh-cn.json
++++ b/locales/zh-cn.json
+@@ -1,4 +1,5 @@
+ {
++    "STMemoryBooks_SlothAutoLinkBusy": "正在保存角色世界书的关联更改。请等待保存完成后重新选择。",
+     "STMemoryBooks_SlothSideTranslationAI": "侧边提示词翻译 AI",
+     "STMemoryBooks_SlothMergeConsent": "使用所选记忆工作坊 AI 分析已保存场景的合并候选。可能产生 AI 用量。单独批准合并方案之前，不会修改任何世界书。",
+     "STMemoryBooks_SlothNpcRecords": "NPC 记录",
+diff --git a/locales/zh-tw.json b/locales/zh-tw.json
+index 0bc5693..8dde076 100644
+--- a/locales/zh-tw.json
++++ b/locales/zh-tw.json
+@@ -1,4 +1,5 @@
+ {
++    "STMemoryBooks_SlothAutoLinkBusy": "正在儲存角色世界書的連結變更。請等儲存完成後再選擇。",
+     "STMemoryBooks_SlothSideTranslationAI": "側邊提示詞翻譯 AI",
+     "STMemoryBooks_SlothMergeConsent": "使用所選記憶工作坊 AI 分析已儲存場景的合併候選。可能產生 AI 用量。另行核准合併方案之前，不會修改任何世界書。",
+     "STMemoryBooks_SlothNpcRecords": "NPC 記錄",
+diff --git a/manifest.json b/manifest.json
+index a1c8b94..f163975 100644
+--- a/manifest.json
++++ b/manifest.json
+@@ -6,7 +6,7 @@
+     "js": "index.build.js",
+     "css": "style.build.css",
+     "author": "aikohanasaki",
+-    "version": "9.4.0-ambasa.44",
++    "version": "9.4.0-ambasa.45",
+     "license": "AGPL-3.0",
+     "homePage": "https://github.com/AmbasaS2/SillyTavern-MemoryBooks",
+     "auto_update": true,
+diff --git a/nexusAuxLinks.js b/nexusAuxLinks.js
+index 573eadc..f5fa02e 100644
+--- a/nexusAuxLinks.js
++++ b/nexusAuxLinks.js
+@@ -36,7 +36,7 @@ export function planNexusAuxBooks({ current, previous, next, ensure = [] }) {
+ let syncing = false;
+ export function isSlothRoleSyncPending() { return syncing; }
+ export async function withSlothRoleSync(task) {
+-    if (syncing) throw new Error('A character lorebook change is already in progress.');
++    if (syncing) throw new Error('A character lorebook change is already in progress. Wait for it to finish and try again.');
+     syncing = true;
+     try { return await task(); }
+     finally { syncing = false; }
+diff --git a/slothNotificationBranding.test.js b/slothNotificationBranding.test.js
+index 2be613a..4f7013e 100644
+--- a/slothNotificationBranding.test.js
++++ b/slothNotificationBranding.test.js
+@@ -1,6 +1,9 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
++import fs from 'node:fs';
+ import { slothNotificationTitle, createSlothToastr, createSlothExceptionFormatter } from './sloth-notification-policy.js';
++import { withSlothRoleSync } from './nexusAuxLinks.js';
++import { localeData } from './locales.js';
+ 
+ test('Sloth toast titles use the current language and preserve specific titles', () => {
+     assert.equal(slothNotificationTitle('ko-KR', 'STMemoryBooks'), '🦥 메모리북');
+@@ -42,3 +45,28 @@ test('exception formatting follows the registered host locale and preserves loca
+     assert.equal(warnings.length,1);
+     locale='en-US';assert.equal(fmt.format(new Error('Provider failed')),'Provider failed');
+ });
++
++test('overlapping role selection is blocked and explains how to retry in the active locale', async () => {
++    const key = 'STMemoryBooks_SlothAutoLinkBusy';
++    let finish;
++    const first = withSlothRoleSync(() => new Promise(resolve => { finish = resolve; }));
++    try {
++        await assert.rejects(withSlothRoleSync(() => assert.fail('overlapping edit ran')), error => {
++            assert.equal(error.message, localeData.en[key]);
++            const localeDir = new URL('locales/', import.meta.url);
++            for (const file of fs.readdirSync(localeDir).filter(name => !/^en(?:[.-])/.test(name) && name.endsWith('.json'))) {
++                const locale = file.slice(0, -5);
++                const current = JSON.parse(fs.readFileSync(new URL(file, localeDir), 'utf8'));
++                const formatter = createSlothExceptionFormatter(() => locale, text => text, () => assert.fail('missing translation '+locale));
++                formatter.register(locale, current, localeData.en);
++                assert.ok(current[key], locale);
++                assert.equal(formatter.format(error), current[key], locale);
++            }
++            return true;
++        });
++    } finally {
++        finish();
++        await first;
++    }
++    assert.equal(await withSlothRoleSync(() => 'saved after verification'), 'saved after verification');
++});
