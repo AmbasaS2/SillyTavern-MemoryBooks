@@ -125,6 +125,8 @@ export async function loadLocaleJson(lang) {
  * English (default) locale data
  */
 export const localeData_en = {
+    'STMemoryBooks_SidePromptPreviewNotApproved': 'Side prompt preview could not be approved. Nothing was saved.',
+    'STMemoryBooks_TrackerSourceChanged': 'The tracker source chat or messages changed. Nothing was saved.',
     'STMemoryBooks_SidePromptRegeneration_Button': 'Regenerate side prompt',
     'STMemoryBooks_SidePromptRegeneration_InvalidSnapshot': 'The saved side-prompt run snapshot is invalid. Run the side prompt again to replace it.',
     'STMemoryBooks_SidePromptRegeneration_MissingSnapshot': 'Run this side prompt once to enable regeneration.',

@@ -1,4 +1,5 @@
 {
+    "STMemoryBooks_SlothMergeConsent": "Analise as cenas salvas com a IA selecionada da oficina de memórias. Pode haver consumo de IA. Nenhum livro de lore será alterado até a aprovação separada de uma proposta de mesclagem.",
     "STMemoryBooks_SlothNpcRecords": "Registros de NPC",
     "STMemoryBooks_SlothNpcCreateBook": "Criar livro de NPCs",
     "STMemoryBooks_SlothNpcMigrationHelp": "Copie os registros de NPCs para um livro próprio. Os originais são preservados. Com ambos vinculados, esta história usa a cópia.",

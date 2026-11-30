@@ -926,6 +926,13 @@ function scheduleFloatingClipUpdate() {
         return;
     }
 
+    const selection = document.getSelection?.();
+    const chatElement = document.querySelector('#chat');
+    if (!selection || selection.isCollapsed || !selection.rangeCount || !chatElement ||
+        !nodeIsInside(selection.anchorNode, chatElement) || !nodeIsInside(selection.focusNode, chatElement)) {
+        hideFloatingClipButton();
+        return;
+    }
     if (floatingClipUpdateTimer) clearTimeout(floatingClipUpdateTimer);
     floatingClipUpdateTimer = setTimeout(updateFloatingClipButton, 60);
 }

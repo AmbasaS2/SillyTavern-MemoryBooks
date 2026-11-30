@@ -527,6 +527,8 @@ export function enqueueStmbJob(input = {}) {
     const job = normalizeJobInput(input);
     if (job.type === 'memory' && !job.payload?.resumeSavedMemory && guardPendingProgress(job.chatKey)) return null;
     const store = ensureStore(job.chatKey);
+    if(job.payload?.trigger==='onInterval'&&job.payload?.trackerSource?.streamKey&&
+        hasActiveStmbTrackerJob(job.chatKey,job.payload.trackerSource.streamKey))return null;
     store.queue.push(job);
     touchStore(store);
     runNextJob(job.chatKey).catch(error => console.warn(`${MODULE_NAME}: queue kickoff failed`, error));
@@ -541,6 +543,12 @@ export function registerStmbJobExecutor(type, executor) {
 export function subscribeToStmbJobs(listener) {
     jobListeners.add(listener);
     return () => jobListeners.delete(listener);
+}
+
+export function hasActiveStmbTrackerJob(chatKey,streamKey){
+    const store=jobStores.get(String(chatKey));
+    return Boolean(store&&[...getRunningJobs(store),...store.queue].some(job=>
+        job.payload?.trigger==='onInterval'&&job.payload?.trackerSource?.streamKey===streamKey));
 }
 
 export function hasActiveStmbJobs(chatKey = null) {

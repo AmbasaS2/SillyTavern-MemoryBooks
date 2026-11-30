@@ -54,9 +54,9 @@ test('Sloth exposes setup and settings without opening the original tab',()=>{
     for(const slot of ['summary','side']) assert.ok(sloth.includes('data-stmb-prompt-library-slot="'+slot+'"'));
     const advanced=sloth.slice(sloth.indexOf('id="stmb-sloth-advanced"'));
     assert.doesNotMatch(advanced,/\/sloth-collect|new-profile|edit-profile|side-prompt-advanced/);
-    assert.match(advanced,/stmb-sloth-composer-enabled[\s\S]+stmb-sloth-icon-popover[\s\S]+stmb-sloth-composer-size[\s\S]+stmb-sloth-settings-rule[\s\S]+stmb-sloth-hide-recent/);
+    assert.match(advanced,/stmb-sloth-composer-enabled[\s\S]+stmb-sloth-composer-size[\s\S]+stmb-sloth-icon-popover[\s\S]+stmb-sloth-settings-rule[\s\S]+stmb-sloth-hide-recent/);
     assert.match(sloth,/id="stmb-sloth-advanced"[\s\S]+id="stmb-sloth-collection-footer"[\s\S]+data-stmb-sloth-action="collect"/);
-    assert.match(advanced,/stmb-sloth-composer-enabled[\s\S]+stmb-sloth-icon-trigger[\s\S]+stmb-sloth-composer-position[\s\S]+stmb-sloth-composer-size/);
+    assert.match(advanced,/stmb-sloth-composer-enabled[\s\S]+stmb-sloth-composer-position[\s\S]+stmb-sloth-composer-size[\s\S]+stmb-sloth-icon-trigger/);
     assert.match(sloth,/<details id="stmb-sloth-lorebooks" open /);
     assert.doesNotMatch(sloth,/<details id="stmb-sloth-collection-settings"[^>]*\bopen\b/);
     for (const id of ['stmb-sloth-auto','stmb-sloth-side-prompts','stmb-manage-memories','stmb-sloth-advanced']) {
@@ -236,5 +236,16 @@ test('auto link lives in Advanced while the selection filter stays with role cho
     assert.ok(h.indexOf('id="stmb-sloth-auto-link-character-books"')>start);
     assert.ok(h.indexOf('id="stmb-sloth-linked-books-only"')<start);
     assert.equal((h.match(/id="stmb-sloth-auto-link-character-books"/g)||[]).length,1);
-    assert.match(h,/id="stmb-sloth-hide-after"[\s\S]+?<\/div>[\s\S]+?<label for="stmb-sloth-hide-recent" class="stmb-sloth-select-row">/);
+    assert.match(h,/id="stmb-sloth-hide-after"[\s\S]+?<\/div>[\s\S]+?<label for="stmb-sloth-hide-recent"/);
+    assert.match(h,/aria-controls="stmb-sloth-hide-recent-help"/);
+    assert.match(h,/aria-controls="stmb-sloth-remember-profile-help"/);
+});
+
+
+test('Scene merge asks for consent before AI analysis',()=>{
+    const code=file('./nexusCollectorRuntime.js');
+    const body=code.slice(code.indexOf('export async function runNexusSceneMerge('),code.indexOf('async function chooseSlothSplitSource('));
+    assert.ok(body.indexOf('confirmation.show()')>=0);
+    assert.ok(body.indexOf('confirmation.show()')<body.indexOf('await suggestSlothSceneMerges'));
+    assert.match(body,/reason:'analysis-cancelled'/);
 });

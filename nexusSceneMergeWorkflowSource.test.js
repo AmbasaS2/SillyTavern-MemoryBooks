@@ -47,7 +47,7 @@ test('Scene merge requires full Memory JSON backup and preserves unrelated Nexus
 test('Merge new UI keys are localized in all supported non-English locales',()=>{
     const js=source('./nexusCollectorRuntime.js')+source('./index.js')+source('./templates.js');
     const keys=[...new Set([...js.matchAll(/STMemoryBooks_(SlothMerge\w+)/g)].map(m=>m[1]))];
-    assert.equal(keys.length,19);
+    assert.equal(keys.length,20);
     for(const language of ['de-de','es-es','fr-fr','id-id','ja-jp','ko-kr','ms-my',
         'pt-br','ru-ru','zh-cn','zh-tw']){
         const translated=JSON.parse(source('./locales/'+language+'.json'));

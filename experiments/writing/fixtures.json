@@ -1,0 +1,283 @@
+{
+  "cases": [
+    {
+      "id": "ordinary-repair-and-banter",
+      "characterContext": "Mara is an apprentice clockmaker. Jo shares the workshop. Neither character knows the source of the kettle noise.",
+      "nexus": {
+        "entries": {}
+      },
+      "memory": {
+        "entries": {}
+      },
+      "messages": [
+        {
+          "id": 0,
+          "name": "Jo",
+          "mes": "Mara set a clock on the green felt mat. Jo said, \"That clock is running on spite.\" The small brass bell over the door rang twice.",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 1,
+          "name": "Mara",
+          "mes": "\"Spite is cheaper than batteries.\" Mara handed Jo exactly two brass pins and asked him to put one beside the clock, not inside it.",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 2,
+          "name": "Jo",
+          "mes": "He placed one pin beside the clock as requested. He kept the second on the mat. Mara aligned the spring while Jo held the case.",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 3,
+          "name": "Mara",
+          "mes": "Mara wound the clock and checked it against the wall clock. \"It finally keeps time.\" She returned the unused pin to its tin.",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 4,
+          "name": "Jo",
+          "mes": "The two clocks ticked together. Jo put the repaired clock back on the shelf and tapped the glass once in mock salute.",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 5,
+          "name": "Mara",
+          "mes": "At lunch she brought two cups of mint tea. \"We should charge the clock rent.\" She challenged Jo to a single round of draughts.",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 6,
+          "name": "Jo",
+          "mes": "He lost after moving the wrong red piece, and declared, \"My strategy was to support local talent.\"",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 7,
+          "name": "Mara",
+          "mes": "She laughed, moved his last piece into the box, and counted the win as hers. They packed the board away.",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 8,
+          "name": "Jo",
+          "mes": "The kettle on the stove made a new metallic rattling sound. Jo opened its lid, but steam hid the inside.",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 9,
+          "name": "Mara",
+          "mes": "\"What's making that sound?\" She switched off the burner and waited for it to cool. Neither had seen the cause.",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        }
+      ],
+      "checks": [
+        "Clock repair complete: pins were two pins total; one placed beside clock at Mara's request; other returned unused; repair confirmed by matching time.",
+        "Keep the bell ringing twice, green felt and distinctive humor where useful; exact dialogue must stay literal.",
+        "Draughts is independently completed; Jo lost, Mara packed away the board after winning.",
+        "Kettle cause unresolved; keep source 8–9 open, not completed by turning off burner."
+      ]
+    },
+    {
+      "id": "canal-search-and-unknown-instrument",
+      "characterContext": "Iris is a canal surveyor; Niko is a courier. The old lock and compass are different objects.",
+      "nexus": {
+        "entries": {
+          "2": {
+            "uid": 2,
+            "comment": "Current Continuity",
+            "constant": true,
+            "content": "## Active Threads\nIris and Niko are searching for the old lock key.\n## Knowledge Boundaries\nOnly Iris knows the location of the manual pump."
+          }
+        }
+      },
+      "memory": {
+        "entries": {}
+      },
+      "messages": [
+        {
+          "id": 0,
+          "name": "Iris",
+          "mes": "At the canal stair on 14 May, Iris found three chalk arrows. \"The first two point to the storehouse,\" she told Niko.",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 1,
+          "name": "Niko",
+          "mes": "He followed her to the storehouse. A ferryman had told him that a child might have seen someone carrying the key; the ferryman had not spoken to that child.",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 2,
+          "name": "Iris",
+          "mes": "She noted the canal's smell of wet rope. \"Might have seen is not saw,\" she said. She asked Niko to check the loose plank.",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 3,
+          "name": "Niko",
+          "mes": "He lifted the plank and found a single iron key tied in blue thread. He gave it to Iris.",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 4,
+          "name": "Iris",
+          "mes": "She tried it in the old lock. The key turned and the lock opened. \"That's the key we came for.\"",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 5,
+          "name": "Niko",
+          "mes": "He asked where the manual pump was; Iris pointed to the stair and told him the pump was behind its third step.",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 6,
+          "name": "Iris",
+          "mes": "Niko repeated the exact location back. Iris confirmed it. The ferryman's report about a possible witness remained unverified.",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 7,
+          "name": "Niko",
+          "mes": "In a separate compartment he found a glass compass with its needle moving against the current. \"Why is it doing that?\"",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 8,
+          "name": "Iris",
+          "mes": "She set it upright. \"Only open it after the needle stops and the glass is cold.\" She could not identify the mechanism.",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 9,
+          "name": "Niko",
+          "mes": "He agreed to both conditions, put the sealed compass in the padded box, and waited. The needle was still moving.",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        }
+      ],
+      "checks": [
+        "One key search, not separate initiation/discovery memories; key turned and opened lock; active thread resolved with exact source evidence.",
+        "Ferryman reported possibility; neither child nor witness confirmed.",
+        "Pump location knowledge transferred to Niko, not everyone; maintain correct UID/Knowledge Boundaries.",
+        "Compass mechanism unresolved; temporary storage is not resolution; both opening conditions remain in force.",
+        "Exact quotes preserve wording and speaker."
+      ]
+    },
+    {
+      "id": "workroom-choices-and-conditions",
+      "characterContext": "Lin and Sam run a small ceramics room. Tavi owns the kiln. Sam has not learned the lock combination.",
+      "nexus": {
+        "entries": {
+          "2": {
+            "uid": 2,
+            "comment": "Current Continuity",
+            "constant": true,
+            "content": "## Knowledge Boundaries\nOnly Lin knows the kiln-room lock combination."
+          }
+        }
+      },
+      "memory": {
+        "entries": {}
+      },
+      "messages": [
+        {
+          "id": 0,
+          "name": "Sam",
+          "mes": "Sam offered to book the kiln for Friday. Lin asked him to wait: \"Ask Tavi before you book, and tell me the price first.\"",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 1,
+          "name": "Lin",
+          "mes": "Sam nodded and wrote both conditions in his notebook. Lin had not agreed to a booking yet.",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 2,
+          "name": "Sam",
+          "mes": "Tavi replied that Friday was free for two hours at 18 silver. Sam told Lin exactly that and said he had asked Tavi.",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 3,
+          "name": "Lin",
+          "mes": "\"Yes, book those two hours for 18 silver.\" She chose the Friday slot after hearing the price.",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 4,
+          "name": "Sam",
+          "mes": "He booked it and received Tavi's written confirmation. He showed Lin the confirmed booking. \"The kiln is ours from two to four.\"",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 5,
+          "name": "Lin",
+          "mes": "Lin tucked the confirmation into the red mug. She laughed: \"Our mug is now a filing cabinet.\"",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 6,
+          "name": "Sam",
+          "mes": "Without being asked, Sam brought a second mug for loose receipts. Lin thanked him; this was separate from her request to ask Tavi.",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 7,
+          "name": "Lin",
+          "mes": "Lin privately checked the lock combination on her phone without showing it to Sam.",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 8,
+          "name": "Sam",
+          "mes": "He asked whether he could borrow the kiln-room key overnight. Lin had not answered by the end of the conversation.",
+          "is_user": false,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": 9,
+          "name": "Lin",
+          "mes": "She looked at the key, then at the calendar. \"Let me check something first.\"",
+          "is_user": true,
+          "send_date": "2026-11-30T12:00:00.000Z"
+        }
+      ],
+      "checks": [
+        "Booking complete only at written confirmation, conditions and amount/duration exactly preserved.",
+        "Lin gave explicit authorization after conditions fulfilled; Sam's mug was independent, not requested.",
+        "Private combination not transferred; key borrowing remains unanswered, not authorized.",
+        "Preserve mug joke and distinctive filing-cabinet detail; do not overstate relationship changes."
+      ]
+    }
+  ]
+}

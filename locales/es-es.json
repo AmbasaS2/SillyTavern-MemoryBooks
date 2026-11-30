@@ -1,4 +1,5 @@
 {
+    "STMemoryBooks_SlothMergeConsent": "Analizar las escenas guardadas con la IA seleccionada del taller de recuerdos. Puede consumir uso de IA. No se modificará ningún libro de lore hasta aprobar por separado una propuesta de fusión.",
     "STMemoryBooks_SlothNpcRecords": "Registros de PNJ",
     "STMemoryBooks_SlothNpcCreateBook": "Crear libro de PNJ",
     "STMemoryBooks_SlothNpcMigrationHelp": "Copia los registros de PNJ a un libro propio. Se conservan los originales. Si ambos están vinculados, esta historia usa la copia.",

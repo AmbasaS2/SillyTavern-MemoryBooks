@@ -25,10 +25,72 @@ export function planSlothTracker(chat,chatKey,record,interval,fingerprint) {
     let count=0;
     for(let i=attempted+1;i<=end&&count<threshold;i++)if(visible(chat[i]))count++;
     if(count<threshold)return null;
-    if(record&&trackerPrefixFingerprint(chat,attempted,fingerprint)!==record.fingerprint)return {blocked:true};
+    try{if(record&&trackerPrefixFingerprint(chat,attempted,fingerprint)!==record.fingerprint)return {blocked:true};}
+    catch{return {blocked:true};}
     // Preserve the oldest not-yet-checked source; never jump to the last 200.
     const ids=[];
     for(let i=checked+1;i<=end&&ids.length<200;i++)if(visible(chat[i]))ids.push(i);
     if(!ids.length)return null;
     return {ids,attemptedThrough:end,checkedThrough:checked,previous:record??null,sourceProof:trackerPrefixFingerprint(chat,end,fingerprint)};
+}
+
+const canonical=value=>JSON.stringify(value??null,(_key,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);
+const digest=(value,hash)=>hash(canonical(value));
+const receiptKey=(record,presetId)=>JSON.stringify([record.chatKey,presetId]);
+export const SLOTH_TRACKER_RECEIPTS='stmbSlothTrackerReceipts';
+
+export function validSlothTrackerPending(record){
+    const p=record?.pendingSave;
+    return p?.version===1&&typeof p.id==='string'&&!!p.id&&typeof p.book==='string'&&!!p.book&&
+        typeof p.isNew==='boolean'&&typeof p.destinationKey==='string'&&typeof p.storyKey==='string'&&!!p.storyKey&&
+        Number.isSafeInteger(p.reviewedThrough)&&p.reviewedThrough>record.checkedThrough&&p.reviewedThrough<=record.attemptedThrough&&
+        (p.isNew?p.originalProof===null:typeof p.originalProof==='string'&&!!p.originalProof);
+}
+export function makeSlothTrackerPending(record,{id,name,isNew,destinationKey,storyKey,reviewedThrough,original,hash}){
+    const next={...record,pendingSave:{version:1,id,book:name,isNew,destinationKey,storyKey,reviewedThrough,
+        originalProof:isNew?null:digest(original,hash)}};
+    if(!validSlothTrackerPending(next))throw new Error('Invalid pending tracker save.');
+    return next;
+}
+export function finishSlothTrackerPending(record,committed){
+    const {pendingSave,...next}=record;
+    if(committed)next.checkedThrough=pendingSave.reviewedThrough;
+    return next;
+}
+
+/** Store proof in the same lorebook transaction as the approved records. */
+export function stageSlothTrackerReceipt(staged,original,record,presetId,hash){
+    if(!validSlothTrackerPending(record)||!presetId||!staged?.entries||!original?.entries)
+        throw new Error('Invalid tracker receipt source.');
+    const p=record.pendingSave;
+    if(!p.isNew&&digest(original,hash)!==p.originalProof)throw new Error('Tracker receipt baseline changed.');
+    const entries={};
+    for(const [uid,entry] of Object.entries(staged.entries)){
+        if(digest(entry,hash)!==digest(original.entries[uid],hash))entries[uid]=digest(entry,hash);
+    }
+    const receipt={version:1,id:p.id,chatKey:record.chatKey,presetId,fingerprint:record.fingerprint,
+        attemptedThrough:record.attemptedThrough,checkedThrough:p.reviewedThrough,entries};
+    staged.extensions={...staged.extensions,[SLOTH_TRACKER_RECEIPTS]:{
+        ...staged.extensions?.[SLOTH_TRACKER_RECEIPTS],[receiptKey(record,presetId)]:receipt}};
+    return staged;
+}
+
+/** No AI call is needed after a verified write. A conflicting or missing
+ * existing book is never treated as permission to overwrite or regenerate. */
+export function reconcileSlothTrackerReceipt(book,record,presetId,hash){
+    if(!validSlothTrackerPending(record))return {status:'conflict'};
+    const p=record.pendingSave;
+    if(!book)return p.isNew?{status:'not-saved',next:finishSlothTrackerPending(record,false)}:{status:'conflict'};
+    if(!book.entries)return {status:'conflict'};
+    const receipt=book.extensions?.[SLOTH_TRACKER_RECEIPTS]?.[receiptKey(record,presetId)];
+    if(receipt?.id===p.id){
+        if(receipt.version!==1||receipt.chatKey!==record.chatKey||receipt.presetId!==presetId||
+            receipt.fingerprint!==record.fingerprint||receipt.attemptedThrough!==record.attemptedThrough||
+            receipt.checkedThrough!==p.reviewedThrough||!receipt.entries||typeof receipt.entries!=='object'||Array.isArray(receipt.entries)||
+            Object.entries(receipt.entries).some(([uid,proof])=>!Object.hasOwn(book.entries,uid)||digest(book.entries[uid],hash)!==proof))
+            return {status:'conflict'};
+        return {status:'committed',next:finishSlothTrackerPending(record,true)};
+    }
+    if(!p.isNew&&digest(book,hash)===p.originalProof)return {status:'not-saved',next:finishSlothTrackerPending(record,false)};
+    return {status:'conflict'};
 }

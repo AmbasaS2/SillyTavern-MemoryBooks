@@ -11,12 +11,12 @@ import { SLOTH_R07_DISPLAY_TEXT } from './slothR07Prompt.js';
 import { getSlothSideDestination, getSlothSidePresets, getSlothSideRecall,
     isSlothSideLinked, setSlothSideLinked, normalizeSlothSideRecall, SLOTH_CREATE_SIDE_BOOK, slothSideBookName, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
 import { getActiveNexusRoleContext } from './nexusCharacterRolesRuntime.js';
-import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding } from './slothNpcRecords.js';
+import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding,canBindSlothNpcBook,isSlothNpcBoundBook } from './slothNpcRecords.js';
 import { getCurrentStmbChatRef, getStmbChatKey } from './stmbJobs.js';
-import { getSlothSideContinuationOptions, resetSlothTrackerCheckpoint } from './nexusCollectorRuntime.js';
+import { getSlothSideContinuationOptions, resetSlothTrackerCheckpoint, bindExistingSlothNpcBook } from './nexusCollectorRuntime.js';
 import { markStmbPopup } from './utils.js';
-import { saveSlothSharedSideTemplate, removeSlothSharedSideTemplate } from './sidePromptsManager.js';
-import { usesSlothBranchBooks,slothBranchSideStorageKey,slothBranchSideDestinationAllowed } from './slothBranchPolicy.js';
+import { saveSlothSharedSideTemplate, removeSlothSharedSideTemplate, restoreBuiltInSidePromptWriting } from './sidePromptsManager.js';
+import { usesSlothBranchBooks,slothBranchSideStorageKey,slothBranchSideDestinationAllowed,isReservedSlothBranchBook } from './slothBranchPolicy.js';
 import { getLocalSlothSidePresets } from './slothSidePrompts.js';
 import { getSlothTrackerInterval, normalizeSlothTrackerInterval } from './slothSharedSideLibrary.js';
 
@@ -146,9 +146,9 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
         if(!bookSelect)return;
         const {book,create,entry}=destination.get(current.id);
         const isNpc=current.id===SLOTH_NPC_RECORDS_ID;
-        const books=isNpc?[]:destination.books();
+        const books=destination.books(current.id);
         if(book&&!books.includes(book))books.push(book);
-        const placeholder=isNpc&&!book?t('Create NPC lorebook','SlothNpcCreateBook'):unassignedBook;
+        const placeholder=unassignedBook;
         bookSelect.replaceChildren(new Option(placeholder,''),...books.map(name=>new Option(name,name)),
             ...(!isNpc?[new Option(automaticBook(),SLOTH_CREATE_SIDE_BOOK)]:[]));
         bookSelect.value=create ? SLOTH_CREATE_SIDE_BOOK : book;
@@ -158,6 +158,7 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
         const info=find('destination-help-toggle');
         const helpText=!destination.enabled
             ? t('Open a character chat to choose a lorebook.','SlothSideOpenChat')
+            : isNpc ? t('Select an existing NPC lorebook and review its person records. To create one from Nexus, use Memory Workshop.','SlothNpcDestinationHelp')
             : create ? t('The first approved save creates and links the Side Prompt lorebook, or reuses this character’s existing dedicated lorebook.','SlothSideAutoBookHelp')
             : book ? t('Existing lorebook links stay as configured. Choose an entry to continue an older record.','SlothSideExistingBookHelp')
             : '';
@@ -243,6 +244,7 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
     });
     for(const input of [editor,response])input?.addEventListener('input',sync);
     recallSelect?.addEventListener('change',()=>void run(()=>recall.set(current.id,recallSelect.value)));
+    bookSelect?.addEventListener('focus',()=>{if(!busy&&current.id===SLOTH_NPC_RECORDS_ID)renderDestination();});
     bookSelect?.addEventListener('change',()=>void run(async()=>{
         try { await destination.setBook(current.id,bookSelect.value); }
         finally { renderDestination(); }
@@ -338,6 +340,13 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
             recallMode:!isSummary?normalizeSlothSideRecall(data.recallMode):undefined});
     }));
     render();
+    return {refreshBuiltins:()=>{
+        if(card&&current.builtin&&!dirty()){
+            const latest=card.names().find(record=>record.id===current.id);
+            if(latest){current=latest;render();return;}
+        }
+        renderChoices();
+    }};
 }
 
 const randomId=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),value=>value.toString(16)).join('-');
@@ -385,11 +394,19 @@ export function mountSlothSidePromptSettings(target,settings) {
             record.id===SLOTH_QUOTES_ID?t(record.name,'SlothMemorableQuotes'):record.name}));
     const destination={
         enabled,
-        books:()=>[...new Set(getActiveNexusRoleContext(settings).worldNames)].filter(book=>slothBranchSideDestinationAllowed(settings,ref,chatKey,book)),
+        books:id=>{
+            const context=getActiveNexusRoleContext(settings);
+            const chatScope=usesSlothBranchBooks(settings,ref,chatKey)||hasSlothNpcChatBinding(settings,ref,chatKey);
+            return [...new Set(context.worldNames)].filter(book=>id===SLOTH_NPC_RECORDS_ID?
+                canBindSlothNpcBook(settings,ref,book,chatScope)&&!isReservedSlothBranchBook(settings,chatKey,book,usesSlothBranchBooks(settings,ref,chatKey))&&
+                (context.linkedBooks.includes(book)||(settings.moduleSettings.slothLinkedBooksOnly===false&&settings.moduleSettings.slothAutoLinkCharacterBooks!==false)):
+                !isSlothNpcBoundBook(settings,book)&&slothBranchSideDestinationAllowed(settings,ref,chatKey,book));
+        },
         automaticName:()=>slothSideBookName(getActiveNexusRoleContext(settings).character, [], '', t('MemoryBook Side Prompt','SlothSideBookSuffix')),
         get:id=>getSlothSideDestination(settings,id,ref),
         setBook:async(id,book)=>{
             verifyChat();
+            if(id===SLOTH_NPC_RECORDS_ID)return bindExistingSlothNpcBook(book,ref);
             if(usesSlothBranchBooks(settings,ref)||(id===SLOTH_NPC_RECORDS_ID&&hasSlothNpcChatBinding(settings,ref))){
                 if(book&&book!==SLOTH_CREATE_SIDE_BOOK&&!slothBranchSideDestinationAllowed(settings,ref,chatKey,book))throw new Error('Choose a Side Prompt book belonging to this branch.');
                 params.slothSideChatBooks={...params.slothSideChatBooks,[slothBranchSideStorageKey(ref,id)]:book};
@@ -442,12 +459,30 @@ export function mountSlothSidePromptSettings(target,settings) {
     addIcon.setAttribute('aria-hidden','true');
     add.append(addIcon,document.createTextNode(t('Add Side Prompt','SlothSideAdd')));
     const publish=document.createElement('button');publish.type='button';publish.className='menu_button';
-    publish.textContent=t('Share existing custom prompts','SlothShareCustomPrompts');
-    publish.hidden=!getLocalSlothSidePresets(settings).length;
+    publish.textContent=t('Migrate legacy custom prompts','SlothShareCustomPrompts');
+    const legacy=document.createElement('details');
+    legacy.className='stmb-side-legacy-tools';
+    const legacySummary=document.createElement('summary');
+    legacySummary.textContent=t('Legacy custom prompts','SlothLegacyCustomHeading');
+    const legacyHelp=document.createElement('p');
+    legacyHelp.textContent=t('These custom presets are still stored in the old Sloth settings. They remain usable without migration. Migration makes the definitions available in Original mode too.','SlothLegacyCustomHelp');
+    const legacyNames=document.createElement('ul');
+    const refreshLegacy=()=>{
+        const local=getLocalSlothSidePresets(settings);
+        legacy.hidden=!local.length;
+        legacyNames.replaceChildren(...local.map(record=>{
+            const li=document.createElement('li');li.textContent=record.name;return li;
+        }));
+    };
+    legacy.append(legacySummary,legacyHelp,legacyNames,publish);
+    refreshLegacy();
     publish.addEventListener('click',async()=>{
         publish.disabled=true;
         try{
             const local=getLocalSlothSidePresets(settings);
+            const warning=t('Move the listed legacy custom definitions into the shared Side Prompt library? Existing IDs, destinations and saved memories are retained. Conflicting definitions are not overwritten.','SlothShareCustomConfirm');
+            if(await markStmbPopup(new Popup('<p>'+html(warning)+'</p><ul>'+local.map(record=>'<li>'+html(record.name)+'</li>').join('')+'</ul>',POPUP_TYPE.CONFIRM,'',{
+                okButton:t('Migrate','SlothShareCustomApprove'),cancelButton:t('Cancel','Cancel')})).show()!==POPUP_RESULT.AFFIRMATIVE)return;
             for(const preset of local){
                 const existing=getSlothSidePresets(settings).find(record=>record.id===preset.id&&record.sharedOwned);
                 if(existing&&(existing.text!==preset.text||existing.name!==preset.name||existing.responseFormat!==preset.responseFormat))throw new Error('A shared prompt has a newer or different version. Open it to resolve the conflict.');
@@ -459,11 +494,28 @@ export function mountSlothSidePromptSettings(target,settings) {
                 const before=published.get(record?.id);
                 return !before||record.name!==before.name||record.text!==before.text||(record.responseFormat||'')!==before.responseFormat;
             });
-            await saveSettings();publish.hidden=!getLocalSlothSidePresets(settings).length;
+            await saveSettings();refreshLegacy();
             toastr.success(t('Custom prompts shared. Reopen the settings to refresh the list.','SlothShareCustomDone'),'STMemoryBooks');
         }catch(error){reportSettingsError(error);}finally{publish.disabled=false;}
     });
-    target.append(list,add,publish);
+    const toolbar=document.createElement('div');
+    toolbar.className='stmb-side-library-toolbar';
+    const restore=document.createElement('button');
+    restore.type='button';restore.className='menu_button';
+    restore.textContent=t('Recreate built-in prompts','SlothRestoreBuiltins');
+    restore.addEventListener('click',async()=>{
+        restore.disabled=true;
+        try{
+            const warning=t('Restore the built-in shared Side Prompt names, writing instructions and response formats? Custom prompts, execution settings, destinations, and saved lorebook entries are retained. Native Sloth presets are already built in.','SlothRestoreBuiltinsHelp');
+            if(await markStmbPopup(new Popup(html(warning),POPUP_TYPE.CONFIRM,'',{
+                okButton:t('Recreate','SlothRestoreBuiltins'),cancelButton:t('Cancel','Cancel')})).show()!==POPUP_RESULT.AFFIRMATIVE)return;
+            await restoreBuiltInSidePromptWriting();
+            rows.forEach(row=>row.library?.refreshBuiltins());
+            toastr.success(t('Built-in prompts restored.','SlothRestoreBuiltinsDone'),'STMemoryBooks');
+        }catch(error){reportSettingsError(error);}finally{restore.disabled=false;}
+    });
+    toolbar.append(restore);
+    target.append(toolbar,list,add,legacy);
     const rows=[];
     let sequence=0;
     const persistSlots=async()=>{
@@ -529,7 +581,7 @@ export function mountSlothSidePromptSettings(target,settings) {
                 await persistSlots();
             } catch(error) {reportSettingsError(error);}
         });
-        mountPromptLibrary({target:wrapper,title:t('Choose a prompt','SlothSideChoosePreset'),
+        row.library=mountPromptLibrary({target:wrapper,title:t('Choose a prompt','SlothSideChoosePreset'),
             records:getRecords(),appliedId:row.record?.id,format:'sloth-side-prompt',destination,recall,save,remove,
             card:{
                 number,names:getRecords,checkbox,removeSlot,open,

@@ -322,3 +322,40 @@ No manifest/version bump, main merge, live lorebook write or new ZIP release bef
 ## Reader-facing Side Prompt examples (2026-11-26)
 
 Diary is unchanged. NPC Directory and Memorable Quotes are optional built-ins, with no injection by default. Existing independent always-on, vector, keyword and no-injection paths apply to built-ins and custom presets. Quotes require original chat messages; no reconstruction from summaries. Nexus collection is unchanged. Existing destinations, review and save routes are reused.
+
+
+## 2026-11-30 — stability and Korean UI candidate (unreleased)
+
+- Base .32 / 8ca0155; no changes to the writing prompt, NPC contracts, installed bundle, manifest, or user data.
+- Original side-prompt previews require explicit approval. Interval tracker captures the origin before async lookups, validates selected messages before generation/preview and inside the lorebook write lane, and compiles hidden messages without changing visibility. Queued job execution retains the existing contract; persisted/remote source validation remains open.
+- Korean preview/source-change notices and localized interval request/save failures. Avoid idle rename-check timers, pending-progress scheduling with no pending records, and floating Clip updates outside chat.
+- Source-only candidate; regression tests added. CI, verified bundle, and isolated host verification required before merge. Cross-device writes, shared prompt-library serialization, remaining localization and profiling are open.
+
+
+## 2026-11-30 — advanced settings and workshop consent (candidate)
+
+- Compact the four advanced groups; move composer picker below position and size, expose chat-specific profile and retained Hide-count help; preserve original inputs and settings handlers. Korean UI uses formal endings. Scope CSS to the advanced group.
+- Scene merge now asks before starting the AI analysis; existing selection/backup/final save approval remains. NPC migration confirmation shows source/destination and item counts, with folded lists. No automatic execution added.
+- Existing R07, model request behavior outside merge consent, user data, and manifest unchanged. Real Chrome layout/host approval regression still required.
+
+## 2026-11-30 — follow-up candidates (unreleased)
+
+- Advanced layout and merge consent: 99c8fd7, multilingual consent coverage restored at e92ae22. The initial locale key-count regression was corrected. Korean product copy uses formal phrasing for the revised UI and runtime paths; other legacy surfaces still require a full audit.
+- Shared Side Prompt library: 758b011. Legacy locally stored custom definitions appear in a collapsed disclosure listing names; migration is optional and confirmed. Restore built-in writing is separate, above cards, preserving execution settings, custom definitions and records. Independent snapshots, serialized writes and preflight/read-back checks reject stale files; same-origin Web Locks are used when available. This is not an atomic cross-device transaction.
+- Existing NPC book adoption: bffbb1f. Optional lorebook selector after Nexus/Memory and NPC side card use a shared reviewed binding action. Recognized NPC titles are suggested; ordinary titles require explicit selection and name confirmation. Managed records keep original UID, text, keys and flags. Unselected entries stay untouched. Foreign/other-role destinations are rejected; binding changes require approval. Identical Nexus originals can be matched by exact body and identity, not inferred. Existing migration stays conservative for nonidentical records; review conflicts manually. Node and four-extension CI passed on bffbb1f; latest source changes still need CI and isolated host verification.
+- Writing benchmark fixtures: experiments/writing/B.json, B2.json, B3.json and README.md. R07 is unchanged. No real model calls, default change, operational data writes or deployment.
+
+## 2026-11-30 — Original queued tracker and approval hardening
+
+- Queue snapshots carry hashed bounded source, original chat identity and previous-record proof. Verify saved chat before generation, before review and inside the write lane, including current live source if open. Re-read the target book and reject stale or unsaved local editor data; protect managed Sloth books. Deduplicate active tracker jobs by chat and stream; serialize interval evaluation per chat. Original interval cap takes the oldest eligible source, not a tail that would discard prior messages. Missing last-message metadata no longer becomes zero.
+- Single/batch Original queued Side Prompt approvals must explicitly accept; failed/missing/cancelled approvals never save, and blank edited output is rejected. No automatic model retry was added. Tests cover bounded backlog, stored-source proof, approval gates and target proof. Source-level candidate pending CI and actual ST host checks; no claims of cross-device CAS.
+
+## 2026-11-30 — Sloth tracker checkpoint recovery candidate
+
+- Before writing an approved tracker result, persist a pending-save marker with the actual destination and exact reviewed bound. Store a receipt alongside the approved lorebook entry changes, including the source fingerprint and changed-entry proofs. On the next completed reply (even when the next interval is not due), repair a verified tracker checkpoint without another model request. If the old book is unchanged, clear only the pending-save marker; if its receipt or destination cannot be verified, stop and show a Korean recovery warning. No Scene coverage or Hide writes. Existing v1 checkpoints are still accepted. A failed no-details checkpoint has no lorebook receipt and can still require retry. A manual rename/deletion during a pending save may require explicit review/reset. No cross-device CAS guarantee.
+- Added pure recovery tests and visible blocked-checkpoint notices. Actual host fault-injection and persistent read-back must still be verified. No model calls or operating data changes. R07 remains the default.
+
+## 2026-11-30 — final experiment preparation and tracker link recovery
+
+- Tracker recovery also verifies an already-approved automatic book link before advancing checked coverage. Existing explicit side destinations are unchanged.
+- B/B2/B3 import files use the R07 writing wrapper. Offline benchmark assembly reads the exact production prompt-building block and generates requests without calling a provider or loading ST. Three synthetic cases and a checked shared-wrapper regression are included. R07 is unchanged. The old benchmark cases can be reused without rewriting their source. This is not a model quality verdict.

@@ -1,4 +1,5 @@
 {
+    "STMemoryBooks_SlothMergeConsent": "Analyser les scènes enregistrées avec l’IA sélectionnée de l’atelier des souvenirs. Cette opération peut consommer des crédits IA. Aucun lorebook ne sera modifié avant l’approbation séparée d’une proposition de fusion.",
     "STMemoryBooks_SlothNpcRecords": "Fiches de PNJ",
     "STMemoryBooks_SlothNpcCreateBook": "Créer un livre de PNJ",
     "STMemoryBooks_SlothNpcMigrationHelp": "Copiez les fiches de PNJ dans un livre dédié. Les originaux sont conservés. Si les deux sont liés, cette histoire utilise la copie.",

@@ -1,4 +1,5 @@
 {
+    "STMemoryBooks_SlothMergeConsent": "使用所选记忆工作坊 AI 分析已保存场景的合并候选。可能产生 AI 用量。单独批准合并方案之前，不会修改任何世界书。",
     "STMemoryBooks_SlothNpcRecords": "NPC 记录",
     "STMemoryBooks_SlothNpcCreateBook": "创建 NPC 世界书",
     "STMemoryBooks_SlothNpcMigrationHelp": "将 NPC 条目复制到专用世界书，保留原条目。两者均已关联时，此故事使用副本。",

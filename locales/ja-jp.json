@@ -1,4 +1,5 @@
 {
+    "STMemoryBooks_SlothMergeConsent": "選択した記憶整備所のAIで、保存済みSceneの統合候補を分析します。AIの利用量が発生する場合があります。統合案を別途承認するまでロアブックは変更されません。",
     "STMemoryBooks_SlothNpcRecords": "NPC 記録",
     "STMemoryBooks_SlothNpcCreateBook": "NPC ロアブックを作成",
     "STMemoryBooks_SlothNpcMigrationHelp": "NPC 項目を専用ロアブックにコピーします。元の項目は残ります。両方が連携されている場合、この物語ではコピーを使います。",
