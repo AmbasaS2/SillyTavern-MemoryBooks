@@ -26,3 +26,44 @@ export function createSlothToastr(getNative, getLocale) {
         },
     });
 }
+
+
+const localeKey=value=>String(value||'').trim().toLowerCase().replaceAll('_','-');
+const escapePattern=value=>value.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
+
+// The registered locale is the one SillyTavern actually loaded, not a
+// separate language setting. Only explicit exception presentation uses this.
+export function createSlothExceptionFormatter(getLocale,translate,warn=()=>{}) {
+    let catalog=null;
+    const fallbackKey='STMemoryBooks_SlothOperationError';
+    const fallbackText='The Memory Books operation could not be completed. See the browser console for details.';
+    function register(locale, dictionary, english={}) {
+        const exact=new Set(), patterns=[], fromEnglish=new Map();
+        for(const [key,value] of Object.entries(dictionary||{})){
+            if(typeof value!=='string'||!value.trim()||value.length>1000)continue;
+            if(typeof english[key]==='string'&&english[key]!==value)fromEnglish.set(english[key],value);
+            exact.add(value.trim());
+            const pieces=value.split(/\{\{\s*\w+\s*\}\}|\$\{\d+\}/g);
+            if(pieces.length>1&&pieces.join('').trim().length>=10&&value.length<=400){
+                patterns.push(new RegExp('^'+pieces.map(escapePattern).join('[\\s\\S]*?')+'$','u'));
+            }
+        }
+        catalog={locale:localeKey(locale),exact,patterns,fromEnglish};
+    }
+    function format(error,fallback) {
+        const raw=String(error?.message??error??'').trim();
+        const defaultMessage=()=>fallback||translate(fallbackText,fallbackKey);
+        if(!raw)return defaultMessage();
+        const locale=localeKey(getLocale());
+        if(!catalog||locale!==catalog.locale||/^en(?:-|$)/.test(locale))return raw;
+        if(catalog.exact.has(raw)||catalog.patterns.some(pattern=>pattern.test(raw)))return raw;
+        const mapped=catalog.fromEnglish.get(raw)||translate(raw,raw);
+        if(mapped&&mapped!==raw)return mapped;
+        warn(error);
+        // Never echo an arbitrary provider/host exception into a localized UI.
+        // Retain its diagnostic in the console, including error cause/status.
+        const status=Number(error?.status??error?.statusCode??raw.match(/\bHTTP\s+(\d{3})\b/i)?.[1]);
+        return defaultMessage()+(Number.isInteger(status)&&status>=400&&status<=599?' (HTTP '+status+')':'');
+    }
+    return Object.freeze({register,format});
+}

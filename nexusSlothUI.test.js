@@ -320,3 +320,16 @@ test('Sloth Side Prompt settings omit the built-in restore toolbar',()=>{
     assert.doesNotMatch(js,/restoreBuiltInSidePromptWriting|SlothRestoreBuiltins/);
     assert.match(js,/target\.append\(list,add,legacy\)/);
 });
+
+test('summary review model selector is independent and disabled when optional review is off',()=>{
+    const html=file('./templates.js'),source=file('./index.js');
+    const start=html.indexOf('id="stmb-sloth-review-profile"'),end=html.indexOf('</select>',start);
+    assert.ok(start>html.indexOf('id="stmb-sloth-summary-review"'));
+    const select=html.slice(start,end);
+    assert.match(select,/unless slothSummaryReview/);
+    assert.match(select,/value="inherit"/);
+    assert.match(select,/isReviewProfile/);
+    assert.match(select,/reviewSelected/);
+    assert.match(source,/settings\.moduleSettings\.slothReviewProfile/);
+    assert.match(source,/reviewProfile\.disabled=!e\.target\.checked/);
+});

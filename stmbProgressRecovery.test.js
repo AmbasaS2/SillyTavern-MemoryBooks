@@ -96,8 +96,11 @@ function fixture(type = 'character') {
         version: 1, id: 'job', chatRef: refA, chatKey: key(refA), end: 0,
         origin: { chatKey: key(refA), integrity: a.metadata.integrity, highest: null, revision: '', manuallySet: false, fingerprint: progressFingerprint(a.messages, 0, hash) },
     };
+    // In production records are already present at initialization or added through updateProgress.
+    // The fixture inserts its record directly, so explicitly notify the scheduler.
+    api.progressChatLoaded();
     async function tick() {
-        const timer = [...state.timers].find(([, item]) => item.delay === 500);
+        const timer = [...state.timers].find(([, item]) => [500,1000,2000,4000,8000].includes(item.delay));
         if (!timer) return false;
         state.timers.delete(timer[0]);
         await timer[1].callback();

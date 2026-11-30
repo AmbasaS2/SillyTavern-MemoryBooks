@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseSlothProfileChoice,getSlothProfileChoice,resolveSlothProfileChoice,setGlobalSlothProfileChoice,getSlothProfileOptionValue} from './slothProfileSelection.js';
+import {parseSlothProfileChoice,getSlothProfileChoice,resolveSlothProfileChoice,setGlobalSlothProfileChoice,getSlothProfileOptionValue,resolveSlothReviewProfile} from './slothProfileSelection.js';
 const settings=()=>({defaultProfile:0,profiles:[{profileKey:'a',name:'A'},{profileKey:'b',name:'B'}],moduleSettings:{slothProfileName:'B',slothConnectionProfileId:''}});
 test('existing global choice is retained; remembered chat profile and workshop override are independent',()=>{
     const s=settings(),a={slothChatProfile:parseSlothProfileChoice(s,'0')},b={};
@@ -23,4 +23,21 @@ test('setting shared profile preserves existing fields and stores a stable key',
     const s=settings();assert.equal(setGlobalSlothProfileChoice(s,parseSlothProfileChoice(s,'0')),true);
     assert.equal(s.moduleSettings.slothProfileName,'A');assert.equal(s.moduleSettings.slothProfileKey,'a');
     assert.equal(parseSlothProfileChoice(s,'inherit'),null);
+});
+
+test('review choice inherits collection by default and never changes collection or workshop profiles',()=>{
+    const s=settings(),collection=s.profiles[0];
+    assert.equal(resolveSlothReviewProfile(s,collection),collection);
+    s.moduleSettings.slothMaintenanceProfile=parseSlothProfileChoice(s,'st:workshop');
+    s.moduleSettings.slothReviewProfile=parseSlothProfileChoice(s,'1');
+    assert.equal(resolveSlothReviewProfile(s,collection),s.profiles[1]);
+    s.profiles.reverse();
+    assert.equal(resolveSlothReviewProfile(s,collection).profileKey,'b');
+    s.profiles.shift();
+    assert.equal(resolveSlothReviewProfile(s,collection),null);
+    s.moduleSettings.slothReviewProfile=parseSlothProfileChoice(s,'st:reviewer');
+    assert.deepEqual(resolveSlothReviewProfile(s,collection),{stConnectionProfileId:'reviewer'});
+    assert.equal(s.moduleSettings.slothMaintenanceProfile.id,'workshop');
+    delete s.moduleSettings.slothReviewProfile;
+    assert.equal(resolveSlothReviewProfile(s,collection),collection);
 });

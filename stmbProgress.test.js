@@ -85,7 +85,7 @@ function adapter(type = 'character') {
     };
     const source = readFileSync(new URL('./stmbProgress.js', import.meta.url), 'utf8')
         .replace(/^import .*;\r?\n/gm, '').replace(/^export /gm, '');
-    const api = vm.runInNewContext(`(function () { ${source}\nreturn { initializePendingProgress, captureProgressSource, buildProgressOrigin, updateProgress, progressChatLoaded, showPendingProgress, guardPendingProgress, hasPendingProgress, invalidatePendingProgress }; })()`, deps);
+    const api = vm.runInNewContext(`(function () { ${source}\nreturn { initializePendingProgress, captureProgressSource, buildProgressOrigin, updateProgress, progressChatLoaded, showPendingProgress, guardPendingProgress, hasPendingProgress, invalidatePendingProgress, waitForProgressChatSave }; })()`, deps);
     const key = ref => `${ref.avatarUrl || ref.groupId}:${ref.fileName}`;
     api.initializePendingProgress({ getChatRef: () => state.ref, getChatKey: (ref = state.ref) => key(ref), resolved: () => state.resolved++ });
     const origin = api.buildProgressOrigin(api.captureProgressSource(), 0);
@@ -276,4 +276,30 @@ test('explicit Apply runs the command despite changed message text and marker re
     assert.equal(f.api.hasPendingProgress(), false);
     assert.equal(f.state.requests.some(url => url.includes('/api/chats/')), false);
     await popup.close(); await showing;
+});
+
+test('manual boundary wait tolerates only a short save of the same loaded chat', async()=>{
+    const f=adapter();
+    f.deps.isChatSaving=true;
+    const ready=f.api.waitForProgressChatSave(f.originalRef);
+    assert.ok([...f.timers.values()].some(t=>t.delay===100));
+    f.deps.isChatSaving=false; await f.tick(100); await ready;
+    f.deps.isChatSaving=true;
+    const switched=f.api.waitForProgressChatSave(f.originalRef);
+    const rejection=assert.rejects(switched,/busy or changed/);
+    f.state.ref={...f.originalRef,fileName:'other'};
+    await f.tick(100); await rejection;
+    assert.equal(f.state.saved,0);
+});
+test('no pending record schedules no prompt; blocked pending prompts back off',async()=>{
+    const f=adapter();
+    assert.equal([...f.timers.values()].some(t=>t.delay===500),false);
+    await f.defer(); f.state.ref=f.originalRef; f.api.progressChatLoaded();
+    f.state.popups.push({open:true});
+    await f.tick(500); await f.tick(500);
+    assert.ok([...f.timers.values()].some(t=>t.delay===1000));
+    await f.tick(1000);
+    assert.ok([...f.timers.values()].some(t=>t.delay===2000));
+    f.state.popups[0].open=false; await f.tick(2000);
+    assert.equal(f.api.hasPendingProgress(),false);
 });

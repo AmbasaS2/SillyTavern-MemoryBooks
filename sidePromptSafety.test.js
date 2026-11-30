@@ -32,7 +32,8 @@ test('new guards have Korean UI strings and ordinary rename selection does not a
     const ko = JSON.parse(readFileSync(new URL('./locales/ko-kr.json',import.meta.url),'utf8'));
     for (const key of ['STMemoryBooks_SidePromptPreviewNotApproved','STMemoryBooks_TrackerSourceChanged']) assert.match(ko[key],/[가-힣]/);
     const code = readFileSync(new URL('./index.js',import.meta.url),'utf8');
-    assert.match(code,/clearTimeout\(slothRenameCheckTimer\);\s*if\(!hasPendingSlothLorebookRenames\(\)\)return;/);
+    assert.match(code,/if\(!hasPendingSlothLorebookRenames\(\)\)\{\s*clearTimeout\(slothRenameCheckTimer\);slothRenameCheckTimer=null;return;/);
+    assert.match(code,/if\(slothRenameCheckTimer!==null\|\|slothRenameCheckRunning\)return;/);
 });
 
 test('tracker bounds the oldest unchecked source, including large hidden gaps',()=>{

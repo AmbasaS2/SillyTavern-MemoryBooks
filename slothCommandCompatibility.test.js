@@ -92,7 +92,7 @@ function actionFixture(){
         runSlothCollectionEntryPoint:async options=>{calls.push({range:options.range,batch:options.batch});return results.shift()??{saved:true,rangeCompleted:true};},
         getNexusRoleResolutionForChatRef:role=>({state:'ready',name:role}),fingerprintSlothReviewedRanges:(_chat,ranges)=>JSON.stringify(ranges),
         setSlothCollectionBoundary:async value=>calls.push({start:value}),refreshSlothRoleControls:async()=>{},
-        toastr:{...toast,error:v=>notices.push(v),success:v=>notices.push(v)},translate:s=>s,__st_t_tag:tag};
+        toastr:{...toast,error:v=>notices.push(v),success:v=>notices.push(v)},translate:s=>s,formatSlothException:e=>e?.message||String(e),__st_t_tag:tag};
     const run=vm.runInNewContext(slice('async function runSlothMiniAction','function ensureSlothMiniMenu')+'\nrunSlothMiniAction',env);
     return {run,calls,results,notices,popupCount:()=>popupCount};
 }

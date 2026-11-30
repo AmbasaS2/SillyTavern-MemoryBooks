@@ -750,7 +750,7 @@ export function importProfiles(event, settings, refreshCallback) {
 
         } catch (error) {
             console.error('🦥 STMemoryBooks', `${MODULE_NAME}: Error importing profiles:`, error);
-            toastr.error(__st_t_tag`Failed to import profiles: ${error.message}`, 'STMemoryBooks');
+            toastr.error(__st_t_tag`Failed to import profiles: ${formatSlothException(error)}`, 'STMemoryBooks');
         }
     };
 
@@ -1554,4 +1554,4 @@ export function validateAndFixProfiles(settings) {
     };
 }
 
-import { slothToastr as toastr } from './sloth-notifications.js';
+import { slothToastr as toastr, formatSlothException } from './sloth-notifications.js';

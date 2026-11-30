@@ -19,7 +19,7 @@ test('single collection sends the source once, reads active Nexus and only recen
     const draft={events:[{title:'Letter',complete:true,reason:'One letter read',segments:[[1,2]],timeline:'Unknown',
         scene:'She opened the letter and he read it aloud.',result:'They read the letter.',keywords:['letter']}],
         deferred:[{reason:'Question unanswered',segments:[[3,3]]}],edits:[]};
-    const calls=[];
+    const calls=[], routes=[];
     let preset={id:'custom',text:'Summary'};
     const run=vm.runInNewContext(extract('function readSlothBatchScenes(', '\n/**')+'\n'+
         extract('export async function composeSingleSlothCollection(', '\nexport async function retryApprovedSlothScenes(')
@@ -30,7 +30,9 @@ test('single collection sends the source once, reads active Nexus and only recen
         isCompletedSceneEntry,sceneNumberFromTitle,validateNexusEventPlan,validateSlothSceneResponse,
         parseSingleSlothCollectionDraft,normalizeSingleSlothPlan,finalizeSingleSlothScenes,joinSlothRecoveryScenes,buildSlothPendingDraft,
         readSlothNexusEdits:raw=>({edits:raw.edits,skippedNexusEdits:0,pendingEdits:[],acceptedRawEdits:raw.edits}),
-        requester:(_p,_s,_sig,one)=>async (prompt,phase,parse)=>{assert.equal(one,true);calls.push(prompt);return parse(JSON.stringify(draft),phase);},
+        requester:(_p,_s,_sig,one)=>async (prompt,phase,parse)=>{assert.equal(one,true);calls.push(prompt);routes.push([phase,_p]);return parse(JSON.stringify(draft),phase);},
+        reviewSlothSceneDrafts:async({ask})=>{await ask('Review only','Summary review',JSON.parse);return new Map();},
+        console:{warn(){}},
     });
     const memory={entries:Object.fromEntries([1,2,3,4].map(i=>[i,{uid:i,comment:i+' - Event',
         content:'**Timeline**: Unknown\n\n**Scene**\nPrivateScene'+i+'\n\n**Result**\nOutcome'+i}]))};
@@ -103,6 +105,20 @@ test('single collection sends the source once, reads active Nexus and only recen
     await run({...opt,messages:fullSource});
     assert.match(calls.at(-1),/Keep my custom instructions/);
     assert.doesNotMatch(calls.at(-1),/Reading section/);
+    const primary={model:'primary'},reviewer={model:'reviewer'};
+    let before=routes.length;
+    await run({...opt,profile:primary,reviewProfile:reviewer,reviewSummaries:true});
+    assert.deepEqual(routes.slice(before),[['Single collection',primary],['Summary review',reviewer]]);
+    before=routes.length;
+    await run({...opt,profile:primary,reviewProfile:reviewer,reviewSummaries:false});
+    assert.deepEqual(routes.slice(before),[['Single collection',primary]]);
+    before=routes.length;
+    const missing=await run({...opt,profile:primary,reviewProfile:null,reviewSummaries:true});
+    assert.equal(missing.reviewFailed,true);
+    assert.deepEqual(routes.slice(before),[['Single collection',primary]]);
+    before=routes.length;
+    await run({...opt,profile:primary,reviewProfile:reviewer,reviewSummaries:true,rawDraft:captured});
+    assert.equal(routes.length,before,'review model must not rerun a retained paid draft');
 });
 test('Nexus recall settings are independent; uninjected entries remain updateable and legacy NPC off resumes collection',()=>{
     const entries={entries:{}};

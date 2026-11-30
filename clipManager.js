@@ -465,16 +465,13 @@ function getFloatingSelectionState() {
     if (!isFloatingClipEnabled()) return null;
 
     const selection = document.getSelection?.();
-    if (!selection || selection.rangeCount === 0) return null;
-
-    const selectedText = normalizeSelectedText(selection.toString?.() || '');
-    if (!selectedText) return null;
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) return null;
 
     const chatElement = document.querySelector('#chat');
-    if (!chatElement || !nodeIsInside(selection.anchorNode, chatElement) || !nodeIsInside(selection.focusNode, chatElement)) {
-        return null;
-    }
-
+    if (!chatElement || !nodeIsInside(selection.anchorNode, chatElement) || !nodeIsInside(selection.focusNode, chatElement)) return null;
+    // Never stringify/normalize a selection outside the chat.
+    const selectedText = normalizeSelectedText(selection.toString?.() || '');
+    if (!selectedText) return null;
     const messageElement = getSelectionChatMessage(selection);
     if (!messageElement) return null;
 
@@ -847,7 +844,7 @@ export async function openClipModalFromSelection({ selectedText, source = 'messa
         } catch (error) {
             hideFloatingClipButton();
             if (error?.message !== tr('STMemoryBooks_Clip_FloatingDisabled', 'Floating Clip button is disabled.')) {
-                toastr.warning(error.message, 'STMemoryBooks');
+                toastr.warning(formatSlothException(error), 'STMemoryBooks');
             }
             return;
         }
@@ -898,7 +895,7 @@ export async function openClipModalFromSelection({ selectedText, source = 'messa
         }
     } catch (error) {
         console.error('🦥 STMemoryBooks', `${MODULE_NAME}: Failed to save clip:`, error);
-        toastr.error(error?.message || tr('STMemoryBooks_Clip_SaveFailed', 'Failed to save clip.'), 'STMemoryBooks');
+        toastr.error(formatSlothException(error,tr('STMemoryBooks_Clip_SaveFailed', 'Failed to save clip.')), 'STMemoryBooks');
     }
 }
 
@@ -907,17 +904,19 @@ export async function handleClipButtonClick(messageElement) {
         const selectedText = getSelectedChatText(messageElement);
         await openClipModalFromSelection({ selectedText, source: 'message' });
     } catch (error) {
-        toastr.warning(error.message, 'STMemoryBooks');
+        toastr.warning(formatSlothException(error), 'STMemoryBooks');
     }
 }
 
 export function hideFloatingClipButton() {
-    if (floatingClipUpdateTimer) {
+    if (!floatingClipButton && floatingClipUpdateTimer===null && !floatingClipSelection) return;
+    if (floatingClipUpdateTimer!==null) {
         clearTimeout(floatingClipUpdateTimer);
         floatingClipUpdateTimer = null;
     }
     floatingClipButton?.remove();
     floatingClipButton = null;
+    floatingClipSelection = '';
 }
 
 function scheduleFloatingClipUpdate() {
@@ -927,8 +926,9 @@ function scheduleFloatingClipUpdate() {
     }
 
     const selection = document.getSelection?.();
+    if (!selection || selection.isCollapsed || !selection.rangeCount) { hideFloatingClipButton(); return; }
     const chatElement = document.querySelector('#chat');
-    if (!selection || selection.isCollapsed || !selection.rangeCount || !chatElement ||
+    if (!chatElement ||
         !nodeIsInside(selection.anchorNode, chatElement) || !nodeIsInside(selection.focusNode, chatElement)) {
         hideFloatingClipButton();
         return;
@@ -1393,7 +1393,7 @@ export async function showCompactReviewPopup(lorebookName, lorebookData, entry, 
     } catch (error) {
         notifyCompactionRequestSettled(options);
         console.error('🦥 STMemoryBooks', `${MODULE_NAME}: Compaction failed:`, error);
-        toastr.error(error?.message || tr('STMemoryBooks_Compaction_Failed', 'Compaction failed.'), 'STMemoryBooks');
+        toastr.error(formatSlothException(error,tr('STMemoryBooks_Compaction_Failed', 'Compaction failed.')), 'STMemoryBooks');
         return false;
     }
     notifyCompactionRequestSettled(options);
@@ -2591,7 +2591,7 @@ export async function showTopicalClipPopup(options = {}) {
                     messageIndices: indices, includeHiddenMessages: !!getModuleSettings().topicalClipIncludeHiddenMessages,
                 });
             } catch (error) {
-                toastr.error(error.message, 'STMemoryBooks');
+                toastr.error(formatSlothException(error), 'STMemoryBooks');
                 return;
             }
             messageSource = {
@@ -2616,7 +2616,7 @@ export async function showTopicalClipPopup(options = {}) {
                     includeHiddenMessages: !!getModuleSettings().topicalClipIncludeHiddenMessages,
                 });
             } catch (error) {
-                toastr.error(error?.message || tr('STMemoryBooks_TopicalClip_MessageCompileFailed', 'Failed to compile the selected messages.'), 'STMemoryBooks');
+                toastr.error(formatSlothException(error,tr('STMemoryBooks_TopicalClip_MessageCompileFailed', 'Failed to compile the selected messages.')), 'STMemoryBooks');
                 return;
             }
             messageSource = {
@@ -2696,7 +2696,7 @@ export async function showTopicalClipPopup(options = {}) {
         } catch (error) {
             generationContext = null;
             console.error('🦥 STMemoryBooks', `${MODULE_NAME}: Topical Clip generation failed:`, error);
-            toastr.error(error?.message || tr('STMemoryBooks_TopicalClip_Failed', 'Topical Clip generation failed.'), 'STMemoryBooks');
+            toastr.error(formatSlothException(error,tr('STMemoryBooks_TopicalClip_Failed', 'Topical Clip generation failed.')), 'STMemoryBooks');
         } finally {
             generateButton.disabled = false;
             generateButton.textContent = tr('STMemoryBooks_TopicalClip_GenerateDraft', 'Generate Draft');
@@ -2737,12 +2737,12 @@ export async function showTopicalClipPopup(options = {}) {
                         return;
                     } catch (fallbackError) {
                         console.error('🦥 STMemoryBooks', `${MODULE_NAME}: Failed to save stale Topical Clip as a new entry:`, fallbackError);
-                        toastr.error(fallbackError?.message || tr('STMemoryBooks_TopicalClip_SaveFailed', 'Failed to save Topical Clip.'), 'STMemoryBooks');
+                        toastr.error(formatSlothException(fallbackError,tr('STMemoryBooks_TopicalClip_SaveFailed', 'Failed to save Topical Clip.')), 'STMemoryBooks');
                     }
                 }
             } else {
                 console.error('🦥 STMemoryBooks', `${MODULE_NAME}: Failed to save Topical Clip:`, error);
-                toastr.error(error?.message || tr('STMemoryBooks_TopicalClip_SaveFailed', 'Failed to save Topical Clip.'), 'STMemoryBooks');
+                toastr.error(formatSlothException(error,tr('STMemoryBooks_TopicalClip_SaveFailed', 'Failed to save Topical Clip.')), 'STMemoryBooks');
             }
             saveButton.disabled = false;
         }
@@ -2895,7 +2895,7 @@ export async function showCombineClipsPopup(options = {}) {
                 .sort((a, b) => String(a.comment).localeCompare(String(b.comment)));
             renderSources();
         } catch (error) {
-            toastr.error(error?.message || tr('STMemoryBooks_Error_FailedToLoadLorebook', 'Failed to load lorebook'), 'STMemoryBooks');
+            toastr.error(formatSlothException(error,tr('STMemoryBooks_Error_FailedToLoadLorebook', 'Failed to load lorebook')), 'STMemoryBooks');
         }
     };
     addCompactionSelectChangeListener(lorebookSelect, () => { void loadSources(); });
@@ -2912,7 +2912,7 @@ export async function showCombineClipsPopup(options = {}) {
         }
         let headline;
         try { headline = validateClipHeadline(titleInput.value); }
-        catch (error) { toastr.error(error.message, 'STMemoryBooks'); return; }
+        catch (error) { toastr.error(formatSlothException(error), 'STMemoryBooks'); return; }
         const name = lorebookSelect.value;
         generateButton.disabled = true;
         try {
@@ -2941,7 +2941,7 @@ export async function showCombineClipsPopup(options = {}) {
             draftInput.value = body;
             saveButton.disabled = false;
         } catch (error) {
-            toastr.error(error?.message || tr('STMemoryBooks_TopicalClip_Failed', 'Topical Clip generation failed.'), 'STMemoryBooks');
+            toastr.error(formatSlothException(error,tr('STMemoryBooks_TopicalClip_Failed', 'Topical Clip generation failed.')), 'STMemoryBooks');
         } finally { generateButton.disabled = false; }
     });
     saveButton.addEventListener('click', async () => {
@@ -2953,7 +2953,7 @@ export async function showCombineClipsPopup(options = {}) {
             toastr.success(tr('STMemoryBooks_TopicalClip_SaveSuccess', 'Topical Clip saved to Memory Book.'), 'STMemoryBooks');
             popup.completeAffirmative();
         } catch (error) {
-            toastr.error(error?.message || tr('STMemoryBooks_TopicalClip_SaveFailed', 'Failed to save Topical Clip.'), 'STMemoryBooks');
+            toastr.error(formatSlothException(error,tr('STMemoryBooks_TopicalClip_SaveFailed', 'Failed to save Topical Clip.')), 'STMemoryBooks');
             saveButton.disabled = false;
         } finally { saving = false; }
     });
@@ -3101,4 +3101,4 @@ export async function showStmbEntryReviewPopup(options = {}) {
     await showPromise;
 }
 
-import { slothToastr as toastr } from './sloth-notifications.js';
+import { slothToastr as toastr, formatSlothException } from './sloth-notifications.js';

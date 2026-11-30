@@ -22,7 +22,7 @@ function jobsHarness() {
             chatMetadata: state.metadata, saveMetadata: async () => { state.saves++; },
         }),
     };
-    const api = vm.runInNewContext(`(function () { ${source}\njobsEnabled = true; return { patchStmbMetadataForChatRef, enqueueStmbJob, registerStmbJobExecutor }; })()`, deps);
+    const api = vm.runInNewContext(`(function () { ${source}\njobsEnabled = true; return { patchStmbMetadataForChatRef, enqueueStmbJob, registerStmbJobExecutor, jobStores, pruneIdleJobStores }; })()`, deps);
     return { state, api };
 }
 
@@ -65,4 +65,19 @@ test('the progress pipeline contains no direct chat replacement endpoint', () =>
         const source = readFileSync(new URL(file, import.meta.url), 'utf8');
         assert.doesNotMatch(source, /\/api\/chats\/(?:group\/)?save/);
     }
+});
+
+test('idle successful history is bounded without evicting current, running or retryable work',()=>{
+    const {api}=jobsHarness(),stores=api.jobStores;
+    const store=(state='completed',extra={})=>({queue:[],runningJobs:[],recentHistory:[{id:'job',state}],runnerActive:false,lastUpdated:1,...extra});
+    const current='character:A.png:A';
+    stores.set(current,store());
+    stores.set('retry',store('failed'));
+    stores.set('pending',store('completed',{queue:[{id:'queued'}]}));
+    stores.set('running',store('completed',{runningJobs:[{id:'run'}]}));
+    for(let i=0;i<40;i++)stores.set('done'+i,store('completed',{lastUpdated:i}));
+    api.pruneIdleJobStores();
+    for(const key of [current,'retry','pending','running','done39'])assert.ok(stores.has(key),key);
+    assert.equal([...stores.keys()].filter(key=>key.startsWith('done')).length,32);
+    assert.equal(stores.has('done0'),false);
 });

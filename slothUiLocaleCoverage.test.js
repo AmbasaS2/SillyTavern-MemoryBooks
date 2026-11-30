@@ -228,3 +228,10 @@ test('the two optional branch choices, heading, pending recovery warning and hel
         }
     }
 });
+
+test('review AI and newly localized safety notices exist in every supported non-English locale',()=>{
+    for(const locale of ['ko-kr','ja-jp','zh-cn','zh-tw','de-de','es-es','fr-fr','id-id','ms-my','pt-br','ru-ru']){
+        const data=JSON.parse(readFileSync(new URL('./locales/'+locale+'.json',import.meta.url),'utf8'));
+        for(const key of ["STMemoryBooks_SlothReviewAI","STMemoryBooks_SlothMaintenanceInherit","STMemoryBooks_SlothMaintenanceAI","STMemoryBooks_SlothSummaryReviewHelp","STMemoryBooks_SlothOperationError","STMemoryBooks_Progress_ChatBusy","STMemoryBooks_SlothReminderToast","STMemoryBooks_SlothTrackerRecoveryDone","STMemoryBooks_SlothTrackerRecoveryConflict","STMemoryBooks_SlothTrackerCheckpointConflict","STMemoryBooks_SidePromptPreviewNotApproved","STMemoryBooks_TrackerCheckpointInvalid","STMemoryBooks_TrackerSourceChanged","STMemoryBooks_TrackerTargetChanged","STMemoryBooks_SlothNpcOptionalTitle","STMemoryBooks_SlothNpcOptionalNone","STMemoryBooks_SlothNpcOptionalHelp","STMemoryBooks_SlothNpcRole","STMemoryBooks_SlothNpcMigrateAction","STMemoryBooks_SlothNpcWorkshopInvalidName","STMemoryBooks_SlothNpcAdoptionConflict","STMemoryBooks_SlothSharedLibraryConflict","STMemoryBooks_SlothSharedLibraryUnverified"]) assert.ok(typeof data[key]==='string'&&data[key].trim(),locale+': '+key);
+    }
+});

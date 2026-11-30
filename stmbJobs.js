@@ -35,6 +35,7 @@ const INSTALL_TOP_INFO_BAR_RESULT = POPUP_RESULT.CUSTOM1;
 const ACTIVE_STATES = new Set(['queued', 'running', 'capturing_scene', 'assembling_prompt', 'generating', 'awaiting_approval', 'needs_review', 'saving', 'post_save']);
 const TERMINAL_STATES = new Set(['completed', 'failed', 'canceled', 'blocked', 'skipped']);
 const RECENT_LIMIT = 25;
+const IDLE_SUCCESS_STORE_LIMIT = 32;
 const jobsViewSort = createViewSort();
 
 function updateJobsSortButtons() {
@@ -289,6 +290,17 @@ function isSameChatRef(left, right) {
         && String(left.fileName || '') === String(right.fileName || '');
 }
 
+// Keep recent successful session views bounded without removing paid drafts,
+// active work, pending approvals or any retryable failed/canceled jobs.
+function pruneIdleJobStores() {
+    const currentKey=getStmbChatKey();
+    const idle=[...jobStores].filter(([key,store])=>key!==currentKey&&!store.runnerActive&&
+        !store.queue.length&&!getRunningJobs(store).length&&
+        store.recentHistory.every(job=>['completed','skipped'].includes(job.state)&&!pendingApprovals.has(job.id)));
+    idle.sort((a,b)=>a[1].lastUpdated-b[1].lastUpdated);
+    for(const [key] of idle.slice(0,Math.max(0,idle.length-IDLE_SUCCESS_STORE_LIMIT)))jobStores.delete(key);
+}
+
 function ensureStore(chatKey) {
     const key = String(chatKey || '').trim();
     if (!key) {
@@ -303,7 +315,8 @@ function ensureStore(chatKey) {
             lastUpdated: Date.now(),
         });
     }
-    return jobStores.get(key);
+    const store=jobStores.get(key);
+    return store;
 }
 
 function getRunningJobs(store) {
@@ -476,10 +489,9 @@ function startQueuedJob(chatKey, store) {
 }
 
 async function runNextJob(chatKey) {
-    const store = ensureStore(chatKey);
-    if (store.runnerActive || store.queue.length === 0) {
-        return;
-    }
+    const store = jobStores.get(chatKey);
+    if (!store || store.runnerActive) return;
+    if (store.queue.length === 0) { pruneIdleJobStores(); return; }
     store.runnerActive = true;
     try {
         while (store.queue.length > 0 && canStartQueuedJob(store, store.queue[0])) {
@@ -487,6 +499,7 @@ async function runNextJob(chatKey) {
         }
     } finally {
         store.runnerActive = false;
+        pruneIdleJobStores();
     }
 }
 

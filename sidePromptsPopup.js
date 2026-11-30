@@ -1622,7 +1622,7 @@ async function importTemplates(event, parentPopup) {
         await refreshSetControls(parentPopup);
     } catch (err) {
         console.error('🦥 STMemoryBooks', 'STMemoryBooks: Error importing side prompts:', err);
-        toastr.error(tr('STMemoryBooks_FailedToImportSidePrompts', 'Failed to import: {{message}}', { message: err?.message || 'Unknown error' }), translate('STMemoryBooks', 'index.toast.title'));
+        toastr.error(tr('STMemoryBooks_FailedToImportSidePrompts', 'Failed to import: {{message}}', { message: formatSlothException(err) }), translate('STMemoryBooks', 'index.toast.title'));
     }
 }
 
@@ -1909,4 +1909,4 @@ export async function showSidePromptsPopup({ slothNexusName = null } = {}) {
     }
 }
 
-import { slothToastr as toastr } from './sloth-notifications.js';
+import { slothToastr as toastr, formatSlothException } from './sloth-notifications.js';

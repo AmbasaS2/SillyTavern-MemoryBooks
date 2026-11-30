@@ -7,6 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.4.0-ambasa.35 (November 30, 2026) — independent review AI and stability
+- Optional summary review AI uses the selected connection/profile only for the review request; default inherits collection AI. Disabled review and retained drafts keep their previous request counts. Preserve R07 and source verification.
+- Localize newly audited notification paths, dynamic collection/side-prompt notifications and new controls in all 11 non-English locales; keep untranslated provider diagnostics in the browser console.
+- Bound host-save waits for manual Sloth boundaries, back off blocked pending-progress checks, coalesce rename checks, avoid out-of-chat Clip string processing, and bound completed idle job stores without evicting retryable work.
+- Host/device timing, concurrent writes and long-session profiling still require acceptance.
+
 ## v9.4.0-ambasa.34 (November 30, 2026) — optional NPC management and responsive dialogs
 - Move the optional NPC lorebook selector below Side Prompts, keep only Nexus/Memory in required setup, and prevent automatic NPC book allocation from legacy destination sentinels.
 - Open NPC Workshop using loaded book names; validate fresh source, pending recovery, settings and book names after Next before review, AI or writes.

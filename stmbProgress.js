@@ -33,11 +33,12 @@ function current() {
     const chatRef = hooks.getChatRef();
     const chatKey = hooks.getChatKey(chatRef);
     const metadata = context.chatMetadata;
+    const saving = !!isChatSaving, generating = !!isGenerating(), editing = !!document.querySelector('#chat .edit_textarea');
     return {
         chatKey, chatRef, metadata, messages: context.chat || [],
         loaded: !!loaded && loaded.chatKey === chatKey && loaded.metadata === metadata
             && !!metadata?.integrity && (context.chat?.length || 0) > 0,
-        busy: isChatSaving || isGenerating() || !!document.querySelector('#chat .edit_textarea'),
+        saving, generating, editing, busy: saving || generating || editing,
     };
 }
 
@@ -146,6 +147,21 @@ export function isProgressChatLoaded(chatRef) {
     return !!live?.loaded && !live.busy && live.chatKey === hooks?.getChatKey(chatRef);
 }
 
+// Manual boundary changes may wait briefly for an in-flight host save.
+// Never wait through a generation, an edit or a chat/metadata replacement.
+export async function waitForProgressChatSave(chatRef) {
+    const first = current(), key = hooks?.getChatKey(chatRef);
+    const same = live => live?.loaded && live.chatKey === key && live.metadata === first?.metadata &&
+        !live.generating && !live.editing;
+    for (let attempt=0; attempt<=20; attempt++) {
+        const live=current();
+        if (!same(live)) break;
+        if (!live.saving) return;
+        if (attempt<20) await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    throw new Error(text('ChatBusy','The chat is busy or changed. Wait for the save to finish and try again.'));
+}
+
 export async function updateProgress(chatRef, end, options = {}) {
     const chatKey = hooks.getChatKey(chatRef);
     const origin = options.origin || null;
@@ -183,12 +199,20 @@ export function invalidatePendingProgress() {
     });
 }
 
-function schedulePrompt() {
+function schedulePrompt(delay=500, blocked=0) {
     clearTimeout(timer);
+    timer=null;
+    const scheduled=current();
+    // No timer for an idle chat without deferred progress. Back off only
+    // while a real pending record is blocked; retain the first quick retry.
+    if (!scheduled?.loaded || !hasPendingProgress(scheduled.chatKey) || promptedVisit === visit) return;
     timer = setTimeout(async () => {
+        timer=null;
         const live = current();
         if (!live?.loaded || !hasPendingProgress(live.chatKey) || promptedVisit === visit) return;
-        if (live.busy || recovery || activePopup || Popup.util.isPopupOpen()) { schedulePrompt(); return; }
+        if (live.busy || recovery || activePopup || Popup.util.isPopupOpen()) {
+            schedulePrompt(Math.min(8000,500*2**Math.min(blocked,4)),blocked+1); return;
+        }
         const attemptedVisit = visit;
         promptedVisit = visit;
         // Reuse the verified save path; never override edits or manual marker changes automatically.
@@ -204,7 +228,7 @@ function schedulePrompt() {
         }
         if (visit !== attemptedVisit || current()?.chatKey !== live.chatKey) { schedulePrompt(); return; }
         if (hasPendingProgress(live.chatKey)) void showPendingProgress(live.chatKey);
-    }, 500);
+    }, delay);
 }
 
 async function reopenProgressChat(ref) {

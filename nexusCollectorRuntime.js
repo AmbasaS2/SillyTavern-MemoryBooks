@@ -8,6 +8,7 @@ import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding,slothNpcBinding,canBindSlot
 import { getNexusChatRoleOverride,setNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
 import { rememberNexusChatWorlds } from './nexusWorldInfoScope.js';
 import { getMemoryBooksMode } from './memoryBooksMode.js';
+import { resolveSlothReviewProfile } from './slothProfileSelection.js';
 import { readSlothBookCoverage, mergeSlothCoverageRanges } from './slothMemoryBoundary.js';
 import { getSlothSourceConflict, sourceReferenceRanges, stageSlothSourceRepair, repairSlothSourceMarkers, verifiedSlothDeletionRebase } from './slothSourceIntegrity.js';
 import { sameSlothDraftBinding, canReplaySlothPartial } from './slothSingleRecovery.js';
@@ -25,6 +26,7 @@ import { escapeHtml } from '../../../utils.js';
 import { translate } from '../../../i18n.js';
 import { getCurrentStmbChatRef, getStmbChatKey, patchStmbMetadataForChatRef, setSlothCollectionProgress, withStmbWriteLane } from './stmbJobs.js';
 import { getSceneMarkers } from './sceneManager.js';
+import { waitForProgressChatSave } from './stmbProgress.js';
 import { getActiveNexusRoleContext, getNexusRoleResolutionForChatRef } from './nexusCharacterRolesRuntime.js';
 import { parseReviewedSegments, fingerprintSlothChat, fingerprintSlothReviewedRanges, stageNexusEdits, stageMemoryScenes,
     listSlothUntrackedScenes, findSlothLegacyEvidence,
@@ -1660,6 +1662,7 @@ export async function setSlothCollectionBoundary(start, expectedRef=getCurrentSt
         fingerprint:fingerprintSlothReviewedRanges(chat,[[anchor,anchor]])};
     collectorBusy=true;
     try {
+        await waitForProgressChatSave(ref);
         await patchVerifiedSlothMetadata(ref,markers=>{
             if(getStmbChatKey()!==key||getMemoryBooksMode(extension_settings.STMemoryBooks,ref,key)!=='sloth'||
                 stringify(markers.slothManualBoundary??null)!==stringify(current))throw slothWriteConflict();
@@ -2176,6 +2179,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const ref=structuredClone(getCurrentStmbChatRef());
         const automatic=automaticChatKey ? getSlothAutomaticSettings(settings) : null;
         const reviewSummaries=settings.moduleSettings?.slothSummaryReview===true;
+        const reviewChoice=structuredClone(settings.moduleSettings?.slothReviewProfile??null);
         if(range!==null&&(!Array.isArray(range)||range.length!==2||!range.every(Number.isSafeInteger)||
             range[0]<0||range[0]>range[1]||range[1]>=chat.length||automatic))throw new Error(t('Invalid collection range.','STMemoryBooks_Runtime_InvalidCollectionRange'));
         const kind=automatic?'automatic':range?'partial':'collect';
@@ -2312,6 +2316,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const fingerprint=fingerprintSlothChat(chat,sourceIds,fingerprintOptions);
         const profile=collectionProfile(settings, profileIndex, stConnectionProfileId);
         if(!profile)throw new Error(t('Choose an AI profile before starting Sloth collection.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection'));
+        const reviewProfile=reviewSummaries?resolveSlothReviewProfile(settings,profile,reviewChoice):profile;
         const characterContext=initialCharacterContext(character);
         const nexusOptions={detailRecallMode:settings.moduleSettings?.nexusDetailRecallMode==='keyword'?'keyword':'vector',recallModes:structuredClone(settings.moduleSettings?.nexusRecallModes)};
         const checkOrigin=()=>{
@@ -2411,7 +2416,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         showProgress('Waiting for response', 'STMemoryBooks_SlothMiniWaiting');
         const collection=await composeSingleSlothCollection({nexus:originalBooks.nexus,memory:originalBooks.memory,
             messages:currentChunk,profile,settings,initial,characterContext,partialSource,signal,
-            reviewSummaries,verifyOrigin:checkBeforeSave,rawDraft,onRequestMetric,
+            reviewSummaries,reviewProfile,verifyOrigin:checkBeforeSave,rawDraft,onRequestMetric,
             onPhase:(source,key)=>showProgress(source,key),
             strictNexusEvidence:typeof rawDraft!=='string'||[1,2,3,4].includes(activeDraft?.evidencePolicyVersion),
             evidencePolicyVersion:typeof rawDraft!=='string'?4:(activeDraft?.evidencePolicyVersion??0),

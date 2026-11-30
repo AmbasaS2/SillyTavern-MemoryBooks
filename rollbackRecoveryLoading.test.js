@@ -22,7 +22,7 @@ function harness() {
             return { entries: {} };
         },
         deepClone: structuredClone, getLorebookDataFingerprint: JSON.stringify,
-        tr: () => 'unavailable book', translate: text => text,
+        tr: () => 'unavailable book', translate: text => text, formatSlothException: error => error?.message || String(error),
         console: { warn: (...args) => state.warnings.push(args), error: () => {} },
         getStmbChatKey: () => 'chat-a', getMemoryRollbackChatId: () => 'chat-a',
         replayDeletedMessageRollbackUnhide: async books => {

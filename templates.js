@@ -204,7 +204,22 @@ export const settingsTemplate = Handlebars.compile(`
           </label>
           <button type="button" id="stmb-sloth-summary-review-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-summary-review-help" aria-label="Review and retry summaries" data-i18n="[aria-label]STMemoryBooks_SlothSummaryReview"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
         </div>
-        <small id="stmb-sloth-summary-review-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothSummaryReviewHelp" hidden>Check for major omissions or distortions and repair them with up to one extra AI request.</small>
+        <small id="stmb-sloth-summary-review-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothSummaryReviewHelp" hidden>Check for major omissions or distortions. Up to one extra request uses the selected review AI; reusing a retained response makes no extra request.</small>
+        <label for="stmb-sloth-review-profile" class="stmb-sloth-select-row">
+          <span data-i18n="STMemoryBooks_SlothReviewAI">Summary review AI</span>
+          <select id="stmb-sloth-review-profile" class="text_pole" {{#unless slothSummaryReview}}disabled{{/unless}}>
+            <option value="inherit" {{#if slothReviewInherit}}selected{{/if}} data-i18n="STMemoryBooks_SlothMaintenanceInherit">Use collection AI</option>
+            {{#if slothReviewMissing}}
+            <option value="{{slothReviewValue}}" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
+            {{/if}}
+            {{#each slothProfiles}}
+            <option value="{{@index}}" {{#if isReviewProfile}}selected{{/if}}>{{name}}</option>
+            {{/each}}
+            {{#each slothConnectionProfiles}}
+            <option value="st:{{id}}" {{#if reviewSelected}}selected{{/if}} title="{{model}}">{{name}}</option>
+            {{/each}}
+          </select>
+        </label>
         </div>
         <hr class="stmb-sloth-settings-rule">
         <div data-stmb-prompt-library-slot="summary"></div>
