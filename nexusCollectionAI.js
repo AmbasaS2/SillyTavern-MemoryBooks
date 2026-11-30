@@ -161,7 +161,10 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
         return parse(text,phase);
     };
 }
-// Optional preview only; reuse the selected Side Prompt/collection connection.
+const originalMessages=messages=>messages.map(m=>({id:m.id,name:m.name,
+    mes:m.mes,is_user:!!m.is_user,send_date:m.send_date}));
+const compact=messages=>JSON.stringify(originalMessages(messages));
+// Optional preview only; use the explicitly resolved translation connection.
 export async function translateSlothSideDraft({source,locale,profile,settings,signal,verifyOrigin=()=>{}}) {
     verifyOrigin();
     const prompt=buildSideDraftTranslationPrompt(source,locale);
@@ -172,9 +175,6 @@ export async function translateSlothSideDraft({source,locale,profile,settings,si
     if(!text)throw new Error('Empty Side Prompt translation.');
     return text;
 }
-const originalMessages=messages=>messages.map(m=>({id:m.id,name:m.name,
-    mes:m.mes,is_user:!!m.is_user,send_date:m.send_date}));
-const compact=messages=>JSON.stringify(originalMessages(messages));
 const SCENE_KEYWORD_GUIDANCE = 'Include up to five distinct, short recall keywords. Prefer specific names, objects, actions or quoted phrases that might recur in dialogue. Avoid full sentences.';
 async function requestValidatedDraft(prompt, phase, ask, validate, correction, fallback) {
     let received = false;

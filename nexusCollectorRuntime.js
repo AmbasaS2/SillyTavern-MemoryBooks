@@ -8,7 +8,7 @@ import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding,slothNpcBinding,canBindSlot
 import { getNexusChatRoleOverride,setNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
 import { rememberNexusChatWorlds } from './nexusWorldInfoScope.js';
 import { getMemoryBooksMode } from './memoryBooksMode.js';
-import { resolveSlothReviewProfile } from './slothProfileSelection.js';
+import { resolveSlothReviewProfile, resolveSlothTranslationProfile } from './slothProfileSelection.js';
 import { readSlothBookCoverage, mergeSlothCoverageRanges } from './slothMemoryBoundary.js';
 import { getSlothSourceConflict, sourceReferenceRanges, stageSlothSourceRepair, repairSlothSourceMarkers, verifiedSlothDeletionRebase } from './slothSourceIntegrity.js';
 import { sameSlothDraftBinding, canReplaySlothPartial } from './slothSingleRecovery.js';
@@ -1228,8 +1228,11 @@ async function reviewSlothSideDrafts(drafts, signal, {npcWorkshop=false,source=[
             },
             request: (source, requestSignal) => {
                 verifyOrigin();
-                return translateSlothSideDraft({source, locale:getCurrentLocale(), profile,
-                    settings:extension_settings.STMemoryBooks, signal:requestSignal, verifyOrigin});
+                const settings=extension_settings.STMemoryBooks;
+                const translationProfile=resolveSlothTranslationProfile(settings,profile);
+                if(!translationProfile)throw new Error(t('Missing connection profile','STMemoryBooks_MissingConnectionProfile'));
+                return translateSlothSideDraft({source, locale:getCurrentLocale(), profile:translationProfile,
+                    settings, signal:requestSignal, verifyOrigin});
             },
             onError(error) {
                 console.warn('🦥 STMemoryBooks', 'Side Prompt preview translation failed', error);

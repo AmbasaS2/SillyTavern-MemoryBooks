@@ -1381,6 +1381,17 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
     max-width: 100%;
 }
 .popup.stmb-popup .stmb-sloth-advanced-fields select { margin: 0; }
+/* Only the two opt-in advanced setting groups. Wrap against available width. */
+.popup.stmb-popup .stmb-sloth-advanced-fields #stmb-sloth-reminder-interval-row[hidden],
+.popup.stmb-popup .stmb-sloth-mini-options[hidden] { display:none !important; }
+.popup.stmb-popup .stmb-sloth-mini-options { display:grid; gap:4px; min-width:0; }
+.popup.stmb-popup .stmb-sloth-mini-fields { display:flex; flex-wrap:wrap; gap:4px 10px; min-width:0; }
+.popup.stmb-popup .stmb-sloth-mini-fields > .stmb-sloth-select-row { flex:1 1 10em; min-width:0; grid-template-columns:minmax(0,1fr); }
+.popup.stmb-popup .stmb-sloth-mini-fields > .stmb-sloth-select-row > span { word-break:keep-all; overflow-wrap:anywhere; }
+.popup.stmb-popup .stmb-sloth-mini-fields > .stmb-sloth-select-row > select { width:auto; max-width:100%; justify-self:start; }
+.popup.stmb-popup .stmb-sloth-mini-options > .stmb-sloth-icon-field { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+.popup.stmb-popup .stmb-sloth-mini-options > .stmb-sloth-icon-field > span { word-break:keep-all; overflow-wrap:anywhere; }
+.popup.stmb-popup .stmb-sloth-mini-options > .stmb-sloth-icon-field > button { flex:0 0 auto; width:auto; margin:0; }
 @media (max-width: 380px) {
     .popup.stmb-popup .stmb-collection-footer { flex-basis: auto; }
 }
