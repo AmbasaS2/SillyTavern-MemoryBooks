@@ -615,6 +615,7 @@ export const localeData_en = {
     'STMemoryBooks_SlothAutoLinkInvalid': "Choose an available lorebook for this character.",
     'STMemoryBooks_SlothAutoLinkUnsupported': "This SillyTavern version does not support updating character auxiliary lorebooks.",
     'STMemoryBooks_SlothAutoLinkVerify': "Could not verify the saved character lorebook links. Reload and check the links.",
+    'STMemoryBooks_SlothAutoLinkBusy': 'A character lorebook change is already in progress. Wait for it to finish and try again.',
     'STMemoryBooks_SlothInvalidChoice': 'Choose a lorebook linked to the current character.',
     'STMemoryBooks_SlothRoleSaved': '🦥 Sloth · lorebook roles saved.',
     'STMemoryBooks_SlothDifferentBooks': 'Nexus and Memory must use different lorebooks.',

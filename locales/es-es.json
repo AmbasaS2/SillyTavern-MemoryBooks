@@ -1,4 +1,5 @@
 {
+    "STMemoryBooks_SlothAutoLinkBusy": "Ya se está guardando un cambio en los libros de lore del personaje. Espera a que termine y vuelve a intentarlo.",
     "STMemoryBooks_SlothSideTranslationAI": "IA de traducción de Side Prompts",
     "STMemoryBooks_SlothMergeConsent": "Analizar las escenas guardadas con la IA seleccionada del taller de recuerdos. Puede consumir uso de IA. No se modificará ningún libro de lore hasta aprobar por separado una propuesta de fusión.",
     "STMemoryBooks_SlothNpcRecords": "Registros de PNJ",
