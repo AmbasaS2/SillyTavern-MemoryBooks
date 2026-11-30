@@ -1,8 +1,10 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
-## 2026-11-30 — Workshop organization and synchronized development candidate (.33)
+## Current installable baseline — 2026-11-30, 9.4.0-ambasa.33
 
 Base: `dd226cc` tracker no-details checkpoint recovery and PR #46. R07 remains the default after the three-model benchmark (78 collection calls and three NPC calls, reported USD 0). No model retest or default prompt replacement in this change. NPC management now selects an existing or named new destination, vector/keyword recall, reviewed source copies and optional historical-record split/update proposals. Original source records remain intact; only verified single-source Nexus copies suppress the corresponding original. Unresolved/AI-analyzed legacy directory originals are not silently disabled. Existing memory injection is a reviewed choice for Nexus, dedicated NPC and older Scenes, not an invisible reapplication of defaults. Workshop action locking follows the action lifetime; merge scans can select a smaller source scope, and stage-specific Korean errors preserve the original diagnostic in the console. Advanced controls are compact; mini-menu order is display, icon position, icon size, icon. Verify actual host behavior of the changed dialogs independently of the earlier PR #45 host acceptance. Do not change production data during verification. Rollback base: `dd226cc` source; .32 installable bundle `8ca0155`.
+
+Verification: source `df24413ccd5cfd80e19dffb5d6732d5018536597`; synchronized JS, source map and CSS bundle `f61b5f5232bbf7408e182e144a3b2c502f79744f`. [804/804 tests, no failures or skips, Bun build and syntax](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/actions/runs/46361673617), [four-extension contract regression](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/actions/runs/46361673763), [verified bundle and identical rebuild](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/actions/runs/46361673812). Manifest .33 now matches the generated files. The temporary write-enabled build workflow is removed. Earlier tracker and R07 decisions remain intact. The previous isolated host test was for the .32/#45 source plus tracker repair; the new #46 NPC and recall dialogs require fresh PC/mobile host acceptance, especially cancellation/reopening and reviewed source writes. No operating installation or user data was changed. New user-facing strings are verified in Korean; other locales may fall back to English until their translation is completed.
 
 ## 2026-11-30 — final host check and tracker checkpoint repair
 
@@ -12,7 +14,7 @@ Rapid consecutive manual boundary commands intermittently hit SillyTavern's acti
 
 R07 remains the built-in writing prompt. Three-model trials on synthetic source found that removing repetition reduced request size and sometimes improved in-story date accuracy. The shorter candidates also introduced avoidable event splitting or lost part of an open thread. Exact JSON, source, closure and Nexus evidence checks remain in place. The development Notion records the full prompts and trial evidence.
 
-Installation baseline: the checked-in JS, CSS and manifest still belong to 9.4.0-ambasa.32 (`8ca015576241252e1c4f8ec2f65ff453d6c3dcda`). The isolated host validation uses a fresh Bun build from development source. Publish matching generated artifacts and a manifest version together when preparing an installable release.
+Historical installation baseline (before the .33 build above): the checked-in JS, CSS and manifest still belonged to 9.4.0-ambasa.32 (`8ca015576241252e1c4f8ec2f65ff453d6c3dcda`). The isolated host validation uses a fresh Bun build from development source. Publish matching generated artifacts and a manifest version together when preparing an installable release.
 
 ## 2026-11-30 — independent NPC records (.32)
 
