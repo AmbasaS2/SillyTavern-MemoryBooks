@@ -905,12 +905,14 @@ export async function migrateSlothNpcBook(){
                 return origin?.book===roles.nexus&&origin.uid===entry.uid&&
                     origin.sourceDigest===migration.book.entries[entry.uid].STMB_slothNpcRecord.origin.sourceDigest;
             }))))throw new Error(t('This character has another NPC lorebook binding.','STMemoryBooks_SlothNpcBindingConflict'));
-        const heading=t('Create NPC lorebook','STMemoryBooks_SlothNpcCreateBook');
-        const explanation=t('Copy the selected NPC entries into the dedicated lorebook. The source stays intact. The current story uses the copy when both entries are connected.','STMemoryBooks_SlothNpcMigrationHelp');
+        const heading=t('Move Nexus NPC records','STMemoryBooks_SlothNpcMigrateAction');
+        const explanation=t('Copy existing Nexus NPC entries to a dedicated NPC lorebook. No AI request is sent. Original entries are preserved. Only verified active copies suppress duplicate injection in this story.','STMemoryBooks_SlothNpcMigrationHelp');
         const names=migration.records.map(({entry})=>'<li>'+html(entry.comment)+'</li>').join('');
         const skipped=migration.skipped.map(row=>'<li>'+html(row.title)+'</li>').join('');
-        const content='<div class="stmb-sloth-review"><h3>'+html(heading)+'</h3><p>'+html(explanation)+'</p><p>'+
-            html(name)+'</p><ul>'+names+'</ul>'+(skipped?'<p>'+html(t('Left in the original lorebook','STMemoryBooks_SlothNpcMigrationSkipped'))+'</p><ul>'+skipped+'</ul>':'')+'</div>';
+        const content='<div class="stmb-sloth-review"><h3>'+html(heading)+'</h3><p>'+html(explanation)+'</p>'+
+            '<p><strong>Nexus</strong>: '+html(roles.nexus)+'<br><strong>NPC</strong>: '+html(name)+'</p>'+
+            '<details><summary>'+html(t('NPC records to copy','STMemoryBooks_SlothNpcMigrationCount'))+' ('+migration.records.length+')</summary><ul>'+names+'</ul></details>'+
+            (skipped?'<details><summary>'+html(t('Left in the original lorebook','STMemoryBooks_SlothNpcMigrationSkipped'))+' ('+migration.skipped.length+')</summary><ul>'+skipped+'</ul></details>':'')+'</div>';
         const popup=markStmbPopup(new Popup(content,POPUP_TYPE.CONFIRM,'',
             {okButton:t('Confirm','STMemoryBooks_Confirm'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
         if(await popup.show()!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
@@ -2604,6 +2606,15 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId}={
         assertSlothBookRoles(ref,names);
         const profile=collectionProfile(settings, profileIndex, stConnectionProfileId);
         if(!profile)throw new Error(t('Choose an AI profile before reviewing Scene merges.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeReviewingSceneMerges'));
+        const confirmation=markStmbPopup(new Popup('<div class="stmb-sloth-review"><h3>'+
+            html(t('Review existing Scene merges','STMemoryBooks_SlothMergeButton'))+'</h3><p>'+
+            html(t('Analyze saved Scenes with the selected Memory Workshop AI. AI usage may occur. No lorebook is changed until a proposed merge is separately approved.','STMemoryBooks_SlothMergeConsent'))+'</p></div>',POPUP_TYPE.CONFIRM,'',{
+                okButton:t('Analyze with AI','STMemoryBooks_SlothHealthReviewAnalyze'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
+        if(await confirmation.show()!==POPUP_RESULT.AFFIRMATIVE)return {saved:false,reason:'analysis-cancelled'};
+        assertSlothBookRoles(ref,names);
+        assertReviewedCache(names.memory,original);
+        if(canonicalSlothWriteSnapshot(await loadServerWorld(names.memory))!==canonicalSlothWriteSnapshot(original))throw slothWriteConflict();
+        assertSlothBookRoles(ref,names);
         toastr.info(t('Looking for previously split causal Scenes...',
             'STMemoryBooks_SlothMergeScanning'),'🦥 STMemoryBooks');
         const chatIds=[String(ref.fileName||''),String(ref.chatId||'')].filter(Boolean);

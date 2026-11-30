@@ -257,10 +257,14 @@ export const settingsTemplate = Handlebars.compile(`
           <summary data-i18n="STMemoryBooks_SlothAdvanced">Advanced settings</summary>
           <div class="stmb-sloth-advanced-fields">
             <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedAI">AI settings</h4>
-            <label class="checkbox_label">
-              <input id="stmb-sloth-remember-profile" type="checkbox" {{#if slothRememberProfile}}checked{{/if}}>
-              <span data-i18n="STMemoryBooks_SlothRememberProfile">Remember collection AI for this chat</span>
-            </label>
+            <div class="stmb-sloth-help-row">
+              <label class="checkbox_label">
+                <input id="stmb-sloth-remember-profile" type="checkbox" aria-describedby="stmb-sloth-remember-profile-help" {{#if slothRememberProfile}}checked{{/if}}>
+                <span data-i18n="STMemoryBooks_SlothRememberProfile">Remember collection AI for this chat</span>
+              </label>
+              <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-remember-profile-help" aria-label="Remember collection AI for this chat" data-i18n="[aria-label]STMemoryBooks_SlothRememberProfile"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+            </div>
+            <small id="stmb-sloth-remember-profile-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothRememberProfileHelp" hidden>When enabled, the collection AI selection is saved only for this chat. When disabled, this chat follows the default collection AI and selection changes update the default.</small>
             <label for="stmb-sloth-maintenance-profile" class="stmb-sloth-select-row">
               <span data-i18n="STMemoryBooks_SlothMaintenanceAI">Memory Workshop AI</span>
               <select id="stmb-sloth-maintenance-profile" class="text_pole">
@@ -296,24 +300,6 @@ export const settingsTemplate = Handlebars.compile(`
               <input id="stmb-sloth-composer-enabled" type="checkbox" {{#if slothComposerEnabled}}checked{{/if}}>
               <span data-i18n="STMemoryBooks_SlothComposerToggle">Show Memory Books mini menu</span>
             </label>
-            <div class="stmb-sloth-select-row stmb-sloth-icon-field stmb-sloth-compact-field">
-              <span id="stmb-sloth-composer-icon-label" data-i18n="STMemoryBooks_SlothComposerIcon">Mini menu icon</span>
-              <button type="button" id="stmb-sloth-icon-trigger" class="stmb-sloth-icon-only" aria-labelledby="stmb-sloth-composer-icon-label"
-                aria-expanded="false" aria-controls="stmb-sloth-icon-popover" title="{{slothComposerIcon.title}}">
-                <i class="fa-solid fa-{{slothComposerIcon.id}}" aria-hidden="true"></i>
-              </button>
-              <div id="stmb-sloth-icon-popover" class="stmb-sloth-icon-popover" popover="auto" hidden
-                role="group" aria-labelledby="stmb-sloth-composer-icon-label">
-                <div class="stmb-sloth-icon-options">
-                  {{#each slothComposerIcons}}
-                  <label title="{{title}}">
-                    <input type="radio" name="stmb-sloth-composer-icon" value="{{id}}" aria-label="{{title}}" {{#if selected}}checked{{/if}}>
-                    <i class="fa-solid fa-{{id}}" aria-hidden="true"></i>
-                  </label>
-                  {{/each}}
-                </div>
-              </div>
-            </div>
             <label for="stmb-sloth-composer-position" class="stmb-sloth-select-row stmb-sloth-compact-field">
               <span data-i18n="STMemoryBooks_SlothComposerPosition">Mini menu icon position</span>
               <select id="stmb-sloth-composer-position" class="text_pole">
@@ -327,6 +313,24 @@ export const settingsTemplate = Handlebars.compile(`
                 {{#each slothComposerSizes}}<option value="{{size}}" {{#if selected}}selected{{/if}}>{{size}} px</option>{{/each}}
               </select>
             </label>
+            <div class="stmb-sloth-select-row stmb-sloth-icon-field stmb-sloth-compact-field">
+              <span id="stmb-sloth-composer-icon-label" data-i18n="STMemoryBooks_SlothComposerIcon">Mini menu icon</span>
+              <button type="button" id="stmb-sloth-icon-trigger" class="menu_button stmb-sloth-composer-picker" aria-labelledby="stmb-sloth-composer-icon-label"
+                aria-expanded="false" aria-controls="stmb-sloth-icon-popover" title="{{slothComposerIcon.title}}">
+                <i class="fa-solid fa-{{slothComposerIcon.id}}" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothChooseIcon">Choose icon</span>
+              </button>
+              <div id="stmb-sloth-icon-popover" class="stmb-sloth-icon-popover" popover="auto" hidden
+                role="group" aria-labelledby="stmb-sloth-composer-icon-label">
+                <div class="stmb-sloth-icon-options">
+                  {{#each slothComposerIcons}}
+                  <label title="{{title}}">
+                    <input type="radio" name="stmb-sloth-composer-icon" value="{{id}}" aria-label="{{title}}" {{#if selected}}checked{{/if}}>
+                    <i class="fa-solid fa-{{id}}" aria-hidden="true"></i>
+                  </label>
+                  {{/each}}
+                </div>
+              </div>
+            </div>
             <hr class="stmb-sloth-settings-rule">
             <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedChat">Chat and memory management</h4>
             {{#if slothCharacterAvailable}}
@@ -359,10 +363,14 @@ export const settingsTemplate = Handlebars.compile(`
               <small id="stmb-sloth-hide-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothHideHelp" hidden>
                 When you choose to hide messages after collection, 0 hides everything saved in that run. 6 keeps the last six saved messages visible. Messages that were not saved stay visible.
               </small>
-              <label for="stmb-sloth-hide-recent" class="stmb-sloth-select-row">
-                <span data-i18n="STMemoryBooks_SlothHideRecent">Recent collected messages to keep visible</span>
-                <input id="stmb-sloth-hide-recent" type="number" min="0" max="9999" class="text_pole" value="{{slothHideRecent}}">
-              </label>
+              <div class="stmb-sloth-select-row">
+                <div class="stmb-sloth-help-row">
+                  <label for="stmb-sloth-hide-recent" data-i18n="STMemoryBooks_SlothHideRecent">Recent collected messages to keep visible</label>
+                  <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-hide-recent-help" aria-label="Recent collected messages to keep visible" data-i18n="[aria-label]STMemoryBooks_SlothHideRecent"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+                </div>
+                <input id="stmb-sloth-hide-recent" aria-describedby="stmb-sloth-hide-recent-help" type="number" min="0" max="9999" class="text_pole" value="{{slothHideRecent}}">
+                <small id="stmb-sloth-hide-recent-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothHideRecentHelp" hidden>When hiding after collection, exclude this many of the most recent saved messages from /hide. Zero hides all saved messages; uncollected messages remain visible.</small>
+              </div>
             </div>
           </div>
         </details>
@@ -401,7 +409,7 @@ export const settingsTemplate = Handlebars.compile(`
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="recall-apply"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRecallApplyExisting">Change existing memory injection</span></button>
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="undo-latest"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothUndoLatest">Undo latest verified collection</span></button>
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="legacy-coverage"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothLegacyCoverage">Register previously summarized ranges</span></button>
-                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="npc-migrate"><i class="fa-solid fa-address-book" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothNpcCreateBook">Create NPC lorebook</span></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="npc-migrate"><i class="fa-solid fa-address-book" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothNpcMigrateAction">Move Nexus NPC records</span></button>
                 </div>
               </section>
             </div>

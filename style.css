@@ -1258,7 +1258,7 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
-    gap: 8px;
+    gap: 4px;
     min-width: 0;
 }
 
@@ -1308,7 +1308,7 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
     grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     align-items: start;
-    gap: 4px;
+    gap: 2px;
     min-width: 0;
     margin: 0;
 }
@@ -1344,7 +1344,13 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 }
 .popup.stmb-popup .stmb-sloth-settings-fields > .stmb-sloth-help-row { min-height: 24px; }
 .popup.stmb-popup .stmb-sloth-settings-fields .stmb-sloth-help-row > label { word-break: keep-all; }
-.popup.stmb-popup .stmb-sloth-advanced-fields { gap: 8px; }
+.popup.stmb-popup .stmb-sloth-advanced-fields { gap: 4px; }
+.popup.stmb-popup .stmb-sloth-advanced-fields .stmb-sloth-help:not([hidden]) { margin: 0 0 3px; }
+.popup.stmb-popup .stmb-sloth-advanced-fields .stmb-sloth-settings-rule { margin-block: 2px; }
+.popup.stmb-popup .stmb-sloth-composer-picker {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    width: auto; min-height: 28px; padding: 3px 8px; margin: 0; font: inherit;
+}
 .popup.stmb-popup .stmb-sloth-advanced-heading {
     margin: 2px 0 0; font-size: 1em; font-weight: 600; text-align: start;
 }

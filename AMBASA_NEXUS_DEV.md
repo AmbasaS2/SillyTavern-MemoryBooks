@@ -330,3 +330,10 @@ Diary is unchanged. NPC Directory and Memorable Quotes are optional built-ins, w
 - Original side-prompt previews require explicit approval. Interval tracker captures the origin before async lookups, validates selected messages before generation/preview and inside the lorebook write lane, and compiles hidden messages without changing visibility. Queued job execution retains the existing contract; persisted/remote source validation remains open.
 - Korean preview/source-change notices and localized interval request/save failures. Avoid idle rename-check timers, pending-progress scheduling with no pending records, and floating Clip updates outside chat.
 - Source-only candidate; regression tests added. CI, verified bundle, and isolated host verification required before merge. Cross-device writes, shared prompt-library serialization, remaining localization and profiling are open.
+
+
+## 2026-11-30 — advanced settings and workshop consent (candidate)
+
+- Compact the four advanced groups; move composer picker below position and size, expose chat-specific profile and retained Hide-count help; preserve original inputs and settings handlers. Korean UI uses formal endings. Scope CSS to the advanced group.
+- Scene merge now asks before starting the AI analysis; existing selection/backup/final save approval remains. NPC migration confirmation shows source/destination and item counts, with folded lists. No automatic execution added.
+- Existing R07, model request behavior outside merge consent, user data, and manifest unchanged. Real Chrome layout/host approval regression still required.
