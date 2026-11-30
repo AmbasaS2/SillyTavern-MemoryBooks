@@ -48,7 +48,8 @@ import { proposeReviewedNpcRecords, proposeReviewedSidePrompt } from './sideProm
 import { getRunnableSlothSidePresets, pickSlothSidePresets, normalizeSlothSideKeywords,
     canContinueSlothSideEntry, getSlothSideDestination, isSlothSideLinked, slothSideStoryKey,
     slothSideBookName, slothSideBookOwner, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
-import { isCompletedSceneEntry } from './nexusSceneRotation.js';
+import { isCompletedSceneEntry, planNexusSceneRotation } from './nexusSceneRotation.js';
+import { buildNexusSceneMergeCatalog } from './nexusSceneMergeProposals.js';
 import { expandSplitRanges, sourceRangesForSplit } from './nexusSceneSplitArchives.js';
 import { automaticCollectionDue, getSlothAutomaticSettings, createAutomaticTokenCounter,
     createAutomaticTokenUpperBound, getAutomaticCheckpointThrough } from './slothAutomaticCollection.js';
@@ -1834,39 +1835,69 @@ export async function showSlothNexusHealth(){
 export async function applySlothNexusRecallSettings(){
     if(collectorBusy)throw new Error(t('A Sloth operation is already in progress.','STMemoryBooks_Runtime_ASlothOperationIsAlreadyInProgress'));
     collectorBusy=true;
+    const tr=(source,suffix)=>t(source,'STMemoryBooks_SlothWorkshop'+suffix);
     try{
         const settings=extension_settings.STMemoryBooks,ref=structuredClone(getCurrentStmbChatRef());
         const roles={nexus:getNexusRoleResolutionForChatRef('nexus',ref,settings).name,
             memory:getNexusRoleResolutionForChatRef('memory',ref,settings).name};
-        const modes=stringify(getNexusRecallModes(settings.moduleSettings));
-        const verifyOrigin=()=>{
-            assertSlothBookRoles(ref,roles);
-            if(modes!==stringify(getNexusRecallModes(extension_settings.STMemoryBooks.moduleSettings)))
-                throw new Error(t('Nexus injection settings changed.','STMemoryBooks_Runtime_NexusInjectionSettingsChanged'));
-        };
+        const verifyOrigin=()=>assertSlothBookRoles(ref,roles);
         verifyOrigin();
-        const original=await loadServerWorld(roles.nexus);
-        const {staged,changed,skipped}=stageNexusRecallSettings(original,settings.moduleSettings);
-        if(!changed.length){
-            toastr.info(t('No eligible entries need changes.','STMemoryBooks_SlothRecallNoChange'),'STMemoryBooks');
-            return {saved:false};
+        const current=getNexusRecallModes(settings.moduleSettings);
+        const choices=[['preserve',tr('Keep unchanged','Keep')],['constant',t('Always on','STMemoryBooks_SlothRecallConstant')],
+            ['vector',t('Vector','STMemoryBooks_NexusRecallVector')],['keyword',t('Keywords','STMemoryBooks_SlothRecallKeywords')],
+            ['disabled',t('No injection','STMemoryBooks_SlothRecallDisabled')]];
+        const option=(value,label)=>'<option value="'+html(value)+'">'+html(label)+'</option>';
+        const field=(kind,label,allowed)=>'<label class="stmb-sloth-edit"><strong>'+html(label)+'</strong><select class="text_pole" data-recall-kind="'+kind+'">'+
+            choices.filter(([value])=>allowed.includes(value)).map(([value,label])=>option(value,label)).join('')+'</select></label>';
+        const full=choices.map(([value])=>value);
+        const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review"><h3>'+html(t('Change existing memory injection','STMemoryBooks_SlothRecallApplyExisting'))+'</h3><p>'+
+            html(tr('Choose which existing records to change. The latest three completed Scenes stay on; protected records are not changed. New-entry defaults are separate.','RecallHelp'))+'</p>'+
+            field('core',t('Core Memory','STMemoryBooks_SlothCoreRecall'),full)+
+            field('continuity',t('Current Continuity','STMemoryBooks_SlothContinuityRecall'),full)+
+            field('lt',t('Anchor','STMemoryBooks_SlothLTRecall'),full)+
+            field('npc',t('NPC','STMemoryBooks_SlothNPCRecall'),full)+
+            field('older',t('Older Scenes','STMemoryBooks_SlothOlderScenes'),['preserve','vector','keyword'])+
+            '</div>',POPUP_TYPE.CONFIRM,'',{wide:true,allowVerticalScrolling:true,okButton:tr('Review changes','Review'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
+        if(await showCollectionPopup(popup)!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
+        const picked=Object.fromEntries([...popup.dlg.querySelectorAll('[data-recall-kind]')].map(control=>[control.dataset.recallKind,control.value]));
+        const selectedKinds=['core','continuity','lt','npc'].filter(kind=>picked[kind]!=='preserve');
+        const states=[],rows=[],notices=[];
+        verifyOrigin();
+        if(selectedKinds.length){
+            const original=await loadServerWorld(roles.nexus);
+            const modes={...current,...Object.fromEntries(selectedKinds.map(kind=>[kind,picked[kind]]))};
+            const {staged,changed,skipped}=stageNexusRecallSettings(original,{...settings.moduleSettings,nexusRecallModes:modes},{selectedKinds});
+            if(changed.length){
+                states.push({name:roles.nexus,original,staged});
+                rows.push(...changed.map(uid=>roles.nexus+' / '+(original.entries[uid]?.comment||'#'+uid)));
+            }
+            if(skipped.length)notices.push(roles.nexus+' / '+tr('Skipped (mixed roles or no keywords):','RecallSkipped')+' '+skipped.length);
         }
-        const message=t('Change injection for {{count}} existing entries? Skipped: {{skipped}} (missing keywords or mixed roles).',
-            'STMemoryBooks_SlothRecallApplyConfirm').replace('{{count}}',String(changed.length)).replace('{{skipped}}',String(skipped.length));
-        const popup=new Popup(html(message),POPUP_TYPE.CONFIRM,'',{
-            okButton:t('Apply','STMemoryBooks_Apply'),cancelButton:t('Cancel','STMemoryBooks_Cancel')});
-        markStmbPopup(popup);
-        if(await popup.show()!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
+        if(['vector','keyword'].includes(picked.older)){
+            const original=await loadServerWorld(roles.memory);
+            try{
+                const rotation=planNexusSceneRotation(original,{olderMode:picked.older});
+                if(rotation.changes.length){
+                    states.push({name:roles.memory,original,staged:rotation.proposedMemory});
+                    rows.push(...rotation.changes.map(change=>roles.memory+' / '+change.title));
+                }
+            }catch(error){
+                console.warn('Sloth Memory recall review blocked',error);
+                notices.push(roles.memory+' / '+tr('Cannot change Scene injection safely. Check Scene numbering, archives, disabled recent Scenes or missing keywords.','RecallMemoryBlocked'));
+            }
+        }
+        const review=markStmbPopup(new Popup('<div class="stmb-sloth-review"><h3>'+html(tr('Review changes','Review'))+'</h3><p>'+
+            html(tr('Records to change:','RecallCount'))+' '+rows.length+'</p>'+
+            (rows.length?'<ul>'+rows.map(value=>'<li>'+html(value)+'</li>').join('')+'</ul>':'<p>'+html(t('No eligible entries need changes.','STMemoryBooks_SlothRecallNoChange'))+'</p>')+
+            notices.map(value=>'<p>'+html(value)+'</p>').join('')+'</div>',POPUP_TYPE.CONFIRM,'',{
+            wide:true,allowVerticalScrolling:true,okButton:states.length?t('Apply','STMemoryBooks_Apply'):tr('Close','Close'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
+        if(await showCollectionPopup(review)!==POPUP_RESULT.AFFIRMATIVE||!states.length)return {saved:false};
         verifyOrigin();
-        await commitSlothNexusMigration({name:roles.nexus,original,staged},{
-            loadFresh:loadServerWorld,save:(name,book)=>saveWorldInfo(name,book,true),
-            verifyBeforeWrite:assertReviewedCache,verifyOrigin,
-            resetCache:(name,book)=>worldInfoCache.set(name,structuredClone(book)),
-            withLock:(name,task)=>withStmbWriteLane({type:'lorebook',name},task),
-            operation:'Nexus injection settings',
-        });
-        await Promise.resolve(reloadEditor(roles.nexus));
-        return {saved:true,changed:changed.length,skipped:skipped.length};
+        await commitVerifiedWorldInfoBooks(states,{loadFresh:loadServerWorld,save:(name,book)=>saveWorldInfo(name,book,true),
+            withLocks:withBothWriteLanes,verifyOrigin,verifyBeforeWrite:assertReviewedCache,
+            resetCache:(name,book)=>worldInfoCache.set(name,structuredClone(book))},{label:'Memory injection update'});
+        for(const state of states)await Promise.resolve(reloadEditor(state.name));
+        return {saved:true,changed:rows.length};
     }finally{collectorBusy=false;}
 }
 
@@ -2688,6 +2719,7 @@ async function approveSlothSceneMerge({name,original,staged,candidate,ref}) {
 export async function runNexusSceneMerge({profileIndex, stConnectionProfileId}={}) {
     if(collectorBusy)throw new Error(t('A Sloth collection or migration is already in progress.','STMemoryBooks_Runtime_ASlothCollectionOrMigrationIsAlreadyInProgress'));
     collectorBusy=true;
+    let phase='prepare';
     try {
         const settings=extension_settings.STMemoryBooks;
         const ref=structuredClone(getCurrentStmbChatRef());
@@ -2707,6 +2739,22 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId}={
         assertSlothBookRoles(ref,names);
         const profile=collectionProfile(settings, profileIndex, stConnectionProfileId);
         if(!profile)throw new Error(t('Choose an AI profile before reviewing Scene merges.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeReviewingSceneMerges'));
+        const chatIds=[String(ref.fileName||''),String(ref.chatId||'')].filter(Boolean);
+        const catalog=buildNexusSceneMergeCatalog(original,chatIds,{maxChars:Infinity});
+        let selectedUids=null;
+        if(JSON.stringify(catalog).length>60000){
+            const scope=markStmbPopup(new Popup('<div class="stmb-sloth-review"><h3>'+html(t('Review existing Scene merges','STMemoryBooks_SlothMergeButton'))+'</h3><p>'+
+                html(t('There are too many Scene texts for one safe request. Select at least two Scenes to compare; unselected Scenes remain unchanged.','STMemoryBooks_SlothWorkshopMergeScope'))+'</p>'+
+                '<div class="stmb-npc-adopt-list">'+catalog.map(item=>'<label class="checkbox_label"><input type="checkbox" data-merge-uid="'+item.uid+'"><span>'+html(item.title)+'</span></label>').join('')+'</div></div>',POPUP_TYPE.CONFIRM,'',{
+                wide:true,allowVerticalScrolling:true,okButton:t('Review selected records','STMemoryBooks_SlothWorkshopReview'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
+            const button=scope.dlg.querySelector('.popup-button-ok');
+            const picked=()=>[...scope.dlg.querySelectorAll('[data-merge-uid]:checked')].map(input=>Number(input.dataset.mergeUid));
+            const valid=()=>picked().length>=2&&JSON.stringify(catalog.filter(item=>picked().includes(item.uid))).length<=60000;
+            const refresh=()=>{if(button)button.disabled=!valid();};
+            scope.dlg.addEventListener('change',refresh);refresh();
+            if(await showCollectionPopup(scope)!==POPUP_RESULT.AFFIRMATIVE||!valid())return {saved:false};
+            selectedUids=picked();
+        }
         const confirmation=markStmbPopup(new Popup('<div class="stmb-sloth-review"><h3>'+
             html(t('Review existing Scene merges','STMemoryBooks_SlothMergeButton'))+'</h3><p>'+
             html(t('Analyze saved Scenes with the selected Memory Workshop AI. AI usage may occur. No lorebook is changed until a proposed merge is separately approved.','STMemoryBooks_SlothMergeConsent'))+'</p></div>',POPUP_TYPE.CONFIRM,'',{
@@ -2718,9 +2766,9 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId}={
         assertSlothBookRoles(ref,names);
         toastr.info(t('Looking for previously split causal Scenes...',
             'STMemoryBooks_SlothMergeScanning'),'🦥 STMemoryBooks');
-        const chatIds=[String(ref.fileName||''),String(ref.chatId||'')].filter(Boolean);
+        phase='scan';
         const candidates=await suggestSlothSceneMerges({
-            memory:original,chatIds,profile,settings,
+            memory:original,chatIds,profile,settings,selectedUids,
         });
         assertSlothBookRoles(ref,names);
         if(!candidates.length){
@@ -2731,11 +2779,13 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId}={
         const candidate=await chooseSlothMergeCandidate(candidates);
         if(!candidate)return {saved:false,reason:'pair-cancelled'};
         assertSlothBookRoles(ref,names);
+        phase='draft';
         const drafted=await composeSlothMergedScene({candidate,profile,settings});
         assertSlothBookRoles(ref,names);
         const edited=await reviewSlothMergeDraft(candidate,drafted);
         if(!edited)return {saved:false,reason:'draft-cancelled'};
         assertSlothBookRoles(ref,names);
+        phase='review';
         const staged=stageNexusSceneMerge(original,{
             sourceUids:candidate.sourceUids,title:edited.title,
             content:edited.content,keywords:edited.keywords,
@@ -2747,6 +2797,7 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId}={
         });
         if(!accepted)return {saved:false,reason:'save-cancelled'};
         assertSlothBookRoles(ref,names);
+        phase='save';
         const result=await commitSlothNexusMigration({
             name:names.memory,original,staged:staged.proposedMemory,
         },{
@@ -2763,6 +2814,18 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId}={
         toastr.success(t('Reviewed Scene merge saved in Memory. The original is archived; no chat messages were hidden.',
             'STMemoryBooks_SlothMergeSaved'),'🦥 STMemoryBooks');
         return {saved:true,sourceUids:staged.plan.sourceUids,result};
+    }catch(error){
+        console.error('Sloth Scene merge failed at '+phase,error);
+        const reason=String(error?.message||error);
+        let message;
+        if(error?.code==='STMB_SLOTH_MALFORMED_JSON')message=t('The model returned invalid or incomplete JSON. No records were changed.','STMemoryBooks_SlothWorkshopMergeJSON');
+        else if(/source ranges|source messages|source chat|source boundaries|chat\/AU/i.test(reason))message=t('Scene source ranges or chat identity could not be verified. Review the original ranges first.','STMemoryBooks_SlothWorkshopMergeSource');
+        else if(/too large|exceed.*context/i.test(reason))message=t('The selected Scene texts exceed the safe request size. Select fewer Scenes.','STMemoryBooks_SlothWorkshopMergeScope');
+        else if(/incomplete|duplicate UID|archive|STLO|references|sequence|disabled Scene/i.test(reason))message=t('Scene structure or protected references prevent a safe merge. Inspect the existing records first.','STMemoryBooks_SlothWorkshopMergeStructure');
+        else if(phase==='scan'||phase==='draft')message=t('Scene merge analysis failed. Check the model response and connection profile; no records were changed.','STMemoryBooks_SlothWorkshopMergeAnalysis');
+        else if(phase==='save')message=t('Scene merge save failed. Check the original book and recovery details before retrying.','STMemoryBooks_SlothWorkshopMergeSave');
+        else message=t('Scene merge could not proceed. Check the connected books and current chat.','STMemoryBooks_SlothWorkshopMergePrepare');
+        throw new Error(message,{cause:error});
     }finally {
         collectorBusy=false;
     }

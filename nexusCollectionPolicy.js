@@ -474,13 +474,17 @@ export function stageNexusEdits(original, edits, createEntry, {detailRecallMode=
 }
 
 /** Apply the current type settings to existing recognized entries only. */
-export function stageNexusRecallSettings(original,moduleSettings) {
+export function stageNexusRecallSettings(original,moduleSettings,{selectedKinds=null}={}) {
     requireThat(plain(original?.entries),'Invalid Nexus recall settings input.');
     const modes=getNexusRecallModes(moduleSettings),staged=structuredClone(original);
     const changed=[],skipped=[];
     for(const entry of Object.values(staged.entries)){
         const {roles,legacyLayout,protected:isProtected}=describeNexusCollectionEntry(entry);
         if(isProtected||!roles.length||roles.includes('npc-index'))continue;
+        if(selectedKinds&&!roles.every(role=>selectedKinds.includes(role))){
+            if(roles.some(role=>selectedKinds.includes(role)))skipped.push(entry.uid);
+            continue;
+        }
         const options=new Set(roles.map(role=>modes[role]));
         if(options.size!==1||options.has(undefined)){skipped.push(entry.uid);continue;}
         const mode=[...options][0];

@@ -1344,7 +1344,11 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 }
 .popup.stmb-popup .stmb-sloth-settings-fields > .stmb-sloth-help-row { min-height: 24px; }
 .popup.stmb-popup .stmb-sloth-settings-fields .stmb-sloth-help-row > label { word-break: keep-all; }
-.popup.stmb-popup .stmb-sloth-advanced-fields { gap: 4px; }
+.popup.stmb-popup .stmb-sloth-advanced-fields { gap: 3px; align-content:start; }
+.popup.stmb-popup .stmb-sloth-advanced-fields > :is(label,div,h4,hr) { margin-block:0; }
+.popup.stmb-popup .stmb-sloth-advanced-fields .stmb-sloth-select-row { gap:2px; }
+.popup.stmb-popup .stmb-sloth-advanced-fields .stmb-sloth-help-row { min-height:24px; }
+.popup.stmb-popup .stmb-sloth-advanced-fields .stmb-sloth-settings-rule { margin-block:3px; }
 .popup.stmb-popup .stmb-sloth-advanced-fields .stmb-sloth-help:not([hidden]) { margin: 0 0 3px; }
 .popup.stmb-popup .stmb-sloth-advanced-fields .stmb-sloth-settings-rule { margin-block: 2px; }
 .popup.stmb-popup .stmb-sloth-composer-picker {

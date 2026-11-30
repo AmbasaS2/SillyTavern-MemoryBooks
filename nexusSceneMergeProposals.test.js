@@ -61,3 +61,11 @@ test('unsupported source references refuse candidate validation rather than sele
     original.entries[2].STMB_canonicalEntryUid=1;
     assert.throws(()=>validateNexusSceneMergeCandidates(original,c,answer),/references/);
 });
+
+ test('oversized history can be explicitly scoped without weakening source validation',()=>{
+ const original=book();original.entries[1].content+='x'.repeat(35000);original.entries[2].content+='y'.repeat(35000);
+ assert.throws(()=>buildNexusSceneMergeCatalog(original,['chat-A']),/too large/);
+ assert.equal(buildNexusSceneMergeCatalog(original,['chat-A'],{maxChars:Infinity}).length,3);
+ assert.deepEqual(buildNexusSceneMergeCatalog(original,['chat-A'],{selectedUids:[1,3]}).map(e=>e.uid),[1,3]);
+ assert.throws(()=>buildNexusSceneMergeCatalog(original,['chat-A'],{selectedUids:[1,4]}),/unknown/);
+ });
