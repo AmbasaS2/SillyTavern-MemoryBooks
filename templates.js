@@ -248,7 +248,7 @@ export const settingsTemplate = Handlebars.compile(`
               <small id="stmb-sloth-auto-status" role="status"></small>
               <progress id="stmb-sloth-auto-bar" max="1" value="0" hidden></progress>
             </div>
-            <small id="stmb-sloth-auto-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothAutoHelp" hidden>In chats with Nexus and Memory linked, completed events are saved after a reply once enough unsaved messages accumulate. Messages stay visible.</small>
+            <small id="stmb-sloth-auto-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothAutoHelp" hidden>In chats with Nexus and Memory linked, completed events are saved after a reply once enough unsaved messages accumulate. The same Hide settings apply to manual and automatic collection.</small>
           </div>
         </details>
         <details id="stmb-sloth-side-prompts" class="stmb-workspace-panel stmb-workspace-drawer" aria-labelledby="stmb-sloth-side-title">

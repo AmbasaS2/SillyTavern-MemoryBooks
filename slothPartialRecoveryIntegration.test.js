@@ -20,6 +20,7 @@ import {createSlothRecoveryStore,selectSlothRecoveryRecord,slothRecoveryFileName
 import * as recovery from './slothSingleRecovery.js';
 import {assertSlothNexusEvidence} from './slothNexusEvidence.js';
 import {createSlothCollectionRun,addSlothRequestMetric,makeSlothRequestMetric} from './slothCollectionStats.js';
+import {getSlothAutomaticSettings,getAutomaticCheckpointThrough,automaticCollectionDue,createAutomaticTokenCounter} from './slothAutomaticCollection.js';
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
 const runtime=read('./nexusCollectorRuntime.js'),ai=read('./nexusCollectionAI.js');
@@ -31,7 +32,7 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
     timeline:'Unknown',scene:'The letter was delivered.',result:'The letter arrived.',keywords:['letter']});
 
 function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
-    failUpload=false,failRead=false,legacyDraft=false,importantLt=false,cancelRange=false}={}) {
+    failUpload=false,failRead=false,legacyDraft=false,importantLt=false,cancelRange=false,hideAfter=true,keepRecent=0}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
     const chat=Array.from({length:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
@@ -84,12 +85,12 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
         getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,
         createSlothCollectionRun,addSlothRequestMetric,recordSlothCollectionRun:run=>stats.push(clone(run)),
         getSceneMarkers:()=>markers,getStmbChatKey:()=>key,getCurrentStmbChatRef:()=>ref,
-        extension_settings:{STMemoryBooks:{moduleSettings:{slothHideAfter:true,slothHideRecent:0}}},
+        extension_settings:{STMemoryBooks:{moduleSettings:{slothHideAfter:hideAfter,slothHideRecent:keepRecent,slothAutoEnabled:true,slothAutoMode:'messages',slothAutoMessages:1}}},
         getNexusRoleResolutionForChatRef:role=>({state:'ready',name:role==='nexus'?'N':'M'}),
         canStartNexusSetup:()=>false,getMemoryBooksMode:()=> 'sloth',getActiveNexusRoleContext:()=>({character:{}}),
         hasPendingSlothSideRename:()=>false,assertSideRenameReady:()=>{},
-        initialCharacterContext:()=>'',collectionProfile:()=>({}),getAutomaticCheckpointThrough:()=>-1,
-        createAutomaticTokenCounter:()=>()=>0,getTokenCountAsync:async()=>0,automaticReadingRevision:0,
+        initialCharacterContext:()=>'',collectionProfile:()=>({}),getAutomaticCheckpointThrough,
+        getSlothAutomaticSettings,automaticCollectionDue,createAutomaticTokenCounter,getTokenCountAsync:async()=>0,automaticReadingRevision:0,automaticReading:null,
         loadServerWorld:async name=>clone(books[name]),splitSlothCollectionSource:async source=>[source],
         getRequestHeaders:()=>({}),fetch:async(url,options)=>{
             if(url.startsWith('/user/files/')){
@@ -145,7 +146,7 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
         setSlothCollectionProgress:()=>{},t:s=>s,toastr:{info:s=>logs.push(s),warning:s=>logs.push(s),success:s=>logs.push(s)},console:{warn(){}},
     });
     const session=makeRun();
-    return {chat,books,logs,stats,confirmedRanges,run:()=>makeRun()({}),runSameSession:()=>session({}),allowUpload:()=>{failUpload=false;},
+    return {chat,books,logs,stats,confirmedRanges,run:()=>makeRun()({}),runAutomatic:()=>makeRun()({automaticChatKey:key}),runSameSession:()=>session({}),allowUpload:()=>{failUpload=false;},
         get diskChat(){return diskChat;},get metadataWrites(){return metadataWrites;},get recoveryRecord(){return recoveryRecord();},
         get fileWrites(){return fileWrites;},get bookWrites(){return bookWrites;},get markers(){return markers;},get calls(){return calls;},get dialogs(){return dialogs;}};
 }
@@ -323,4 +324,31 @@ test('cancelling manual source confirmation performs no AI request or writes',as
     assert.equal(h.fileWrites,0);
     assert.equal(h.metadataWrites,0);
     assert.equal(h.bookWrites,0);
+});
+
+test('automatic collection uses the same verified Hide ranges and recent-message tail as manual collection',async()=>{
+    for(const settings of [{hideAfter:true,keepRecent:0},{hideAfter:true,keepRecent:1},{hideAfter:false,keepRecent:0}]){
+        const manual=harness({...settings,openTail:true});
+        const auto=harness({...settings,openTail:true});
+        const m=await manual.run(),a=await auto.runAutomatic();
+        assert.equal(a.saved,true);
+        assert.equal(a.receiptVerified,true);
+        assert.equal(a.hiddenMessages,m.hiddenMessages);
+        const expected=settings.hideAfter?[true,settings.keepRecent===0,false,false]:[false,false,false,false];
+        assert.deepEqual(auto.chat.map(message=>message.is_system),expected);
+        assert.deepEqual(auto.diskChat.map(message=>message.is_system),expected);
+        assert.deepEqual(auto.markers.slothCollection.savedRanges,[[0,1]]);
+        assert.equal(auto.confirmedRanges.length,0,'automatic collection does not open a range confirmation');
+        assert.equal(auto.calls,1);
+    }
+});
+test('automatic collection never hides when its saved receipt cannot be verified',async()=>{
+    const h=harness({editAfterBookCommit:true});
+    const a=await h.runAutomatic();
+    assert.equal(a.saved,true);
+    assert.equal(a.receiptVerified,false);
+    assert.equal(a.hiddenMessages,null);
+    assert.ok(h.chat.every(message=>!message.is_system));
+    assert.ok(h.diskChat.every(message=>!message.is_system));
+    assert.ok(h.recoveryRecord.partial);
 });

@@ -124,7 +124,7 @@
     "STMemoryBooks_SlothAutoIntervalUnit": "Intervalleinheit",
     "STMemoryBooks_SlothAutoMessageUnit": "Nachrichten",
     "STMemoryBooks_SlothAutoInterval": "Sammelintervall",
-    "STMemoryBooks_SlothAutoHelp": "Sobald das Intervall erreicht ist, speichert eine neue Antwort abgeschlossene Ereignisse in Chats mit beiden Lorebooks. Nachrichten bleiben sichtbar.",
+    "STMemoryBooks_SlothAutoHelp": "Sobald das Intervall erreicht ist, speichert eine neue Antwort abgeschlossene Ereignisse in Chats mit beiden Lorebooks. Für manuelle und automatische Sammlung gelten dieselben Einstellungen zum Ausblenden.",
     "STMemoryBooks_SlothAutoOpenChat": "Öffne einen Einzelcharakter-Chat.",
     "STMemoryBooks_SlothAutoNeedsBooks": "Verbinde Nexus und Memory für die automatische Sammlung.",
     "STMemoryBooks_SlothAutoLastChecked": "Zuletzt geprüft: {{count}} / {{threshold}} {{unit}}",

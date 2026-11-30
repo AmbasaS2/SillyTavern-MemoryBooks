@@ -141,7 +141,7 @@ Open the menu during collection to see the current stage and elapsed time. A man
 
 To register source ranges you have already summarized, use **Register existing summary ranges** in Memory Workshop instead of setting a start.
 
-> **Hide does not delete chat.** Manual Hide is opt-in in Advanced settings. Only verified saved ranges are hidden; automatic collection does not auto-Hide.
+> **Hide does not delete chat.** Hide is opt-in in Advanced settings. Manual and automatic collection use the same setting and recent-message tail. Only verified saved ranges are hidden.
 
 <details>
 <summary>How collection works</summary>
@@ -266,7 +266,7 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 >
 > 원본과 동시에 켜지 마세요! 기존 채팅·로어북·설정은 먼저 백업해 주세요.
 
-**선택 기능 / 마지막 수집 되돌리기:** 수집 전 고급 설정에서 메시지 삭제 시 자동 롤백을 켜야 합니다(기본 OFF). 기억 정비소에서 마지막 검증 수집만 되돌릴 수 있습니다. 최초 설정, 숨김, 부분 저장, 변경된 로어북 및 신규 연결은 제외하며 중단된 복원부터 완료해야 합니다.
+**선택 기능 / 마지막 수집 되돌리기:** 기억 정비소에서 마지막 검증 수집을 되돌리며 해당 수집으로 숨긴 메시지도 복원할 수 있습니다. 메시지 삭제 시 자동 롤백은 고급 설정의 별도 옵션(기본 OFF)입니다. 최초 설정, 부분 저장, 변경된 로어북 및 신규 연결은 되돌리기가 제한될 수 있으며 중단된 복원부터 완료해야 합니다.
 
 ## 이 확장, 누가 쓰면 좋을까? ✍️(◔◡◔)
 
@@ -442,7 +442,7 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 >
 > 고급 설정 → 저장한 구간을 /hide 처리하기 (기본 꺼짐).
 >
-> 수동 수집에서 검증·저장에 성공한 구간만 숨깁니다. 자동 수집은 자동으로 숨기지 않아요. 이미 숨긴 메시지는 모드를 변경해도 자동 복원되지 않습니다.
+> 수동 수집과 자동 수집에 같은 숨기기 설정과 남길 최근 수집 메시지 수를 적용합니다. 검증·저장에 성공한 구간만 숨깁니다. 이미 숨긴 메시지는 모드를 변경해도 자동 복원되지 않습니다.
 
 <details>
 <summary>💡 수집이 어떻게 진행되나요?</summary>

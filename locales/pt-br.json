@@ -124,7 +124,7 @@
     "STMemoryBooks_SlothAutoIntervalUnit": "Unidade do intervalo",
     "STMemoryBooks_SlothAutoMessageUnit": "Mensagens",
     "STMemoryBooks_SlothAutoInterval": "Intervalo de coleta",
-    "STMemoryBooks_SlothAutoHelp": "Ao atingir o intervalo, uma nova resposta salva eventos concluídos em chats com os dois livros vinculados. As mensagens permanecem visíveis.",
+    "STMemoryBooks_SlothAutoHelp": "Ao atingir o intervalo, uma nova resposta salva eventos concluídos em chats com os dois livros vinculados. As mesmas configurações de ocultação se aplicam à coleta manual e automática.",
     "STMemoryBooks_SlothAutoOpenChat": "Abra uma conversa com um único personagem.",
     "STMemoryBooks_SlothAutoNeedsBooks": "Conecte Nexus e Memory para ativar a coleta automática.",
     "STMemoryBooks_SlothAutoLastChecked": "Última verificação: {{count}} / {{threshold}} {{unit}}",

@@ -124,7 +124,7 @@
     "STMemoryBooks_SlothAutoIntervalUnit": "Satuan interval",
     "STMemoryBooks_SlothAutoMessageUnit": "Pesan",
     "STMemoryBooks_SlothAutoInterval": "Interval pengumpulan",
-    "STMemoryBooks_SlothAutoHelp": "Saat interval tercapai, balasan baru menyimpan peristiwa selesai pada obrolan yang memiliki kedua buku. Pesan tetap terlihat.",
+    "STMemoryBooks_SlothAutoHelp": "Saat interval tercapai, balasan baru menyimpan peristiwa selesai pada obrolan yang memiliki kedua buku. Pengumpulan manual dan otomatis menggunakan pengaturan penyembunyian yang sama.",
     "STMemoryBooks_SlothAutoOpenChat": "Buka obrolan dengan satu karakter.",
     "STMemoryBooks_SlothAutoNeedsBooks": "Hubungkan Nexus dan Memory untuk mengaktifkan pengumpulan otomatis.",
     "STMemoryBooks_SlothAutoLastChecked": "Pemeriksaan terakhir: {{count}} / {{threshold}} {{unit}}",
