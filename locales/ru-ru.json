@@ -1,4 +1,5 @@
 {
+    "STMemoryBooks_SlothSideTranslationAI": "ИИ для перевода боковых промптов",
     "STMemoryBooks_SlothMergeConsent": "Проанализировать сохранённые сцены с помощью выбранного ИИ мастерской памяти. Возможен расход лимита ИИ. Книги знаний не изменяются до отдельного подтверждения предложенного объединения.",
     "STMemoryBooks_SlothNpcRecords": "Записи о NPC",
     "STMemoryBooks_SlothNpcCreateBook": "Создать книгу NPC",
@@ -93,7 +94,7 @@
     "STMemoryBooks_SlothComposerSize": "Размер значка",
     "STMemoryBooks_SlothPromptText": "Промпт",
     "STMemoryBooks_SlothPromptExpand": "Посмотреть весь промпт",
-    "STMemoryBooks_SlothComposerIcon": "Значок мини-меню",
+    "STMemoryBooks_SlothComposerIcon": "Выбрать значок",
     "STMemoryBooks_SlothPromptExport": "Экспортировать промпт",
     "STMemoryBooks_SlothPromptImport": "Импортировать промпт",
     "STMemoryBooks_SlothPromptDelete": "Удалить промпт",

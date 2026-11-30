@@ -1,4 +1,5 @@
 {
+    "STMemoryBooks_SlothSideTranslationAI": "侧边提示词翻译 AI",
     "STMemoryBooks_SlothMergeConsent": "使用所选记忆工作坊 AI 分析已保存场景的合并候选。可能产生 AI 用量。单独批准合并方案之前，不会修改任何世界书。",
     "STMemoryBooks_SlothNpcRecords": "NPC 记录",
     "STMemoryBooks_SlothNpcCreateBook": "创建 NPC 世界书",
@@ -93,7 +94,7 @@
     "STMemoryBooks_SlothComposerSize": "图标大小",
     "STMemoryBooks_SlothPromptText": "提示词",
     "STMemoryBooks_SlothPromptExpand": "查看完整提示词",
-    "STMemoryBooks_SlothComposerIcon": "迷你菜单图标",
+    "STMemoryBooks_SlothComposerIcon": "选择图标",
     "STMemoryBooks_SlothPromptExport": "导出提示词",
     "STMemoryBooks_SlothPromptImport": "导入提示词",
     "STMemoryBooks_SlothPromptDelete": "删除提示词",
