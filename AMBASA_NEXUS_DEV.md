@@ -1,5 +1,9 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-12-01 — .47 Keep Outlet entries out of Scene compression
+
+The Workshop excludes Outlet entries from both the Scene compression picker and staging, even when the title and content resemble a completed numbered Scene. Ordinary active Scenes remain available. Rollback baseline: .46 `b200dbdd8af7a5c69b20edca334716d4613988d9`.
+
 ## 2026-11-30 — .46 Keep Outlet entries out of NPC Workshop sources
 
 NPC Workshop omits Outlet entries from both source selection and analysis even when their titles match an NPC or directory. Individual NPC entries and ordinary directories stay available. Rollback baseline: .45 `6234a92`.
