@@ -1,19 +1,13 @@
 // Copyright (C) 2024–2026 Aiko Hanasaki
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { chat, chat_metadata } from '../../../../script.js';
+import { chat } from '../../../../script.js';
 import { saveMetadataDebounced, getContext } from '../../../extensions.js';
 import { createSceneRequest, estimateTokenCount, compileScene } from './chatcompile.js';
 import { SCENE_MANAGEMENT } from './constants.js';
 import { t as __st_t_tag, translate } from '../../../i18n.js';
 
 const MODULE_NAME = 'STMemoryBooks-SceneManager';
-
-// Cache for current scene state
-let currentSceneState = {
-    start: null,
-    end: null
-};
 
 /**
  * GROUP CHAT SUPPORT: Get current scene markers from appropriate metadata location
@@ -31,10 +25,10 @@ export function getSceneMarkers() {
         chatMetadata.STMemoryBooks = {};
     }
 
-    // Always sync from currentSceneState to ensure immediate consistency
-    // This handles the case where metadata hasn't been persisted yet due to debouncing
-    chatMetadata.STMemoryBooks.sceneStart = currentSceneState.start ?? chatMetadata.STMemoryBooks.sceneStart ?? null;
-    chatMetadata.STMemoryBooks.sceneEnd = currentSceneState.end ?? chatMetadata.STMemoryBooks.sceneEnd ?? null;
+    // Setters update the live metadata synchronously; only the disk save is debounced.
+    // Never copy a previous chat's range into the current metadata.
+    chatMetadata.STMemoryBooks.sceneStart ??= null;
+    chatMetadata.STMemoryBooks.sceneEnd ??= null;
 
     return chatMetadata.STMemoryBooks;
 }
@@ -183,7 +177,7 @@ function calculateAffectedRange(oldStart, oldEnd, newStart, newEnd) {
 
 /**
  * Set scene marker with validation
- * Returns a Promise that resolves immediately after state is committed to cache
+ * Returns a Promise that resolves immediately after state is committed to live metadata
  * (The debounced save to disk happens asynchronously in the background)
  */
 function setSceneMarker(messageId, type) {
@@ -196,23 +190,22 @@ function setSceneMarker(messageId, type) {
     // Calculate new state atomically
     const newState = calculateNewSceneState(markers, messageId, type);
 
-    // Update both metadata and cache simultaneously
+    // Update the live metadata synchronously
     markers.sceneStart = newState.start;
     markers.sceneEnd = newState.end;
-    currentSceneState.start = newState.start;
-    currentSceneState.end = newState.end;
+
+
 
     // Persist to metadata and update DOM to match committed state
     saveMetadataForCurrentContext();
     updateAffectedButtonStates(oldStart, oldEnd, newState.start, newState.end);
     
-    // Return resolved Promise to signal that cache is updated and getSceneData() will work
+    // Return resolved Promise after the live metadata is updated.
     return Promise.resolve();
 }
 
 /**
- * Atomically set both scene markers (start and end) and keep cache consistent.
- * This avoids stale currentSceneState overwriting freshly-set metadata.
+ * Atomically set both scene markers (start and end) in the live metadata.
  */
 export function setSceneRange(startId, endId) {
     const markers = getSceneMarkers();
@@ -225,11 +218,11 @@ export function setSceneRange(startId, endId) {
     const s = Number(startId);
     const e = Number(endId);
 
-    // Update both metadata and cache simultaneously
+    // Update the live metadata synchronously
     markers.sceneStart = s;
     markers.sceneEnd = e;
-    currentSceneState.start = s;
-    currentSceneState.end = e;
+
+
 
     // Persist and update only affected DOM
     saveMetadataForCurrentContext();
@@ -247,11 +240,11 @@ export function clearScene() {
     const oldStart = markers.sceneStart ?? null;
     const oldEnd = markers.sceneEnd ?? null;
     
-    // Clear both metadata and cache simultaneously
+    // Clear the live metadata synchronously
     markers.sceneStart = null;
     markers.sceneEnd = null;
-    currentSceneState.start = null;
-    currentSceneState.end = null;
+
+
     
     // Persist and update DOM
     saveMetadataForCurrentContext();
@@ -398,8 +391,8 @@ export function validateSceneMarkers() {
     }
     
     if (hasChanges) {
-        currentSceneState.start = markers.sceneStart;
-        currentSceneState.end = markers.sceneEnd;
+
+
         saveMetadataForCurrentContext();
         
         // Use selective update instead of full update
@@ -440,8 +433,8 @@ export function handleMessageDeletion(deletion, settings) {
     if (hasChanges) {
         markers.sceneStart = newStart;
         markers.sceneEnd = newEnd;
-        currentSceneState.start = newStart;
-        currentSceneState.end = newEnd;
+
+
         saveMetadataForCurrentContext();
         updateAffectedButtonStates(oldStart, oldEnd, newStart, newEnd);
 
@@ -614,20 +607,15 @@ function calculateNewSceneState(markers, messageId, type) {
     return { start: newStart, end: newEnd };
 }
 
-/**
- * Update scene state cache
- */
+/** Compatibility entry point: normalize markers in the currently loaded chat. */
 export function updateSceneStateCache() {
-    const markers = getSceneMarkers();
-    currentSceneState.start = markers.sceneStart;
-    currentSceneState.end = markers.sceneEnd;
+    return getCurrentSceneState();
 }
 
-/**
- * Get current scene state from cache
- */
+/** Derive the display state from the current chat, without a cross-chat cache. */
 export function getCurrentSceneState() {
-    return { ...currentSceneState };
+    const markers = getSceneMarkers();
+    return { start: markers.sceneStart, end: markers.sceneEnd };
 }
 
 import { slothToastr as toastr } from './sloth-notifications.js';

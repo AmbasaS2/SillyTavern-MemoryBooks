@@ -63,11 +63,20 @@ export function createSettingsDocumentStore({name,headers,validate,normalize=doc
         }
     };
     return {
-        load:({forceReload=false,readOnly=false,settings=null}={})=>enqueue(async()=>{
-            if(cache&&!forceReload)return copy();
+        load:({forceReload=false,readOnly=false,allowMissing=false,settings=null}={})=>enqueue(async()=>{
+            if(cache&&!forceReload){
+                if(cache.raw!==null)return copy();
+                if(allowMissing)return null;
+            }
             cache=null;
             const raw=await read();
             if(raw===null){
+                if(allowMissing){
+                    // A passive lookup must not create a settings file. Remember
+                    // the confirmed absence for this session, not a read error.
+                    cache={doc:null,raw:null};
+                    return null;
+                }
                 if(readOnly)throw new Error(name+': document not found.');
                 return await persist(checked(await create(settings)),null);
             }

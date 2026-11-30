@@ -83,6 +83,29 @@ export function isSlothNpcBoundBook(settings,name){
     return ['slothSideBooks','slothSideChatBooks'].some(registry=>Object.entries(settings?.moduleSettings?.[registry]||{})
         .some(([key,book])=>{try{return book===name&&JSON.parse(key).at(-1)===SLOTH_NPC_RECORDS_ID;}catch{return false;}}));
 }
+/** UI-only snapshot of exclusions. Rebuild on each explicit settings render;
+ * actual writes still use the existing live ownership checks. */
+export function getSlothNpcBookOptionsGuard(settings,ref,chatScope){
+    const blocked=new Set(),npcBooks=new Set();
+    for(const store of [settings?.nexusCharacterRoles,settings?.nexusChatRoleOverrides]){
+        for(const roles of Object.values(store||{})){
+            blocked.add(roles?.nexus);blocked.add(roles?.memory);
+        }
+    }
+    for(const books of Object.values(settings?.nexusChatScopedWorlds||{})){
+        if(Array.isArray(books))for(const book of books)blocked.add(book);
+    }
+    const valid=ref?.type==='character'&&!!ref.avatarUrl&&!!ref.fileName;
+    const own=valid?slothNpcBinding(settings,ref,chatScope):null;
+    for(const registry of ['slothSideBooks','slothSideChatBooks']){
+        for(const [key,book] of Object.entries(settings?.moduleSettings?.[registry]||{})){
+            if(registry!==own?.registry||key!==own?.key)blocked.add(book);
+            try{if(book&&JSON.parse(key).at(-1)===SLOTH_NPC_RECORDS_ID)npcBooks.add(book);}catch{}
+        }
+    }
+    return {canBind:name=>!!(valid&&name&&!blocked.has(name)),isNpcBook:name=>!!name&&npcBooks.has(name)};
+}
+
 export function canBindSlothNpcBook(settings,ref,name,chatScope){
     if(!name||ref?.type!=='character'||!ref.avatarUrl||!ref.fileName)return false;
     if([settings?.nexusCharacterRoles,settings?.nexusChatRoleOverrides].some(store=>
