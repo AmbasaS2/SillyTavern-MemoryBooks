@@ -2071,6 +2071,7 @@
     "STMemoryBooks_SlothStepCollect": "2 · 사건 검토",
     "STMemoryBooks_SlothStepSave": "3 · 승인 후 저장",
     "STMemoryBooks_SlothAIModule": "수집에 사용할 AI",
+    "STMemoryBooks_SlothChatCollectionAI": "이 채팅에만 사용할 별도 AI",
     "STMemoryBooks_SlothAdvancedLegacy": "메모리북 프로필·프롬프트 설정과 기존 구간 지정 도구입니다.",
     "STMemoryBooks_SlothEditNexusOperation": "제안된 Nexus 변경을 검토하거나 수정하십시오. 원문 근거 검사는 유지됩니다.",
     "STMemoryBooks_SlothRenameUpdating": "로어북 연결을 갱신하고 있습니다. 갱신이 끝난 후 다시 시도해 주십시오.",

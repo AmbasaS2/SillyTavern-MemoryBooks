@@ -1966,6 +1966,7 @@
     "STMemoryBooks_SlothStepCollect": "2 · Проверить события",
     "STMemoryBooks_SlothStepSave": "3 · Подтвердить и сохранить",
     "STMemoryBooks_SlothAIModule": "Профиль ИИ для сбора воспоминаний",
+    "STMemoryBooks_SlothChatCollectionAI": "Отдельный ИИ только для этого чата",
     "STMemoryBooks_SlothAdvancedLegacy": "Исходные инструменты Memory Books и расширенные настройки",
     "STMemoryBooks_SlothEditNexusOperation": "Проверьте или измените предложенную правку Nexus. Проверка исходных сообщений сохраняется.",
     "STMemoryBooks_SlothLegacyCoverage": "Зарегистрировать уже обобщённые диапазоны",

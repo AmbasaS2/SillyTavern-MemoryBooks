@@ -572,6 +572,7 @@ export const localeData_en = {
     'STMemoryBooks_SlothSidePromptSaved': "The reviewed Side Prompt was saved.",
     'STMemoryBooks_SlothSidePromptSource': "Saved Scene",
     'STMemoryBooks_SlothAIModule': 'AI profile used for memory collection',
+    'STMemoryBooks_SlothChatCollectionAI': 'Separate AI for this chat only',
     'STMemoryBooks_SlothCollectionOptions': 'Recall and review options',
     'STMemoryBooks_SlothAdvancedTitle': 'Advanced settings and original tools',
     'STMemoryBooks_SlothRangesLabel': 'Original message ranges',

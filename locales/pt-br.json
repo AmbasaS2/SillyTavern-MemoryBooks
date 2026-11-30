@@ -1963,6 +1963,7 @@
     "STMemoryBooks_SlothStepCollect": "2 · Revisar eventos",
     "STMemoryBooks_SlothStepSave": "3 · Aprovar e salvar",
     "STMemoryBooks_SlothAIModule": "Perfil de IA para coletar memórias",
+    "STMemoryBooks_SlothChatCollectionAI": "IA separada apenas para este chat",
     "STMemoryBooks_SlothAdvancedLegacy": "Ferramentas originais do Memory Books e configurações avançadas",
     "STMemoryBooks_SlothEditNexusOperation": "Revise ou edite a alteração proposta no Nexus. A verificação das fontes continua ativa.",
     "STMemoryBooks_SlothLegacyCoverage": "Registrar intervalos já resumidos",

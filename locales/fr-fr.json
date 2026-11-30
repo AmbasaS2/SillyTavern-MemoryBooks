@@ -1966,6 +1966,7 @@
     "STMemoryBooks_SlothStepCollect": "2 · Vérifier les événements",
     "STMemoryBooks_SlothStepSave": "3 · Approuver et enregistrer",
     "STMemoryBooks_SlothAIModule": "Profil IA pour collecter les souvenirs",
+    "STMemoryBooks_SlothChatCollectionAI": "IA distincte pour ce chat uniquement",
     "STMemoryBooks_SlothAdvancedLegacy": "Outils Memory Books d’origine et paramètres avancés",
     "STMemoryBooks_SlothEditNexusOperation": "Vérifiez ou modifiez la proposition de modification de Nexus. La vérification des sources reste active.",
     "STMemoryBooks_SlothLegacyCoverage": "Enregistrer les plages déjà résumées",

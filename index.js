@@ -11831,8 +11831,8 @@ async function showSettingsPopup() {
   // Manual lorebook and profile buttons will be populated after popup creation
 
   const popupOptions = {
-    wide: true,
-    large: true,
+    wide: !slothData.slothModeActive,
+    large: !slothData.slothModeActive,
     allowVerticalScrolling: true,
     customButtons: customButtons,
     cancelButton: translate("Close", "STMemoryBooks_Close"),
@@ -12644,6 +12644,11 @@ function selectMemoryBooksWorkspaceTab(root, name, focus = false) {
   const tabs = [...root.querySelectorAll('[data-stmb-workspace-tab]')];
   const active = tabs.find(tab => tab.dataset.stmbWorkspaceTab === name);
   if (!active) return;
+  // Sloth shares the host's standard dialog size with Lorebook Ordering.
+  // The Original tab keeps the wide workspace its controls were designed for.
+  const originalLayout = name === 'original';
+  root.classList.toggle('wide_dialogue_popup', originalLayout);
+  root.classList.toggle('large_dialogue_popup', originalLayout);
   for (const tab of tabs) {
     const selected = tab === active;
     tab.setAttribute('aria-selected', String(selected));
