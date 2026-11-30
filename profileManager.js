@@ -617,7 +617,7 @@ export async function deleteProfile(settings, profileIndex, refreshCallback) {
     }
 
     try {
-        const confirmText = translate('Delete profile "{{name}}"?', 'STMemoryBooks_DeleteProfileConfirm').replace('{{name}}', profile.name);
+        const confirmText = translate('Delete profile "{{name}}"?', 'STMemoryBooks_DeleteProfileConfirm').replace('{{name}}', () => escapeHtml(profile.name));
         const result = await new Popup(confirmText, POPUP_TYPE.CONFIRM, '').show();
 
         if (result === POPUP_RESULT.AFFIRMATIVE) {
@@ -911,8 +911,12 @@ function populateAdditionalContextLorebookSelect(select) {
     ].join('');
 }
 
+const entryPickerRequests = new WeakMap();
 async function populateAdditionalContextEntrySelect(select, lorebookName) {
     if (!select) return;
+    const token = {};
+    entryPickerRequests.set(select, token);
+    const current = () => entryPickerRequests.get(select) === token;
     select.disabled = true;
     if (!lorebookName) {
         select.innerHTML = `<option value="">${escapeHtml(translate('Select an entry...', 'STMemoryBooks_Profile_AlsoIncludeSelectEntry'))}</option>`;
@@ -922,6 +926,7 @@ async function populateAdditionalContextEntrySelect(select, lorebookName) {
     select.innerHTML = `<option value="">${escapeHtml(translate('Loading entries...', 'STMemoryBooks_Profile_AlsoIncludeLoadingEntries'))}</option>`;
     try {
         const entries = await getLorebookEntriesForPicker(lorebookName);
+        if (!current()) return;
         if (entries.length === 0) {
             select.innerHTML = `<option value="">${escapeHtml(translate('No entries found', 'STMemoryBooks_Profile_AlsoIncludeNoEntries'))}</option>`;
             return;
@@ -933,6 +938,7 @@ async function populateAdditionalContextEntrySelect(select, lorebookName) {
         ].join('');
         select.disabled = false;
     } catch (error) {
+        if (!current()) return;
         console.warn('🦥 STMemoryBooks', `${MODULE_NAME}: Failed to load entries for additional context picker`, error);
         select.innerHTML = `<option value="">${escapeHtml(translate('Failed to load entries', 'STMemoryBooks_Profile_AlsoIncludeLoadFailed'))}</option>`;
     }
@@ -958,7 +964,7 @@ function setupAdditionalContextControls(popupElement, initialRefs = []) {
     addButton?.addEventListener('click', async () => {
         const lorebookName = String(lorebookSelect?.value || '').trim();
         const uid = String(entrySelect?.value || '').trim();
-        if (!lorebookName || !uid) {
+        if (entrySelect?.disabled || !lorebookName || !uid) {
             toastr.warning(translate('Choose a lorebook and entry first.', 'STMemoryBooks_Profile_AlsoIncludeMissingSelection'), 'STMemoryBooks');
             return;
         }

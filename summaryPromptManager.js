@@ -5,6 +5,7 @@ import { getRequestHeaders } from '../../../../script.js';
 import { getBuiltInPresetPrompts, getDefaultPrompt } from './utils.js';
 import { FILE_NAMES, SCHEMA, DISPLAY_NAME_DEFAULTS, DISPLAY_NAME_I18N_KEYS } from './constants.js';
 import { translate } from '../../../i18n.js';
+import { createSettingsDocumentStore } from './settingsDocumentStore.js';
 
 const MODULE_NAME = 'STMemoryBooks-SummaryPromptManager';
 const PROMPTS_FILE = FILE_NAMES.PROMPTS_FILE;
@@ -13,7 +14,9 @@ const PROMPTS_FILE = FILE_NAMES.PROMPTS_FILE;
  * In-memory cache of loaded overrides
  * @type {Object|null}
  */
-let cachedOverrides = null;
+const documentStore = createSettingsDocumentStore({
+    name:PROMPTS_FILE,headers:getRequestHeaders,validate:validatePromptsFile,create:createInitialOverrides,
+});
 
 /**
  * Flag to track if first-run initialization has been attempted
@@ -106,103 +109,41 @@ function generateUniqueKey(baseName, existingOverrides) {
  * @returns {Promise<Object>} Overrides document
  */
 async function loadOverrides(settings = null) {
-    if (cachedOverrides) {
-        return cachedOverrides;
-    }
-    let mustWrite = false;
-    let data = null;
-
-    try {
-        const response = await fetch(`/user/files/${PROMPTS_FILE}`, {
-            method: 'GET',
-            credentials: 'include',
-            headers: getRequestHeaders(),
-        });
-
-        if (!response.ok) {
-            // File does not exist. Always create with built-ins (and migrate legacy custom prompts)
-            mustWrite = true;
-        } else {
-            const text = await response.text();
-            data = JSON.parse(text);
-            if (!validatePromptsFile(data)) {
-                // Corrupt or invalid, overwrite with built-ins
-                mustWrite = true;
-            }
-        }
-    } catch (error) {
-        // On any error, create file
-        mustWrite = true;
-    }
-
-    if (mustWrite) {
-        const overrides = {};
-        const now = new Date().toISOString();
-        // Add all built-in presets (localized via i18n)
-        const builtIns = getBuiltInPresetPrompts();
-        for (const [key, prompt] of Object.entries(builtIns)) {
-            overrides[key] = {
-                displayName: DEFAULT_DISPLAY_NAMES[key] || toTitleCase(key),
-                prompt: prompt,
-                createdAt: now,
-            };
-        }
-        // Scan profiles for custom prompts (legacy migration, optional)
-        if (settings && settings.profiles && Array.isArray(settings.profiles)) {
-            for (const profile of settings.profiles) {
-                if (profile.prompt && profile.prompt.trim()) {
-                    const displayName = `Custom: ${profile.name || 'Unnamed Profile'}`;
-                    const key = generateUniqueKey(displayName, overrides);
-                    overrides[key] = {
-                        displayName: displayName,
-                        prompt: profile.prompt,
-                        createdAt: now,
-                    };
-                    console.log(`${MODULE_NAME}: Migrated custom prompt from profile "${profile.name}" as "${key}"`);
-                }
-            }
-        }
-        data = {
-            version: SCHEMA.CURRENT_VERSION,
-            overrides: overrides,
-        };
-        await saveOverrides(data);
-    }
-
-    cachedOverrides = data;
-    return cachedOverrides;
+    return documentStore.load({settings});
 }
 
-/**
- * Saves overrides to the server
- * @param {Object} doc - Document to save
- * @returns {Promise<void>}
- */
-async function saveOverrides(doc) {
-    try {
-        const json = JSON.stringify(doc, null, 2);
-        const base64 = btoa(unescape(encodeURIComponent(json)));
-        
-        const response = await fetch('/api/files/upload', {
-            method: 'POST',
-            credentials: 'include',
-            headers: getRequestHeaders(),
-            body: JSON.stringify({
-                name: PROMPTS_FILE,
-                data: base64,
-            }),
-        });
-        
-        if (!response.ok) {
-            throw new Error(`Failed to save prompts: ${response.statusText}`);
-        }
-        
-        cachedOverrides = doc;
-        console.log(`${MODULE_NAME}: Prompts saved successfully`);
-    } catch (error) {
-        console.error(`${MODULE_NAME}: Error saving overrides:`, error);
-        throw error;
+function createInitialOverrides(settings) {
+    const overrides = {};
+    const now = new Date().toISOString();
+    // Add all built-in presets (localized via i18n)
+    const builtIns = getBuiltInPresetPrompts();
+    for (const [key, prompt] of Object.entries(builtIns)) {
+        overrides[key] = {
+            displayName: DEFAULT_DISPLAY_NAMES[key] || toTitleCase(key),
+            prompt: prompt,
+            createdAt: now,
+        };
     }
+    // Scan profiles for custom prompts (legacy migration, optional)
+    if (settings && settings.profiles && Array.isArray(settings.profiles)) {
+        for (const profile of settings.profiles) {
+            if (profile.prompt && profile.prompt.trim()) {
+                const displayName = `Custom: ${profile.name || 'Unnamed Profile'}`;
+                const key = generateUniqueKey(displayName, overrides);
+                overrides[key] = {
+                    displayName: displayName,
+                    prompt: profile.prompt,
+                    createdAt: now,
+                };
+                console.log(`${MODULE_NAME}: Migrated custom prompt from profile "${profile.name}" as "${key}"`);
+            }
+        }
+    }
+    return {version:SCHEMA.CURRENT_VERSION,overrides};
+}
+
+async function saveOverrides(doc) {
+    await documentStore.save(doc);
 }
 
 /**
@@ -225,7 +166,7 @@ function validatePromptsFile(data) {
         console.warn(`${MODULE_NAME}: Unexpected schema version: ${data.version} (expected ${SCHEMA.CURRENT_VERSION})`);
     }
     
-    if (!data.overrides || typeof data.overrides !== 'object') {
+    if (!data.overrides || typeof data.overrides !== 'object' || Array.isArray(data.overrides)) {
         console.error(`${MODULE_NAME}: Missing or invalid overrides object`);
         return false;
     }
@@ -452,7 +393,7 @@ export async function importFromJSON(jsonString) {
             throw new Error('Invalid prompts file structure - see console for details');
         }
         
-        await saveOverrides(data);
+        await documentStore.replace(data);
     } catch (error) {
         console.error(`${MODULE_NAME}: Error importing prompts:`, error);
         throw error;
@@ -463,7 +404,7 @@ export async function importFromJSON(jsonString) {
  * Clears the cache (useful for testing or forcing a reload)
  */
 export function clearCache() {
-    cachedOverrides = null;
+    documentStore.clear();
     hasInitialized = false;
 }
 
@@ -493,7 +434,6 @@ export async function recreateBuiltInPrompts(mode = 'overwrite') {
     }
 
     await saveOverrides(data);
-    cachedOverrides = data;
     console.log(`${MODULE_NAME}: Recreated built-in prompts (removed ${removed} overrides)`);
     return { removed };
 }

@@ -10,13 +10,17 @@ import {
     getLorebookEntryDisplayName,
     getLorebookEntryByUid,
 } from './utils.js';
+import { createSettingsDocumentStore } from './settingsDocumentStore.js';
 
 const MODULE_NAME = 'STMemoryBooks-ContextSettingsManager';
 const CONTEXT_SETTINGS_FILE = FILE_NAMES.CONTEXT_SETTINGS_FILE;
 
 export const CONTEXT_NONE_KEY = '__none__';
 
-let cachedDoc = null;
+const documentStore = createSettingsDocumentStore({
+    name:CONTEXT_SETTINGS_FILE,headers:getRequestHeaders,validate:validateDoc,
+    normalize:normalizeStoredContextDoc,create:createBaseDoc,
+});
 
 function nowIso() {
     return new Date().toISOString();
@@ -96,6 +100,29 @@ function normalizeDoc(raw) {
     return data;
 }
 
+// Reject malformed stored/imported structures before normalization could
+// silently drop their settings. Missing legacy migration metadata is harmless.
+function normalizeStoredContextDoc(data) {
+    const record=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
+    const validKey=key=>typeof key==='string'&&!!key.trim()&&
+        !['__proto__','constructor','prototype',CONTEXT_NONE_KEY].includes(key);
+    const invalid=()=>{throw new Error(CONTEXT_SETTINGS_FILE+': invalid document; existing file was preserved.');};
+    if(!record(data)||!record(data.settings))invalid();
+    for(const [key,setting] of Object.entries(data.settings)){
+        if(!validKey(key)||!record(setting)||(setting.key!==undefined&&setting.key!==key)||
+            !Array.isArray(setting.entries)||setting.entries.some(ref=>!record(ref)||
+                typeof ref.lorebookName!=='string'||!ref.lorebookName.trim()||
+                !['string','number'].includes(typeof ref.uid)||!String(ref.uid).trim()))invalid();
+    }
+    if(data.migration!==undefined){
+        if(!record(data.migration))invalid();
+        const links=data.migration.additionalContextByProfileKey;
+        if(links!==undefined&&(!record(links)||Object.entries(links).some(([key,link])=>
+            !validKey(key)||!record(link)||!validKey(link.contextSettingKey))))invalid();
+    }
+    return normalizeDoc(data);
+}
+
 function validateDoc(data) {
     if (!data || typeof data !== 'object') return false;
     if (!data.settings || typeof data.settings !== 'object' || Array.isArray(data.settings)) return false;
@@ -121,68 +148,11 @@ function validateDoc(data) {
 }
 
 async function saveDoc(doc) {
-    const normalized = normalizeDoc(doc);
-    const json = JSON.stringify(normalized, null, 2);
-    const base64 = btoa(unescape(encodeURIComponent(json)));
-    const res = await fetch('/api/files/upload', {
-        method: 'POST',
-        credentials: 'include',
-        headers: getRequestHeaders(),
-        body: JSON.stringify({
-            name: CONTEXT_SETTINGS_FILE,
-            data: base64,
-        }),
-    });
-
-    if (!res.ok) {
-        throw new Error(`Failed to save context settings: ${res.status} ${res.statusText}`);
-    }
-
-    cachedDoc = normalized;
-    return normalized;
+    return documentStore.save(doc);
 }
 
 export async function loadContextSettings(options = {}) {
-    if (cachedDoc && !options.forceReload) return cachedDoc;
-
-    let data = null;
-    try {
-        const res = await fetch(`/user/files/${CONTEXT_SETTINGS_FILE}`, {
-            method: 'GET',
-            credentials: 'include',
-            headers: getRequestHeaders(),
-        });
-        if (!res.ok) {
-            if (options.readOnly) {
-                throw new Error(`Context settings file could not be loaded: ${res.status} ${res.statusText}`);
-            }
-            data = createBaseDoc();
-            await saveDoc(data);
-        } else {
-            const text = await res.text();
-            const parsed = normalizeDoc(JSON.parse(text));
-            if (!validateDoc(parsed)) {
-                if (options.readOnly) {
-                    throw new Error('Context settings file failed validation.');
-                }
-                console.warn(`${MODULE_NAME}: Invalid context settings file; using a clean document.`);
-                data = createBaseDoc();
-                await saveDoc(data);
-            } else {
-                data = parsed;
-            }
-        }
-    } catch (error) {
-        if (options.readOnly) {
-            throw error;
-        }
-        console.warn(`${MODULE_NAME}: Error loading context settings; using a clean document.`, error);
-        data = createBaseDoc();
-        await saveDoc(data);
-    }
-
-    cachedDoc = data;
-    return cachedDoc;
+    return documentStore.load(options);
 }
 
 export async function listContextSettings() {
@@ -256,12 +226,12 @@ export async function exportContextSettingsJSON() {
 }
 
 export async function importContextSettingsJSON(json) {
-    const incoming = normalizeDoc(JSON.parse(json));
+    const incoming = normalizeStoredContextDoc(JSON.parse(json));
     if (!validateDoc(incoming)) {
         throw new Error('Invalid context settings file structure.');
     }
     const existing = await loadContextSettings();
-    const merged = normalizeDoc(existing);
+    const merged = existing;
 
     for (const setting of Object.values(incoming.settings || {})) {
         let key = setting.key;
