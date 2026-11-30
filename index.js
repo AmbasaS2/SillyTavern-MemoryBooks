@@ -911,9 +911,13 @@ function getSlothCoverageContext(){
     const nexus=getNexusRoleResolutionForChatRef('nexus',ref,settings);
     const memory=getNexusRoleResolutionForChatRef('memory',ref,settings);
     if(nexus.state!=='ready'||memory.state!=='ready'||nexus.name===memory.name)return null;
-    // Shared cached coverage. Never fetch books from a rendering path.
+    // Coverage and mutation-proof readers never write to the cached book.
+    // ST's StructuredCloneMap.get() deep-clones the whole book, breaking
+    // the resolver's identity cache on every boundary/reminder refresh.
+    const cache=worldInfoHost.worldInfoCache;
+    const memoryBook=cache instanceof Map?Map.prototype.get.call(cache,memory.name):cache?.get(memory.name);
     return {chat,chatKey,roles:{nexus:nexus.name,memory:memory.name},markers,
-      memoryBook:worldInfoHost.worldInfoCache?.get(memory.name),chatIds:[ref.fileName,ref.chatId]};
+      memoryBook,chatIds:[ref.fileName,ref.chatId]};
 }
 function getMemoryBoundaryTarget(startAt = 0) {
   if (!isOriginalMemoryBooksChat()) {

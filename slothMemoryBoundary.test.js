@@ -82,3 +82,41 @@ test('collector and divider share exact same-chat stored coverage, not reference
     assert.equal(reads,2);
     assert.deepEqual(resolver.resolve({...args,chatKey:'other',chatIds:['b']}),{id:0,after:false});
 });
+
+test('actual Sloth context reuses read-only host cache across replies and notices replaced or invalidated books',()=>{
+    const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
+    const contextSource=source.slice(source.indexOf('function getSlothCoverageContext(){'),source.indexOf('function getMemoryBoundaryTarget('));
+    let clones=0,reads=0;
+    class HostCache extends Map {
+        get(name){clones++;return structuredClone(super.get(name));}
+    }
+    const cache=new HostCache();
+    const entries=Object.freeze({a:Object.freeze({STMB_chatId:'a',STMB_collectedRanges:Object.freeze([Object.freeze([0,29])])})});
+    const book=Object.freeze({get entries(){reads++;return entries;}});
+    cache.set('M',book);
+    const chat=Array.from({length:100},()=>({mes:'x'}));
+    const worldInfoHost={worldInfoCache:cache};
+    const getContext=vm.runInNewContext(contextSource+'\ngetSlothCoverageContext',{
+        Map,worldInfoHost,chat,getSceneMarkers:()=>({}),getCurrentStmbChatRef:()=>({fileName:'a',chatId:'a'}),
+        getStmbChatKey:()=>chatKey,extension_settings:{STMemoryBooks:{}},
+        getNexusRoleResolutionForChatRef:role=>({state:'ready',name:roles[role]}),
+    });
+    const resolver=createSlothBoundaryResolver(()=>{throw Error('no reviewed ranges');});
+    for(let i=0;i<100;i++){
+        chat.push({mes:'new'});
+        assert.equal(resolver.resolve(getContext()).id,30);
+    }
+    assert.equal(clones,0);
+    assert.equal(reads,1);
+    assert.equal(resolver.invalidateBook('M'),true);
+    assert.equal(resolver.resolve(getContext()).id,30);
+    assert.equal(reads,2);
+    cache.set('M',{entries:{a:{STMB_chatId:'a',STMB_collectedRanges:[[0,49]]}}});
+    assert.equal(resolver.resolve(getContext()).id,50);
+    cache.delete('M');
+    assert.equal(resolver.resolve(getContext()),null);
+    worldInfoHost.worldInfoCache={get:()=>book};
+    assert.equal(resolver.resolve(getContext()).id,30);
+    worldInfoHost.worldInfoCache=undefined;
+    assert.equal(resolver.resolve(getContext()),null);
+});
