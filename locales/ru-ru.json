@@ -124,7 +124,7 @@
     "STMemoryBooks_SlothAutoIntervalUnit": "Единица интервала",
     "STMemoryBooks_SlothAutoMessageUnit": "Сообщения",
     "STMemoryBooks_SlothAutoInterval": "Интервал сбора",
-    "STMemoryBooks_SlothAutoHelp": "По достижении интервала после нового ответа сохраняются завершённые события в чате с двумя подключёнными книгами. Сообщения остаются видимыми.",
+    "STMemoryBooks_SlothAutoHelp": "По достижении интервала после нового ответа сохраняются завершённые события в чате с двумя подключёнными книгами. Для ручного и автоматического сбора применяются одинаковые настройки скрытия.",
     "STMemoryBooks_SlothAutoOpenChat": "Откройте чат с одним персонажем.",
     "STMemoryBooks_SlothAutoNeedsBooks": "Подключите Nexus и Memory для автоматического сбора.",
     "STMemoryBooks_SlothAutoLastChecked": "Последняя проверка: {{count}} / {{threshold}} {{unit}}",

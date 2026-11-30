@@ -7,6 +7,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.4.0-ambasa.37 (November 30, 2026) — consistent Hide policy
+- Apply the same opt-in Hide and recent saved-message tail to manual and automatic Sloth memory collection. Preserve receipt verification, recovery, undo, and Original mode. Update the automatic collection help in supported UI locales.
+
 ## v9.4.0-ambasa.36 (November 30, 2026) — Side Prompt draft translation and compact Advanced settings
 - Read-only on-demand draft translation, with an independent translation AI selector. No saved translation or Lorebook Manager dependency.
 - Reminder interval and mini-menu options are conditional. Icon position and size wrap responsively; the icon chooser stays inline. Existing values remain intact.

@@ -124,7 +124,7 @@
     "STMemoryBooks_SlothAutoIntervalUnit": "间隔单位",
     "STMemoryBooks_SlothAutoMessageUnit": "消息数",
     "STMemoryBooks_SlothAutoInterval": "收集间隔",
-    "STMemoryBooks_SlothAutoHelp": "同时连接两本设定集的聊天达到间隔后，将在新回复结束时保存已完成的事件。消息会继续显示。",
+    "STMemoryBooks_SlothAutoHelp": "同时连接两本设定集的聊天达到间隔后，将在新回复结束时保存已完成的事件。手动收集和自动收集使用相同的隐藏设置。",
     "STMemoryBooks_SlothAutoOpenChat": "请打开单个角色的聊天。",
     "STMemoryBooks_SlothAutoNeedsBooks": "连接 Nexus 和 Memory 后即可启用自动收集。",
     "STMemoryBooks_SlothAutoLastChecked": "上次检查：{{count}} / {{threshold}} {{unit}}",

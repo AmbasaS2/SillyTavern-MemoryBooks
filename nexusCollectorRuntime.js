@@ -2458,7 +2458,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const {plan,scenes,edits,skippedNexusEdits,reviewFailed,skippedScenes}=collection;
         const needsRecovery=Boolean(skippedScenes||skippedNexusEdits||collection.recoveryUncertain);
         Object.assign(runMetric.counts,{sceneProposed:collection.collectionProposals?.scenes??null,nexusProposed:collection.collectionProposals?.nexusEdits??null,sceneAccepted:scenes.length,nexusAccepted:edits.length,sceneHeld:skippedScenes,nexusHeld:skippedNexusEdits,pendingMessages:collection.pendingRanges?.reduce((n,[start,end])=>n+end-start+1,0)??null,sideSaved:0});
-        const approval={hideRanges:!automatic&&settings.moduleSettings?.slothHideAfter===true
+        const approval={hideRanges:settings.moduleSettings?.slothHideAfter===true
             ? getSlothHideRanges(scenes,chat,normalizeSlothVisibleTail(settings.moduleSettings?.slothHideRecent)) : [],
             keepRecent:normalizeSlothVisibleTail(settings.moduleSettings?.slothHideRecent)};
         const approvedSidePresets=automatic?[]:getRunnableSlothSidePresets(settings,ref).filter(preset=>!preset.trackerInterval);

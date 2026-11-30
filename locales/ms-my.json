@@ -124,7 +124,7 @@
     "STMemoryBooks_SlothAutoIntervalUnit": "Unit sela",
     "STMemoryBooks_SlothAutoMessageUnit": "Mesej",
     "STMemoryBooks_SlothAutoInterval": "Sela kutipan",
-    "STMemoryBooks_SlothAutoHelp": "Apabila sela dicapai, balasan baharu menyimpan peristiwa selesai dalam sembang dengan kedua-dua buku terhubung. Mesej kekal kelihatan.",
+    "STMemoryBooks_SlothAutoHelp": "Apabila sela dicapai, balasan baharu menyimpan peristiwa selesai dalam sembang dengan kedua-dua buku terhubung. Pengumpulan manual dan automatik menggunakan tetapan penyembunyian yang sama.",
     "STMemoryBooks_SlothAutoOpenChat": "Buka sembang dengan satu watak.",
     "STMemoryBooks_SlothAutoNeedsBooks": "Sambungkan Nexus dan Memory untuk mengaktifkan pengumpulan automatik.",
     "STMemoryBooks_SlothAutoLastChecked": "Semakan terakhir: {{count}} / {{threshold}} {{unit}}",
