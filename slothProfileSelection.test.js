@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseSlothProfileChoice,getSlothProfileChoice,resolveSlothProfileChoice,setGlobalSlothProfileChoice,getSlothProfileOptionValue,resolveSlothReviewProfile,resolveSlothTranslationProfile} from './slothProfileSelection.js';
+import {parseSlothProfileChoice,getSlothProfileChoice,resolveSlothProfileChoice,setGlobalSlothProfileChoice,getSlothProfileOptionValue,resolveSlothReviewProfile,resolveSlothTranslationProfile,globalSlothProfileChoice,resetDeletedGlobalSlothProfile} from './slothProfileSelection.js';
 const settings=()=>({defaultProfile:0,profiles:[{profileKey:'a',name:'A'},{profileKey:'b',name:'B'}],moduleSettings:{slothProfileName:'B',slothConnectionProfileId:''}});
 test('existing global choice is retained; remembered chat profile and workshop override are independent',()=>{
     const s=settings(),a={slothChatProfile:parseSlothProfileChoice(s,'0')},b={};
@@ -55,4 +55,42 @@ test('translation model selection is independent and missing explicit profiles n
     assert.equal(resolveSlothTranslationProfile(s,collection).profileKey,'b');
     s.profiles.shift();
     assert.equal(resolveSlothTranslationProfile(s,collection),null);
+});
+
+test('a missing explicit shared key stays missing even when another profile has the same name',()=>{
+    const s=settings();
+    setGlobalSlothProfileChoice(s,parseSlothProfileChoice(s,'1'));
+    s.profiles.pop();
+    s.profiles.push({profileKey:'different',name:'B'});
+    assert.equal(getSlothProfileOptionValue(s,globalSlothProfileChoice(s)),'missing');
+    assert.equal(resolveSlothProfileChoice(s,getSlothProfileChoice(s,{})).profileIndex,-1);
+    assert.equal(getSlothProfileOptionValue(s,getSlothProfileChoice(s,{slothChatProfile:{kind:'profile',key:'a'}})),'0');
+});
+test('explicit deletion of the shared profile persists the default and preserves every independent choice',()=>{
+    const s=settings();
+    setGlobalSlothProfileChoice(s,parseSlothProfileChoice(s,'1'));
+    const choice={kind:'profile',key:'b'},markers={slothChatProfile:structuredClone(choice)};
+    for(const field of ['slothMaintenanceProfile','slothReviewProfile','slothSideTranslationProfile'])s.moduleSettings[field]=structuredClone(choice);
+    const previous=globalSlothProfileChoice(s),deleted=s.profiles.pop();
+    assert.deepEqual(resetDeletedGlobalSlothProfile(s,deleted,previous),s.profiles[0]);
+    assert.equal(s.moduleSettings.slothProfileKey,'a');
+    assert.equal(s.moduleSettings.slothProfileName,'A');
+    assert.equal(getSlothProfileOptionValue(s,getSlothProfileChoice(s,{})),'0');
+    assert.equal(getSlothProfileOptionValue(s,getSlothProfileChoice(s,markers)),'missing');
+    for(const field of ['slothMaintenanceProfile','slothReviewProfile','slothSideTranslationProfile'])assert.deepEqual(s.moduleSettings[field],choice);
+    assert.equal(resetDeletedGlobalSlothProfile(s,deleted,previous),null);
+});
+test('legacy name selection falls back on explicit deletion and unrelated or connection selections are unchanged',()=>{
+    const s=settings(),previous=globalSlothProfileChoice(s),deleted=s.profiles.pop();
+    assert.deepEqual(resetDeletedGlobalSlothProfile(s,deleted,previous),s.profiles[0]);
+    const u=settings();
+    setGlobalSlothProfileChoice(u,parseSlothProfileChoice(u,'0'));
+    const before=structuredClone(u.moduleSettings),choice=globalSlothProfileChoice(u),other=u.profiles.pop();
+    assert.equal(resetDeletedGlobalSlothProfile(u,other,choice),null);
+    assert.deepEqual(u.moduleSettings,before);
+    const c=settings();
+    setGlobalSlothProfileChoice(c,{kind:'connection',id:'st-profile'});
+    const conn=globalSlothProfileChoice(c),removed=c.profiles.pop();
+    assert.equal(resetDeletedGlobalSlothProfile(c,removed,conn),null);
+    assert.deepEqual(globalSlothProfileChoice(c),conn);
 });

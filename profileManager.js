@@ -27,6 +27,7 @@ import { loadWorldInfo, world_names } from '../../../world-info.js';
 import { escapeHtml, getSortableDelay } from '../../../utils.js';
 import { listCustomConnectionProfiles } from './customConnectionProfiles.js';
 import { setGroupSettingDisabled } from './groupChatSettingsUi.js';
+import { globalSlothProfileChoice, resetDeletedGlobalSlothProfile } from './slothProfileSelection.js';
 
 const MODULE_NAME = 'STMemoryBooks-ProfileManager';
 const BUILTIN_CURRENT_ST_NAME = 'Current SillyTavern Settings';
@@ -620,7 +621,7 @@ export async function deleteProfile(settings, profileIndex, refreshCallback) {
         const result = await new Popup(confirmText, POPUP_TYPE.CONFIRM, '').show();
 
         if (result === POPUP_RESULT.AFFIRMATIVE) {
-            const deletedName = profile.name;
+            const previousSlothChoice = globalSlothProfileChoice(settings);
             settings.profiles.splice(profileIndex, 1);
 
             // If we deleted the profile that was the default, reset default to the first profile.
@@ -632,11 +633,17 @@ export async function deleteProfile(settings, profileIndex, refreshCallback) {
                 settings.defaultProfile--;
             }
 
+            const slothFallback = resetDeletedGlobalSlothProfile(settings, profile, previousSlothChoice);
             saveSettingsDebounced();
 
             if (refreshCallback) refreshCallback();
 
             toastr.success(translate('Profile deleted successfully', 'STMemoryBooks_ProfileDeletedSuccess'), 'STMemoryBooks');
+            if (slothFallback) {
+                toastr.warning(translate('AI profile used for memory collection', 'STMemoryBooks_SlothAIModule') + ': ' +
+                    translate('Profile missing — using default', 'STMemoryBooks_Profile_MissingFallback') +
+                    ' (' + escapeHtml(slothFallback.name) + ')', 'STMemoryBooks');
+            }
         }
     } catch (error) {
         console.error('🦥 STMemoryBooks', `${MODULE_NAME}: Error deleting profile:`, error);

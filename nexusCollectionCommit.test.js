@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {commitSlothBooks} from './nexusCollectionCommit.js';
+import {commitSlothBooks,commitVerifiedWorldInfoBooks} from './nexusCollectionCommit.js';
 const pairs=()=>[{name:'Nexus',original:{entries:{1:{content:'OLD-N'}}},staged:{entries:{1:{content:'NEW-N'}}}},
     {name:'Memory',original:{entries:{1:{content:'OLD-M'}}},staged:{entries:{1:{content:'NEW-M'}}}}];
 const make=(failure='')=>{
@@ -102,4 +102,37 @@ test('failed request before HTTP persistence repairs a contaminated UI cache',as
     h.deps.resetCache=async(name,original)=>cache.set(name,structuredClone(original));
     await assert.rejects(commitSlothBooks(h.states,h.deps),/rolled back/);
     assert.equal(cache.get('Memory').entries[1].content,'OLD-M');
+});
+
+test('a first-book edit during the second preflight read is preserved without writing either book',async()=>{
+    const h=make(),loadFresh=h.deps.loadFresh;
+    let edited=false;
+    h.deps.loadFresh=async name=>{
+        const book=await loadFresh(name);
+        if(name==='Nexus'&&!edited){
+            edited=true;
+            h.db.get('Memory').entries[1].content='EXTERNAL-M';
+        }
+        return book;
+    };
+    await assert.rejects(commitSlothBooks(h.states,h.deps),/conflict in Memory/);
+    assert.deepEqual(h.writes,[]);
+    assert.equal(h.db.get('Memory').entries[1].content,'EXTERNAL-M');
+    assert.equal(h.db.get('Nexus').entries[1].content,'OLD-N');
+});
+test('multi-book commit adds only the first-book read; single-book commit retains its fast path',async()=>{
+    const h=make(),load=h.deps.loadFresh,reads=[];
+    h.deps.loadFresh=async name=>{reads.push(name);return load(name);};
+    await commitSlothBooks(h.states,h.deps);
+    assert.deepEqual(reads,['Memory','Nexus','Memory','Memory','Nexus','Nexus','Memory']);
+    const one=make(),singleReads=[],singleLoad=one.deps.loadFresh;
+    await commitVerifiedWorldInfoBooks([one.states[0]],{...one.deps,withLocks:(_names,task)=>task(),loadFresh:async name=>{singleReads.push(name);return singleLoad(name);}});
+    assert.deepEqual(singleReads,['Nexus','Nexus']);
+});
+test('a change during a single-book asynchronous forward guard is not overwritten',async()=>{
+    const h=make();
+    await assert.rejects(commitVerifiedWorldInfoBooks([h.states[0]],{...h.deps,withLocks:(_names,task)=>task(),
+        verifyForward:async()=>{h.db.get('Nexus').entries[1].content='EXTERNAL-N';}}),/conflict in Nexus/);
+    assert.deepEqual(h.writes,[]);
+    assert.equal(h.db.get('Nexus').entries[1].content,'EXTERNAL-N');
 });
