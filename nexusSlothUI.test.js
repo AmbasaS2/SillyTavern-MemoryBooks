@@ -305,9 +305,9 @@ test('NPC Workshop opens its first read-only popup before server validation',()=
     }
     assert.ok(body.indexOf('await listSlothSideBooks()',first)<body.indexOf('await loadServerWorld(name)',first));
 });
-test('Korean mini-menu labels are complete; picker button contains just the selected icon',()=>{
+test('Korean mini-menu labels are compact; picker button contains just the selected icon',()=>{
     const ko=JSON.parse(file('./locales/ko-kr.json'));
-    for(const [key,label] of Object.entries({Toggle:'미니 메뉴 인풋창에 표시',Position:'미니 메뉴 아이콘 위치',Size:'미니 메뉴 아이콘 크기',Icon:'미니 메뉴 아이콘 선택'}))
+    for(const [key,label] of Object.entries({Toggle:'미니 메뉴 인풋창에 표시',Position:'아이콘 위치',Size:'아이콘 크기',Icon:'아이콘 고르기'}))
         assert.equal(ko['STMemoryBooks_SlothComposer'+key],label);
     const html=file('./templates.js'),start=html.indexOf('id="stmb-sloth-icon-trigger"');
     const button=html.slice(start,html.indexOf('</button>',start));
@@ -332,4 +332,25 @@ test('summary review model selector is independent and disabled when optional re
     assert.match(select,/reviewSelected/);
     assert.match(source,/settings\.moduleSettings\.slothReviewProfile/);
     assert.match(source,/reviewProfile\.disabled=!e\.target\.checked/);
+});
+
+test('advanced opt-in settings keep their values and wrap the two mini-menu fields',()=>{
+    const html=file('./templates.js'),source=file('./index.js'),css=file('./style.css');
+    assert.match(html,/id="stmb-sloth-reminder-interval-row"[^>]+\{\{#unless slothMemoryReminders\}\}hidden\{\{\/unless\}\}/);
+    assert.match(html,/id="stmb-sloth-mini-options"[^>]+\{\{#unless slothComposerEnabled\}\}hidden\{\{\/unless\}\}/);
+    assert.match(html,/class="stmb-sloth-mini-fields">[\s\S]+?id="stmb-sloth-composer-position"[\s\S]+?id="stmb-sloth-composer-size"[\s\S]+?<\/div>\s*<div class="stmb-sloth-select-row stmb-sloth-icon-field/);
+    assert.match(source,/if\(options\)options.hidden=!e.target.checked/);
+    assert.match(source,/if\(row\)row.hidden=!e.target.checked/);
+    assert.match(css,/\.stmb-sloth-mini-fields \{[^}]*flex-wrap:wrap/);
+    assert.match(css,/\.stmb-sloth-mini-options > \.stmb-sloth-icon-field \{[^}]*display:flex/);
+});
+test('Side Prompt translation AI is a separate advanced selector',()=>{
+    const html=file('./templates.js'),source=file('./index.js'),runtime=file('./nexusCollectorRuntime.js');
+    const start=html.indexOf('id="stmb-sloth-side-translation-profile"'),end=html.indexOf('</select>',start);
+    assert.ok(start>html.indexOf('id="stmb-sloth-advanced"'));
+    assert.ok(start<html.indexOf('id="stmb-sloth-memory-reminders"'));
+    assert.match(html.slice(start,end),/value="inherit"[\s\S]+isTranslationProfile[\s\S]+translationSelected/);
+    assert.match(source,/slothSideTranslationProfile/);
+    assert.match(runtime,/resolveSlothTranslationProfile\(settings,profile\)/);
+    assert.match(runtime,/profile:translationProfile/);
 });

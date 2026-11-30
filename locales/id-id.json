@@ -1,4 +1,5 @@
 {
+    "STMemoryBooks_SlothSideTranslationAI": "AI terjemahan Side Prompt",
     "STMemoryBooks_SlothMergeConsent": "Analisis Scene tersimpan dengan AI Bengkel Memori yang dipilih. Penggunaan AI dapat dikenakan biaya. Tidak ada lorebook yang diubah sebelum usulan penggabungan disetujui secara terpisah.",
     "STMemoryBooks_SlothNpcRecords": "Catatan NPC",
     "STMemoryBooks_SlothNpcCreateBook": "Buat buku lore NPC",
@@ -93,7 +94,7 @@
     "STMemoryBooks_SlothComposerSize": "Ukuran ikon",
     "STMemoryBooks_SlothPromptText": "Prompt",
     "STMemoryBooks_SlothPromptExpand": "Lihat prompt lengkap",
-    "STMemoryBooks_SlothComposerIcon": "Ikon menu mini",
+    "STMemoryBooks_SlothComposerIcon": "Pilih ikon",
     "STMemoryBooks_SlothPromptExport": "Ekspor prompt",
     "STMemoryBooks_SlothPromptImport": "Impor prompt",
     "STMemoryBooks_SlothPromptDelete": "Hapus prompt",

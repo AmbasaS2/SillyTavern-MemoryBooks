@@ -127,6 +127,7 @@ export async function loadLocaleJson(lang) {
  */
 export const localeData_en = {
     'STMemoryBooks_SlothReviewAI': 'Summary review AI',
+    'STMemoryBooks_SlothSideTranslationAI': 'Side Prompt translation AI',
     'STMemoryBooks_SlothOperationError': 'The Memory Books operation could not be completed. See the browser console for details.',
     'STMemoryBooks_Progress_ChatBusy': 'The chat is busy or changed. Wait for the save to finish and try again.',
 

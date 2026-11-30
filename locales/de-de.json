@@ -1,4 +1,5 @@
 {
+    "STMemoryBooks_SlothSideTranslationAI": "KI für Side-Prompt-Übersetzung",
     "STMemoryBooks_SlothMergeConsent": "Gespeicherte Szenen mit der ausgewählten KI der Erinnerungswerkstatt auf mögliche Zusammenführungen prüfen. Dabei kann KI-Nutzung anfallen. Kein Lorebook wird geändert, bevor ein Zusammenführungsvorschlag separat bestätigt wurde.",
     "STMemoryBooks_SlothNpcRecords": "NPC-Einträge",
     "STMemoryBooks_SlothNpcCreateBook": "NPC-Weltenbuch erstellen",
@@ -93,7 +94,7 @@
     "STMemoryBooks_SlothComposerSize": "Symbolgröße",
     "STMemoryBooks_SlothPromptText": "Prompt",
     "STMemoryBooks_SlothPromptExpand": "Gesamten Prompt anzeigen",
-    "STMemoryBooks_SlothComposerIcon": "Minimenü-Symbol",
+    "STMemoryBooks_SlothComposerIcon": "Symbol wählen",
     "STMemoryBooks_SlothPromptExport": "Prompt exportieren",
     "STMemoryBooks_SlothPromptImport": "Prompt importieren",
     "STMemoryBooks_SlothPromptDelete": "Prompt löschen",

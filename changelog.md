@@ -7,6 +7,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.4.0-ambasa.36 (November 30, 2026) — Side Prompt draft translation and compact Advanced settings
+- Read-only on-demand draft translation, with an independent translation AI selector. No saved translation or Lorebook Manager dependency.
+- Reminder interval and mini-menu options are conditional. Icon position and size wrap responsively; the icon chooser stays inline. Existing values remain intact.
+
 ## v9.4.0-ambasa.35 (November 30, 2026) — independent review AI and stability
 - Optional summary review AI uses the selected connection/profile only for the review request; default inherits collection AI. Disabled review and retained drafts keep their previous request counts. Preserve R07 and source verification.
 - Localize newly audited notification paths, dynamic collection/side-prompt notifications and new controls in all 11 non-English locales; keep untranslated provider diagnostics in the browser console.

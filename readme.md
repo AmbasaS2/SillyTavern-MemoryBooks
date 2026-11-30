@@ -29,6 +29,10 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 **요약 검증 AI (선택):** 수집 설정에서 요약 검증 및 재시도를 켜고 요약 검증 AI를 선택합니다. 수집 AI 사용이 기본값이며 메모리북 또는 실리태번 연결 프로필을 별도로 지정할 수 있습니다. 첫 수집 AI에는 영향을 주지 않습니다. 검증을 끄거나 보류 응답을 재사용하면 추가 요청을 하지 않습니다.
 
+**Side Prompt draft translation:** Use View translation / View original in a draft review. Advanced settings → Side Prompt translation AI selects a separate profile or inherits collection AI. The preview is not saved. Reminder and mini-menu options appear only when enabled.
+
+**사이드 프롬프트 초안 번역:** 초안 확인에서 번역문 보기 / 원문 보기를 누르세요. 고급 설정의 사이드 프롬프트 번역 AI에서 별도 모델 또는 수집 AI 사용을 선택합니다. 번역은 열람용이며 저장하지 않습니다. 알림 및 미니 메뉴의 세부 설정은 활성화했을 때만 표시됩니다.
+
 **Collection undo:** Memory Workshop can undo the latest verified collection with existing Nexus, Memory and Side Prompt books. It also restores messages hidden by that collection. Automatic rollback after verified tail deletion is a separate setting under Advanced settings → Chat and memory management. First setup, partial saves, externally edited books and new links can prevent undo. Resume interrupted undo in Memory Workshop.
 
 **NPC records (optional):** Nexus and Memory are the only required books. Open **NPC management (optional)** below Side Prompts to connect an existing NPC book or choose Not used. **Memory Workshop → Manage NPCs** creates a named book or reviews individual NPC copies and optional AI-assisted split/update proposals; AI analysis requires separate consent. Original records are preserved, and verified active individual copies replace matching Nexus sources only in that story. Enable **NPC records** under Side Prompts only if you want to update a connected book. Normal collection does not create an NPC book. Restore shared built-in Side Prompts in the Original manager.

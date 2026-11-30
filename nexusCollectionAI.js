@@ -1,7 +1,8 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 // Sloth collector LLM calls; no data writes.
-import { requestCompletion } from './stmemory.js';
+import { requestCompletion, assertProviderDidNotTruncate } from './stmemory.js';
+import { buildSideDraftTranslationPrompt } from './slothSideDraftTranslation.js';
 import { getCurrentApiInfo, getUIModelSettings, normalizeCompletionSource,
     resolveEffectiveConnectionFromProfile } from './utils.js';
 import { oai_settings, model_list } from '../../../openai.js';
@@ -155,6 +156,7 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
         const {text,full}=response;
         if(signal?.aborted)throw new Error('Collection cancelled.');
         if(full?.error)throw new Error(translate('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed'),{cause:full.error});
+        if(phase==='Side draft translation')assertProviderDidNotTruncate(full,text);
         onUsage(full?.usage,phase,estimate);
         return parse(text,phase);
     };
@@ -986,4 +988,16 @@ export async function suggestSlothNexusHealthReview({catalog,profile,settings,si
     const raw=await ask(prompt,'Nexus health review');
     verifyOrigin();
     return validateSlothHealthReview(catalog,raw);
+}
+
+// Optional preview only; use the explicitly resolved translation connection.
+export async function translateSlothSideDraft({source,locale,profile,settings,signal,verifyOrigin=()=>{}}) {
+    verifyOrigin();
+    const prompt=buildSideDraftTranslationPrompt(source,locale);
+    const ask=requester(profile,settings,signal,true);
+    const text=await ask(prompt,'Side draft translation',raw=>String(raw??'').trim());
+    signal?.throwIfAborted();
+    verifyOrigin();
+    if(!text)throw new Error('Empty Side Prompt translation.');
+    return text;
 }

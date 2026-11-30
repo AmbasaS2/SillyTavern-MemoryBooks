@@ -311,41 +311,59 @@ export const settingsTemplate = Handlebars.compile(`
                 {{/each}}
               </select>
             </label>
+            <label for="stmb-sloth-side-translation-profile" class="stmb-sloth-select-row">
+              <span data-i18n="STMemoryBooks_SlothSideTranslationAI">Side Prompt translation AI</span>
+              <select id="stmb-sloth-side-translation-profile" class="text_pole">
+                <option value="inherit" {{#if slothTranslationInherit}}selected{{/if}} data-i18n="STMemoryBooks_SlothMaintenanceInherit">Use collection AI</option>
+                {{#if slothTranslationMissing}}
+                <option value="{{slothTranslationValue}}" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
+                {{/if}}
+                {{#each slothProfiles}}
+                <option value="{{@index}}" {{#if isTranslationProfile}}selected{{/if}}>{{name}}</option>
+                {{/each}}
+                {{#each slothConnectionProfiles}}
+                <option value="st:{{id}}" {{#if translationSelected}}selected{{/if}} title="{{model}}">{{name}}</option>
+                {{/each}}
+              </select>
+            </label>
             <hr class="stmb-sloth-settings-rule">
             <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedReminders">Reminders</h4>
             <div class="stmb-sloth-help-row">
               <label class="checkbox_label">
-                <input id="stmb-sloth-memory-reminders" type="checkbox" {{#if slothMemoryReminders}}checked{{/if}}>
+                <input id="stmb-sloth-memory-reminders" type="checkbox" aria-controls="stmb-sloth-reminder-interval-row" {{#if slothMemoryReminders}}checked{{/if}}>
                 <span data-i18n="STMemoryBooks_SlothReminderEnabled">Remind me about uncollected messages</span>
               </label>
               <button type="button" id="stmb-sloth-reminder-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-reminder-help" aria-label="Remind me about uncollected messages" data-i18n="[aria-label]STMemoryBooks_SlothReminderEnabled"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
             </div>
             <small id="stmb-sloth-reminder-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothReminderHelp" hidden>Works even when automatic collection is off. Counts only visible, uncollected messages after the collection start. Does not call AI.</small>
-            <label for="stmb-sloth-memory-reminder-interval" class="stmb-sloth-select-row">
+            <label id="stmb-sloth-reminder-interval-row" for="stmb-sloth-memory-reminder-interval" class="stmb-sloth-select-row" {{#unless slothMemoryReminders}}hidden{{/unless}}>
               <span data-i18n="STMemoryBooks_SlothReminderInterval">Reminder interval (messages)</span>
               <input id="stmb-sloth-memory-reminder-interval" class="text_pole" type="number" min="1" step="1" value="{{slothMemoryReminderInterval}}">
             </label>
             <hr class="stmb-sloth-settings-rule">
             <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedMiniMenu">Mini menu</h4>
             <label class="checkbox_label">
-              <input id="stmb-sloth-composer-enabled" type="checkbox" {{#if slothComposerEnabled}}checked{{/if}}>
+              <input id="stmb-sloth-composer-enabled" type="checkbox" aria-controls="stmb-sloth-mini-options" {{#if slothComposerEnabled}}checked{{/if}}>
               <span data-i18n="STMemoryBooks_SlothComposerToggle">Show mini menu in the input bar</span>
             </label>
+            <div id="stmb-sloth-mini-options" class="stmb-sloth-mini-options" {{#unless slothComposerEnabled}}hidden{{/unless}}>
+              <div class="stmb-sloth-mini-fields">
             <label for="stmb-sloth-composer-position" class="stmb-sloth-select-row stmb-sloth-compact-field">
-              <span data-i18n="STMemoryBooks_SlothComposerPosition">Mini menu icon position</span>
+              <span data-i18n="STMemoryBooks_SlothComposerPosition">Icon position</span>
               <select id="stmb-sloth-composer-position" class="text_pole">
                 <option value="left" {{#unless slothComposerOnRight}}selected{{/unless}} data-i18n="STMemoryBooks_SlothComposerLeft">Left · Extensions menu</option>
                 <option value="right" {{#if slothComposerOnRight}}selected{{/if}} data-i18n="STMemoryBooks_SlothComposerRight">Right icon row</option>
               </select>
             </label>
             <label for="stmb-sloth-composer-size" class="stmb-sloth-select-row stmb-sloth-compact-field">
-              <span data-i18n="STMemoryBooks_SlothComposerSize">Mini menu icon size</span>
+              <span data-i18n="STMemoryBooks_SlothComposerSize">Icon size</span>
               <select id="stmb-sloth-composer-size" class="text_pole">
                 {{#each slothComposerSizes}}<option value="{{size}}" {{#if selected}}selected{{/if}}>{{size}} px</option>{{/each}}
               </select>
             </label>
+              </div>
             <div class="stmb-sloth-select-row stmb-sloth-icon-field stmb-sloth-compact-field">
-              <span id="stmb-sloth-composer-icon-label" data-i18n="STMemoryBooks_SlothComposerIcon">Choose mini menu icon</span>
+              <span id="stmb-sloth-composer-icon-label" data-i18n="STMemoryBooks_SlothComposerIcon">Choose icon</span>
               <button type="button" id="stmb-sloth-icon-trigger" class="menu_button stmb-sloth-composer-picker" aria-labelledby="stmb-sloth-composer-icon-label"
                 aria-expanded="false" aria-controls="stmb-sloth-icon-popover" title="{{slothComposerIcon.title}}">
                 <i class="fa-solid fa-{{slothComposerIcon.id}}" aria-hidden="true"></i>
@@ -361,6 +379,7 @@ export const settingsTemplate = Handlebars.compile(`
                   {{/each}}
                 </div>
               </div>
+            </div>
             </div>
             <hr class="stmb-sloth-settings-rule">
             <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedChat">Chat and memory management</h4>

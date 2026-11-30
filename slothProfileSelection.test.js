@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseSlothProfileChoice,getSlothProfileChoice,resolveSlothProfileChoice,setGlobalSlothProfileChoice,getSlothProfileOptionValue,resolveSlothReviewProfile} from './slothProfileSelection.js';
+import {parseSlothProfileChoice,getSlothProfileChoice,resolveSlothProfileChoice,setGlobalSlothProfileChoice,getSlothProfileOptionValue,resolveSlothReviewProfile,resolveSlothTranslationProfile} from './slothProfileSelection.js';
 const settings=()=>({defaultProfile:0,profiles:[{profileKey:'a',name:'A'},{profileKey:'b',name:'B'}],moduleSettings:{slothProfileName:'B',slothConnectionProfileId:''}});
 test('existing global choice is retained; remembered chat profile and workshop override are independent',()=>{
     const s=settings(),a={slothChatProfile:parseSlothProfileChoice(s,'0')},b={};
@@ -40,4 +40,19 @@ test('review choice inherits collection by default and never changes collection 
     assert.equal(s.moduleSettings.slothMaintenanceProfile.id,'workshop');
     delete s.moduleSettings.slothReviewProfile;
     assert.equal(resolveSlothReviewProfile(s,collection),collection);
+});
+
+test('translation model selection is independent and missing explicit profiles never fall back',()=>{
+    const s=settings(),collection=s.profiles[0];
+    s.moduleSettings.slothReviewProfile=parseSlothProfileChoice(s,'1');
+    s.moduleSettings.slothMaintenanceProfile=parseSlothProfileChoice(s,'st:workshop');
+    assert.equal(resolveSlothTranslationProfile(s,collection),collection);
+    s.moduleSettings.slothSideTranslationProfile=parseSlothProfileChoice(s,'st:translator');
+    assert.deepEqual(resolveSlothTranslationProfile(s,collection),{stConnectionProfileId:'translator'});
+    assert.equal(resolveSlothReviewProfile(s,collection),s.profiles[1]);
+    s.moduleSettings.slothSideTranslationProfile=parseSlothProfileChoice(s,'1');
+    s.profiles.reverse();
+    assert.equal(resolveSlothTranslationProfile(s,collection).profileKey,'b');
+    s.profiles.shift();
+    assert.equal(resolveSlothTranslationProfile(s,collection),null);
 });

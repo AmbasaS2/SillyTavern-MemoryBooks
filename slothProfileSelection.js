@@ -55,3 +55,8 @@ export function resolveSlothReviewProfile(settings,collectionProfile,choice=sett
     return resolved.stConnectionProfileId?{stConnectionProfileId:resolved.stConnectionProfileId}:
         choice.kind==='profile'?(settings.profiles?.[resolved.profileIndex]??null):null;
 }
+
+/** A translation override is independent of summary review and Workshop. */
+export function resolveSlothTranslationProfile(settings,collectionProfile){
+    return resolveSlothReviewProfile(settings,collectionProfile,settings?.moduleSettings?.slothSideTranslationProfile??null);
+}
