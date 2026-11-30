@@ -10621,7 +10621,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
     sourceLorebookLoadSequence++;
     if (res !== POPUP_RESULT.AFFIRMATIVE) return;
     if (!selectionMatches) {
-      toastr.warning("Memory Book selection changed. Reopen consolidation and select the intended book.", "STMemoryBooks");
+      toastr.warning(translate("Memory Book selection changed. Reopen consolidation and select the intended book.", "STMemoryBooks_Runtime_ConsolidateBookChanged"), "STMemoryBooks");
       return;
     }
 

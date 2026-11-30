@@ -116,7 +116,7 @@ export async function refreshSlothPaidDraft(ref=getCurrentStmbChatRef()) {
 }
 async function rememberPaidSlothDraft(ref,binding,raw,details={},baseline) {
     const key=binding.chatKey;
-    if(key!==getStmbChatKey(ref))throw new Error('Invalid original Sloth recovery identity.');
+    if(key!==getStmbChatKey(ref))throw new Error(t('Invalid original Sloth recovery identity.','STMemoryBooks_Runtime_InvalidOriginalSlothRecoveryIdentity'));
     const record={...details,version:1,binding,raw:String(raw??''),receivedAt:Date.now()};
     return recoveryLane(key,async()=>{
         const fallback=slothPaidDrafts.get(key);
@@ -259,16 +259,16 @@ function proposeNexusBookNames(character) {
 
 async function requestNexusSetupData(url) {
     const reply=await fetch(url,{method:'POST',headers:getRequestHeaders(),body:'{}',cache:'no-store'});
-    if(!reply.ok)throw new Error('Could not verify SillyTavern data ('+reply.status+').');
+    if(!reply.ok)throw new Error(t('Could not verify SillyTavern data ({{status}}).','STMemoryBooks_Runtime_VerifyST').replace('{{status}}',String(reply.status)));
     return await reply.json();
 }
 
 async function readNexusSetupSettings() {
     const reply=await requestNexusSetupData('/api/settings/get');
-    if(typeof reply.settings!=='string')throw new Error('SillyTavern settings could not be verified.');
+    if(typeof reply.settings!=='string')throw new Error(t('SillyTavern settings could not be verified.','STMemoryBooks_Runtime_SillyTavernSettingsCouldNotBeVerified'));
     const stored=JSON.parse(reply.settings);
     if(!stored.world_info_settings?.world_info || !stored.extension_settings) {
-        throw new Error('SillyTavern settings are missing the World Info or extension section.');
+        throw new Error(t('SillyTavern settings are missing the World Info or extension section.','STMemoryBooks_Runtime_SillyTavernSettingsAreMissingTheWorldInfoOrExtensionSection'));
     }
     return {world:stored.world_info_settings.world_info,extensions:stored.extension_settings.STMemoryBooks};
 }
@@ -276,7 +276,7 @@ async function readNexusSetupSettings() {
 async function listNexusSetupBooks(avatar, ownNames=[]) {
     const books=await requestNexusSetupData('/api/worldinfo/list');
     if(!Array.isArray(books)||books.some(book=>typeof book?.file_id!=='string')) {
-        throw new Error('Could not verify conflicting lorebook names.');
+        throw new Error(t('Could not verify conflicting lorebook names.','STMemoryBooks_Runtime_CouldNotVerifyConflictingLorebookNames'));
     }
     const {linkedBooks}=getActiveNexusRoleContext();
     const pending=books.filter(book=>book.extensions?.stmbNexusSetup?.avatar===avatar &&
@@ -308,7 +308,7 @@ async function saveInitialNexusCollection(states, {ref, roleNames, checkOrigin, 
             const eligible = companion ? stringify(getNexusCompanionPlan(context))===stringify(companion) :
                 canInitializeNexusBooks(context);
             if(!eligible) {
-                throw new Error('The saved character lorebook configuration changed. Review it before retrying.');
+                throw new Error(t('The saved character lorebook configuration changed. Review it before retrying.','STMemoryBooks_Runtime_TheSavedCharacterLorebookConfigurationChangedReviewItBeforeRetrying'));
             }
         },
         withLocks:withBothWriteLanes,
@@ -322,7 +322,7 @@ async function saveInitialNexusCollection(states, {ref, roleNames, checkOrigin, 
             const assigned=getCharacterNexusRoles(stored.extensions?.nexusCharacterRoles,ref.avatarUrl);
             const linked=getCharacterAuxBooks(stored.world,ref.avatarUrl.replace(/\.[^/.]+$/, ''));
             if(!['nexus','memory'].every(role=>assigned[role]===roleNames[role] && linked.includes(roleNames[role]))) {
-                throw new Error('The new lorebooks were saved, but their character links could not be verified.');
+                throw new Error(t('The new lorebooks were saved, but their character links could not be verified.','STMemoryBooks_Runtime_TheNewLorebooksWereSavedButTheirCharacterLinksCouldNotBeVerified'));
             }
         },
     });
@@ -331,7 +331,7 @@ async function saveInitialNexusCollection(states, {ref, roleNames, checkOrigin, 
 }
 
 export async function createSlothCompanion() {
-    if (collectorBusy) throw new Error('A Sloth operation is already in progress.');
+    if (collectorBusy) throw new Error(t('A Sloth operation is already in progress.','STMemoryBooks_Runtime_ASlothOperationIsAlreadyInProgress'));
     collectorBusy = true;
     try {
         const ref = structuredClone(getCurrentStmbChatRef());
@@ -362,17 +362,17 @@ export async function createSlothCompanion() {
 function assertOrigin(ref, roles, sourceIds, sourceFingerprint, fingerprintOptions) {
     if(getSceneMarkers()?.slothUndoPending)throw new Error(t('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'));
     if(getStmbChatKey()!==getStmbChatKey(ref)) {
-        throw new Error('Switch back to the original chat. This collection cannot be saved to another chat.');
+        throw new Error(t('Switch back to the original chat. This collection cannot be saved to another chat.','STMemoryBooks_Runtime_SwitchBackToTheOriginalChatThisCollectionCannotBeSavedToAnotherChat'));
     }
     const settings=extension_settings.STMemoryBooks;
     for(const role of ['nexus','memory']) {
         const resolved=getNexusRoleResolutionForChatRef(role,ref,settings);
         if(resolved.state!=='ready' || resolved.name!==roles[role]) {
-            throw new Error('Character '+role+' lorebook was renamed, unlinked or changed. No save performed.');
+            throw new Error(t('Character {{role}} lorebook was renamed, unlinked or changed. No save performed.','STMemoryBooks_Runtime_RoleBookChanged').replace('{{role}}',String(role)));
         }
     }
     if(fingerprintSlothChat(chat,sourceIds,fingerprintOptions)!==sourceFingerprint) {
-        throw new Error('Original chat messages changed while AI was running. No save performed.');
+        throw new Error(t('Original chat messages changed while AI was running. No save performed.','STMemoryBooks_Runtime_OriginalChatMessagesChangedWhileAIWasRunningNoSavePerformed'));
     }
 }
 
@@ -470,7 +470,7 @@ function setSidePromptConfirmationAvailable(button, available) {
 async function listSlothSideBooks() {
     const books = await requestNexusSetupData('/api/worldinfo/list');
     if (!Array.isArray(books) || books.some(book => typeof book?.file_id !== 'string')) {
-        throw new Error('Could not verify the Side Prompt lorebook list.');
+        throw new Error(t('Could not verify the Side Prompt lorebook list.','STMemoryBooks_Runtime_CouldNotVerifyTheSidePromptLorebookList'));
     }
     return books;
 }
@@ -526,7 +526,7 @@ async function retargetActiveSlothReceipts(change, expectedChatKey='') {
                 return [legacyPairKey(retargetBooks({nexus,memory})),{...receipt,chatKey:current}];
             });
             if (new Set(entries.map(([key])=>key)).size !== entries.length)
-                throw new Error('Renamed lorebook would combine distinct reviewed message ranges.');
+                throw new Error(t('Renamed lorebook would combine distinct reviewed message ranges.','STMemoryBooks_Runtime_RenamedLorebookWouldCombineDistinctReviewedMessageRanges'));
             next.slothLegacyCoverage=Object.fromEntries(entries);
         }
         return next;
@@ -572,7 +572,7 @@ async function persistSideRenameQueue(params, next) {
         await saveSettings();
         const stored = (await readNexusSetupSettings()).extensions?.moduleSettings;
         if (stringify(stored?.slothSidePendingRenames || []) !== stringify(params.slothSidePendingRenames))
-            throw new Error('Side Prompt rename recovery could not be saved.');
+            throw new Error(t('Side Prompt rename recovery could not be saved.','STMemoryBooks_Runtime_SidePromptRenameRecoveryCouldNotBeSaved'));
     } catch (error) {
         if (params.slothSidePendingRenames === next) params.slothSidePendingRenames = previous;
         throw error;
@@ -586,19 +586,19 @@ async function processSlothSideRenames() {
     while (pendingSideRenames(settings).length) {
         const record = pendingSideRenames(settings)[0];
         const change = normalizeSlothSideRename(record);
-        if (!change) throw new Error('Invalid Side Prompt rename recovery record.');
+        if (!change) throw new Error(t('Invalid Side Prompt rename recovery record.','STMemoryBooks_Runtime_InvalidSidePromptRenameRecoveryRecord'));
         planSlothSideSettingsRename(params,change);
         const books = await listSlothSideBooks();
         const owners = books.filter(book=>change.type === 'lorebook' ? Boolean(slothSideBookOwner(book)) :
             [change.avatar,change.newAvatar].filter(Boolean).includes(slothSideBookOwner(book)));
         if (change.type === 'avatar' && owners.length > 1)
-            throw new Error('Multiple dedicated Side Prompt lorebooks conflict after the character rename.');
+            throw new Error(t('Multiple dedicated Side Prompt lorebooks conflict after the character rename.','STMemoryBooks_Runtime_MultipleDedicatedSidePromptLorebooksConflictAfterTheCharacterRename'));
         const names = new Set([...slothSideRenameBooks(settings,change),...(record.books || []),
             ...owners.map(book=>book.file_id)]);
         const available = new Set(books.map(book=>book.file_id));
         const verifyOrigin = () => {
             if (pendingSideRenames(settings)[0] !== record)
-                throw new Error('Side Prompt rename recovery changed.');
+                throw new Error(t('Side Prompt rename recovery changed.','STMemoryBooks_Runtime_SidePromptRenameRecoveryChanged'));
         };
         // Keep the same candidate set and sequential verified commits, but
         // overlap the read-only preparation of up to four known books.
@@ -779,20 +779,20 @@ export async function finishPendingSlothLorebookRenames() {
 async function resolveSlothSideBook(ref, books, {book: selected, create}, signal) {
     assertSideRenameReady(ref);
     if (selected) {
-        if(!slothBranchSideDestinationAllowed(extension_settings.STMemoryBooks,ref,getStmbChatKey(ref),selected))throw new Error('Choose a Side Prompt book belonging to this branch.');
-        if (!books.some(book => book.file_id === selected)) throw new Error('The selected Side Prompt lorebook no longer exists.');
+        if(!slothBranchSideDestinationAllowed(extension_settings.STMemoryBooks,ref,getStmbChatKey(ref),selected))throw new Error(t('Choose a Side Prompt book belonging to this branch.','STMemoryBooks_Runtime_ChooseASidePromptBookBelongingToThisBranch'));
+        if (!books.some(book => book.file_id === selected)) throw new Error(t('The selected Side Prompt lorebook no longer exists.','STMemoryBooks_Runtime_TheSelectedSidePromptLorebookNoLongerExists'));
         const original = await loadServerWorld(selected, signal);
         const owner=original.extensions?.stmbSlothBranchCopy||original.extensions?.stmbSlothSideBook;
-        if(owner?.branchChat&&(owner.avatar!==ref.avatarUrl||owner.branchChat!==ref.fileName))throw new Error('This Side Prompt book belongs to another branch.');
+        if(owner?.branchChat&&(owner.avatar!==ref.avatarUrl||owner.branchChat!==ref.fileName))throw new Error(t('This Side Prompt book belongs to another branch.','STMemoryBooks_Runtime_ThisSidePromptBookBelongsToAnotherBranch'));
         return { name: selected, original, isNew: false, autoLink: false };
     }
-    if (!create) throw new Error('Choose a lorebook for this Side Prompt.');
+    if (!create) throw new Error(t('Choose a lorebook for this Side Prompt.','STMemoryBooks_Runtime_ChooseALorebookForThisSidePrompt'));
     const owned = books.filter(book => sameSlothBranchSideOwner(book,ref,extension_settings.STMemoryBooks));
-    if (owned.length > 1) throw new Error('More than one dedicated Side Prompt lorebook is linked to this character.');
+    if (owned.length > 1) throw new Error(t('More than one dedicated Side Prompt lorebook is linked to this character.','STMemoryBooks_Runtime_MoreThanOneDedicatedSidePromptLorebookIsLinkedToThisCharacter'));
     if (owned.length) {
         const name = owned[0].file_id;
         const original = await loadServerWorld(name, signal);
-        if (!sameSlothBranchSideOwner(original,ref,extension_settings.STMemoryBooks)) throw new Error('Side Prompt lorebook ownership changed.');
+        if (!sameSlothBranchSideOwner(original,ref,extension_settings.STMemoryBooks)) throw new Error(t('Side Prompt lorebook ownership changed.','STMemoryBooks_Runtime_SidePromptLorebookOwnershipChanged'));
         return { name, original, isNew: false, autoLink: true };
     }
     const suffix = Array.from(crypto.getRandomValues(new Uint8Array(3)), byte => byte.toString(16).padStart(2, '0')).join('');
@@ -803,9 +803,9 @@ async function resolveSlothSideBook(ref, books, {book: selected, create}, signal
 }
 
 export async function getSlothSideContinuationOptions(book, presetId, ref) {
-    if(!slothBranchSideDestinationAllowed(extension_settings.STMemoryBooks,ref,getStmbChatKey(ref),book))throw new Error('Choose a Side Prompt book belonging to this branch.');
+    if(!slothBranchSideDestinationAllowed(extension_settings.STMemoryBooks,ref,getStmbChatKey(ref),book))throw new Error(t('Choose a Side Prompt book belonging to this branch.','STMemoryBooks_Runtime_ChooseASidePromptBookBelongingToThisBranch'));
     if (!(await listSlothSideBooks()).some(item => item.file_id === book)) {
-        throw new Error('The selected Side Prompt lorebook no longer exists.');
+        throw new Error(t('The selected Side Prompt lorebook no longer exists.','STMemoryBooks_Runtime_TheSelectedSidePromptLorebookNoLongerExists'));
     }
     const original = await loadServerWorld(book);
     const settings=extension_settings.STMemoryBooks;
@@ -823,7 +823,7 @@ async function ensureSlothSideBookLink(ref, name, verifyOrigin) {
     await saveSettings();
     const stored = await readNexusSetupSettings();
     if (!getLinkedCharacterWorlds({ character, worldInfo: stored.world }).includes(name)) {
-        throw new Error('The Side Prompt lorebook was saved, but its character link could not be verified.');
+        throw new Error(t('The Side Prompt lorebook was saved, but its character link could not be verified.','STMemoryBooks_Runtime_TheSidePromptLorebookWasSavedButItsCharacterLinkCouldNotBeVerified'));
     }
 }
 
@@ -838,7 +838,7 @@ async function saveSlothSideBook({ ref, destination, staged, verifyOrigin }) {
             verifyUnbound: async () => {
                 if ((await listSlothSideBooks()).some(book =>
                     sameSlothBranchSideOwner(book,ref,extension_settings.STMemoryBooks) && book.file_id !== name)) {
-                    throw new Error('The dedicated Side Prompt lorebook was already created in another session. Try again.');
+                    throw new Error(t('The dedicated Side Prompt lorebook was already created in another session. Try again.','STMemoryBooks_Runtime_TheDedicatedSidePromptLorebookWasAlreadyCreatedInAnotherSessionTryAgain'));
                 }
             },
         })
@@ -847,7 +847,7 @@ async function saveSlothSideBook({ ref, destination, staged, verifyOrigin }) {
                 const fresh = await loadServerWorld(bookName);
                 if (!Object.keys(fresh.entries).length &&
                     !(await listSlothSideBooks()).some(book => book.file_id === bookName)) {
-                    throw new Error('The Side Prompt lorebook was removed during review.');
+                    throw new Error(t('The Side Prompt lorebook was removed during review.','STMemoryBooks_Runtime_TheSidePromptLorebookWasRemovedDuringReview'));
                 }
                 return fresh;
             },
@@ -916,14 +916,14 @@ async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profil
             !getRunnableSlothSidePresets(extension_settings.STMemoryBooks,ref).some(live=>live.id===preset.id&&live.text===preset.text&&live.responseFormat===preset.responseFormat&&live.recall===preset.recall)||
             stringify(preset.destination) !==
             stringify(getSlothSideDestination(extension_settings.STMemoryBooks, preset.id, ref)))) {
-            throw new Error('Side Prompt destination changed during review.');
+            throw new Error(t('Side Prompt destination changed during review.','STMemoryBooks_Runtime_SidePromptDestinationChangedDuringReview'));
         }
     };
     verifyDestinations();
     const books = await listSlothSideBooks();
     const nexus = await loadServerWorld(roles.nexus, signal);
     const storyKey=slothSideStoryKey(ref,roles);
-    if(!storyKey)throw new Error('Side Prompt story is not configured.');
+    if(!storyKey)throw new Error(t('Side Prompt story is not configured.','STMemoryBooks_Runtime_SidePromptStoryIsNotConfigured'));
     const assigned=getCharacterNexusRoles(extension_settings.STMemoryBooks.nexusCharacterRoles,ref.avatarUrl);
     const otherStories=Object.values(extension_settings.STMemoryBooks.nexusChatRoleOverrides||{})
         .some(record=>record?.avatar===ref.avatarUrl&&(record.nexus!==roles.nexus||record.memory!==roles.memory));
@@ -947,7 +947,7 @@ async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profil
             if (!draft) continue;
             if (draft.target) {
                 const key = JSON.stringify([destination.name, draft.target.uid]);
-                if (targets.has(key)) throw new Error('Two Side Prompts target the same entry.');
+                if (targets.has(key)) throw new Error(t('Two Side Prompts target the same entry.','STMemoryBooks_Runtime_TwoSidePromptsTargetTheSameEntry'));
                 targets.add(key);
             }
             drafts.push({ preset, draft, destination });
@@ -1003,7 +1003,7 @@ async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profil
 }
 
 export async function runNexusSidePromptFollowup({ profileIndex, stConnectionProfileId, signal, onSaveStart, preferRange=false, requestedRange=null, requestedPresetIds=null } = {}) {
-    if (collectorBusy) throw new Error('A Sloth operation is already in progress.');
+    if (collectorBusy) throw new Error(t('A Sloth operation is already in progress.','STMemoryBooks_Runtime_ASlothOperationIsAlreadyInProgress'));
     collectorBusy = true;
     try {
         const settings = extension_settings.STMemoryBooks;
@@ -1082,7 +1082,7 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
         const range=raw?readRange():null;
         const ids=range?Array.from({length:range[1]-range[0]+1},(_,i)=>range[0]+i).filter(id=>typeof chat[id]?.mes==='string'&&chat[id].mes.trim()):null;
         const scene=raw?(ids?.length?{entry:{content:''},ids,fingerprint:fingerprintSlothChat(chat,ids,fingerprintOptions)}:null):scenes[Number(selector.value)];
-        if (!scene) throw new Error('The reviewed selection changed.');
+        if (!scene) throw new Error(t('The reviewed selection changed.','STMemoryBooks_Runtime_TheReviewedSelectionChanged'));
         const verifyOrigin = () => {
             signal?.throwIfAborted();
             if (scene.ids) assertOrigin(ref, roles, scene.ids, scene.fingerprint, fingerprintOptions);
@@ -1093,11 +1093,11 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
             if(!raw){
                 const stored = await loadServerWorld(roles.memory);
                 if (!Object.values(stored.entries).some(entry => entry.uid === scene.entry.uid &&
-                    stringify(entry) === stringify(scene.entry))) throw new Error('The source Scene changed during review.');
+                    stringify(entry) === stringify(scene.entry))) throw new Error(t('The source Scene changed during review.','STMemoryBooks_Runtime_TheSourceSceneChangedDuringReview'));
             }
         };
         const profile=collectionProfile(settings,profileIndex,stConnectionProfileId);
-        if(!profile)throw new Error('Choose an AI profile before starting Sloth collection.');
+        if(!profile)throw new Error(t('Choose an AI profile before starting Sloth collection.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection'));
         const key=getStmbChatKey(ref);
         const progress=(message,extra={})=>setSlothCollectionProgress(key,message,{kind:'side',...extra});
         progress(t('Preparing','STMemoryBooks_SlothMiniPreparing'));
@@ -1174,9 +1174,9 @@ async function readStoredSlothChat(ref) {
         method: 'POST', headers: getRequestHeaders(), cache:'no-cache',
         body: stringify({ avatar_url: ref.avatarUrl, file_name: ref.fileName }),
     });
-    if (!response.ok) throw new Error('The original chat could not be read from SillyTavern.');
+    if (!response.ok) throw new Error(t('The original chat could not be read from SillyTavern.','STMemoryBooks_Runtime_TheOriginalChatCouldNotBeReadFromSillyTavern'));
     const stored = await response.json();
-    if (!Array.isArray(stored) || !stored[0]?.chat_metadata) throw new Error('The saved chat could not be verified.');
+    if (!Array.isArray(stored) || !stored[0]?.chat_metadata) throw new Error(t('The saved chat could not be verified.','STMemoryBooks_Runtime_TheSavedChatCouldNotBeVerified'));
     return stored;
 }
 
@@ -1226,10 +1226,10 @@ async function readReviewedChat(ref, sourceIds, fingerprint, fingerprintOptions,
     const stored = fingerprintOptions?.requireCurrentChat
         ?await readCurrentSlothChatForWrite(ref):await readStoredSlothChat(ref);
     if (fingerprintSlothChat(stored.slice(1), sourceIds, fingerprintOptions) !== fingerprint) {
-        throw new Error('The saved chat differs from the reviewed messages. Reload it before collecting again.');
+        throw new Error(t('The saved chat differs from the reviewed messages. Reload it before collecting again.','STMemoryBooks_Runtime_TheSavedChatDiffersFromTheReviewedMessagesReloadItBeforeCollectingAgain'));
     }
     for (const [start,end] of hiddenRanges) for (let id=start;id<=end;id++) {
-        if (stored[id+1]?.is_system !== true) throw new Error('The approved Hide range did not persist.');
+        if (stored[id+1]?.is_system !== true) throw new Error(t('The approved Hide range did not persist.','STMemoryBooks_Runtime_TheApprovedHideRangeDidNotPersist'));
     }
     fingerprintOptions?.verifyStored?.(stored);
     return stored[0].chat_metadata.STMemoryBooks?.slothCollection;
@@ -1255,7 +1255,7 @@ async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, f
     await patchVerifiedSlothMetadata(ref, markers => {
         assertOrigin(ref, roleNames, sourceIds, fingerprint, fingerprintOptions);
         if (stringify(markers.slothCollection) !== stringify(previous)) {
-            throw new Error('The saved collection receipt changed during review.');
+            throw new Error(t('The saved collection receipt changed during review.','STMemoryBooks_Runtime_TheSavedCollectionReceiptChangedDuringReview'));
         }
         const next={...markers,slothCollection:receipt};
         // After a successful partial collection, leave the unread tail eligible
@@ -1266,19 +1266,19 @@ async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, f
         return next;
     });
     if (stringify(await readReviewedChat(ref, sourceIds, fingerprint, fingerprintOptions)) !== stringify(receipt)) {
-        throw new Error('The collection receipt did not persist in the original chat.');
+        throw new Error(t('The collection receipt did not persist in the original chat.','STMemoryBooks_Runtime_TheCollectionReceiptDidNotPersistInTheOriginalChat'));
     }
 }
 
 function assertSlothBookRoles(ref, roles, allowUndo=false) {
     if(!allowUndo&&getSceneMarkers()?.slothUndoPending)throw new Error(t('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'));
     if (getStmbChatKey()!==getStmbChatKey(ref)) {
-        throw new Error('Return to the original chat before updating the lorebook.');
+        throw new Error(t('Return to the original chat before updating the lorebook.','STMemoryBooks_Runtime_ReturnToTheOriginalChatBeforeUpdatingTheLorebook'));
     }
     for (const role of ['nexus','memory']) {
         const now=getNexusRoleResolutionForChatRef(role,ref,extension_settings.STMemoryBooks);
         if (now.state!=='ready'||now.name!==roles[role]) {
-            throw new Error('Nexus / Memory role assignment changed. No changes saved.');
+            throw new Error(t('Nexus / Memory role assignment changed. No changes saved.','STMemoryBooks_Runtime_NexusMemoryRoleAssignmentChangedNoChangesSaved'));
         }
     }
 }
@@ -1289,12 +1289,12 @@ export function getSlothCollectionBoundary(ref=getCurrentStmbChatRef()) {
 
 // This is a future source filter, not a collection receipt.
 export async function setSlothCollectionBoundary(start, expectedRef=getCurrentStmbChatRef()) {
-    if(collectorBusy||isSlothRoleSyncPending())throw new Error('A Sloth operation is already in progress.');
+    if(collectorBusy||isSlothRoleSyncPending())throw new Error(t('A Sloth operation is already in progress.','STMemoryBooks_Runtime_ASlothOperationIsAlreadyInProgress'));
     const ref=structuredClone(expectedRef),key=getStmbChatKey(ref),settings=extension_settings.STMemoryBooks;
     if(ref.type!=='character'||!ref.fileName||getStmbChatKey()!==key||getMemoryBooksMode(settings,ref,key)!=='sloth')
         throw new Error(t('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'));
     if(getSceneMarkers()?.slothUndoPending)throw new Error(t('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'));
-    if(start!==null&&(!Number.isSafeInteger(start)||start<0||!chat.length||start>chat.length))throw new Error('Invalid collection start.');
+    if(start!==null&&(!Number.isSafeInteger(start)||start<0||!chat.length||start>chat.length))throw new Error(t('Invalid collection start.','STMemoryBooks_Runtime_InvalidCollectionStart'));
     const current=getSceneMarkers()?.slothManualBoundary??null;
     // The original command may set the last existing message as its
     // checkpoint. Anchor the next (not yet existing) message to its predecessor.
@@ -1316,14 +1316,14 @@ export async function setSlothCollectionBoundary(start, expectedRef=getCurrentSt
         });
         const stored=await readStoredSlothChat(ref);
         if(stringify(stored[0].chat_metadata.STMemoryBooks?.slothManualBoundary??null)!==stringify(next))
-            throw new Error('The collection start did not persist.');
+            throw new Error(t('The collection start did not persist.','STMemoryBooks_Runtime_TheCollectionStartDidNotPersist'));
         invalidateSlothAutomaticProgress();
         return {saved:true};
     } finally {collectorBusy=false;}
 }
 
 export async function reviewSlothLegacyCoverage() {
-    if (collectorBusy) throw new Error('A Sloth operation is already in progress.');
+    if (collectorBusy) throw new Error(t('A Sloth operation is already in progress.','STMemoryBooks_Runtime_ASlothOperationIsAlreadyInProgress'));
     collectorBusy = true;
     try {
         const settings = extension_settings.STMemoryBooks;
@@ -1427,7 +1427,7 @@ export async function reviewSlothLegacyCoverage() {
             return getSlothLegacyCoverage(stored[0].chat_metadata.STMemoryBooks, chatKey, roles);
         };
         verify();
-        if (stringify(await readStored()) !== stringify(previous)) throw new Error('The saved reviewed ranges changed. Reload the chat.');
+        if (stringify(await readStored()) !== stringify(previous)) throw new Error(t('The saved reviewed ranges changed. Reload the chat.','STMemoryBooks_Runtime_TheSavedReviewedRangesChangedReloadTheChat'));
         if (!conflict&&stringify(previous) === stringify(next)) return { saved:false };
         const latestMemory=await loadServerWorld(roles.memory);
         if(stringify(digestSlothSnapshot(latestMemory))!==stringify(memoryDigest))
@@ -1458,7 +1458,7 @@ export async function reviewSlothLegacyCoverage() {
             const stored=await readStoredSlothChat(ref);
             if(getSlothSourceConflict(stored[0].chat_metadata.STMemoryBooks,chatKey)||
                 stringify(getSlothLegacyCoverage(stored[0].chat_metadata.STMemoryBooks,chatKey,roles))!==stringify(next))
-                throw new Error('The repaired coverage could not be verified.');
+                throw new Error(t('The repaired coverage could not be verified.','STMemoryBooks_Runtime_TheRepairedCoverageCouldNotBeVerified'));
             invalidateSlothAutomaticProgress();
             try{await Promise.resolve(reloadEditor(roles.memory));}catch{}
             return {saved:true};
@@ -1466,20 +1466,20 @@ export async function reviewSlothLegacyCoverage() {
         await patchVerifiedSlothMetadata(ref, markers => {
             verify();
             if (stringify(getSlothLegacyCoverage(markers, chatKey, roles)) !== stringify(previous))
-                throw new Error('The reviewed ranges changed while saving.');
+                throw new Error(t('The reviewed ranges changed while saving.','STMemoryBooks_Runtime_TheReviewedRangesChangedWhileSaving'));
             const coverage = { ...markers.slothLegacyCoverage };
             if (next) coverage[pair] = next;
             else delete coverage[pair];
             return { ...markers, slothLegacyCoverage:coverage };
         });
-        if (stringify(await readStored()) !== stringify(next)) throw new Error('The reviewed ranges did not persist.');
+        if (stringify(await readStored()) !== stringify(next)) throw new Error(t('The reviewed ranges did not persist.','STMemoryBooks_Runtime_TheReviewedRangesDidNotPersist'));
         invalidateSlothAutomaticProgress();
         return { saved:true };
     } finally { collectorBusy = false; }
 }
 
 export async function showSlothNexusHealth(){
-    if(collectorBusy)throw new Error('A Sloth operation is already in progress.');
+    if(collectorBusy)throw new Error(t('A Sloth operation is already in progress.','STMemoryBooks_Runtime_ASlothOperationIsAlreadyInProgress'));
     collectorBusy=true;
     try{
         const settings=extension_settings.STMemoryBooks,ref=structuredClone(getCurrentStmbChatRef());
@@ -1620,7 +1620,7 @@ export async function showSlothNexusHealth(){
 }
 
 export async function applySlothNexusRecallSettings(){
-    if(collectorBusy)throw new Error('A Sloth operation is already in progress.');
+    if(collectorBusy)throw new Error(t('A Sloth operation is already in progress.','STMemoryBooks_Runtime_ASlothOperationIsAlreadyInProgress'));
     collectorBusy=true;
     try{
         const settings=extension_settings.STMemoryBooks,ref=structuredClone(getCurrentStmbChatRef());
@@ -1630,7 +1630,7 @@ export async function applySlothNexusRecallSettings(){
         const verifyOrigin=()=>{
             assertSlothBookRoles(ref,roles);
             if(modes!==stringify(getNexusRecallModes(extension_settings.STMemoryBooks.moduleSettings)))
-                throw new Error('Nexus injection settings changed.');
+                throw new Error(t('Nexus injection settings changed.','STMemoryBooks_Runtime_NexusInjectionSettingsChanged'));
         };
         verifyOrigin();
         const original=await loadServerWorld(roles.nexus);
@@ -1660,7 +1660,7 @@ export async function applySlothNexusRecallSettings(){
 
 /** Explicit AI health review. Inspecting the ordinary health snapshot never calls AI. */
 export async function runSlothNexusHealthReview({profileIndex,stConnectionProfileId,signal,onSaveStart}={}){
-    if(collectorBusy)throw new Error('A Sloth operation is already in progress.');
+    if(collectorBusy)throw new Error(t('A Sloth operation is already in progress.','STMemoryBooks_Runtime_ASlothOperationIsAlreadyInProgress'));
     collectorBusy=true;
     const tr=healthReviewLabel;
     try{
@@ -1753,7 +1753,7 @@ function collectionProfile(settings, profileIndex, stConnectionProfileId) {
 export async function runNexusCollector({profileIndex, stConnectionProfileId, automaticChatKey='', signal, onSaveStart, range=null, batch=false}={}) {
     if(collectorBusy || isSlothRoleSyncPending()) {
         if (automaticChatKey) return {saved:false,reason:'busy'};
-        throw new Error('A Sloth collection is already in progress.');
+        throw new Error(t('A Sloth collection is already in progress.','STMemoryBooks_Runtime_ASlothCollectionIsAlreadyInProgress'));
     }
     collectorBusy=true;
     let progressChatKey = '';
@@ -1767,7 +1767,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const automatic=automaticChatKey ? getSlothAutomaticSettings(settings) : null;
         const reviewSummaries=settings.moduleSettings?.slothSummaryReview===true;
         if(range!==null&&(!Array.isArray(range)||range.length!==2||!range.every(Number.isSafeInteger)||
-            range[0]<0||range[0]>range[1]||range[1]>=chat.length||automatic))throw new Error('Invalid collection range.');
+            range[0]<0||range[0]>range[1]||range[1]>=chat.length||automatic))throw new Error(t('Invalid collection range.','STMemoryBooks_Runtime_InvalidCollectionRange'));
         const kind=automatic?'automatic':range?'partial':'collect';
         const originalBoundary=structuredClone(getSceneMarkers()?.slothManualBoundary??null);
         const reportProgress=(text,extra={})=>setSlothCollectionProgress(progressChatKey,text,{kind,...extra});
@@ -1777,7 +1777,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         }
         if (automatic && (!automatic.enabled || getStmbChatKey(ref)!==automaticChatKey || ref?.type!=='character'))
             return {saved:false,reason:'inactive-chat'};
-        if(ref.type!=='character')throw new Error('Sloth collection currently supports individual character chats only.');
+        if(ref.type!=='character')throw new Error(t('Sloth collection currently supports individual character chats only.','STMemoryBooks_Runtime_SlothCollectionCurrentlySupportsIndividualCharacterChatsOnly'));
         if (getMemoryBooksMode(settings, ref, getStmbChatKey(ref)) !== 'sloth') {
             if (automatic) return {saved:false,reason:'mode-inactive'};
             throw new Error(t('Choose Sloth mode in Memory Books settings first.', 'STMemoryBooks_ModeSlothRequired'));
@@ -1800,12 +1800,12 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         };
         const initial=canStartNexusSetup(ref,settings);
         if(batch&&(!range||automatic||initial||getRunnableSlothSidePresets(settings,ref).some(preset=>!preset.trackerInterval)))
-            throw new Error('Catch-up requires existing Nexus/Memory books, an explicit range, and no interactive Side Prompts. Run Side Prompts separately.');
+            throw new Error(t('Catch-up requires existing Nexus/Memory books, an explicit range, and no interactive Side Prompts. Run Side Prompts separately.','STMemoryBooks_Runtime_CatchupRequiresExistingNexusMemoryBooksAnExplicitRangeAndNoInteractiveSidePromptsRunSidePromptsSepar'));
         if (automatic && (initial || roles.memory.state!=='ready' || roles.nexus.state!=='ready' ||
             roles.memory.name===roles.nexus.name)) return {saved:false,reason:'books-unavailable'};
         if(!initial&&(roles.memory.state!=='ready'||roles.nexus.state!=='ready'||
             roles.memory.name===roles.nexus.name)) {
-            throw new Error('Assign two existing, linked, different Nexus and Memory lorebooks first.');
+            throw new Error(t('Assign two existing, linked, different Nexus and Memory lorebooks first.','STMemoryBooks_Runtime_AssignTwoExistingLinkedDifferentNexusAndMemoryLorebooksFirst'));
         }
         const character=getActiveNexusRoleContext(settings).character;
         const roleNames=initial?proposeNexusBookNames(character):
@@ -1857,7 +1857,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             memory:await loadServerWorld(roleNames.memory,signal),
         };
         if(getStmbChatKey()!==getStmbChatKey(ref)) {
-            throw new Error('The chat changed while its lorebooks were loading. Start collection from the original chat.');
+            throw new Error(t('The chat changed while its lorebooks were loading. Start collection from the original chat.','STMemoryBooks_Runtime_TheChatChangedWhileItsLorebooksWereLoadingStartCollectionFromTheOriginalChat'));
         }
         if(range&&previousDraft)throw new Error(t('Review the previous collection response with Collect memories first.','STMemoryBooks_SlothMiniRecoverFirst'));
         const {source:liveSource,prior,reviewed}=activeSource(ref,originalBooks.memory,roleNames,-1,range);
@@ -1883,7 +1883,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                     });
                     // The review dialog can remain open while the user edits a chat.
                     if(digestSlothSnapshot(fingerprintSlothChat(chat,receipt.sourceIds,{allowHidden:true})).join(':')!==originalFingerprint.join(':'))
-                        throw new Error('Original source changed during recovery.');
+                        throw new Error(t('Original source changed during recovery.','STMemoryBooks_Runtime_OriginalSourceChangedDuringRecovery'));
                 } else previousDraft=null; // explicitly chose a new paid request
             }
         }
@@ -1900,7 +1900,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const fingerprintOptions=partialReplay?{allowHidden:true}:undefined;
         const fingerprint=fingerprintSlothChat(chat,sourceIds,fingerprintOptions);
         const profile=collectionProfile(settings, profileIndex, stConnectionProfileId);
-        if(!profile)throw new Error('Choose an AI profile before starting Sloth collection.');
+        if(!profile)throw new Error(t('Choose an AI profile before starting Sloth collection.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection'));
         const characterContext=initialCharacterContext(character);
         const nexusOptions={detailRecallMode:settings.moduleSettings?.nexusDetailRecallMode==='keyword'?'keyword':'vector',recallModes:structuredClone(settings.moduleSettings?.nexusRecallModes)};
         const checkOrigin=()=>{
@@ -1910,13 +1910,13 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             if (automatic) {
                 const now = getSlothAutomaticSettings(extension_settings.STMemoryBooks);
                 if (!now.enabled || now.mode !== automatic.mode || now.threshold !== automatic.threshold)
-                    throw new Error('Automatic collection settings changed.');
+                    throw new Error(t('Automatic collection settings changed.','STMemoryBooks_Runtime_AutomaticCollectionSettingsChanged'));
             }
             if(!initial)return assertOrigin(ref,roleNames,sourceIds,fingerprint,fingerprintOptions);
             if(getStmbChatKey()!==getStmbChatKey(ref)||!canStartNexusSetup(ref,settings)||
                 initialCharacterContext(getActiveNexusRoleContext(settings).character)!==characterContext||
                 fingerprintSlothChat(chat,sourceIds)!==fingerprint) {
-                throw new Error('The original chat, character or lorebook setup changed. Verify it before retrying.');
+                throw new Error(t('The original chat, character or lorebook setup changed. Verify it before retrying.','STMemoryBooks_Runtime_TheOriginalChatCharacterOrLorebookSetupChangedVerifyItBeforeRetrying'));
             }
         };
         const checkBeforeSave=()=>{
@@ -1978,7 +1978,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             await patchVerifiedSlothMetadata(ref,markers=>{
                 checkOrigin();
                 if (stringify(markers.slothAutomatic)!==stringify(previousAuto))
-                    throw new Error('Automatic collection already advanced for this chat.');
+                    throw new Error(t('Automatic collection already advanced for this chat.','STMemoryBooks_Runtime_AutomaticCollectionAlreadyAdvancedForThisChat'));
                 return {...markers,slothAutomatic:autoAttempt};
             });
             attemptedAuto=autoAttempt;attemptedRef=ref;
@@ -2079,7 +2079,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         await verifyDurableSlothDraft(ref,activeDraft);
         await readReviewedChat(ref,sourceIds,fingerprint,{...fingerprintOptions,requireCurrentChat:true,verifyStored: stored => {
             const storedCoverage=getSlothLegacyCoverage(stored[0].chat_metadata.STMemoryBooks,getStmbChatKey(ref),roleNames);
-            if (stringify(storedCoverage) !== stringify(reviewed)) throw new Error('The reviewed ranges changed during collection.');
+            if (stringify(storedCoverage) !== stringify(reviewed)) throw new Error(t('The reviewed ranges changed during collection.','STMemoryBooks_Runtime_TheReviewedRangesChangedDuringCollection'));
             assertSlothLegacyCoverage(reviewed,stored.slice(1));
             if(!range&&stringify(stored[0].chat_metadata.STMemoryBooks?.slothManualBoundary??null)!==stringify(originalBoundary))throw slothWriteConflict();
         }});
@@ -2159,8 +2159,8 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         let hiddenMessages=0;
         if (hideRanges.length) {
             try {
-                if (!recoveryVerified) throw new Error('The partial recovery file could not be verified.');
-                if (!receiptVerified) throw new Error('The stored collection receipt could not be verified.');
+                if (!recoveryVerified) throw new Error(t('The partial recovery file could not be verified.','STMemoryBooks_Runtime_ThePartialRecoveryFileCouldNotBeVerified'));
+                if (!receiptVerified) throw new Error(t('The stored collection receipt could not be verified.','STMemoryBooks_Runtime_TheStoredCollectionReceiptCouldNotBeVerified'));
                 let remaining = [...sourceIds];
                 assertOrigin(ref,roleNames,remaining,fingerprint,fingerprintOptions);
                 for (const [start,end] of hideRanges) {
@@ -2212,7 +2212,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                     await readReviewedChat(ref,ids,reviewed,options);
                     const stored=await loadServerWorld(roleNames.memory);
                     if(savedEntries.some(entry=>stringify(stored.entries[entry.uid])!==stringify(entry))) {
-                        throw new Error('A saved Scene changed during Side Prompt review.');
+                        throw new Error(t('A saved Scene changed during Side Prompt review.','STMemoryBooks_Runtime_ASavedSceneChangedDuringSidePromptReview'));
                     }
                 };
                 showProgress('Writing Side Prompts','STMemoryBooks_SlothSideProgress');
@@ -2285,7 +2285,7 @@ function isVisibleSceneMessage(id) {
 }
 
 export async function runSlothSceneCompression({ profileIndex, stConnectionProfileId } = {}) {
-    if (collectorBusy) throw new Error('A Sloth operation is already in progress.');
+    if (collectorBusy) throw new Error(t('A Sloth operation is already in progress.','STMemoryBooks_Runtime_ASlothOperationIsAlreadyInProgress'));
     collectorBusy = true;
     try {
         const settings = extension_settings.STMemoryBooks;
@@ -2468,13 +2468,13 @@ async function approveSlothSceneMerge({name,original,staged,candidate,ref}) {
 
 /** Explicit, three-review operation on one Memory book, never an automatic repair. */
 export async function runNexusSceneMerge({profileIndex, stConnectionProfileId}={}) {
-    if(collectorBusy)throw new Error('A Sloth collection or migration is already in progress.');
+    if(collectorBusy)throw new Error(t('A Sloth collection or migration is already in progress.','STMemoryBooks_Runtime_ASlothCollectionOrMigrationIsAlreadyInProgress'));
     collectorBusy=true;
     try {
         const settings=extension_settings.STMemoryBooks;
         const ref=structuredClone(getCurrentStmbChatRef());
         if(ref.type!=='character' || !String(ref.fileName||'').trim()) {
-            throw new Error('Choose a saved individual-character chat before reviewing Scene merges.');
+            throw new Error(t('Choose a saved individual-character chat before reviewing Scene merges.','STMemoryBooks_Runtime_ChooseASavedIndividualcharacterChatBeforeReviewingSceneMerges'));
         }
         const roles={
             nexus:getNexusRoleResolutionForChatRef('nexus',ref,settings),
@@ -2482,13 +2482,13 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId}={
         };
         if(roles.nexus.state!=='ready'||roles.memory.state!=='ready'||
             roles.nexus.name===roles.memory.name) {
-            throw new Error('Connect two existing, different Nexus and Memory books first.');
+            throw new Error(t('Connect two existing, different Nexus and Memory books first.','STMemoryBooks_Runtime_ConnectTwoExistingDifferentNexusAndMemoryBooksFirst'));
         }
         const names={nexus:roles.nexus.name,memory:roles.memory.name};
         const original=await loadServerWorld(names.memory);
         assertSlothBookRoles(ref,names);
         const profile=collectionProfile(settings, profileIndex, stConnectionProfileId);
-        if(!profile)throw new Error('Choose an AI profile before reviewing Scene merges.');
+        if(!profile)throw new Error(t('Choose an AI profile before reviewing Scene merges.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeReviewingSceneMerges'));
         toastr.info(t('Looking for previously split causal Scenes...',
             'STMemoryBooks_SlothMergeScanning'),'🦥 STMemoryBooks');
         const chatIds=[String(ref.fileName||''),String(ref.chatId||'')].filter(Boolean);
@@ -2564,13 +2564,13 @@ async function chooseSlothSplitSource(sources) {
 
 /** Explicit split, limited to verified visible messages and completion order. */
 export async function runNexusSceneSplit({profileIndex, stConnectionProfileId}={}) {
-    if(collectorBusy)throw new Error('A Sloth collection or repair is already in progress.');
+    if(collectorBusy)throw new Error(t('A Sloth collection or repair is already in progress.','STMemoryBooks_Runtime_ASlothCollectionOrRepairIsAlreadyInProgress'));
     collectorBusy=true;
     try{
         const settings=extension_settings.STMemoryBooks;
         const ref=structuredClone(getCurrentStmbChatRef());
         if(ref.type!=='character'||!String(ref.fileName||'').trim()) {
-            throw new Error('Choose a saved individual-character chat before splitting a Scene.');
+            throw new Error(t('Choose a saved individual-character chat before splitting a Scene.','STMemoryBooks_Runtime_ChooseASavedIndividualcharacterChatBeforeSplittingAScene'));
         }
         const roles={
             nexus:getNexusRoleResolutionForChatRef('nexus',ref,settings),
@@ -2578,7 +2578,7 @@ export async function runNexusSceneSplit({profileIndex, stConnectionProfileId}={
         };
         if(roles.nexus.state!=='ready'||roles.memory.state!=='ready'||
             roles.nexus.name===roles.memory.name) {
-            throw new Error('Assign two different character-linked Nexus and Memory lorebooks.');
+            throw new Error(t('Assign two different character-linked Nexus and Memory lorebooks.','STMemoryBooks_Runtime_AssignTwoDifferentCharacterlinkedNexusAndMemoryLorebooks'));
         }
         const names={nexus:roles.nexus.name,memory:roles.memory.name};
         const original=await loadServerWorld(names.memory);
@@ -2614,11 +2614,11 @@ export async function runNexusSceneSplit({profileIndex, stConnectionProfileId}={
             assertSlothBookRoles(ref,names);
             if(chat.length!==chatLength ||
                 fingerprintSlothChat(chat,sourceIds)!==originalFingerprint) {
-                throw new Error('Original chat changed during Scene split. No data saved.');
+                throw new Error(t('Original chat changed during Scene split. No data saved.','STMemoryBooks_Runtime_OriginalChatChangedDuringSceneSplitNoDataSaved'));
             }
         };
         const profile=collectionProfile(settings, profileIndex, stConnectionProfileId);
-        if(!profile)throw new Error('Choose an AI profile before reviewing a Scene split.');
+        if(!profile)throw new Error(t('Choose an AI profile before reviewing a Scene split.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeReviewingASceneSplit'));
         toastr.info(t('Checking the selected Scene for independent completed events...',
             'STMemoryBooks_SlothSplitAnalyzing'),'🦥 STMemoryBooks');
         const candidate=await suggestSlothSceneSplit({
@@ -2821,7 +2821,7 @@ export async function runSlothUndoLatest({automatic=false}={}){
     try{
         const roles={nexus:getNexusRoleResolutionForChatRef('nexus',ref,settings).name,memory:getNexusRoleResolutionForChatRef('memory',ref,settings).name};
         assertSlothBookRoles(ref,roles,true);assertSideRenameReady(ref);
-        if(await refreshSlothPaidDraft(ref)||isSlothRecoveryUnavailable(ref))throw Error('Resolve the pending collection recovery before undo.');
+        if(await refreshSlothPaidDraft(ref)||isSlothRecoveryUnavailable(ref))throw Error(t('Resolve the pending collection recovery before undo.','STMemoryBooks_Runtime_ResolveThePendingCollectionRecoveryBeforeUndo'));
         const handle=await readUndoHistory(ref);let journal=handle.journal;
         const markers=getSceneMarkers(),conflict=getSlothSourceConflict(markers,key);
         if(automatic&&!conflict)return {saved:false};
@@ -2848,14 +2848,14 @@ export async function runSlothUndoLatest({automatic=false}={}){
         let snapshot=canonicalSlothWriteSnapshot(chat);
         const verify=()=>{
             assertSlothBookRoles(ref,roles,true);assertSideRenameReady(ref);
-            if(automatic&&extension_settings.STMemoryBooks.moduleSettings?.slothAutoRollbackEnabled!==true)throw Error('Automatic rollback was disabled.');
+            if(automatic&&extension_settings.STMemoryBooks.moduleSettings?.slothAutoRollbackEnabled!==true)throw Error(t('Automatic rollback was disabled.','STMemoryBooks_Runtime_AutomaticRollbackWasDisabled'));
             if(canonicalSlothWriteSnapshot(chat)!==snapshot)throw slothWriteConflict();
             verifySource();
         };
         verify();
         await verifyPersisted();
         const names=new Set((await listSlothSideBooks()).map(book=>book.file_id));
-        if(journal.books.some(book=>!names.has(book.name)))throw Error('An undo lorebook is missing.');
+        if(journal.books.some(book=>!names.has(book.name)))throw Error(t('An undo lorebook is missing.','STMemoryBooks_Runtime_AnUndoLorebookIsMissing'));
         const fresh=new Map();
         for(const book of journal.books)fresh.set(book.name,await loadServerWorld(book.name));
         const states=stageSlothUndoBooks(journal,fresh,sha256);
@@ -2868,7 +2868,7 @@ export async function runSlothUndoLatest({automatic=false}={}){
         await patchVerifiedSlothMetadata(ref,markers=>{verify();return {...markers,slothUndoPending:pending};});
         const locked=await verifyPersisted();
         if(canonicalSlothWriteSnapshot(locked[0].chat_metadata.STMemoryBooks?.slothUndoPending)!==canonicalSlothWriteSnapshot(pending))
-            throw Error('The undo recovery marker did not persist.');
+            throw Error(t('The undo recovery marker did not persist.','STMemoryBooks_Runtime_TheUndoRecoveryMarkerDidNotPersist'));
         await commitVerifiedWorldInfoBooks(states,{
             loadFresh:loadServerWorld,save:(name,book)=>saveWorldInfo(name,book,true),
             withLocks:withBothWriteLanes,verifyOrigin:()=>{
@@ -2902,7 +2902,7 @@ export async function runSlothUndoLatest({automatic=false}={}){
         });
         const stored=await readStoredSlothChat(ref),receipt=stored[0].chat_metadata.STMemoryBooks?.slothCollection??null;
         if(canonicalSlothWriteSnapshot(receipt)!==canonicalSlothWriteSnapshot(journal.beforeReceipt??null)||
-            stored[0].chat_metadata.STMemoryBooks?.slothUndoPending)throw Error('Restored collection receipt could not be verified.');
+            stored[0].chat_metadata.STMemoryBooks?.slothUndoPending)throw Error(t('Restored collection receipt could not be verified.','STMemoryBooks_Runtime_RestoredCollectionReceiptCouldNotBeVerified'));
         try{await writeUndoHistory(handle,{...journal,phase:'undone'});}catch(error){
             console.warn('🦥 STMemoryBooks','Undo completed; journal finalization deferred.',error);
         }
@@ -2982,11 +2982,11 @@ export async function runSlothTrackers({profileIndex,stConnectionProfileId,signa
 }
 
 export async function resetSlothTrackerCheckpoint(presetId,expectedRef=getCurrentStmbChatRef()){
-    if(collectorBusy||isSlothRoleSyncPending())throw Error('Finish the current memory operation first.');
+    if(collectorBusy||isSlothRoleSyncPending())throw Error(t('Finish the current memory operation first.','STMemoryBooks_Runtime_FinishTheCurrentMemoryOperationFirst'));
     const ref=structuredClone(expectedRef),key=getStmbChatKey(ref);
     if(ref.type!=='character'||getStmbChatKey()!==key||getMemoryBooksMode(extension_settings.STMemoryBooks,ref,key)!=='sloth')
         throw slothWriteConflict();
-    if(getSceneMarkers()?.slothUndoPending)throw Error('Finish the interrupted undo first.');
+    if(getSceneMarkers()?.slothUndoPending)throw Error(t('Finish the interrupted undo first.','STMemoryBooks_Runtime_FinishTheInterruptedUndoFirst'));
     collectorBusy=true;
     try{
         const record=makeSlothTrackerCheckpoint(chat,key,chat.length-1,fingerprintSlothReviewedRanges);
@@ -3021,9 +3021,9 @@ export async function prepareSlothBranch({copy=false}={}){
         const currentMarkers=childStored[0].chat_metadata.STMemoryBooks||{};
         if(currentMarkers.slothUndoPending?.chatKey===key||
             selectSlothRecoveryRecord(key,await slothRecoveryStore.read(key),currentMarkers.slothCollectionDraft,slothPaidDrafts.get(key)))
-            throw new Error('Resolve this branch’s own pending recovery first.');
+            throw new Error(t('Resolve this branch’s own pending recovery first.','STMemoryBooks_Runtime_ResolveThisBranchsOwnPendingRecoveryFirst'));
         if(currentMarkers.slothCollection?.chatKey===key&&!previous?.branchPending)
-            throw new Error('This branch already has collection history. Do not reset its bindings.');
+            throw new Error(t('This branch already has collection history. Do not reset its bindings.','STMemoryBooks_Runtime_ThisBranchAlreadyHasCollectionHistoryDoNotResetItsBindings'));
         let parentStored=null,parentMarkers={},parentRoles={},sources=new Map(),bindings=[];
         if(copy){
             parentStored=await readStoredSlothChat(parent);
@@ -3038,13 +3038,13 @@ export async function prepareSlothBranch({copy=false}={}){
             parent.slothBranchSource=parent.slothBranchPrepared?parentMarkers.slothBranchSetup.source:undefined;
             if(parentMarkers.slothUndoPending||parentMarkers.slothSourceConflict||
                 selectSlothRecoveryRecord(parentKey,await slothRecoveryStore.read(parentKey),parentMarkers.slothCollectionDraft,slothPaidDrafts.get(parentKey)))
-                throw new Error('Resolve the parent’s pending recovery before copying.');
+                throw new Error(t('Resolve the parent’s pending recovery before copying.','STMemoryBooks_Runtime_ResolveTheParentsPendingRecoveryBeforeCopying'));
             for(const role of ['nexus','memory']){
                 const r=getNexusRoleResolutionForChatRef(role,parent,settings);
-                if(r.state!=='ready')throw new Error('Both parent books must be connected before copying.');
+                if(r.state!=='ready')throw new Error(t('Both parent books must be connected before copying.','STMemoryBooks_Runtime_BothParentBooksMustBeConnectedBeforeCopying'));
                 parentRoles[role]=r.name;
             }
-            if(parentRoles.nexus===parentRoles.memory)throw new Error('Parent roles must be distinct.');
+            if(parentRoles.nexus===parentRoles.memory)throw new Error(t('Parent roles must be distinct.','STMemoryBooks_Runtime_ParentRolesMustBeDistinct'));
             assertSlothLegacyCoverage(getSlothLegacyCoverage(parentMarkers,parentKey,parentRoles),parentStored.slice(1));
             const params=settings.moduleSettings||{};
             const parentIndependent=usesSlothBranchBooks(settings,parent,parentKey);
@@ -3056,7 +3056,7 @@ export async function prepareSlothBranch({copy=false}={}){
                 if(typeof id!=='string'||!choice)continue;
                 if(choice===':little-things:'){
                     const found=available.filter(book=>sameSlothBranchSideOwner(book,parent,settings));
-                    if(found.length>1)throw new Error('Choose one parent Side Prompt destination before copying.');
+                    if(found.length>1)throw new Error(t('Choose one parent Side Prompt destination before copying.','STMemoryBooks_Runtime_ChooseOneParentSidePromptDestinationBeforeCopying'));
                     bindings.push({id,source:found[0]?.file_id||'',create:true});
                 }else bindings.push({id,source:choice,create:false});
             }
@@ -3112,23 +3112,23 @@ export async function prepareSlothBranch({copy=false}={}){
             return saved;
         };
         const verifySources=async()=>{await verifyChild();if(copy)for(const role of ['nexus','memory']){
-            const r=getNexusRoleResolutionForChatRef(role,parent,settings);if(r.state!=='ready'||r.name!==parentRoles[role])throw new Error('Parent bindings changed during branch setup.');
+            const r=getNexusRoleResolutionForChatRef(role,parent,settings);if(r.state!=='ready'||r.name!==parentRoles[role])throw new Error(t('Parent bindings changed during branch setup.','STMemoryBooks_Runtime_ParentBindingsChangedDuringBranchSetup'));
         }for(const [name,book] of sources){
             assertReviewedCache(name,book);
-            if(snapshot(await loadServerWorld(name))!==snapshot(book))throw new Error('A parent book changed during branch setup.');
+            if(snapshot(await loadServerWorld(name))!==snapshot(book))throw new Error(t('A parent book changed during branch setup.','STMemoryBooks_Runtime_AParentBookChangedDuringBranchSetup'));
         }};
         const checkSettings=async(expected,expectedDest,expectedEntries)=>{
             const stored=await readNexusSetupSettings(),e=stored.extensions;
             if(snapshot(e?.nexusChatRoleOverrides?.[key]??null)!==snapshot(expected)||
                 snapshot(e?.moduleSettings?.slothSideChatBooks||{})!==snapshot(expectedDest)||
                 snapshot(e?.moduleSettings?.slothSideEntries||{})!==snapshot(expectedEntries))
-                throw new Error('Branch settings changed in another session.');
+                throw new Error(t('Branch settings changed in another session.','STMemoryBooks_Runtime_BranchSettingsChangedInAnotherSession'));
             return stored;
         };
         await withBothWriteLanes([...sources.keys(),...stages.keys()],async()=>{
             await verifySources();await checkSettings(previousRaw,previousDest,previousEntries);
             const forbidden=slothBranchForbiddenBooks(settings,ref,key);
-            if([...stages.keys()].some(name=>forbidden.has(name)))throw new Error('A branch book is already assigned to another story.');
+            if([...stages.keys()].some(name=>forbidden.has(name)))throw new Error(t('A branch book is already assigned to another story.','STMemoryBooks_Runtime_ABranchBookIsAlreadyAssignedToAnotherStory'));
             for(const [name,book] of stages){
                 await verifyChild();
                 const existing=(await listSlothSideBooks()).find(item=>item.file_id.normalize('NFKC').toLowerCase()===name.toLowerCase());
@@ -3152,7 +3152,7 @@ export async function prepareSlothBranch({copy=false}={}){
             await updateWorldInfoList();await saveSettings();
             const linked=await checkSettings(pending,nextDest,nextEntries);
             if([...stages.keys()].some(name=>!getLinkedCharacterWorlds({character:getActiveNexusRoleContext(settings).character,worldInfo:linked.world}).includes(name)))
-                throw new Error('Branch links could not be verified.');
+                throw new Error(t('Branch links could not be verified.','STMemoryBooks_Runtime_BranchLinksCouldNotBeVerified'));
             await patchVerifiedSlothMetadata(ref,markers=>{
                 if(snapshot(markers.slothCollection??null)!==snapshot(currentMarkers.slothCollection??null))throw slothWriteConflict();
                 return stageMarkers(markers);
@@ -3161,9 +3161,9 @@ export async function prepareSlothBranch({copy=false}={}){
             if(snapshot(saved[0].chat_metadata.STMemoryBooks?.slothBranchSetup)!==snapshot(stagedMarkers.slothBranchSetup)||
                 snapshot(saved[0].chat_metadata.STMemoryBooks?.slothCollection??null)!==snapshot(stagedMarkers.slothCollection??null)||
                 snapshot(saved[0].chat_metadata.STMemoryBooks?.slothTrackerCheckpoints??null)!==snapshot(stagedMarkers.slothTrackerCheckpoints??null))
-                throw new Error('Branch receipt could not be verified.');
+                throw new Error(t('Branch receipt could not be verified.','STMemoryBooks_Runtime_BranchReceiptCouldNotBeVerified'));
             await checkSettings(pending,nextDest,nextEntries);
-            for(const [name,book] of stages)if(snapshot(await loadServerWorld(name))!==snapshot(book))throw new Error('A branch copy changed before activation.');
+            for(const [name,book] of stages)if(snapshot(await loadServerWorld(name))!==snapshot(book))throw new Error(t('A branch copy changed before activation.','STMemoryBooks_Runtime_ABranchCopyChangedBeforeActivation'));
             const ready={...pending};delete ready.branchPending;
             settings.nexusChatRoleOverrides[key]=ready;
             try{await saveSettings();await checkSettings(ready,nextDest,nextEntries);}

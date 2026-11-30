@@ -414,7 +414,7 @@ export async function getEffectiveLorebookName() {
             ));
             return null;
         } else {
-            toastr.error(`The designated manual lorebook "${resolution.lorebookName}" no longer exists. Please select a new one.`);
+            toastr.error(tr("STMemoryBooks_Runtime_ManualLorebookGone", "The designated manual lorebook \"{{name}}\" no longer exists. Please select a new one.", {name:resolution.lorebookName}));
             delete stmbData.manualLorebook; // Clear the invalid entry
         }
     }
@@ -423,7 +423,7 @@ export async function getEffectiveLorebookName() {
     const lorebookOptions = world_names.map(name => `<option value="${name}">${name}</option>`).join('');
     
     if (lorebookOptions.length === 0) {
-        toastr.error('No lorebooks found to select from.', 'STMemoryBooks');
+        toastr.error(translate('No lorebooks found to select from.', 'STMemoryBooks_Runtime_NoLorebooksFound'), 'STMemoryBooks');
         return null;
     }
 
@@ -448,7 +448,7 @@ export async function getEffectiveLorebookName() {
         saveMetadataForCurrentContext(); // Use the existing function from sceneManager to save correctly for groups/single chats
         void eventSource.emit(MEMORY_TIER_CACHE_REFRESH_EVENT);
         
-        toastr.success(`"${selectedLorebook}" is now the Memory Book for this chat.`, 'STMemoryBooks');
+        toastr.success(tr("STMemoryBooks_Runtime_ManualLorebookSet", "\"{{name}}\" is now the Memory Book for this chat.", {name:selectedLorebook}), "STMemoryBooks");
         return selectedLorebook;
     }
 
@@ -487,7 +487,7 @@ export async function showLorebookSelectionPopup(currentLorebook = null, options
 
     // Check if lorebooks are available
     if (availableLorebooks.length === 0) {
-        toastr.error('No lorebooks found to select from.', 'STMemoryBooks');
+        toastr.error(translate('No lorebooks found to select from.', 'STMemoryBooks_Runtime_NoLorebooksFound'), 'STMemoryBooks');
         return null;
     }
 
@@ -538,7 +538,7 @@ export async function showLorebookSelectionPopup(currentLorebook = null, options
             saveMetadataForCurrentContext();
             void eventSource.emit(MEMORY_TIER_CACHE_REFRESH_EVENT);
 
-            toastr.success(`Manual lorebook changed to: ${selectedLorebook}`, 'STMemoryBooks');
+            toastr.success(tr("STMemoryBooks_Runtime_ManualLorebookChanged", "Manual lorebook changed to: {{name}}", {name:selectedLorebook}), "STMemoryBooks");
             return selectedLorebook;
         } else {
             // Same lorebook selected, no need to save or show success
