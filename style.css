@@ -926,6 +926,15 @@ p.stmb-help-drawer-copy {
 th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: inherit; }
 .stmb-sort-button:focus-visible { outline: 2px solid var(--SmartThemeQuoteColor); outline-offset: 2px; }
 .stmb-sort-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+/* Keep the Jobs drawer sort labels horizontal despite ST's min-content menu buttons. */
+#top_chat_stmb_jobs .stmb-sort-bar > .stmb-sort-button {
+    flex: none;
+    width: max-content;
+    max-width: none;
+    white-space: nowrap;
+    word-break: normal;
+    overflow-wrap: normal;
+}
 
 /* 🦥 Sloth System — scoped clean role controls; inherit the ST font/theme. */
 /* Let the Sloth workspace fit its content, but keep long content scrollable.
