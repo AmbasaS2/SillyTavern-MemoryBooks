@@ -497,6 +497,9 @@ async function handleSetHighestMemoryProcessedCommand(namedArgs, unnamedArgs) {
     return "";
   }
 
+  // Keep explicit start #0 available after removing the Sloth-only aliases.
+  if (raw === '-1' && !isOriginalMemoryBooksChat()) return runSlothMiniAction('boundary-set', '0', { direct: true });
+
   if (parsed < 0) {
     toastr.error(
       tr(
@@ -14274,22 +14277,6 @@ function processExistingMessages() {
  * Register slash commands using proper SlashCommand classes
  */
 function registerSlashCommands() {
-  SlashCommandParser.addCommandObject(SlashCommand.fromProps({
-    name: 'sloth-collect',
-    callback: () => runSlothMiniAction('collect'),
-    helpString: translate('Collects uncollected memories.', 'STMemoryBooks_SlothCommandHelp'),
-  }));
-  for(const [name,action,description] of [
-    ['sloth-collect-range','partial','X-Y'],
-    ['sloth-side-refresh','side','X-Y'],
-    ['sloth-set-start','boundary-set','N'],
-    ['sloth-clear-start','boundary-clear',''],
-  ]){
-    SlashCommandParser.addCommandObject(SlashCommand.fromProps({name,
-      callback:(_args,value)=>runSlothMiniAction(action,String(value??'').trim(),{direct:true}),
-      helpString:slothMiniLabel(action),
-      ...(description?{unnamedArgumentList:[SlashCommandArgument.fromProps({description,typeList:[ARGUMENT_TYPE.STRING],isRequired:false})]}:{})}));
-  }
   SlashCommandParser.addCommandObject(SlashCommand.fromProps({
     name: "memory-assist",
     callback: (_namedArgs, unnamedArgs) => runMemoryAssistanceCommand(unnamedArgs),

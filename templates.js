@@ -109,24 +109,37 @@ export const settingsTemplate = Handlebars.compile(`
               <span data-i18n="STMemoryBooks_SlothLinkedBooksOnly">Show only lorebooks linked to this character</span>
             </label>
             {{/if}}
-            {{#if slothChatOverrideAvailable}}
-            <div class="stmb-sloth-help-row">
-              <label class="checkbox_label stmb-sloth-chat-override" for="stmb-sloth-chat-override">
-                <input id="stmb-sloth-chat-override" type="checkbox" aria-describedby="stmb-sloth-chat-override-help" {{#if slothChatOverrideActive}}checked{{/if}} {{#if slothBranch}}disabled{{/if}}>
-                <span data-i18n="STMemoryBooks_SlothChatOverride">Choose books for this chat only</span>
-              </label>
-              <button type="button" id="stmb-sloth-chat-override-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-chat-override-help" aria-label="Choose books for this chat only" data-i18n="[aria-label]STMemoryBooks_SlothChatOverride"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
-            </div>
-            <small id="stmb-sloth-chat-override-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothChatOverrideHelp" hidden>Other chats still use the character's default books.</small>
-            {{/if}}
-            {{#if slothChatOverrideInvalid}}
-            <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothChatOverrideInvalid">This chat override is invalid. Turn it off, or choose two different connected lorebooks.</p>
-            {{/if}}
-            <label class="checkbox_label"><input type="checkbox" id="stmb-sloth-copy-on-branch" {{#if slothCopyOnBranch}}checked{{/if}}><span data-i18n="STMemoryBooks_SlothBranchAuto">Copy books automatically for a verified branch tip</span></label>
-            {{#if slothBranchPending}}
-            <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothBranchPending">This branch needs separate Nexus and Memory books. Only an exact saved tip can copy parent memories. An earlier branch can start with empty books; previously hidden messages stay hidden.</p>
-            <div class="stmb-sloth-controls"><button type="button" class="menu_button" data-stmb-sloth-action="branch-copy" data-i18n="STMemoryBooks_SlothBranchCopy">Copy verified parent books</button><button type="button" class="menu_button" data-stmb-sloth-action="branch-empty" data-i18n="STMemoryBooks_SlothBranchEmpty">Start with empty branch books</button></div>
-            {{/if}}
+            <details id="stmb-sloth-chat-books" class="stmb-workspace-drawer stmb-sloth-chat-books">
+              <summary><span data-i18n="STMemoryBooks_SlothChatBooksSettings">Chat-specific books / branches</span>{{#if slothBranchPending}}<span class="stmb-sloth-branch-status" data-i18n="STMemoryBooks_SlothBranchNeedsBooks">Branch setup needed</span>{{/if}}</summary>
+              {{#if slothBranch}}
+                {{#unless slothBranchPending}}<p class="stmb-sloth-branch-status" data-i18n="STMemoryBooks_SlothBranchIndependent">Using independent branch books</p>{{/unless}}
+                {{#if slothBranchPending}}
+                <div class="stmb-sloth-controls">
+                  <button type="button" class="menu_button" data-stmb-sloth-action="branch-copy" data-i18n="STMemoryBooks_SlothBranchCopy">Copy parent lorebooks</button>
+                  <button type="button" class="menu_button" data-stmb-sloth-action="branch-empty" data-i18n="STMemoryBooks_SlothBranchEmpty">Start with empty lorebooks</button>
+                </div>
+                {{/if}}
+              {{else}}
+                {{#if slothChatOverrideAvailable}}
+                <div class="stmb-sloth-help-row">
+                  <label class="checkbox_label stmb-sloth-chat-override" for="stmb-sloth-chat-override">
+                    <input id="stmb-sloth-chat-override" type="checkbox" aria-describedby="stmb-sloth-chat-override-help" {{#if slothChatOverrideActive}}checked{{/if}}>
+                    <span data-i18n="STMemoryBooks_SlothChatOverride">Choose books for this chat only</span>
+                  </label>
+                  <button type="button" id="stmb-sloth-chat-override-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-chat-override-help" aria-label="Choose books for this chat only" data-i18n="[aria-label]STMemoryBooks_SlothChatOverride"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+                </div>
+                <small id="stmb-sloth-chat-override-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothChatOverrideHelp" hidden>Other chats still use the character's default books.</small>
+                {{/if}}
+                {{#if slothChatOverrideInvalid}}
+                <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothChatOverrideInvalid">This chat override is invalid. Turn it off, or choose two different connected lorebooks.</p>
+                {{/if}}
+              {{/if}}
+              <div class="stmb-sloth-help-row">
+                <label class="checkbox_label" for="stmb-sloth-copy-on-branch"><input id="stmb-sloth-copy-on-branch" type="checkbox" aria-describedby="stmb-sloth-branch-help" {{#if slothCopyOnBranch}}checked{{/if}}><span data-i18n="STMemoryBooks_SlothBranchAuto">Automatically copy books when branching</span></label>
+                <button type="button" id="stmb-sloth-branch-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-branch-help" aria-label="Branch lorebook help" data-i18n="[aria-label]STMemoryBooks_SlothChatBooksSettings"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+              </div>
+              <small id="stmb-sloth-branch-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothBranchPending" hidden>Branches always use independent books. Copying (including automatic copying) is possible only when the new branch exactly matches the parent's saved final message and history. For an earlier branch, start with empty books. Already hidden messages stay hidden.</small>
+            </details>
             {{#if slothMissingCompanion}}
             <div class="stmb-sloth-controls stmb-sloth-companion-controls">
               <button type="button" class="menu_button" data-stmb-sloth-action="companion" data-i18n="STMemoryBooks_SlothPrepareCompanion">Create the missing lorebook</button>
@@ -249,23 +262,7 @@ export const settingsTemplate = Handlebars.compile(`
         <details id="stmb-sloth-advanced" class="stmb-workspace-drawer">
           <summary data-i18n="STMemoryBooks_SlothAdvanced">Advanced settings</summary>
           <div class="stmb-sloth-advanced-fields">
-            <div class="stmb-sloth-help-row">
-              <label class="checkbox_label">
-                <input id="stmb-sloth-memory-reminders" type="checkbox" {{#if slothMemoryReminders}}checked{{/if}}>
-                <span data-i18n="STMemoryBooks_SlothReminderEnabled">Remind me about uncollected messages</span>
-              </label>
-              <button type="button" id="stmb-sloth-reminder-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-reminder-help" aria-label="Remind me about uncollected messages" data-i18n="[aria-label]STMemoryBooks_SlothReminderEnabled"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
-            </div>
-            <small id="stmb-sloth-reminder-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothReminderHelp" hidden>Only visible, uncollected chat messages after the collection start are counted. Reminders do not start a model request.</small>
-            <div class="stmb-sloth-help-row">
-              <label class="checkbox_label"><input id="stmb-sloth-auto-rollback" type="checkbox" {{#if slothAutoRollbackEnabled}}checked{{/if}}><span data-i18n="STMemoryBooks_AutoRollbackEnabled">Auto-rollback after message deletion</span></label>
-              <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-undo-help" aria-label="Auto-rollback after message deletion" data-i18n="[aria-label]STMemoryBooks_AutoRollbackEnabled"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
-            </div>
-            <small id="stmb-sloth-undo-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothUndoHelp" hidden>Keeps the latest verified collection for undo. Automatic undo requires an exact tail deletion. First setup, Hide, new Side Prompt books and conflicts require manual review.</small>
-            <label for="stmb-sloth-memory-reminder-interval" class="stmb-sloth-select-row">
-              <span data-i18n="STMemoryBooks_SlothReminderInterval">Reminder interval (messages)</span>
-              <input id="stmb-sloth-memory-reminder-interval" class="text_pole" type="number" min="1" step="1" value="{{slothMemoryReminderInterval}}">
-            </label>
+            <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedAI">AI settings</h4>
             <label class="checkbox_label">
               <input id="stmb-sloth-remember-profile" type="checkbox" {{#if slothRememberProfile}}checked{{/if}}>
               <span data-i18n="STMemoryBooks_SlothRememberProfile">Remember collection AI for this chat</span>
@@ -285,6 +282,22 @@ export const settingsTemplate = Handlebars.compile(`
                 {{/each}}
               </select>
             </label>
+            <hr class="stmb-sloth-settings-rule">
+            <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedReminders">Reminders</h4>
+            <div class="stmb-sloth-help-row">
+              <label class="checkbox_label">
+                <input id="stmb-sloth-memory-reminders" type="checkbox" {{#if slothMemoryReminders}}checked{{/if}}>
+                <span data-i18n="STMemoryBooks_SlothReminderEnabled">Remind me about uncollected messages</span>
+              </label>
+              <button type="button" id="stmb-sloth-reminder-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-reminder-help" aria-label="Remind me about uncollected messages" data-i18n="[aria-label]STMemoryBooks_SlothReminderEnabled"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+            </div>
+            <small id="stmb-sloth-reminder-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothReminderHelp" hidden>Works even when automatic collection is off. Counts only visible, uncollected messages after the collection start. Does not call AI.</small>
+            <label for="stmb-sloth-memory-reminder-interval" class="stmb-sloth-select-row">
+              <span data-i18n="STMemoryBooks_SlothReminderInterval">Reminder interval (messages)</span>
+              <input id="stmb-sloth-memory-reminder-interval" class="text_pole" type="number" min="1" step="1" value="{{slothMemoryReminderInterval}}">
+            </label>
+            <hr class="stmb-sloth-settings-rule">
+            <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedMiniMenu">Mini menu</h4>
             <label class="checkbox_label">
               <input id="stmb-sloth-composer-enabled" type="checkbox" {{#if slothComposerEnabled}}checked{{/if}}>
               <span data-i18n="STMemoryBooks_SlothComposerToggle">Show Memory Books mini menu</span>
@@ -321,6 +334,12 @@ export const settingsTemplate = Handlebars.compile(`
               </select>
             </label>
             <hr class="stmb-sloth-settings-rule">
+            <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedChat">Chat and memory management</h4>
+            <div class="stmb-sloth-help-row">
+              <label class="checkbox_label"><input id="stmb-sloth-auto-rollback" type="checkbox" {{#if slothAutoRollbackEnabled}}checked{{/if}}><span data-i18n="STMemoryBooks_SlothUndoEnabled">Collection undo / automatic rollback</span></label>
+              <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-undo-help" aria-label="Collection undo / automatic rollback" data-i18n="[aria-label]STMemoryBooks_SlothUndoEnabled"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+            </div>
+            <small id="stmb-sloth-undo-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothUndoHelp" hidden>Enable before collecting to keep the latest verified undo history. Collections that hide messages, first setup, new books or conflicting edits cannot be undone. Automatic rollback also requires exact tail deletion.</small>
             <div class="stmb-sloth-hide-setting">
               <label class="checkbox_label">
                 <input id="stmb-sloth-hide-after" type="checkbox" {{#if slothHideAfter}}checked{{/if}}>

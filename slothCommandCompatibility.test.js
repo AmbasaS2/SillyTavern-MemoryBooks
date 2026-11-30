@@ -51,10 +51,10 @@ test('legacy set-highest uses N+1 and none clears only the Sloth manual start',a
         runSlothMiniAction:async(...args)=>{calls.push(args);return '';},toastr:toast,translate:s=>s,tr:(_k,s)=>s,
         clampInt:(n,min,max)=>Math.min(max,Math.max(n,min)),invalidatePendingProgress(){},
         saveMetadataForCurrentContext(){},refreshPopupContent:async()=>{},refreshMemoryBoundaryUi(){}});
-    await fn({},'60');await fn({},'99');await fn({},'none');
-    assert.deepEqual(clean(calls),[['boundary-set','61',{direct:true}],['boundary-set','100',{direct:true}],['boundary-clear','',{direct:true}]]);
+    await fn({},'-1');await fn({},'60');await fn({},'99');await fn({},'none');
+    assert.deepEqual(clean(calls),[['boundary-set','0',{direct:true}],['boundary-set','61',{direct:true}],['boundary-set','100',{direct:true}],['boundary-clear','',{direct:true}]]);
     assert.equal(markers.highestMemoryProcessed,7);
-    original=true;await fn({},'12');assert.equal(markers.highestMemoryProcessed,12);await fn({},'none');assert.equal(Object.hasOwn(markers,'highestMemoryProcessed'),false);
+    original=true;await fn({},'-1');assert.equal(markers.highestMemoryProcessed,7);await fn({},'12');assert.equal(markers.highestMemoryProcessed,12);await fn({},'none');assert.equal(Object.hasOwn(markers,'highestMemoryProcessed'),false);
 });
 
 test('visible divider never advances to a future start, and query can use a manual start',()=>{
@@ -95,7 +95,7 @@ function actionFixture(){
     const run=vm.runInNewContext(slice('async function runSlothMiniAction','function ensureSlothMiniMenu')+'\nrunSlothMiniAction',env);
     return {run,calls,results,notices,popupCount:()=>popupCount};
 }
-test('menu, original explicit range and alias share one collection entry; no extra popup or call for explicit arguments',async()=>{
+test('menu and canonical explicit range share one collection entry; no extra popup or call for explicit arguments',async()=>{
     const f=actionFixture();await f.run('partial');await f.run('partial','20-25',{direct:true});
     assert.deepEqual(clean(f.calls),[{range:[20,25]},{range:[20,25]}]);assert.equal(f.popupCount(),1);
     await f.run('boundary-set','100',{direct:true});await f.run('boundary-clear','',{direct:true});
@@ -147,4 +147,13 @@ test('canonical sideprompt command routes Sloth picker, range and named presets;
     assert.deepEqual(clean(calls),[['side','',{direct:true}],['side','4-8',{direct:true}],
         ['side','4-8',{direct:true,presetIds:['diary']}],['legacy','"Legacy" 4-8'],
         ['legacy','"Diary" {{macro}}="x"'],['legacy','"Diary" 4-8']]);
+});
+
+
+test('only canonical public commands remain; mini menu still calls internal actions',()=>{
+    const start=source.indexOf('function registerSlashCommands() {');
+    assert.ok(start>=0);
+    assert.doesNotMatch(source.slice(start), /['"]sloth-(?:collect|collect-range|side-refresh|set-start|clear-start)['"]/);
+    for(const name of ['nextmemory','scenememory','creatememory','stmb-highest','stmb-set-highest','stmb-catchup','stmb-stop','memory-assist','sideprompt','sideprompt-set','sideprompt-macroset','sideprompt-on','sideprompt-off']) assert.ok(source.slice(start).includes('name: "'+name+'"') || source.slice(start).includes("name: '"+name+"'"),name);
+    assert.match(source,/onAction:runSlothMiniAction/);
 });
