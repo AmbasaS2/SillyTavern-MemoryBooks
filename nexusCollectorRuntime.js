@@ -12,10 +12,10 @@ import { readSlothBookCoverage, mergeSlothCoverageRanges } from './slothMemoryBo
 import { getSlothSourceConflict, sourceReferenceRanges, stageSlothSourceRepair, repairSlothSourceMarkers, verifiedSlothDeletionRebase } from './slothSourceIntegrity.js';
 import { sameSlothDraftBinding, canReplaySlothPartial } from './slothSingleRecovery.js';
 import { stableHashString } from './clipReviewPolicy.js';
-import { chat, eventSource, getRequestHeaders, menu_type, saveSettings, main_api } from '../../../../script.js';
+import { cancelDebouncedChatSave, chat, chat_metadata, eventSource, getRequestHeaders, menu_type, saveSettings, main_api } from '../../../../script.js';
 import { Popup, POPUP_TYPE, POPUP_RESULT } from '../../../popup.js';
 import { hideChatMessageRange } from '../../../chats.js';
-import { extension_settings } from '../../../extensions.js';
+import { cancelDebouncedMetadataSave, extension_settings } from '../../../extensions.js';
 import { saveWorldInfo, createWorldInfoEntry, reloadEditor, worldInfoCache,
     charUpdateAddAuxWorld, updateWorldInfoList } from '../../../world-info.js';
 import { getTokenCountAsync, getTokenizerModel } from '../../../tokenizers.js';
@@ -1027,19 +1027,19 @@ export async function migrateSlothNpcBook({profileIndex,stConnectionProfileId}={
             row(tr('New lorebook name','Name'),'<input type="text" class="text_pole" id="stmb-npc-workshop-name" value="'+html(suggested)+'">')+
             row(tr('NPC injection','Recall'),'<select class="text_pole" id="stmb-npc-workshop-recall">'+
                 option('preserve',tr('Keep existing settings','Preserve'),true)+option('vector',t('Vector','STMemoryBooks_NexusRecallVector'))+
-                option('keyword',tr('Selective injection (keywords)','Keyword'))+option('constant',t('Always on','STMemoryBooks_SlothRecallConstant'))+
-                option('disabled',t('No injection','STMemoryBooks_SlothRecallDisabled'))+'</select>')+
+                option('keyword',tr('Selective injection (keywords)','Keyword'))+'</select>')+
             '<small>'+html(tr('This mode applies to managed NPCs in this book and future new records. Other characters, unselected entries and previously disabled records remain unchanged.','RecallHelp'))+'</small>',
             tr('Next','Next'));
         const destSelect=first.dlg.querySelector('#stmb-npc-workshop-dest');
         const nameInput=first.dlg.querySelector('#stmb-npc-workshop-name');
-        const refreshName=()=>{nameInput.closest('label').hidden=!!destSelect.value;};
+        const recallSelect=first.dlg.querySelector('#stmb-npc-workshop-recall');
+        const refreshName=()=>{nameInput.closest('label').hidden=!!destSelect.value;recallSelect.value=destSelect.value?'preserve':'vector';};
         destSelect.addEventListener('change',refreshName);refreshName();
         if(await showCollectionPopup(first)!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
         const chosen=destSelect.value,isNew=!chosen;
         const name=chosen||nameInput.value.trim();
         const recall=first.dlg.querySelector('#stmb-npc-workshop-recall').value;
-        if(!name||name.length>120||/[\\/:*?"<>|\u0000-\u001f]/u.test(name)||!available(name)||
+        if(!['preserve','vector','keyword'].includes(recall)||!name||name.length>120||/[\\/:*?"<>|\u0000-\u001f]/u.test(name)||!available(name)||
             (isNew&&books.some(value=>value.normalize('NFKC').toLowerCase()===name.normalize('NFKC').toLowerCase()))||(!isNew&&!allowed.includes(name)))
             throw new Error(tr('Choose a valid, available NPC lorebook name.','InvalidName'));
         await verifyDisk(name);
@@ -1537,14 +1537,17 @@ async function assertInheritedSlothUndoClear(ref,markers) {
     }
 }
 
-async function readCurrentSlothChatForWrite(ref,{checkInheritedUndo=true}={}) {
+async function readCurrentSlothChatForWrite(ref,{checkInheritedUndo=true,onStoredSourceConflict}={}) {
     const key=getStmbChatKey(ref);
     if(!key||getStmbChatKey()!==key) throw slothWriteConflict();
     const snapshot=canonicalSlothWriteSnapshot(chat);
     const stored=await readStoredSlothChat(ref);
     if(checkInheritedUndo)await assertInheritedSlothUndoClear(ref,stored[0].chat_metadata.STMemoryBooks);
-    if(getStmbChatKey()!==key||canonicalSlothWriteSnapshot(chat)!==snapshot||
-        canonicalSlothWriteSnapshot(stored.slice(1))!==snapshot) throw slothWriteConflict();
+    if(getStmbChatKey()!==key||canonicalSlothWriteSnapshot(chat)!==snapshot)throw slothWriteConflict();
+    if(canonicalSlothWriteSnapshot(stored.slice(1))!==snapshot){
+        onStoredSourceConflict?.();
+        throw slothWriteConflict();
+    }
     return stored;
 }
 
@@ -1972,7 +1975,12 @@ export async function applySlothNexusRecallSettings(){
         const settings=extension_settings.STMemoryBooks,ref=structuredClone(getCurrentStmbChatRef());
         const roles={nexus:getNexusRoleResolutionForChatRef('nexus',ref,settings).name,
             memory:getNexusRoleResolutionForChatRef('memory',ref,settings).name};
-        const verifyOrigin=()=>assertSlothBookRoles(ref,roles);
+        const initialNpc=getSlothSideDestination(settings,SLOTH_NPC_RECORDS_ID,ref).book;
+        const verifyOrigin=()=>{
+            assertSlothBookRoles(ref,roles);
+            if(getSlothSideDestination(settings,SLOTH_NPC_RECORDS_ID,ref).book!==initialNpc)
+                throw new Error(t('The NPC lorebook or its binding changed. Reload and review again.','STMemoryBooks_SlothNpcAdoptionConflict'));
+        };
         verifyOrigin();
         const current=getNexusRecallModes(settings.moduleSettings);
         const choices=[['preserve',tr('Keep unchanged','Keep')],['constant',t('Always on','STMemoryBooks_SlothRecallConstant')],
@@ -1982,12 +1990,14 @@ export async function applySlothNexusRecallSettings(){
         const field=(kind,label,allowed)=>'<label class="stmb-sloth-edit"><strong>'+html(label)+'</strong><select class="text_pole" data-recall-kind="'+kind+'">'+
             choices.filter(([value])=>allowed.includes(value)).map(([value,label])=>option(value,label)).join('')+'</select></label>';
         const full=choices.map(([value])=>value);
+        const dedicatedNpc=getSlothSideDestination(settings,SLOTH_NPC_RECORDS_ID,ref).book;
         const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review"><h3>'+html(t('Change existing memory injection','STMemoryBooks_SlothRecallApplyExisting'))+'</h3><p>'+
             html(tr('Choose which existing records to change. The latest three completed Scenes stay on; protected records are not changed. New-entry defaults are separate.','RecallHelp'))+'</p>'+
             field('core',t('Core Memory','STMemoryBooks_SlothCoreRecall'),full)+
             field('continuity',t('Current Continuity','STMemoryBooks_SlothContinuityRecall'),full)+
             field('lt',t('Anchor','STMemoryBooks_SlothLTRecall'),full)+
-            field('npc',t('NPC','STMemoryBooks_SlothNPCRecall'),full)+
+            field('npc',t('NPC','STMemoryBooks_SlothNPCRecall')+' (Nexus)',full)+
+            (dedicatedNpc?field('npcBook',t('NPC lorebook','STMemoryBooks_SlothNpcRole'),['preserve','vector','keyword']):'')+
             field('older',t('Older Scenes','STMemoryBooks_SlothOlderScenes'),['preserve','vector','keyword'])+
             '</div>',POPUP_TYPE.CONFIRM,'',{wide:true,allowVerticalScrolling:true,okButton:tr('Review changes','Review'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
         if(await showCollectionPopup(popup)!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
@@ -2004,6 +2014,22 @@ export async function applySlothNexusRecallSettings(){
                 rows.push(...changed.map(uid=>roles.nexus+' / '+(original.entries[uid]?.comment||'#'+uid)));
             }
             if(skipped.length)notices.push(roles.nexus+' / '+tr('Skipped (mixed roles or no keywords):','RecallSkipped')+' '+skipped.length);
+        }
+        if(dedicatedNpc&&['vector','keyword'].includes(picked.npcBook)){
+            const original=await loadServerWorld(dedicatedNpc);
+            const storyKey=slothSideStoryKey(ref,roles);
+            try{
+                const staged=applySlothNpcWorkshopRecall(original,storyKey,picked.npcBook);
+                const changed=Object.values(staged.entries).filter(entry=>canonicalSlothWriteSnapshot(entry)!==canonicalSlothWriteSnapshot(original.entries[entry.uid]));
+                if(canonicalSlothWriteSnapshot(staged)!==canonicalSlothWriteSnapshot(original)){
+                    states.push({name:dedicatedNpc,original,staged});
+                    rows.push(...changed.map(entry=>dedicatedNpc+' / '+entry.comment));
+                    if(!changed.length)rows.push(dedicatedNpc+' / '+tr('NPC injection mode','RecallNpcMode'));
+                }
+            }catch(error){
+                console.warn('Sloth NPC recall review blocked',error);
+                notices.push(dedicatedNpc+' / '+tr('Review the NPC lorebook connection before changing its injection.','RecallNpcBlocked'));
+            }
         }
         if(['vector','keyword'].includes(picked.older)){
             const original=await loadServerWorld(roles.memory);
@@ -2950,12 +2976,12 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId}={
         console.error('Sloth Scene merge failed at '+phase,error);
         const reason=String(error?.message||error);
         let message;
-        if(error?.code==='STMB_SLOTH_MALFORMED_JSON')message=t('The model returned invalid or incomplete JSON. No records were changed.','STMemoryBooks_SlothWorkshopMergeJSON');
+        if(phase==='save')message=t('Scene merge save failed. Check the original book and recovery details before retrying.','STMemoryBooks_SlothWorkshopMergeSave');
+        else if(error?.code==='STMB_SLOTH_MALFORMED_JSON')message=t('The model returned invalid or incomplete JSON. No records were changed.','STMemoryBooks_SlothWorkshopMergeJSON');
         else if(/source ranges|source messages|source chat|source boundaries|chat\/AU/i.test(reason))message=t('Scene source ranges or chat identity could not be verified. Review the original ranges first.','STMemoryBooks_SlothWorkshopMergeSource');
         else if(/too large|exceed.*context/i.test(reason))message=t('The selected Scene texts exceed the safe request size. Select fewer Scenes.','STMemoryBooks_SlothWorkshopMergeScope');
         else if(/incomplete|duplicate UID|archive|STLO|references|sequence|disabled Scene/i.test(reason))message=t('Scene structure or protected references prevent a safe merge. Inspect the existing records first.','STMemoryBooks_SlothWorkshopMergeStructure');
         else if(phase==='scan'||phase==='draft')message=t('Scene merge analysis failed. Check the model response and connection profile; no records were changed.','STMemoryBooks_SlothWorkshopMergeAnalysis');
-        else if(phase==='save')message=t('Scene merge save failed. Check the original book and recovery details before retrying.','STMemoryBooks_SlothWorkshopMergeSave');
         else message=t('Scene merge could not proceed. Check the connected books and current chat.','STMemoryBooks_SlothWorkshopMergePrepare');
         throw new Error(message,{cause:error});
     }finally {
@@ -3444,15 +3470,60 @@ export async function runSlothTrackers({profileIndex,stConnectionProfileId,signa
                         stringify(p.destination)===stringify(preset.destination)))throw slothWriteConflict();
             };
             const verifySource=async()=>{verifyOrigin();await readCurrentSlothChatForWrite(ref);verifyOrigin();};
-            const saveCheckpoint=async next=>{
-                await patchVerifiedSlothMetadata(ref,markers=>{
-                    verifyOrigin();
-                    return {...markers,slothTrackerCheckpoints:{...(markers.slothTrackerCheckpoints||{}),[preset.id]:next}};
-                });
-                expected=next;
-                const stored=await readCurrentSlothChatForWrite(ref);
-                if(stringify(stored[0].chat_metadata.STMemoryBooks?.slothTrackerCheckpoints?.[preset.id])!==stringify(next))
-                    throw slothWriteConflict();
+            const saveCheckpoint=async (next,retryNoDetails=false)=>{
+                const markerProof=markers=>canonicalSlothWriteSnapshot(normalizeSlothWriteMarkers(markers));
+                const readOptions=retryNoDetails?{onStoredSourceConflict:()=>{
+                    // The queued host writes carry the same stale message body.
+                    cancelDebouncedMetadataSave();
+                    cancelDebouncedChatSave();
+                }}:undefined;
+                const readMarkers=async()=> (await readCurrentSlothChatForWrite(ref,readOptions))[0].chat_metadata.STMemoryBooks;
+                let before,staged;
+                const verifyStored=async()=>{
+                    expected=next;
+                    if(stringify((await readMarkers())?.slothTrackerCheckpoints?.[preset.id])!==stringify(next))
+                        throw slothWriteConflict();
+                };
+                try{
+                    await patchVerifiedSlothMetadata(ref,markers=>{
+                        verifyOrigin();
+                        // This write already includes the live chat metadata,
+                        // including any variables set while expanding the prompt.
+                        if(retryNoDetails)cancelDebouncedMetadataSave();
+                        before=markers;
+                        staged={...markers,slothTrackerCheckpoints:{...(markers.slothTrackerCheckpoints||{}),[preset.id]:next}};
+                        return staged;
+                    },readOptions);
+                    await verifyStored();
+                }catch(error){
+                    if(!retryNoDetails||!staged)throw error;
+                    // SillyTavern can keep the proposed metadata in memory when the
+                    // server save fails. Retry only our exact checkpoint, and only
+                    // while the original chat and the rest of the metadata match.
+                    const oldProof=markerProof(before),newProof=markerProof(staged);
+                    const localProof=markerProof(getSceneMarkers());
+                    if(localProof!==oldProof&&localProof!==newProof)throw error;
+                    try{
+                        expected=localProof===newProof?next:before.slothTrackerCheckpoints?.[preset.id]??null;
+                        verifyOrigin();
+                        const persisted=markerProof(await readMarkers());
+                        verifyOrigin();
+                        if(persisted===newProof&&localProof===newProof)return;
+                        if(persisted!==oldProof)throw error;
+                        await patchStmbMetadataForChatRef(ref,async markers=>{
+                            verifyOrigin();
+                            const disk=(await readCurrentSlothChatForWrite(ref,readOptions))[0].chat_metadata;
+                            if(markerProof(markers)!==localProof||markerProof(disk.STMemoryBooks)!==oldProof)throw slothWriteConflict();
+                            verifyOrigin();
+                            cancelDebouncedMetadataSave();
+                            return staged;
+                        });
+                        await verifyStored();
+                    }catch(retryError){
+                        if(getStmbChatKey()===key&&markerProof(getSceneMarkers())===newProof)chat_metadata.STMemoryBooks=before;
+                        throw retryError;
+                    }
+                }
             };
             // A durable attempted-through marker prevents repeated paid calls
             // on cancellation, failure, or reload. It is NOT saved coverage.
@@ -3472,10 +3543,13 @@ export async function runSlothTrackers({profileIndex,stConnectionProfileId,signa
                     stageSlothTrackerReceipt(state.staged,state.original,pendingAttempt,preset.id,sha256);
                 }});
             if(outcome?.saved||outcome?.reason==='no-details'){
-                try{await saveCheckpoint({...attempt,checkedThrough:ids.at(-1)});}
+                try{await saveCheckpoint({...attempt,checkedThrough:ids.at(-1)},outcome.reason==='no-details');}
                 catch(error){
                     console.warn('🦥 STMemoryBooks: tracker checkpoint verification failed',error);
-                    toastr.warning(t('The tracker result was written, but its checkpoint could not be verified. Reload the chat to recover the previous save.','STMemoryBooks_SlothTrackerCheckpointSaveFailed'),'STMemoryBooks',{preventDuplicates:true});
+                    const notice=outcome.saved
+                        ?t('The tracker result was written, but its checkpoint could not be verified. Reload the chat to recover the previous save.','STMemoryBooks_SlothTrackerCheckpointSaveFailed')
+                        :t('No new details were found, but the tracker checkpoint could not be saved. Reload the chat before continuing.','STMemoryBooks_SlothTrackerNoDetailsCheckpointFailed');
+                    toastr.warning(notice,'STMemoryBooks',{preventDuplicates:true});
                     throw error;
                 }
                 saved||=outcome.saved;

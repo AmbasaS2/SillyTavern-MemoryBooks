@@ -286,8 +286,12 @@ export function stageSlothNpcWorkshopCopies({book,nexus,selectedUids,sourceName,
         const candidates=listSlothNpcRecords(staged,storyKey).filter(record=>
             [record.name,...record.aliases].some(name=>names.has(normalize(name))));
         if(candidates.length){
+            const targetEntry=candidates.length===1?staged.entries[candidates[0].uid]:null;
+            const priorOrigin=targetEntry?.STMB_slothNpcRecord?.origin;
+            const alreadyImported=priorOrigin?.book===sourceName&&priorOrigin.uid===uid&&
+                priorOrigin.sourceDigest===identity.origin.sourceDigest;
             const exact=candidates.length===1&&normalize(candidates[0].name)===normalize(identity.name)&&
-                staged.entries[candidates[0].uid].content===copy.content;
+                (targetEntry.content===copy.content||alreadyImported);
             if(!exact){review.push(uid);continue;}
             const target=staged.entries[candidates[0].uid];
             if(!target.STMB_slothNpcRecord.origin)target.STMB_slothNpcRecord.origin=structuredClone(identity.origin);
