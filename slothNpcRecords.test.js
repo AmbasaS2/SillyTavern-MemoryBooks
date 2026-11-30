@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SLOTH_NPC_RECORDS_ID,listSlothNpcRecords,stageSlothNpcMigration,readSlothNpcChanges,stageSlothNpcChange,hasSlothNpcChatBinding,canBindSlothNpcBook,listSlothNpcAdoptionEntries,stageSlothNpcAdoption } from './slothNpcRecords.js';
+import { SLOTH_NPC_RECORDS_ID,listSlothNpcRecords,stageSlothNpcMigration,readSlothNpcChanges,stageSlothNpcChange,hasSlothNpcChatBinding,canBindSlothNpcBook,listSlothNpcAdoptionEntries,stageSlothNpcAdoption,listSlothNpcWorkshopSources,applySlothNpcWorkshopRecall,stageSlothNpcWorkshopCopies,suggestSlothNpcWorkshopAdoptions,buildSlothNpcPrompt } from './slothNpcRecords.js';
 import { scopeNexusWorldInfo,isManagedNexusWorld } from './nexusWorldInfoScope.js';
 import { getSlothSideDestination } from './slothSidePrompts.js';
 import { stageSlothSideIdentityRename } from './slothSideIdentity.js';
@@ -134,4 +134,49 @@ test('a character NPC destination is protected from Original memory writes, but 
     assert.equal(isManagedNexusWorld(settings,'NPC'),true);
     settings.moduleSettings.slothSideBooks[JSON.stringify(['A.png',SLOTH_NPC_RECORDS_ID])]='';
     assert.equal(isManagedNexusWorld(settings,''),false);
+});
+
+
+test('NPC workshop can create an empty named destination, copy into it and preserve source',()=>{
+    const empty=stageSlothNpcAdoption({book:{entries:{}},identities:[],ref,storyKey}).staged;
+    const snapshot=structuredClone(records);
+    const result=stageSlothNpcWorkshopCopies({book:empty,nexus:records,selectedUids:[5,8],sourceName,ref,storyKey});
+    assert.deepEqual(result.copied.map(row=>row.targetUid),[5,8]);
+    assert.deepEqual(records,snapshot);
+    const vector=applySlothNpcWorkshopRecall(result.staged,storyKey,'vector');
+    assert.equal(vector.entries[5].vectorized,true);
+    assert.equal(vector.entries[5].constant,false);
+    assert.equal(vector.entries[8].disable,true);
+    assert.equal(vector.extensions.stmbSlothNpcBook.recall,'vector');
+});
+
+test('NPC workshop copies around UID collision and proposes differing same-person content',()=>{
+    const target={entries:{5:{uid:5,comment:'Unrelated',content:'Keep this.'},10:{uid:10,comment:'NPC - Imani',content:'Imani lived by the river.'}}};
+    const adopted=stageSlothNpcAdoption({book:target,identities:[{uid:10,name:'Imani'}],ref,storyKey}).staged;
+    const result=stageSlothNpcWorkshopCopies({book:adopted,nexus:records,selectedUids:[5,8],sourceName,ref,storyKey});
+    assert.deepEqual(result.review,[5]);
+    assert.equal(result.staged.entries[10].content,target.entries[10].content);
+    assert.deepEqual(result.staged.entries[5],target.entries[5]);
+    const empty=stageSlothNpcAdoption({book:{entries:{5:target.entries[5]}},identities:[],ref,storyKey}).staged;
+    const copied=stageSlothNpcWorkshopCopies({book:empty,nexus:records,selectedUids:[5],sourceName,ref,storyKey});
+    assert.equal(copied.copied[0].targetUid,0);
+    assert.equal(copied.staged.entries[0].STMB_slothNpcRecord.origin.uid,5);
+    assert.deepEqual(copied.staged.entries[5],target.entries[5]);
+});
+
+test('NPC workshop discovers directories, preserves unrelated entries and excludes foreign story',()=>{
+    const sourceBook={entries:{1:{uid:1,comment:'NPC Directory',content:'## Imani\nKeeper.'},
+        2:{uid:2,comment:'Other',content:'Other details.'},
+        3:{uid:3,comment:'NPC - Mira',content:'Foreign.',STMB_sidePromptHistory:{storyKey:'foreign'}},
+        4:{uid:4,comment:'PanelAssets',content:'=== NPC DIRECTORY ==='}}};
+    assert.deepEqual(listSlothNpcWorkshopSources(sourceBook,storyKey).map(row=>row.uid),[1]);
+    const prompt=buildSlothNpcPrompt({records:[],source:[{id:0,mes:'Imani'}],fromLorebook:true});
+    assert.match(prompt,/historical records/);
+    assert.match(prompt,/Split directories/);
+});
+
+test('NPC workshop suggests only one canonical adoption among duplicate names',()=>{
+    const existing={entries:{1:{uid:1,comment:'NPC - Imani',content:'First.'},
+        2:{uid:2,comment:'NPC 02 - Imani',content:'Second.'}}};
+    assert.deepEqual(suggestSlothNpcWorkshopAdoptions(existing,storyKey),[1]);
 });

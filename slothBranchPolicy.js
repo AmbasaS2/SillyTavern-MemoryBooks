@@ -118,7 +118,7 @@ export function stageSlothBranchBook(book,{parent,child,parentRoles,childRoles,m
         stmbSlothBranchCopy:{version:1,avatar:child.avatarUrl,branchChat:child.fileName,sourceName,kind}};
     delete copy.extensions.stmbNexusSetup;
     if(book.extensions?.stmbSlothNpcBook?.storyKey===story(parent,parentRoles))
-        copy.extensions.stmbSlothNpcBook={version:1,storyKey:story(child,childRoles)};
+        copy.extensions.stmbSlothNpcBook={...book.extensions.stmbSlothNpcBook,version:1,storyKey:story(child,childRoles)};
     if(kind==='side'&&book.extensions?.stmbSlothSideBook?.avatar===parent.avatarUrl)
         copy.extensions.stmbSlothSideBook={version:1,avatar:child.avatarUrl,branchChat:child.fileName};
     return copy;

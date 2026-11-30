@@ -1707,14 +1707,15 @@ async function resolveAfterMemoryItems(sceneMarkers, moduleSettings, sceneContex
 }
 
 /** Prepare a reviewed Sloth note for the selected lorebook. */
-export async function proposeReviewedNpcRecords(preset,destination,source,profile,{ref,storyKey,signal,onRequestMetric}){
+export async function proposeReviewedNpcRecords(preset,destination,source,profile,{ref,storyKey,signal,onRequestMetric,fromLorebook=false}){
     const records=listSlothNpcRecords(destination.original,storyKey);
     const task=createStmbInFlightTask('SidePrompts:npcRecords');
     try{
-        const raw=await runSidePromptAttempt({taskLabel:'SidePrompts:npcRecords',finalPrompt:buildSlothNpcPrompt({records,source}),
+        const raw=await runSidePromptAttempt({taskLabel:'SidePrompts:npcRecords',finalPrompt:buildSlothNpcPrompt({records,source,fromLorebook}),
             conn:resolveSidePromptConnection(profile),runEpoch:task.epoch,signal,onRequestMetric});
         return readSlothNpcChanges(raw,{records,source}).map(change=>({
-            label:change.name,text:change.text,keywords:normalizeSlothSideKeywords(change.keywords),
+            label:change.name,text:change.text,keywords:normalizeSlothSideKeywords(change.keywords.length?change.keywords:[change.name]),
+            evidence:change.evidence,
             target:change.uid===null?null:destination.original.entries[change.uid],
             stage:(book,content,keywords)=>stageSlothNpcChange(book,change,{ref,storyKey,
                 createEntry:working=>createWorldInfoEntry(destination.name,working),recall:preset.recall,content,keywords}),
