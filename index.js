@@ -12290,7 +12290,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
       }),
     'collection-stats': () => showSlothCollectionStats(),
     'legacy-coverage': () => reviewSlothLegacyCoverage(),
-    'npc-migrate': () => migrateSlothNpcBook(),
+    'npc-migrate': () => migrateSlothNpcBook(maintenanceProfile),
     'undo-latest': () => runSlothUndoLatest(),
     merge: () => runNexusSceneMerge(maintenanceProfile),
     split: () => runNexusSceneSplit(maintenanceProfile),
