@@ -71,7 +71,7 @@
     "STMemoryBooks_SlothShareCustomConfirm": "아래 사용자 정의 프롬프트를 공용 저장소로 이전하시겠습니까? 기존 ID, 저장 대상, 기억은 유지합니다. 충돌하는 프롬프트는 덮어쓰지 않습니다.",
     "STMemoryBooks_SlothLegacyCustomHelp": "아래 프롬프트는 이전 버전의 게으름뱅이 설정에 저장되어 있습니다. 이전하지 않아도 사용할 수 있습니다. 공용 프롬프트 저장소로 이전하면 Original 모드에서도 사용할 수 있습니다.",
     "STMemoryBooks_SlothLegacyCustomHeading": "이전 버전 사용자 정의 프롬프트",
-    "STMemoryBooks_SlothRememberProfileHelp": "활성화하면 이 채팅의 수집 AI를 별도로 저장합니다. 비활성화하면 기본 수집 AI를 사용하며 수집 AI 변경 시 기본 설정에 반영합니다.",
+    "STMemoryBooks_SlothRememberProfileHelp": "활성화하면 아래에서 이 채팅에만 사용할 수집 AI를 지정합니다. 해제하면 수집 설정의 기본 AI를 사용합니다.",
     "STMemoryBooks_SlothHideRecentHelp": "저장한 구간을 /hide 처리할 때 입력한 메시지 수만큼 수집 범위의 마지막 메시지를 /hide에서 제외합니다. 0을 입력하면 저장한 메시지를 모두 숨깁니다. 미수집 메시지는 그대로 유지합니다.",
     "STMemoryBooks_SlothChooseIcon": "아이콘 선택",
     "STMemoryBooks_SlothNpcMigrateAction": "NPC 정리하기",
