@@ -1006,13 +1006,11 @@ export async function migrateSlothNpcBook({profileIndex,stConnectionProfileId}={
                 (name&&(!available(name)||!canBindSlothNpcBook(disk,ref,name,chatScope))))throw conflict();
             verifyOrigin();
         };
+        // Opening the first dialog is read-only and uses the host's existing
+        // in-memory book names. Server checks remain mandatory after Next.
         verifyOrigin();
-        await readCurrentSlothChatForWrite(ref);
-        if(await refreshSlothPaidDraft(ref)||isSlothRecoveryUnavailable(ref))
-            throw new Error(t('Finish the pending collection recovery before changing Nexus.','STMemoryBooks_SlothHealthReviewPending'));
-        await verifyDisk();
-        const books=(await listSlothSideBooks()).map(book=>book.file_id);
-        const {character,linkedBooks}=getActiveNexusRoleContext(settings);
+        const {character,linkedBooks,worldNames}=getActiveNexusRoleContext(settings);
+        let books=[...new Set(worldNames)];
         const allowed=books.filter(name=>available(name)&&(linkedBooks.includes(name)||
             (params.slothLinkedBooksOnly===false&&autoLinkCharacterBooks(settings))));
         const current=allowed.includes(expected)?expected:'';
@@ -1042,7 +1040,18 @@ export async function migrateSlothNpcBook({profileIndex,stConnectionProfileId}={
         if(!['preserve','vector','keyword'].includes(recall)||!name||name.length>120||/[\\/:*?"<>|\u0000-\u001f]/u.test(name)||!available(name)||
             (isNew&&books.some(value=>value.normalize('NFKC').toLowerCase()===name.normalize('NFKC').toLowerCase()))||(!isNew&&!allowed.includes(name)))
             throw new Error(tr('Choose a valid, available NPC lorebook name.','InvalidName'));
+        // Cancellation above must not read or write server data. Revalidate
+        // the actual origin, recovery and fresh names before review or AI.
+        await readCurrentSlothChatForWrite(ref);
+        if(await refreshSlothPaidDraft(ref)||isSlothRecoveryUnavailable(ref))
+            throw new Error(t('Finish the pending collection recovery before changing Nexus.','STMemoryBooks_SlothHealthReviewPending'));
         await verifyDisk(name);
+        books=(await listSlothSideBooks()).map(book=>book.file_id);
+        verifyOrigin();
+        const liveLinked=getActiveNexusRoleContext(settings).linkedBooks;
+        if((isNew&&books.some(value=>value.normalize('NFKC').toLowerCase()===name.normalize('NFKC').toLowerCase()))||
+            (!isNew&&(!books.includes(name)||(!liveLinked.includes(name)&&!(params.slothLinkedBooksOnly===false&&autoLinkCharacterBooks(settings))))))
+            throw new Error(tr('Choose a valid, available NPC lorebook name.','InvalidName'));
         const original=isNew?{entries:{}}:await loadServerWorld(name);
         if(!isNew){
             assertReviewedCache(name,original);
