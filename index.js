@@ -11987,8 +11987,6 @@ function syncSlothProfileSelectors(popup,settings) {
   }
   const remember=popup.dlg.querySelector('#stmb-sloth-remember-profile');
   if(remember)remember.checked=!!markers.slothChatProfile;
-  const chatRow=popup.dlg.querySelector('#stmb-sloth-chat-profile-row');
-  if(chatRow)chatRow.hidden=!markers.slothChatProfile;
 }
 
 async function runSlothCollectionEntryPoint({ signal, onSaveStart, range=null, batch=false } = {}) {

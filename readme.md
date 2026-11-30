@@ -76,7 +76,7 @@ Back up first and check linked books. Register verified previously summarized so
 
 ### ③ Choose the collection AI
 
-**Collection settings → Memory collection AI.** Use a saved Chat Completion or Memory Books profile. Your RP model stays unchanged. To override it for this chat only, enable Remember collection AI for this chat under Advanced settings → AI settings and choose the profile in the newly displayed selector.
+**Collection settings → Memory collection AI.** Use a saved Chat Completion or Memory Books profile. Your RP model stays unchanged. To override it for this chat only, enable Remember collection AI for this chat under Advanced settings → AI settings and choose the profile in the selector below. The selector stays visible and is disabled when unchecked.
 
 <img src="assets/readme/mobile/ui-collection-settings.svg" width="480" alt="collection settings" />
 
@@ -343,7 +343,7 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 >
 > 실리태번 채팅 완성 연결 프로필 또는 메모리북 AI 프로필. 평소 롤플 모델은 그대로입니다.
 >
-> 이 채팅에서만 다른 AI를 쓰려면 고급 설정 → AI 설정 → **이 채팅 수집 AI 별도 기억**을 켜고, 새로 표시되는 선택창에서 지정합니다.
+> 이 채팅에서만 다른 AI를 쓰려면 고급 설정 → AI 설정 → **이 채팅 수집 AI 별도 기억**을 켜고, 바로 아래 선택창에서 지정합니다. 선택창은 항상 보이며 체크를 해제하면 비활성화됩니다.
 
 <img src="assets/readme/mobile/ui-collection-settings.svg" width="480" alt="collection settings" />
 

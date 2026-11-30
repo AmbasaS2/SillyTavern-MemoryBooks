@@ -1382,7 +1382,6 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 }
 .popup.stmb-popup .stmb-sloth-advanced-fields select { margin: 0; }
 /* Only the two opt-in advanced setting groups. Wrap against available width. */
-.popup.stmb-popup .stmb-sloth-advanced-fields #stmb-sloth-chat-profile-row[hidden],
 .popup.stmb-popup .stmb-sloth-advanced-fields #stmb-sloth-reminder-interval-row[hidden],
 .popup.stmb-popup .stmb-sloth-mini-options[hidden] { display:none !important; }
 .popup.stmb-popup .stmb-sloth-mini-options { display:grid; gap:4px; min-width:0; }
