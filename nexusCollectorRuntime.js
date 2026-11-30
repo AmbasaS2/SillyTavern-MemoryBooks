@@ -1064,7 +1064,7 @@ export async function migrateSlothNpcBook({profileIndex,stConnectionProfileId}={
         // Only current-story linked books and the explicitly configured NPC
         // Directory are read. A foreign story is never sent to the model.
         const directory=getSlothSideDestination(settings,SLOTH_NPC_DIRECTORY_ID,ref).book;
-        for(const sourceName of [...new Set([...linkedBooks,directory].filter(Boolean))]){
+        for(const sourceName of [...new Set([...liveLinked,directory].filter(Boolean))]){
             if(sourceName===name||sourceName===roles.nexus||sourceName===roles.memory||!books.includes(sourceName)||
                 isReservedSlothBranchBook(settings,key,sourceName,usesSlothBranchBooks(settings,ref,key)))continue;
             const book=await loadServerWorld(sourceName);
