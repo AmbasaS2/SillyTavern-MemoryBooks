@@ -1,4 +1,8 @@
 {
+    "STMemoryBooks_SlothBranchUseLinked": "Lanjutkan dengan buku lore tertaut",
+    "STMemoryBooks_SlothBranchUseLinkedConfirm": "Gunakan buku lore yang tertaut ke karakter di obrolan ini? Obrolan yang menggunakan buku yang sama berbagi ingatan.",
+    "STMemoryBooks_SlothBranchChooseBooks": "Pilih cara cabang ini menggunakan buku lore di Buku khusus obrolan / cabang terlebih dahulu.",
+    "STMemoryBooks_SlothBranchOptionsHelp": "Gunakan buku lore tertaut untuk melanjutkan cerita yang sama. Untuk memisahkan ingatan, salin buku dari akhir obrolan induk yang tersimpan atau mulai dengan buku kosong dari pesan sebelumnya.",
     "STMemoryBooks_Profile_UseGlobalDefault": "Gunakan default global",
     "STMemoryBooks_Profile_MissingFallback": "Profil tidak ditemukan — menggunakan default",
     "STMemoryBooks_Profile_RememberChat": "Pilihan profil diingat untuk chat ini.",
@@ -2142,9 +2146,9 @@
     "STMemoryBooks_SlothMiniRecoverFirst": "Kumpulkan memori dahulu untuk memeriksa respons yang disimpan.",
     "STMemoryBooks_SlothMiniSource": "Sumber",
     "STMemoryBooks_SlothMiniChatRange": "Rentang pesan obrolan",
-    "STMemoryBooks_SlothUndoHelp": "Aktifkan sebelum koleksi untuk menyimpan riwayat terakhir yang terverifikasi. Koleksi yang menyembunyikan pesan, pengaturan awal, buku baru atau konflik tidak bisa diurungkan. Pemulihan otomatis memerlukan penghapusan tepat di akhir chat.",
+    "STMemoryBooks_SlothUndoHelp": "Urungkan koleksi terakhir yang terverifikasi di Bengkel Memori, termasuk pesan yang disembunyikan oleh koleksi itu. Opsi ini juga mengaktifkan pemulihan otomatis setelah penghapusan tepat di akhir chat terverifikasi.",
     "STMemoryBooks_SlothUndoLatest": "Batalkan pengumpulan terverifikasi terakhir",
-    "STMemoryBooks_SlothUndoConfirm": "Pulihkan buku dan titik pengumpulan sebelumnya? Perubahan sumber atau buku mencegah pembatalan.",
+    "STMemoryBooks_SlothUndoConfirm": "Pulihkan buku, titik pengumpulan, dan visibilitas yang diubah pada koleksi terakhir? Perubahan sumber atau buku mencegah pembatalan.",
     "STMemoryBooks_SlothUndoDone": "Pengumpulan terakhir dipulihkan.",
     "STMemoryBooks_SlothUndoPending": "Selesaikan pembatalan yang terputus di Bengkel Memori dahulu.",
     "STMemoryBooks_SlothTrackerInterval": "Interval pelacak (0 = nonaktif)",
@@ -2165,6 +2169,6 @@
     "STMemoryBooks_SlothAdvancedReminders": "Pengingat",
     "STMemoryBooks_SlothAdvancedMiniMenu": "Menu mini",
     "STMemoryBooks_SlothAdvancedChat": "Pengelolaan chat dan memori",
-    "STMemoryBooks_SlothUndoEnabled": "Urungkan koleksi / pemulihan otomatis",
+    "STMemoryBooks_SlothUndoEnabled": "Pemulihan otomatis setelah penghapusan",
     "STMemoryBooks_SlothReminderHelp": "Tetap berfungsi saat koleksi otomatis mati. Hanya menghitung pesan terlihat yang belum dikoleksi setelah titik awal; tidak memanggil AI."
 }

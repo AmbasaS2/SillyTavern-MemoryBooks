@@ -28,7 +28,7 @@ export function planSlothTracker(chat,chatKey,record,interval,fingerprint) {
     if(record&&trackerPrefixFingerprint(chat,attempted,fingerprint)!==record.fingerprint)return {blocked:true};
     // Preserve the oldest not-yet-checked source; never jump to the last 200.
     const ids=[];
-    for(let i=checked+1;i<=end&&ids.length<Math.max(200,threshold);i++)if(visible(chat[i]))ids.push(i);
+    for(let i=checked+1;i<=end&&ids.length<200;i++)if(visible(chat[i]))ids.push(i);
     if(!ids.length)return null;
     return {ids,attemptedThrough:end,checkedThrough:checked,previous:record??null,sourceProof:trackerPrefixFingerprint(chat,end,fingerprint)};
 }

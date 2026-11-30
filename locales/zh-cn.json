@@ -1,4 +1,8 @@
 {
+    "STMemoryBooks_SlothBranchUseLinked": "使用已关联的世界书继续",
+    "STMemoryBooks_SlothBranchUseLinkedConfirm": "在此聊天中使用角色已关联的世界书吗？使用同一世界书的聊天会共享记忆。",
+    "STMemoryBooks_SlothBranchChooseBooks": "请先在「聊天专用世界书 / 分支」中选择世界书的使用方式。",
+    "STMemoryBooks_SlothBranchOptionsHelp": "使用已关联的世界书可以延续同一故事。若要分开记忆，可在原聊天已保存的末尾复制世界书，或在较早的消息处使用空白世界书。",
     "STMemoryBooks_Profile_UseGlobalDefault": "使用全局默认配置",
     "STMemoryBooks_Profile_MissingFallback": "配置文件缺失 — 使用默认配置",
     "STMemoryBooks_Profile_RememberChat": "此聊天会记住所选的配置文件。",
@@ -2142,9 +2146,9 @@
     "STMemoryBooks_SlothMiniRecoverFirst": "请先执行记忆收集以检查上次保留的回复。",
     "STMemoryBooks_SlothMiniSource": "来源",
     "STMemoryBooks_SlothMiniChatRange": "聊天消息范围",
-    "STMemoryBooks_SlothUndoHelp": "收集前启用可保存最近一次已验证收集的撤销记录。隐藏消息的收集、首次设置、新建世界书及冲突不能撤销。自动回滚仅在确认聊天末尾的精确删除时执行。",
+    "STMemoryBooks_SlothUndoHelp": "可以在记忆工坊撤销最近一次已验证的收集，并恢复它隐藏的消息。此选项还会在确认聊天末尾的精确删除后自动回滚。",
     "STMemoryBooks_SlothUndoLatest": "撤销最近一次已验证的收集",
-    "STMemoryBooks_SlothUndoConfirm": "将世界书和收集位置恢复到最近一次收集前的状态？原文或世界书发生更改时将阻止撤销。",
+    "STMemoryBooks_SlothUndoConfirm": "恢复上次收集前的世界书、收集位置及本次更改的消息可见状态？原文或世界书发生更改时将阻止撤销。",
     "STMemoryBooks_SlothUndoDone": "已撤销最近一次收集。",
     "STMemoryBooks_SlothUndoPending": "请先在记忆维修站完成中断的撤销。",
     "STMemoryBooks_SlothTrackerInterval": "追踪器间隔（0 = 关闭）",
@@ -2165,6 +2169,6 @@
     "STMemoryBooks_SlothAdvancedReminders": "提醒",
     "STMemoryBooks_SlothAdvancedMiniMenu": "迷你菜单",
     "STMemoryBooks_SlothAdvancedChat": "聊天与记忆管理",
-    "STMemoryBooks_SlothUndoEnabled": "撤销收集 / 自动回滚",
+    "STMemoryBooks_SlothUndoEnabled": "删除消息时自动回滚",
     "STMemoryBooks_SlothReminderHelp": "关闭自动收集后仍可使用。只统计收集起点之后尚未收集的可见消息，不调用 AI。"
 }

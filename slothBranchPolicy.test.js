@@ -1,12 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {isSlothBranchRef,slothBranchPairBlocked,slothBranchSideDestinationAllowed,isReservedSlothBranchBook,assertSlothBranchTip,stageSlothBranchBook,stageSlothBranchMarkers,sameSlothBranchSideOwner} from './slothBranchPolicy.js';
-import {scopeNexusWorldInfo} from './nexusWorldInfoScope.js';
+import {canUseSlothLinkedBooks,isSlothBranchRef,slothBranchPairBlocked,slothBranchSideDestinationAllowed,isReservedSlothBranchBook,assertSlothBranchTip,stageSlothBranchBook,stageSlothBranchMarkers,sameSlothBranchSideOwner} from './slothBranchPolicy.js';
+import {isManagedNexusWorld,scopeNexusWorldInfo} from './nexusWorldInfoScope.js';
 const parent={type:'character',avatarUrl:'A.png',fileName:'parent'},child={...parent,fileName:'parent - Branch #1',mainChat:'parent'};
 const parentKey='character:A.png:parent',childKey='character:A.png:'+child.fileName;
 const parentRoles={nexus:'N',memory:'M'},childRoles={nexus:'Sloth Nexus Branch 1234567890abcdef',memory:'Sloth Memory Branch 1234567890abcdef'};
 const side='Sloth Side Branch 1234567890abcdef',skey=JSON.stringify([child.avatarUrl,child.fileName,'sloth-abc']);
 const settings=()=>({nexusCharacterRoles:{'A.png':parentRoles},nexusChatRoleOverrides:{},moduleSettings:{slothSideChatBooks:{[skey]:side}}});
+test('only an explicit linked-book choice on an unprepared branch permits shared collection and injection',()=>{
+ const s=settings();
+ assert.equal(isSlothBranchRef({...parent,fileName:child.fileName}),false);
+ assert.equal(canUseSlothLinkedBooks(child),true);
+ const shared={...child,fileName:'continuation',slothUseLinkedParent:'parent'};
+ const sharedKey='character:A.png:continuation';
+ assert.equal(slothBranchPairBlocked(s,shared,sharedKey,null),false);
+ assert.equal(slothBranchSideDestinationAllowed(s,shared,sharedKey,'N'),true);
+ assert.equal(isSlothBranchRef({...shared,mainChat:'other'}),true);
+ assert.equal(isSlothBranchRef({...shared,slothBranchPrepared:true}),true);
+ assert.equal(canUseSlothLinkedBooks({...shared,slothBranchPrepared:true}),false);
+ const lists={characterLore:[{world:'N'},{world:'M'},{world:side}]};
+ scopeNexusWorldInfo(lists,{settings:s,ref:shared,chatKey:sharedKey,avatar:'A.png'});
+ assert.deepEqual(lists.characterLore.map(e=>e.world),['N','M']);
+});
 test('branch selection, generation scope and pending gates isolate both parents and branches',()=>{
  const s=settings();assert.equal(isSlothBranchRef(child),true);assert.equal(slothBranchPairBlocked(s,child,childKey,null),true);
  assert.equal(slothBranchSideDestinationAllowed(s,parent,parentKey,side),false);
@@ -18,6 +33,10 @@ test('branch selection, generation scope and pending gates isolate both parents 
  assert.equal(slothBranchPairBlocked(s,child,childKey,childRoles),false);assert.equal(slothBranchSideDestinationAllowed(s,child,childKey,'N'),false);
  assert.equal(slothBranchSideDestinationAllowed(s,child,childKey,childRoles.nexus),true);
  assert.equal(slothBranchSideDestinationAllowed(s,child,childKey,side),true);assert.equal(isReservedSlothBranchBook(s,parentKey,childRoles.nexus),true);
+ assert.equal(isManagedNexusWorld(s,side),true);
+ const group={globalLore:[{world:side},{world:'ordinary'}]};
+ scopeNexusWorldInfo(group,{settings:s,ref:{type:'group'},chatKey:'group:one'});
+ assert.deepEqual(group.globalLore.map(e=>e.world),['ordinary']);
 });
 test('only equal source tips copy, and side history is retargeted without importing other stories or recovery',()=>{
  const chat=[{name:'A',mes:'one',is_user:true,swipes:['one']},{name:'B',mes:'two'}];

@@ -82,7 +82,7 @@ test('runtime is manual and requires all three reviews plus original JSON backup
     assert.match(file('./templates.js'),/data-stmb-sloth-action="split"><i[^>]*><\/i><span data-i18n="STMemoryBooks_SlothSplitButton"/);
     const start=runtime.indexOf('export async function runNexusSceneSplit');
     assert.ok(start>0);
-    const part=runtime.slice(start);
+    const part=runtime.slice(start,runtime.indexOf('export async function runSlothUndoLatest',start));
     for(const name of [
         'collectorBusy','inspectNexusSceneSplit','inspectNexusSceneSplitAvailability','suggestSlothSceneSplit',
         'validateNexusSceneSplitProposal','composeSlothScene','stageNexusSceneSplit',

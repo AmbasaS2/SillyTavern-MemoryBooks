@@ -6,20 +6,23 @@ import {createHash} from 'node:crypto';
 import {createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers} from './slothUndoJournal.js';
 import {getSlothSourceConflict,makeSlothDeletionRebase,verifiedSlothDeletionRebase} from './slothSourceIntegrity.js';
 import {commitVerifiedWorldInfoBooks} from './nexusCollectionCommit.js';
+import {slothSourceRanges} from './nexusCollectionPolicy.js';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const snapshot=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const source=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
 const runtime=source.slice(source.indexOf('export async function runSlothUndoLatest('),source.indexOf('export async function runSlothTrackers(')).replace('export async function','async function');
 const roles={nexus:'N',memory:'M'},chatKey='chat',clone=structuredClone;
-function fixture({automatic=false,failReceipt=false,cancel=false}={}){
+function fixture({automatic=false,failReceipt=false,cancel=false,hide=false,failUnhide=false}={}){
     const ref={type:'character',fileName:'c'},chat=Array.from({length:6},(_,i)=>({mes:'m'+i,name:'A',is_user:true}));
     const original={N:{entries:{1:{uid:1,content:'before'}}},M:{entries:{2:{uid:2,content:'old',STMB_chatId:'c',STMB_sourceRanges:[[0,1]]}}},S:{entries:{7:{uid:7,content:'side before'}}}};
     const after=clone(original);after.N.entries[1].content='after';after.M.entries[3]={uid:3,content:'new',STMB_chatId:'c',STMB_sourceRanges:[[2,5]]};after.S.entries[7].content='side after';
     const beforeReceipt={chatKey,books:roles,savedRanges:[[0,1]]},receipt={chatKey,books:roles,savedRanges:[[0,5]],undoTransactionId:'one'};
     let markers={slothCollection:beforeReceipt,other:'keep'};
+    if(hide)chat[1].is_system=true;
     const state=name=>({name,original:original[name],staged:after[name]});
-    let journal=createSlothUndoJournal({id:'one',chatKey,roles,states:[state('N'),state('M')],chat,sourceIds:[2,3,4,5],markers,chatIds:['c']},hash);
+    let journal=createSlothUndoJournal({id:'one',chatKey,roles,states:[state('N'),state('M')],chat,sourceIds:[2,3,4,5],markers,chatIds:['c'],hideRanges:hide?[[2,2],[4,4]]:[]},hash);
     journal=readySlothUndoJournal(appendSlothUndoBook(journal,state('S'),hash),receipt,hash);
+    if(hide)for(const id of journal.hiddenIds)chat[id].is_system=true;
     markers={...markers,slothCollection:receipt};
     if(automatic){chat.splice(4);markers.slothSourceConflict={version:1,chatKey,from:4,reason:'delete',books:roles,rebase:makeSlothDeletionRebase({exact:true,start:4,end:5,count:2,previousLength:6,currentLength:4},chat,hash,'del',{memoryBook:after.M,chatIds:['c'],markers})};}
     let persisted=clone(markers),storedChat=clone(chat),books=clone(after),writes=[],events=[],localConflict=false,failAfterFirst=false;
@@ -32,6 +35,11 @@ function fixture({automatic=false,failReceipt=false,cancel=false}={}){
         assertSlothBookRoles(){},assertSideRenameReady(){},refreshSlothPaidDraft:async()=>false,isSlothRecoveryUnavailable:()=>false,
         readUndoHistory:async()=>({journal:clone(journal)}),writeUndoHistory:async(handle,next)=>{events.push('journal:'+next.phase);journal=clone(next);handle.journal=clone(next);},
         getSlothSourceConflict,verifiedSlothDeletionRebase,sha256:hash,canonicalSlothWriteSnapshot:snapshot,slothWriteConflict:conflict,
+        slothSourceRanges,hideChatMessageRange:async(start,end,unhide)=>{
+            assert.equal(unhide,true);
+            if(failUnhide&&start===4){failUnhide=false;throw Error('Hide write failed');}
+            for(let id=start;id<=end;id++){chat[id].is_system=false;storedChat[id].is_system=false;}
+        },
         validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers,commitVerifiedWorldInfoBooks,normalizeSlothWriteMarkers:v=>v||{},
         readCurrentSlothChatForWrite:async()=>{if(snapshot(storedChat)!==snapshot(chat))throw conflict();return stored();},readStoredSlothChat:async()=>stored(),
         listSlothSideBooks:async()=>Object.keys(books).map(file_id=>({file_id})),loadServerWorld:async name=>clone(books[name]),
@@ -42,8 +50,21 @@ function fixture({automatic=false,failReceipt=false,cancel=false}={}){
         invalidateSlothAutomaticProgress(){},reloadEditor(){},toastr:{success(){}}
     };
     const run=runInNewContext(runtime+'\nrunSlothUndoLatest;',env);
-    return {run:()=>run({automatic}),get books(){return books;},get markers(){return markers;},get journal(){return journal;},original,after,writes,events,edit:()=>{books.S.entries[7].content='external';},stale:()=>{storedChat[0].mes='external';},setLocalConflict:()=>{localConflict=true;},failForward:()=>{failAfterFirst=true;}};
+    return {run:()=>run({automatic}),get books(){return books;},get markers(){return markers;},get journal(){return journal;},
+        hidden:()=>storedChat.flatMap((message,id)=>message.is_system?[id]:[]),
+        original,after,writes,events,edit:()=>{books.S.entries[7].content='external';},stale:()=>{storedChat[0].mes='external';},setLocalConflict:()=>{localConflict=true;},failForward:()=>{failAfterFirst=true;}};
 }
+test('Hide undo restores only this collection visibility and resumes after an interrupted range',async()=>{
+    const f=fixture({hide:true,failUnhide:true});
+    assert.deepEqual(f.hidden(),[1,2,4]);
+    await assert.rejects(f.run(),/Hide write failed/);
+    assert.deepEqual(f.hidden(),[1,4]);
+    assert.equal(f.markers.slothUndoPending.id,'one');
+    assert.equal((await f.run()).saved,true);
+    assert.deepEqual(f.hidden(),[1]);
+    assert.deepEqual(f.books,f.original);
+    assert.equal(f.markers.slothUndoPending,undefined);
+});
 test('actual undo runtime restores all books and receipt only after durable pending marker',async()=>{
     const f=fixture();assert.equal((await f.run()).saved,true);assert.deepEqual(f.books,f.original);assert.equal(f.markers.slothCollection.undoTransactionId,undefined);assert.equal(f.markers.other,'keep');assert.equal(f.journal.phase,'undone');assert.deepEqual(f.events,['journal:undoing','pending','receipt','journal:undone']);
 });

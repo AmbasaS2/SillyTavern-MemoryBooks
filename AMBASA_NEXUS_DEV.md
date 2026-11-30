@@ -1,5 +1,13 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-11-30 — linked branch continuation and Hide undo (.30)
+
+Base `c7628f860f5340b1e7a508ff290d174f10dbddfc`. SillyTavern stores `main_chat` for both native branches and checkpoints. A branch or checkpoint with that parent marker shows character-linked books immediately. An explicit **Continue with linked lorebooks** confirmation records the choice in the current chat. Separate branch setup still verifies an exact saved tip before copying and retains its own Nexus, Memory and Side Prompt destinations. An independent branch with existing bindings keeps them. The linked-book option, confirmation, pending warning and help are available in all 11 translated locales.
+
+Verified existing-book collections retain a manual undo journal even when automatic rollback is disabled. Hide rollback records the IDs actually hidden during that collection, verifies the saved message state, and preserves previously hidden IDs. An interrupted undo can resume. Trackers apply a 200-visible-message cap to each request. World Info scoping builds its branch ownership lookup once per pass. The AI connection wait clears its abort listener when each sleep settles and uses bounded backoff.
+
+Host checks use isolated SillyTavern 1.19.1 with synthetic chats, Chrome 1280 px and 390 px, and a single mocked collection. The Hide run preserved the original message text, restored Nexus and Memory, and kept the already hidden source message hidden. Remaining audit items include cross-device writes, shared prompt library conflict handling, and deeper tracker and Original-mode runtime validation.
+
 ## 2026-11-30 — intuitive Sloth settings and canonical commands (.29)
 
 Base .28 / 95468791528e88c95bbf896a2e2f1fff1ccdd925. Maintainer request: remove all five Sloth-only slash registrations, preserve the underlying action lane, mini menu and Original-mode behavior. Sloth-only canonical /stmb-set-highest -1 explicitly starts at message 0; none still clears only the manual override. Existing scripts using old names require migration (see SLASH_COMMAND_COMPATIBILITY.md).

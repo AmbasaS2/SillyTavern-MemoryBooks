@@ -1,4 +1,8 @@
 {
+    "STMemoryBooks_SlothBranchUseLinked": "Mit verknüpften Weltenbüchern fortfahren",
+    "STMemoryBooks_SlothBranchUseLinkedConfirm": "Die mit der Figur verknüpften Weltenbücher in diesem Chat verwenden? Chats mit denselben Büchern teilen ihre Erinnerungen.",
+    "STMemoryBooks_SlothBranchChooseBooks": "Wähle zuerst unter Chatspezifische Bücher / Verzweigungen, wie dieser Zweig Weltenbücher verwendet.",
+    "STMemoryBooks_SlothBranchOptionsHelp": "Verknüpfte Weltenbücher setzen dieselbe Geschichte fort. Für getrennte Erinnerungen kannst du am gespeicherten Ende die Bücher kopieren oder bei einem früheren Abzweig mit leeren Büchern beginnen.",
     "STMemoryBooks_Profile_UseGlobalDefault": "Globalen Standard verwenden",
     "STMemoryBooks_Profile_MissingFallback": "Profil fehlt — Standard wird verwendet",
     "STMemoryBooks_Profile_RememberChat": "Die Profilauswahl wird für diesen Chat gespeichert.",
@@ -2142,9 +2146,9 @@
     "STMemoryBooks_SlothMiniRecoverFirst": "Sammle zuerst Erinnerungen, um die zurückgehaltene Antwort zu prüfen.",
     "STMemoryBooks_SlothMiniSource": "Quelle",
     "STMemoryBooks_SlothMiniChatRange": "Chat-Nachrichtenbereich",
-    "STMemoryBooks_SlothUndoHelp": "Vor der Sammlung aktivieren, um den letzten bestätigten Vorgang rückgängig machen zu können. Sammlungen mit ausgeblendeten Nachrichten, Ersteinrichtung, neuen Büchern oder Konflikten sind ausgeschlossen. Automatischer Rollback erfordert eine exakt bestätigte Löschung am Chatende.",
+    "STMemoryBooks_SlothUndoHelp": "Die letzte geprüfte Sammlung lässt sich in der Gedächtniswerkstatt rückgängig machen, einschließlich der dabei ausgeblendeten Nachrichten. Diese Option aktiviert zusätzlich den automatischen Rollback bei eindeutig bestätigter Löschung am Chatende.",
     "STMemoryBooks_SlothUndoLatest": "Letzte geprüfte Sammlung rückgängig machen",
-    "STMemoryBooks_SlothUndoConfirm": "Bücher und Sammelstand vor der letzten Sammlung wiederherstellen? Geänderte Quellen oder Bücher verhindern dies.",
+    "STMemoryBooks_SlothUndoConfirm": "Bücher, Sammelstand und die von der letzten Sammlung geänderte Sichtbarkeit wiederherstellen? Änderungen an Quellen oder Büchern verhindern dies.",
     "STMemoryBooks_SlothUndoDone": "Letzte Sammlung wiederhergestellt.",
     "STMemoryBooks_SlothUndoPending": "Schließe das unterbrochene Rückgängigmachen zuerst in der Erinnerungswerkstatt ab.",
     "STMemoryBooks_SlothTrackerInterval": "Tracker-Intervall (0 = aus)",
@@ -2165,6 +2169,6 @@
     "STMemoryBooks_SlothAdvancedReminders": "Erinnerungen",
     "STMemoryBooks_SlothAdvancedMiniMenu": "Mini-Menü",
     "STMemoryBooks_SlothAdvancedChat": "Chat- und Speicherverwaltung",
-    "STMemoryBooks_SlothUndoEnabled": "Sammlung rückgängig / automatischer Rollback",
+    "STMemoryBooks_SlothUndoEnabled": "Automatischer Rollback nach Löschung",
     "STMemoryBooks_SlothReminderHelp": "Funktioniert auch bei deaktivierter automatischer Sammlung. Zählt nur sichtbare, noch nicht gesammelte Nachrichten nach dem Startpunkt; kein KI-Aufruf."
 }

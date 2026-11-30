@@ -920,6 +920,10 @@ See the [Narrator Mode Technical Guide](userguides/narrator-mode-en.md) for the 
 
 ## 🌿 Branching Chats
 
+In Sloth mode, open **Lorebook setup → Chat-specific books / branches**. **Continue with linked lorebooks** lets a new branch keep sharing the character's Nexus and Memory. For a separate continuity, copy the parent lorebooks at the saved chat tip or start with empty lorebooks.
+
+The copying rules below describe Original mode.
+
 SillyTavern can create a new branch from an earlier point in a chat. A branch may develop into a different continuity, so sharing the same writable Memory Book with its parent can mix two timelines.
 
 Memory Books therefore enables **Copy Memory Books when branching** by default.

@@ -3,7 +3,7 @@
 //
 // Classify and write memories in one request, then validate, stage and save.
 
-import { getSlothBranchParent,isSlothBranchRef,slothBranchPairBlocked,slothBranchForbiddenBooks,slothBranchSideDestinationAllowed,slothBranchSideStorageKey,assertSlothBranchTip,stageSlothBranchBook,stageSlothBranchMarkers,sameSlothBranchSideOwner } from './slothBranchPolicy.js';
+import { getSlothBranchParent,isSlothBranchRef,canUseSlothLinkedBooks,slothBranchPairBlocked,slothBranchForbiddenBooks,slothBranchSideDestinationAllowed,slothBranchSideStorageKey,assertSlothBranchTip,stageSlothBranchBook,stageSlothBranchMarkers,sameSlothBranchSideOwner } from './slothBranchPolicy.js';
 import { getNexusChatRoleOverride,setNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
 import { rememberNexusChatWorlds } from './nexusWorldInfoScope.js';
 import { getMemoryBooksMode } from './memoryBooksMode.js';
@@ -1218,7 +1218,7 @@ async function patchVerifiedSlothMetadata(ref,patcher) {
         const persisted=stored[0].chat_metadata.STMemoryBooks;
         if(canonicalSlothWriteSnapshot(normalizeSlothWriteMarkers(markers))!==
             canonicalSlothWriteSnapshot(normalizeSlothWriteMarkers(persisted))) throw slothWriteConflict();
-        return patcher(markers);
+        return patcher(markers,stored[0].chat_metadata);
     });
 }
 
@@ -2085,8 +2085,8 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         }});
         signal?.throwIfAborted();
         let undoHistory=null;
-        if(settings.moduleSettings?.slothAutoRollbackEnabled===true&&!initial&&!partialReplay&&!needsRecovery&&!approval.hideRanges.length){
-            // Only existing, complete, non-Hide transactions are eligible.
+        if(scenes.length&&!initial&&!partialReplay&&!needsRecovery){
+            // Manual undo is available independently of automatic deletion rollback.
             // Unchanged role books also bind the inverse to the whole story.
             const currentMarkers=getSceneMarkers();
             const priorReceipt=currentMarkers.slothCollection;
@@ -2098,7 +2098,8 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 // Optional history failure must not discard a valid paid collection.
                 try {
                     const journal=createSlothUndoJournal({id,chatKey:key,roles,states:undoStates,chat,
-                        sourceIds:currentChunk.map(m=>m.id),markers:currentMarkers,chatIds:[ref.fileName,ref.chatId]},sha256);
+                        sourceIds:currentChunk.map(m=>m.id),markers:currentMarkers,chatIds:[ref.fileName,ref.chatId],
+                        hideRanges:approval.hideRanges},sha256);
                     const handle=await readUndoHistory(ref);
                     await writeUndoHistory(handle,journal);
                     undoHistory=handle;
@@ -2240,7 +2241,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                     'STMemoryBooks_SlothSideAfterFailure'),'STMemoryBooks');
             }
         }
-        if(undoHistory?.journal.phase==='prepared'&&receiptVerified&&!needsRecovery&&!sideFailed&&!reviewFailed&&hiddenMessages===0){
+        if(undoHistory?.journal.phase==='prepared'&&receiptVerified&&!needsRecovery&&!sideFailed&&!reviewFailed&&hiddenMessages!==null){
             try{
                 assertSlothBookRoles(ref,roleNames);
                 const fresh=new Map();
@@ -2840,11 +2841,11 @@ export async function runSlothUndoLatest({automatic=false}={}){
         };
         verifySource();
         if(!automatic){
-            const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review"><h3>'+html(t('Undo latest verified collection','STMemoryBooks_SlothUndoLatest'))+'</h3><p>'+html(t('Restore the books and collection checkpoint to before the latest collection? Changed sources or later edits block undo.','STMemoryBooks_SlothUndoConfirm'))+'</p></div>',POPUP_TYPE.CONFIRM,'',{
+            const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review"><h3>'+html(t('Undo latest verified collection','STMemoryBooks_SlothUndoLatest'))+'</h3><p>'+html(t('Restore the books, collection checkpoint and message visibility changed by the latest collection? Changed sources or later edits block undo.','STMemoryBooks_SlothUndoConfirm'))+'</p></div>',POPUP_TYPE.CONFIRM,'',{
                 okButton:t('Confirm','STMemoryBooks_Confirm'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
             if(await popup.show()!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
         }
-        const snapshot=canonicalSlothWriteSnapshot(chat);
+        let snapshot=canonicalSlothWriteSnapshot(chat);
         const verify=()=>{
             assertSlothBookRoles(ref,roles,true);assertSideRenameReady(ref);
             if(automatic&&extension_settings.STMemoryBooks.moduleSettings?.slothAutoRollbackEnabled!==true)throw Error('Automatic rollback was disabled.');
@@ -2877,6 +2878,18 @@ export async function runSlothUndoLatest({automatic=false}={}){
             verifyBeforeWrite:assertReviewedCache,verifyForward:verifyPersisted,
             resetCache:(name,book)=>worldInfoCache.set(name,structuredClone(book)),
         },{equals:(a,b)=>canonicalSlothWriteSnapshot(a)===canonicalSlothWriteSnapshot(b),label:'Sloth collection undo'});
+        if(journal.hiddenIds?.length){
+            const remaining=journal.hiddenIds.filter(id=>chat[id]?.is_system===true);
+            for(const [start,end] of slothSourceRanges(remaining)){
+                verify();await verifyPersisted();verify();
+                const restored=canonicalSlothWriteSnapshot(chat.map((message,id)=>id>=start&&id<=end
+                    ?{...message,is_system:false}:message));
+                await hideChatMessageRange(start,end,true);
+                if(getStmbChatKey()!==key||canonicalSlothWriteSnapshot(chat)!==restored)throw slothWriteConflict();
+                snapshot=restored;
+                await verifyPersisted();verify();
+            }
+        }
         await patchVerifiedSlothMetadata(ref,async markers=>{
             verify();
             for(const state of states){
@@ -2990,9 +3003,34 @@ export async function resetSlothTrackerCheckpoint(presetId,expectedRef=getCurren
 }
 
 
-// Native branches must never write through the parent's character defaults.
-// Copy only a verified saved tip. Earlier branches need an explicit fresh
-// pair (or manually assigned independent books); no guess at past Nexus state.
+export async function useSlothLinkedBooks(){
+    if(collectorBusy||isSlothRoleSyncPending())return {saved:false,reason:'busy'};
+    const ref=getCurrentStmbChatRef(),key=getStmbChatKey(ref),parent=getSlothBranchParent(ref);
+    const settings=extension_settings.STMemoryBooks;
+    const canShare=live=>canUseSlothLinkedBooks(live)&&getMemoryBooksMode(settings,live,key)==='sloth'&&
+        !getNexusChatRoleOverride(settings.nexusChatRoleOverrides,live,key);
+    if(!canShare(ref))return {saved:false,reason:'branch'};
+    collectorBusy=true;
+    try{
+        const warning=t('Use the character’s linked lorebooks for this chat? Memories may be shared with other chats using these books.',
+            'STMemoryBooks_SlothBranchUseLinkedConfirm');
+        const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review"><p>'+html(warning)+'</p></div>',
+            POPUP_TYPE.CONFIRM,'',{okButton:t('Confirm','STMemoryBooks_Confirm'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
+        if(await popup.show()!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
+        await patchVerifiedSlothMetadata(ref,(markers,metadata)=>{
+            const live=getCurrentStmbChatRef();
+            if(getStmbChatKey(live)!==key||getSlothBranchParent(live)!==parent||!canShare(live)||
+                metadata.main_chat!==ref.mainChat||markers.slothCollection||markers.slothUndoPending)throw slothWriteConflict();
+            return {...markers,slothUseLinkedParent:parent};
+        });
+        const stored=await readCurrentSlothChatForWrite(ref);
+        if(stored[0].chat_metadata.STMemoryBooks?.slothUseLinkedParent!==parent)throw slothWriteConflict();
+        invalidateSlothAutomaticProgress();
+        return {saved:true};
+    }finally{collectorBusy=false;}
+}
+
+// Copy only a verified saved tip. Earlier branches can start with empty books.
 export async function prepareSlothBranch({copy=false,automatic=false}={}){
     if(collectorBusy||isSlothRoleSyncPending())return {saved:false,reason:'busy'};
     const ref=structuredClone(getCurrentStmbChatRef()),key=getStmbChatKey(ref),settings=extension_settings.STMemoryBooks;
@@ -3017,6 +3055,8 @@ export async function prepareSlothBranch({copy=false,automatic=false}={}){
             assertSlothBranchTip(parentStored.slice(1),childStored.slice(1));
             parent.mainChat=String(parentStored[0].chat_metadata.main_chat||'');
             parentMarkers=parentStored[0].chat_metadata.STMemoryBooks||{};
+            parent.slothUseLinkedParent=parentMarkers.slothUseLinkedParent;
+            parent.slothBranchPrepared=!!parentMarkers.slothBranchSetup;
             if(parentMarkers.slothUndoPending||parentMarkers.slothSourceConflict||
                 selectSlothRecoveryRecord(parentKey,await slothRecoveryStore.read(parentKey),parentMarkers.slothCollectionDraft,slothPaidDrafts.get(parentKey)))
                 throw new Error('Resolve the parent’s pending recovery before copying.');

@@ -21,6 +21,6 @@ test('trackers count visible messages, stay independent and retain unchecked bac
 });
 test('tracker bounded processing keeps oldest unprocessed source rather than skipping it',()=>{
  const long=Array.from({length:500},(_,i)=>({mes:String(i)}));
- const p=planSlothTracker(long,'chat',null,5,fp);
+ const p=planSlothTracker(long,'chat',null,500,fp);
  assert.equal(p.ids.length,200);assert.equal(p.ids[0],0);assert.equal(p.ids.at(-1),199);assert.equal(p.attemptedThrough,499);
 });

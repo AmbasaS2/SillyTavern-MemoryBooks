@@ -222,5 +222,5 @@ test('advanced settings group AI, reminders, mini menu and chat management witho
     let last=-1;for(const x of order){const next=p.indexOf(x);assert.ok(next>last,x);last=next;}
     assert.equal((p.match(/class="stmb-sloth-settings-rule"/g)||[]).length,3);
     assert.match(p,/Works even when automatic collection is off/);
-    assert.match(p,/Collections that hide messages[^<]+cannot be undone/);
+    assert.match(p,/Undo the latest verified collection and its Hide changes in Memory Workshop/);
 });

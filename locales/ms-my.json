@@ -1,4 +1,8 @@
 {
+    "STMemoryBooks_SlothBranchUseLinked": "Teruskan dengan buku lore yang dipautkan",
+    "STMemoryBooks_SlothBranchUseLinkedConfirm": "Gunakan buku lore yang dipautkan kepada watak dalam sembang ini? Sembang yang menggunakan buku yang sama berkongsi ingatan.",
+    "STMemoryBooks_SlothBranchChooseBooks": "Pilih dahulu cara cabang ini menggunakan buku lore dalam Buku khusus sembang / cabang.",
+    "STMemoryBooks_SlothBranchOptionsHelp": "Gunakan buku lore yang dipautkan untuk meneruskan cerita yang sama. Untuk mengasingkan ingatan, salin buku dari penghujung sembang asal yang disimpan atau mulakan dengan buku kosong dari mesej terdahulu.",
     "STMemoryBooks_Profile_UseGlobalDefault": "Gunakan lalai global",
     "STMemoryBooks_Profile_MissingFallback": "Profil tiada — menggunakan lalai",
     "STMemoryBooks_Profile_RememberChat": "Pilihan profil diingati untuk sembang ini.",
@@ -2142,9 +2146,9 @@
     "STMemoryBooks_SlothMiniRecoverFirst": "Kumpul memori dahulu untuk menyemak respons yang disimpan.",
     "STMemoryBooks_SlothMiniSource": "Sumber",
     "STMemoryBooks_SlothMiniChatRange": "Julat mesej sembang",
-    "STMemoryBooks_SlothUndoHelp": "Hidupkan sebelum kutipan untuk menyimpan sejarah terakhir yang disahkan. Kutipan dengan mesej disembunyikan, persediaan awal, buku baharu atau konflik tidak boleh dibuat asal. Pemulihan automatik memerlukan pemadaman tepat di hujung chat.",
+    "STMemoryBooks_SlothUndoHelp": "Kutipan terakhir yang disahkan boleh dibuat asal di Bengkel Ingatan, termasuk mesej yang disembunyikannya. Pilihan ini turut mengaktifkan pemulihan automatik apabila pemadaman tepat di hujung chat disahkan.",
     "STMemoryBooks_SlothUndoLatest": "Batalkan pengumpulan disahkan terakhir",
-    "STMemoryBooks_SlothUndoConfirm": "Pulihkan buku dan titik pengumpulan sebelumnya? Perubahan sumber atau buku menghalang pembatalan.",
+    "STMemoryBooks_SlothUndoConfirm": "Pulihkan buku, titik kutipan dan keterlihatan yang diubah dalam kutipan terakhir? Perubahan sumber atau buku menghalang pembatalan.",
     "STMemoryBooks_SlothUndoDone": "Pengumpulan terakhir dipulihkan.",
     "STMemoryBooks_SlothUndoPending": "Selesaikan pembatalan yang terganggu di Bengkel Memori dahulu.",
     "STMemoryBooks_SlothTrackerInterval": "Selang penjejak (0 = mati)",
@@ -2165,6 +2169,6 @@
     "STMemoryBooks_SlothAdvancedReminders": "Peringatan",
     "STMemoryBooks_SlothAdvancedMiniMenu": "Menu mini",
     "STMemoryBooks_SlothAdvancedChat": "Pengurusan chat dan ingatan",
-    "STMemoryBooks_SlothUndoEnabled": "Buat asal kutipan / pemulihan automatik",
+    "STMemoryBooks_SlothUndoEnabled": "Pemulihan automatik selepas pemadaman",
     "STMemoryBooks_SlothReminderHelp": "Berfungsi walaupun kutipan automatik dimatikan. Hanya mengira mesej kelihatan yang belum dikutip selepas titik mula; tidak memanggil AI."
 }

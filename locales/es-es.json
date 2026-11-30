@@ -1,4 +1,8 @@
 {
+    "STMemoryBooks_SlothBranchUseLinked": "Continuar con los libros vinculados",
+    "STMemoryBooks_SlothBranchUseLinkedConfirm": "¿Usar en este chat los libros vinculados al personaje? Los chats que usan los mismos libros comparten recuerdos.",
+    "STMemoryBooks_SlothBranchChooseBooks": "Primero elige cómo usa los libros esta rama en Libros por chat / ramas.",
+    "STMemoryBooks_SlothBranchOptionsHelp": "Usa los libros vinculados para continuar la misma historia. Para separar los recuerdos, copia los libros al final guardado del chat original o empieza con libros vacíos desde un punto anterior.",
     "STMemoryBooks_Profile_UseGlobalDefault": "Usar el valor predeterminado global",
     "STMemoryBooks_Profile_MissingFallback": "Falta el perfil — se usa el predeterminado",
     "STMemoryBooks_Profile_RememberChat": "La selección del perfil se recuerda para este chat.",
@@ -2142,9 +2146,9 @@
     "STMemoryBooks_SlothMiniRecoverFirst": "Primero recopila recuerdos para revisar la respuesta conservada.",
     "STMemoryBooks_SlothMiniSource": "Origen",
     "STMemoryBooks_SlothMiniChatRange": "Intervalo de mensajes del chat",
-    "STMemoryBooks_SlothUndoHelp": "Actívalo antes de recopilar para conservar el último historial verificado. No se pueden deshacer recopilaciones que ocultan mensajes, configuración inicial, nuevos libros o conflictos. La reversión automática exige una eliminación exacta al final del chat.",
+    "STMemoryBooks_SlothUndoHelp": "Puedes deshacer la última recopilación verificada en el Taller de memoria, incluidos los mensajes que ocultó. Esta opción también activa la reversión automática tras verificar una eliminación exacta al final del chat.",
     "STMemoryBooks_SlothUndoLatest": "Deshacer la última recopilación verificada",
-    "STMemoryBooks_SlothUndoConfirm": "¿Restaurar los libros y el punto de recopilación anterior? Los cambios en las fuentes o libros lo impiden.",
+    "STMemoryBooks_SlothUndoConfirm": "¿Restaurar los libros, el punto de recopilación y la visibilidad que cambió en la última recopilación? Los cambios en las fuentes o libros lo impiden.",
     "STMemoryBooks_SlothUndoDone": "Última recopilación restaurada.",
     "STMemoryBooks_SlothUndoPending": "Completa la reversión interrumpida en el Taller de recuerdos.",
     "STMemoryBooks_SlothTrackerInterval": "Intervalo del rastreador (0 = desactivado)",
@@ -2165,6 +2169,6 @@
     "STMemoryBooks_SlothAdvancedReminders": "Recordatorios",
     "STMemoryBooks_SlothAdvancedMiniMenu": "Minimenú",
     "STMemoryBooks_SlothAdvancedChat": "Gestión del chat y recuerdos",
-    "STMemoryBooks_SlothUndoEnabled": "Deshacer recopilación / reversión automática",
+    "STMemoryBooks_SlothUndoEnabled": "Reversión automática tras eliminar mensajes",
     "STMemoryBooks_SlothReminderHelp": "Funciona aunque la recopilación automática esté desactivada. Solo cuenta los mensajes visibles aún no recopilados desde el punto de inicio; no llama a la IA."
 }
