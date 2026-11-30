@@ -25,9 +25,9 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 **선택형 트래커 / 분기:** 사이드 프롬프트에서 기존 사용자 정의 프롬프트 공유 및 실행 주기(0=끄기)를 설정할 수 있습니다. 트래커는 별도 검토·저장 기록을 사용하며 메시지를 숨기지 않습니다. 분기 채팅은 별도 설정 없이 캐릭터의 연결된 로어북을 사용합니다. 기억을 분리하려면 **로어북 준비 → 채팅별 로어북 / 분기**에서 원본 로어북 복사(마지막 저장 시점) 또는 빈 로어북으로 시작을 선택하세요. 자동 복사나 강제 선택 절차는 없습니다.
 
-**Summary review AI (optional):** In Collection settings, enable Review and retry summaries and select Summary review AI. Use collection AI inherits the current collection profile; selecting a different Memory Books or SillyTavern connection profile affects only the optional second review request. Disabled review and retained-response reuse do not trigger an extra request. A missing or failed review profile does not silently switch to another provider; original draft validation remains in place.
+**Summary review AI (optional):** In Collection settings, enable Review and retry summaries. Select Summary review AI under Advanced settings → AI settings. Use collection AI inherits the current collection profile; selecting a different Memory Books or SillyTavern connection profile affects only the optional second review request. Disabled review and retained-response reuse do not trigger an extra request. A missing or failed review profile does not silently switch to another provider; original draft validation remains in place.
 
-**요약 검증 AI (선택):** 수집 설정에서 요약 검증 및 재시도를 켜고 요약 검증 AI를 선택합니다. 수집 AI 사용이 기본값이며 메모리북 또는 실리태번 연결 프로필을 별도로 지정할 수 있습니다. 첫 수집 AI에는 영향을 주지 않습니다. 검증을 끄거나 보류 응답을 재사용하면 추가 요청을 하지 않습니다.
+**요약 검증 AI (선택):** 수집 설정에서 요약 검증 및 재시도를 켜고, 고급 설정 → AI 설정에서 요약 검증 AI를 선택합니다. 수집 AI 사용이 기본값이며 메모리북 또는 실리태번 연결 프로필을 별도로 지정할 수 있습니다. 첫 수집 AI에는 영향을 주지 않습니다. 검증을 끄거나 보류 응답을 재사용하면 추가 요청을 하지 않습니다.
 
 **Side Prompt draft translation:** Use View translation / View original in a draft review. Advanced settings → Side Prompt translation AI selects a separate profile or inherits collection AI. The preview is not saved. Reminder and mini-menu options appear only when enabled.
 

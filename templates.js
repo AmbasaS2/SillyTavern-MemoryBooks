@@ -205,21 +205,6 @@ export const settingsTemplate = Handlebars.compile(`
           <button type="button" id="stmb-sloth-summary-review-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-summary-review-help" aria-label="Review and retry summaries" data-i18n="[aria-label]STMemoryBooks_SlothSummaryReview"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
         </div>
         <small id="stmb-sloth-summary-review-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothSummaryReviewHelp" hidden>Check for major omissions or distortions. Up to one extra request uses the selected review AI; reusing a retained response makes no extra request.</small>
-        <label for="stmb-sloth-review-profile" class="stmb-sloth-select-row">
-          <span data-i18n="STMemoryBooks_SlothReviewAI">Summary review AI</span>
-          <select id="stmb-sloth-review-profile" class="text_pole" {{#unless slothSummaryReview}}disabled{{/unless}}>
-            <option value="inherit" {{#if slothReviewInherit}}selected{{/if}} data-i18n="STMemoryBooks_SlothMaintenanceInherit">Use collection AI</option>
-            {{#if slothReviewMissing}}
-            <option value="{{slothReviewValue}}" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
-            {{/if}}
-            {{#each slothProfiles}}
-            <option value="{{@index}}" {{#if isReviewProfile}}selected{{/if}}>{{name}}</option>
-            {{/each}}
-            {{#each slothConnectionProfiles}}
-            <option value="st:{{id}}" {{#if reviewSelected}}selected{{/if}} title="{{model}}">{{name}}</option>
-            {{/each}}
-          </select>
-        </label>
         </div>
         <hr class="stmb-sloth-settings-rule">
         <div data-stmb-prompt-library-slot="summary"></div>
@@ -296,21 +281,23 @@ export const settingsTemplate = Handlebars.compile(`
               <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-remember-profile-help" aria-label="Remember collection AI for this chat" data-i18n="[aria-label]STMemoryBooks_SlothRememberProfile"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
             </div>
             <small id="stmb-sloth-remember-profile-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothRememberProfileHelp" hidden>When enabled, the collection AI selection is saved only for this chat. When disabled, this chat follows the default collection AI and selection changes update the default.</small>
-            <label for="stmb-sloth-maintenance-profile" class="stmb-sloth-select-row">
-              <span data-i18n="STMemoryBooks_SlothMaintenanceAI">Memory Workshop AI</span>
-              <select id="stmb-sloth-maintenance-profile" class="text_pole">
-                <option value="inherit" {{#if slothMaintenanceInherit}}selected{{/if}} data-i18n="STMemoryBooks_SlothMaintenanceInherit">Use collection AI</option>
-                {{#if slothMaintenanceMissing}}
-                <option value="{{slothMaintenanceValue}}" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
+            {{#if slothCharacterAvailable}}
+            <label for="stmb-sloth-review-profile" class="stmb-sloth-select-row">
+              <span data-i18n="STMemoryBooks_SlothReviewAI">Summary review AI</span>
+              <select id="stmb-sloth-review-profile" class="text_pole" {{#unless slothSummaryReview}}disabled{{/unless}}>
+                <option value="inherit" {{#if slothReviewInherit}}selected{{/if}} data-i18n="STMemoryBooks_SlothMaintenanceInherit">Use collection AI</option>
+                {{#if slothReviewMissing}}
+                <option value="{{slothReviewValue}}" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
                 {{/if}}
                 {{#each slothProfiles}}
-                <option value="{{@index}}" {{#if isMaintenanceProfile}}selected{{/if}}>{{name}}</option>
+                <option value="{{@index}}" {{#if isReviewProfile}}selected{{/if}}>{{name}}</option>
                 {{/each}}
                 {{#each slothConnectionProfiles}}
-                <option value="st:{{id}}" {{#if maintenanceSelected}}selected{{/if}} title="{{model}}">{{name}}</option>
+                <option value="st:{{id}}" {{#if reviewSelected}}selected{{/if}} title="{{model}}">{{name}}</option>
                 {{/each}}
               </select>
             </label>
+            {{/if}}
             <label for="stmb-sloth-side-translation-profile" class="stmb-sloth-select-row">
               <span data-i18n="STMemoryBooks_SlothSideTranslationAI">Side Prompt translation AI</span>
               <select id="stmb-sloth-side-translation-profile" class="text_pole">
@@ -323,6 +310,21 @@ export const settingsTemplate = Handlebars.compile(`
                 {{/each}}
                 {{#each slothConnectionProfiles}}
                 <option value="st:{{id}}" {{#if translationSelected}}selected{{/if}} title="{{model}}">{{name}}</option>
+                {{/each}}
+              </select>
+            </label>
+            <label for="stmb-sloth-maintenance-profile" class="stmb-sloth-select-row">
+              <span data-i18n="STMemoryBooks_SlothMaintenanceAI">Memory Workshop AI</span>
+              <select id="stmb-sloth-maintenance-profile" class="text_pole">
+                <option value="inherit" {{#if slothMaintenanceInherit}}selected{{/if}} data-i18n="STMemoryBooks_SlothMaintenanceInherit">Use collection AI</option>
+                {{#if slothMaintenanceMissing}}
+                <option value="{{slothMaintenanceValue}}" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
+                {{/if}}
+                {{#each slothProfiles}}
+                <option value="{{@index}}" {{#if isMaintenanceProfile}}selected{{/if}}>{{name}}</option>
+                {{/each}}
+                {{#each slothConnectionProfiles}}
+                <option value="st:{{id}}" {{#if maintenanceSelected}}selected{{/if}} title="{{model}}">{{name}}</option>
                 {{/each}}
               </select>
             </label>
