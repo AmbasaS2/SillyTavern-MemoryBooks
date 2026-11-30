@@ -632,7 +632,7 @@ function isDeepSeekFlashModel(model) {
 
 export async function composeApprovedSlothCollection(options) {
     const {nexus,messages,plan,profile,settings,signal=null,initial=false,partialSource=false,
-        reviewSummaries=false,verifyOrigin=()=>{}} = options;
+        reviewSummaries=false,reviewProfile=profile,verifyOrigin=()=>{}} = options;
     const events = plan.events;
     const deepSeekFlash=isDeepSeekFlashModel(slothCollectionModel(profile));
     const prompt = approvedSlothCollectionPrompt({...options,deepSeekFlash});
@@ -652,14 +652,18 @@ export async function composeApprovedSlothCollection(options) {
         if (!reviewSummaries || error.code !== 'STMB_SLOTH_MALFORMED_JSON') throw error;
         verifyOrigin();
         repeated = true;
-        response = await ask(prompt+'\n\nThe previous response was unreadable. Keep every summary and Nexus edit concise enough to finish the JSON within the response limit.','Approved collection retry',parseDraft);
+        if(reviewProfile===null)throw error;
+        const retryAsk=reviewProfile===profile?ask:requester(reviewProfile,settings,signal,true);
+        response = await retryAsk(prompt+'\n\nThe previous response was unreadable. Keep every summary and Nexus edit concise enough to finish the JSON within the response limit.','Approved collection retry',parseDraft);
     }
     verifyOrigin();
     const drafts = readSlothBatchScenes(response,events);
     let reviewFailed = false;
     if (reviewSummaries && !repeated && events.length) {
         try {
-            const repairs = await reviewSlothSceneDrafts({events,messages,scenes:drafts,settings,ask});
+            if(reviewProfile===null)throw new Error('Missing summary review profile.');
+            const reviewAsk=reviewProfile===profile?ask:requester(reviewProfile,settings,signal,true,()=>{},verifyOrigin);
+            const repairs = await reviewSlothSceneDrafts({events,messages,scenes:drafts,settings,ask:reviewAsk});
             for (const [id,repair] of repairs) drafts.set(id,repair);
         } catch (error) {
             reviewFailed = true;
@@ -675,7 +679,7 @@ export async function composeApprovedSlothCollection(options) {
 /** One generation per source chunk; existing memories are reference only. */
 export async function composeSingleSlothCollection(options) {
     const {nexus,memory,messages,profile,settings,characterContext='',initial=false,
-        partialSource=false,signal=null,verifyOrigin=()=>{},reviewSummaries=false,
+        partialSource=false,signal=null,verifyOrigin=()=>{},reviewSummaries=false,reviewProfile=profile,
         rawDraft=null,onDraft=()=>{},lockedScenes=[],committedEdits=[],strictNexusEvidence=typeof rawDraft!=='string',evidencePolicyVersion=4,onRequestMetric=null,onPhase=null,
         legacyNpcEdits=typeof rawDraft==='string'}=options;
     const ids=messages.map(m=>m.id);
@@ -761,7 +765,9 @@ export async function composeSingleSlothCollection(options) {
     if(reviewSummaries&&!replayed&&plan.events.length){
         onPhase?.('Reviewing summaries','STMemoryBooks_SlothMiniReviewing');
         try {
-            const repairs=await reviewSlothSceneDrafts({events:plan.events,messages,scenes:drafts,settings,ask});
+            if(reviewProfile===null)throw new Error('Missing summary review profile.');
+            const reviewAsk=reviewProfile===profile?ask:requester(reviewProfile,settings,signal,true,()=>{},verifyOrigin,onRequestMetric);
+            const repairs=await reviewSlothSceneDrafts({events:plan.events,messages,scenes:drafts,settings,ask:reviewAsk});
             for(const [id,repair] of repairs)drafts.set(id,repair);
         }catch(error){reviewFailed=true;console.warn('Collection summary review failed; keeping original drafts.',error);}
         verifyOrigin();

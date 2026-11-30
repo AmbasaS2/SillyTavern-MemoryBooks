@@ -46,3 +46,12 @@ export function setGlobalSlothProfileChoice(settings,choice){
     }else return false;
     return true;
 }
+
+/** An explicit missing review profile stays missing; never fall back to another paid provider. */
+export function resolveSlothReviewProfile(settings,collectionProfile,choice=settings?.moduleSettings?.slothReviewProfile){
+    if(!choice)return collectionProfile;
+    if(choice.kind!=='connection'&&choice.kind!=='profile')return null;
+    const resolved=resolveSlothProfileChoice(settings,choice);
+    return resolved.stConnectionProfileId?{stConnectionProfileId:resolved.stConnectionProfileId}:
+        choice.kind==='profile'?(settings.profiles?.[resolved.profileIndex]??null):null;
+}

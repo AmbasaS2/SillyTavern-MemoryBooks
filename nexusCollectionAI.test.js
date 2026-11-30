@@ -269,7 +269,7 @@ test('approved collection uses one request and retains the valid scenes even ove
         readSlothNexusEdits:raw=>({edits:raw.edits,skippedNexusEdits:0}),
         requester:(_profile,_settings,_signal,singleAttempt)=>async (prompt,phase,parseDraft)=>{
             assert.equal(singleAttempt,true);
-            calls.push({prompt,phase});
+            calls.push({prompt,phase,profile:_profile});
             if(phase==='Summary review') {
                 if(repairResponse instanceof Error) throw repairResponse;
                 return repairResponse;
@@ -349,6 +349,14 @@ test('approved collection uses one request and retains the valid scenes even ove
     assert.equal(calls.length,2);
     assert.equal(withoutReview.reviewFailed,true);
     assert.equal(withoutReview.scenes[0].content,result.scenes[0].content);
+    calls.length=0;
+    repairResponse={repairs:[]};
+    const collectionProfile={model:'collector'},reviewProfile={model:'reviewer'};
+    await run({...options,profile:collectionProfile,reviewProfile,reviewSummaries:true});
+    assert.deepEqual(calls.map(c=>c.profile),[collectionProfile,reviewProfile]);
+    calls.length=0;
+    const missing=await run({...options,profile:collectionProfile,reviewProfile:null,reviewSummaries:true});
+    assert.equal(missing.reviewFailed,true);assert.equal(calls.length,1);
 });
 
 test('Nexus edits without citations are accepted; structural conflicts are skipped independently', () => {

@@ -11413,8 +11413,10 @@ function buildSlothTemplateData(settings) {
   const slothMarkers=getSceneMarkers();
   const maintenance=settings.moduleSettings.slothMaintenanceProfile;
   const maintenanceValue=maintenance?getSlothProfileOptionValue(settings,maintenance):'inherit';
+  const review=settings.moduleSettings.slothReviewProfile;
+  const reviewValue=review?getSlothProfileOptionValue(settings,review):'inherit';
   const slothConnectionProfiles = listChatCompletionProfiles(globalThis.SillyTavern?.getContext?.())
-    .map(({ id, name, model }) => ({ id, name, model, selected: id === stConnectionProfileId, maintenanceSelected:'st:'+id===maintenanceValue }));
+    .map(({ id, name, model }) => ({ id, name, model, selected: id === stConnectionProfileId, maintenanceSelected:'st:'+id===maintenanceValue, reviewSelected:'st:'+id===reviewValue }));
   const slothComposerIconId = getSlothComposerIcon(settings);
   const slothComposerIcons = Object.entries(SLOTH_COMPOSER_ICONS).map(([id,[label,key]]) => ({
     id, title:translate(label,'STMemoryBooks_'+key), selected:id===slothComposerIconId,
@@ -11448,6 +11450,7 @@ function buildSlothTemplateData(settings) {
       name: profile.isBuiltinCurrentST ? translate('Current SillyTavern Settings','STMemoryBooks_Profile_CurrentST') : profile.name,
       isSlothProfile: index === slothProfileIndex,
       isMaintenanceProfile:String(index)===maintenanceValue,
+      isReviewProfile:String(index)===reviewValue,
     })),
     slothRememberProfile:!!slothMarkers.slothChatProfile,
     slothSourceConflict:!!getSlothSourceConflict(slothMarkers,getStmbChatKey(slothChatRef)),
@@ -11459,6 +11462,9 @@ function buildSlothTemplateData(settings) {
     slothMaintenanceInherit:!maintenance,
     slothMaintenanceMissing:maintenanceValue==='missing'||(maintenanceValue.startsWith('st:')&&!slothConnectionProfiles.some(profile=>profile.maintenanceSelected)),
     slothMaintenanceValue:maintenanceValue,
+    slothReviewInherit:!review,
+    slothReviewMissing:reviewValue==='missing'||(reviewValue.startsWith('st:')&&!slothConnectionProfiles.some(profile=>profile.reviewSelected)),
+    slothReviewValue:reviewValue,
     slothRoleActive,
     slothModeActive,
     slothFirstSetup,
@@ -11948,6 +11954,7 @@ function syncSlothProfileSelectors(popup,settings) {
   const values={
     'stmb-sloth-profile-select':current,
     'stmb-sloth-maintenance-profile':maintenance?getSlothProfileOptionValue(settings,maintenance):'inherit',
+    'stmb-sloth-review-profile':settings.moduleSettings.slothReviewProfile?getSlothProfileOptionValue(settings,settings.moduleSettings.slothReviewProfile):'inherit',
   };
   for(const [id,value] of Object.entries(values)){
     const select=popup.dlg.querySelector('#'+id);
@@ -11958,6 +11965,7 @@ function syncSlothProfileSelectors(popup,settings) {
       option.disabled=true;option.dataset.stmbMissingProfile='true';select.append(option);
     }
     if(select.value!==value)select.value=value;
+    if(id==='stmb-sloth-review-profile')select.disabled=settings.moduleSettings.slothSummaryReview!==true;
   }
   const remember=popup.dlg.querySelector('#stmb-sloth-remember-profile');
   if(remember)remember.checked=!!markers.slothChatProfile;
@@ -13133,6 +13141,8 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
     }
     if (e.target.matches('#stmb-sloth-summary-review')) {
       settings.moduleSettings.slothSummaryReview = e.target.checked;
+      const reviewProfile=popupElement.querySelector('#stmb-sloth-review-profile');
+      if(reviewProfile)reviewProfile.disabled=!e.target.checked;
       await saveSettings();
       return;
     }
@@ -13513,7 +13523,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       return;
     }
 
-    if(e.target.matches('#stmb-sloth-profile-select, #stmb-sloth-remember-profile, #stmb-sloth-maintenance-profile')){
+    if(e.target.matches('#stmb-sloth-profile-select, #stmb-sloth-remember-profile, #stmb-sloth-maintenance-profile, #stmb-sloth-review-profile')){
       if(currentPopupInstance?.stmbSlothChatKey!==getStmbChatKey()||getMemoryBooksMode(settings,getCurrentStmbChatRef())!=='sloth'){
         syncSlothProfileSelectors(currentPopupInstance,settings);return;
       }
@@ -13525,12 +13535,13 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
           markers.slothChatProfile=structuredClone(choice);
         }else delete markers.slothChatProfile;
         saveMetadataForCurrentContext();
-      }else if(id==='stmb-sloth-maintenance-profile'){
-        if(e.target.value==='inherit')delete settings.moduleSettings.slothMaintenanceProfile;
+      }else if(id==='stmb-sloth-maintenance-profile'||id==='stmb-sloth-review-profile'){
+        const setting=id==='stmb-sloth-review-profile'?'slothReviewProfile':'slothMaintenanceProfile';
+        if(e.target.value==='inherit')delete settings.moduleSettings[setting];
         else {
           const choice=parseSlothProfileChoice(settings,e.target.value);
           if(!choice)return;
-          settings.moduleSettings.slothMaintenanceProfile=choice;
+          settings.moduleSettings[setting]=choice;
         }
         await saveSettings();
       }else{
