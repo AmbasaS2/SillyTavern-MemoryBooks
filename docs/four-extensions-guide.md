@@ -96,7 +96,7 @@ Latest three eligible completed Scenes stay always-on; older managed Scenes rota
 <details>
 <summary>Collection and Hide</summary>
 
-Normal collection has no plan approval popup. Default one request per source chunk; optional review can add one. Validated results save; unfinished/unverified source stays. Retained responses may be safely reused. Manual Hide is opt-in, only for verified saved ranges. Automatic collection does not auto-Hide. Hide does not delete chat.
+Normal collection has no plan approval popup. Default one request per source chunk; optional review can add one. Validated results save; unfinished/unverified source stays. Retained responses may be safely reused. Hide is opt-in, only for verified saved ranges. The same Hide and recent-message settings apply to manual and automatic collection. Hide does not delete chat.
 
 </details>
 
@@ -120,7 +120,7 @@ Not there? Right-click/long-press → **View Lore Insight.**
 
 - Inserted: confirmed items and reasons.
 - Activated but not inserted: confirmed exclusions and reasons.
-- Unconfirmed: count only. Unknown does not mean excluded.
+- Unconfirmed: count and collapsed details in WorldInfo Info .26 or later. Unknown does not mean excluded.
 
 See book/reason token estimates. Click terms/icons for explanations.
 
@@ -376,7 +376,7 @@ Jev는 이미 저장된 기억 중 이번 장면에 필요한 것을 고르는 A
 
 일반 수집은 계획 승인 팝업 없이 검증된 결과를 저장합니다. 기본 구간당 한 요청, 선택 검증은 추가 요청이 발생할 수 있어요. 진행 중·검증되지 않은 원문은 남겨 둡니다. 보류 응답은 조건이 맞으면 검토·재사용할 수 있습니다.
 
-수동 Hide는 고급 설정에서 켜야 합니다(기본 꺼짐). 저장 확인된 범위만 숨기며, 채팅 삭제가 아닙니다. 자동 수집은 자동으로 Hide하지 않아요.
+Hide는 고급 설정에서 켜야 합니다(기본 꺼짐). 수동·자동 수집에 같은 Hide 및 최근 메시지 유지 설정을 적용하며, 저장 확인된 범위만 숨깁니다. 채팅 삭제가 아닙니다.
 
 </details>
 
@@ -416,7 +416,7 @@ Jev는 이미 저장된 기억 중 이번 장면에 필요한 것을 고르는 A
 
 - 주입된 로어: 실제 요청에 들어간 항목과 이유
 - 발동했지만 주입되지 않은 로어: 확인된 제외 항목과 이유
-- 주입 미확인: 개수로 표시 (미확인은 미주입이 아닙니다!)
+- 주입 미확인: 개수와 접힌 상세 목록 (월드인포인포 .26 이상). 미확인은 미주입이 아닙니다!
 
 책별·발동 방식별 토큰도 확인할 수 있어요. 짧은 용어나 아이콘은 눌러 보면 설명이 펼쳐집니다.
 

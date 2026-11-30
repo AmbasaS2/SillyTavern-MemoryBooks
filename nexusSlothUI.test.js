@@ -223,7 +223,7 @@ test('branch options are optional, collapsed and mutually exclusive; the regular
 });
 test('advanced settings group AI, reminders, mini menu and chat management without reordering related controls apart',()=>{
     const html=file('./templates.js');const p=html.slice(html.indexOf('id="stmb-sloth-advanced"'),html.indexOf('id="stmb-manage-memories"'));
-    const order=['SlothAdvancedAI','stmb-sloth-remember-profile','stmb-sloth-maintenance-profile','SlothAdvancedReminders','stmb-sloth-memory-reminders','stmb-sloth-memory-reminder-interval','SlothAdvancedMiniMenu','stmb-sloth-composer-enabled','stmb-sloth-composer-size','SlothAdvancedChat','stmb-sloth-auto-link-character-books','stmb-sloth-auto-rollback','stmb-sloth-hide-after','stmb-sloth-hide-recent'];
+    const order=['SlothAdvancedAI','stmb-sloth-remember-profile','stmb-sloth-review-profile','stmb-sloth-side-translation-profile','stmb-sloth-maintenance-profile','SlothAdvancedReminders','stmb-sloth-memory-reminders','stmb-sloth-memory-reminder-interval','SlothAdvancedMiniMenu','stmb-sloth-composer-enabled','stmb-sloth-composer-size','SlothAdvancedChat','stmb-sloth-auto-link-character-books','stmb-sloth-auto-rollback','stmb-sloth-hide-after','stmb-sloth-hide-recent'];
     let last=-1;for(const x of order){const next=p.indexOf(x);assert.ok(next>last,x);last=next;}
     assert.equal((p.match(/class="stmb-sloth-settings-rule"/g)||[]).length,3);
     assert.match(p,/Works even when automatic collection is off/);
@@ -324,7 +324,13 @@ test('Sloth Side Prompt settings omit the built-in restore toolbar',()=>{
 test('summary review model selector is independent and disabled when optional review is off',()=>{
     const html=file('./templates.js'),source=file('./index.js');
     const start=html.indexOf('id="stmb-sloth-review-profile"'),end=html.indexOf('</select>',start);
-    assert.ok(start>html.indexOf('id="stmb-sloth-summary-review"'));
+    const toggle=html.indexOf('id="stmb-sloth-summary-review"');
+    const collection=html.indexOf('id="stmb-sloth-collection-settings"');
+    const advanced=html.indexOf('id="stmb-sloth-advanced"');
+    assert.ok(collection<toggle&&toggle<advanced);
+    assert.ok(advanced<start&&start<html.indexOf('id="stmb-sloth-side-translation-profile"'));
+    assert.equal((html.match(/id="stmb-sloth-review-profile"/g)||[]).length,1);
+    assert.match(html.slice(advanced,end),/\{\{#if slothCharacterAvailable\}\}[\s\S]+?id="stmb-sloth-review-profile"/);
     const select=html.slice(start,end);
     assert.match(select,/unless slothSummaryReview/);
     assert.match(select,/value="inherit"/);
