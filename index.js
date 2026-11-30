@@ -86,7 +86,7 @@ import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCo
   hasPendingSlothSideRename, SLOTH_RENAME_RETRIED_EVENT,
   getSlothAutomaticProgress, invalidateSlothAutomaticProgress, isSlothOperationBusy, hasSlothPaidDraft,
   refreshSlothPaidDraft, isSlothRecoveryUnavailable, getSlothCollectionBoundary, setSlothCollectionBoundary, runSlothUndoLatest, runSlothTrackers, prepareSlothBranch, migrateSlothNpcBook, bindExistingSlothNpcBook } from './nexusCollectorRuntime.js';
-import { SLOTH_NPC_RECORDS_ID,canBindSlothNpcBook,isSlothNpcBoundBook,hasSlothNpcChatBinding } from './slothNpcRecords.js';
+import { SLOTH_NPC_RECORDS_ID,getSlothNpcBookOptionsGuard,isSlothNpcBoundBook,hasSlothNpcChatBinding } from './slothNpcRecords.js';
 import { createSlothMiniMenu, parseSlothMiniRange, parseSlothMiniStart } from './slothMiniMenu.js';
 import { getSlothSidePresets, getConfiguredSlothSidePresets, getRunnableSlothSidePresets,getSlothSideDestination,
   isSlothSideLinked, setSlothSideLinked, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
@@ -207,7 +207,7 @@ import {
   showClipReviewSuggestionsPopup,
 } from "./clipReview.js";
 import { CLIP_REVIEW_METADATA_KEY, normalizeMemoryAssistanceMode } from "./clipReviewPolicy.js";
-import { collectSetRuntimeMacros, listSets, listTemplates } from "./sidePromptsManager.js";
+import { collectSetRuntimeMacrosFromDocument, loadSidePrompts, listSets, listTemplates } from "./sidePromptsManager.js";
 import {
   normalizeDefaultSidePromptSetKeys,
   normalizeSidePromptSetKey,
@@ -2576,50 +2576,43 @@ function isManualSidePromptEnabled(template) {
   );
 }
 
+let sidePromptCacheSequence = 0;
 async function refreshSidePromptCache() {
+  const sequence = ++sidePromptCacheSequence;
   try {
-    const tpls = await listTemplates();
-    sidePromptNameCache = (tpls || [])
-      .map((t) => ({
-        name: t.name,
-        runtimeMacros: collectTemplateRuntimeMacros(t),
-        manualEnabled: isManualSidePromptEnabled(t),
-      }));
-    const sets = await listSets();
-    const settledSets = await Promise.allSettled((sets || []).map(async (set) => ({
-      name: set.name,
-      runtimeMacros: await collectSetRuntimeMacros(set),
-    })));
-    sidePromptSetNameCache = settledSets
-      .filter((result) => {
-        if (result.status === "fulfilled") return true;
-        console.warn('🦥 STMemoryBooks', 
-          translate(
-            "STMemoryBooks: side prompt cache refresh failed",
-            "index.warn.sidePromptCacheRefreshFailed",
-          ),
-          result.reason,
-        );
-        return false;
-      })
-      .map((result) => result.value);
+    const data = await loadSidePrompts();
+    if (sequence !== sidePromptCacheSequence) return;
+    const recentFirst = (a,b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || '');
+    const templates = Object.values(data.prompts || {}).sort(recentFirst);
+    const sets = Object.values(data.sets || {}).sort(recentFirst);
+    const nextTemplates = templates.map(t => ({
+      name: t.name,
+      runtimeMacros: collectTemplateRuntimeMacros(t),
+      manualEnabled: isManualSidePromptEnabled(t),
+    }));
+    const nextSets = [];
+    for (const set of sets) {
+      try {
+        nextSets.push({name:set.name,runtimeMacros:collectSetRuntimeMacrosFromDocument(data,set)});
+      } catch(error) {
+        console.warn('🦥 STMemoryBooks', translate(
+          "STMemoryBooks: side prompt cache refresh failed",
+          "index.warn.sidePromptCacheRefreshFailed",
+        ),error);
+      }
+    }
+    sidePromptNameCache = nextTemplates;
+    sidePromptSetNameCache = nextSets;
   } catch (e) {
-    console.warn('🦥 STMemoryBooks', 
+    console.warn('🦥 STMemoryBooks',
       translate(
         "STMemoryBooks: side prompt cache refresh failed",
         "index.warn.sidePromptCacheRefreshFailed",
-      ),
-      e,
+      ), e,
     );
   }
 }
 window.addEventListener("stmb-sideprompts-updated", refreshSidePromptCache);
-// Preload cache early so suggestions are available even before init() completes
-try {
-  refreshSidePromptCache();
-} catch (e) {
-  /* noop */
-}
 
 function findCachedSidePromptByName(name, entries = sidePromptNameCache) {
   const target = String(name || "").toLowerCase();
@@ -11435,14 +11428,17 @@ function buildSlothTemplateData(settings) {
   const slothChatKey=getStmbChatKey(slothChatRef);
   const isReserved=makeSlothBranchBookGuard(settings,slothChatKey,!!slothBranchSelection);
   const forbidden=slothBranchSelection?slothBranchForbiddenBooks(settings,slothChatRef,slothChatKey):new Set();
-  const roleAllowed=name=>!isReserved(name)&&!forbidden.has(name)&&!isSlothNpcBoundBook(settings,name);
   const npcName=getSlothSideDestination(settings,SLOTH_NPC_RECORDS_ID,slothChatRef).book;
   const npcChatScope=!!slothBranchSelection||hasSlothNpcChatBinding(settings,slothChatRef,slothChatKey);
-  const npcOptions=sloth.worldNames.filter(name=>canBindSlothNpcBook(settings,slothChatRef,name,npcChatScope)&&!isReserved(name)&&
-      (sloth.linkedBooks.includes(name)||(!slothLinkedBooksOnly&&slothAutoLinkCharacterBooks)));
+  const npcGuard=getSlothNpcBookOptionsGuard(settings,slothChatRef,npcChatScope);
+  const linked=new Set(sloth.linkedBooks);
+  const roleAllowed=name=>!isReserved(name)&&!forbidden.has(name)&&!npcGuard.isNpcBook(name);
+  const allowUnlinkedNpc=!slothLinkedBooksOnly&&slothAutoLinkCharacterBooks;
+  const npcOptions=sloth.worldNames.filter(name=>(allowUnlinkedNpc||linked.has(name))&&npcGuard.canBind(name)&&!isReserved(name));
   const slothNpcRoleOptions=npcOptions.map(name=>({name,selected:name===npcName}));
-  const unlinkedBooks = slothLinkedBooksOnly ? [] : sloth.worldNames.filter(name => !sloth.linkedBooks.includes(name)&&roleAllowed(name));
-  const roleOptions = (role) => sloth.linkedBooks.filter(name=>!isReserved(name)&&!isSlothNpcBoundBook(settings,name)).map(name => ({
+  const unlinkedBooks = slothLinkedBooksOnly ? [] : sloth.worldNames.filter(name => !linked.has(name)&&roleAllowed(name));
+  const linkedRoleBooks=sloth.linkedBooks.filter(name=>!isReserved(name)&&!npcGuard.isNpcBook(name));
+  const roleOptions = (role) => linkedRoleBooks.map(name => ({
     name,
     selected: slothSelectedRoles[role] === name,
     disabled: slothSelectedRoles[role === 'nexus' ? 'memory' : 'nexus'] === name ||
@@ -11569,7 +11565,6 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false } = {})
     markers: sceneMarkers || {},
   }).lorebookName;
   const memoryBooksContext = getCurrentMemoryBooksContext();
-  const slothData = buildSlothTemplateData(settings);
   const sceneData = await getSceneData({
     includeHiddenMessages: !!settings.moduleSettings.unhideBeforeMemory,
     warnOnHiddenMessages: false,
@@ -11618,6 +11613,13 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false } = {})
   };
 
   const aiReferenceManual = getAIReferenceManualData();
+  const effectivePrompt = selectedProfile.prompt && selectedProfile.prompt.trim()
+    ? selectedProfile.prompt
+    : selectedProfile.preset
+      ? await SummaryPromptManager.getPrompt(selectedProfile.preset)
+      : getDefaultPrompt();
+  // Compute the role options once, after the awaited settings reads.
+  const slothData = buildSlothTemplateData(settings);
 
   return {
     aiReferenceManualUrl: aiReferenceManual.url,
@@ -11749,12 +11751,7 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false } = {})
                   : 0.7,
             },
       titleFormat: selectedProfile.titleFormat || defaultProfileTitleFormat,
-      effectivePrompt:
-        selectedProfile.prompt && selectedProfile.prompt.trim()
-          ? selectedProfile.prompt
-          : selectedProfile.preset
-            ? await SummaryPromptManager.getPrompt(selectedProfile.preset)
-            : getDefaultPrompt(),
+      effectivePrompt,
     },
   };
 }
@@ -14283,10 +14280,10 @@ async function refreshPopupContent({loadOriginal=false} = {}) {
     const content = popup.content;
     const activeTab = content.querySelector('[data-stmb-workspace-tab][aria-selected="true"]')?.dataset.stmbWorkspaceTab;
     const includeOriginal = loadOriginal || activeTab === 'original';
-    const original = includeOriginal ? await buildSettingsTemplateData() : {};
-    if (popup !== currentPopupInstance || !popup.dlg.hasAttribute('open')) return;
-    const slothData = buildSlothTemplateData(settings);
-    const templateData = { ...original, ...slothData };
+    const originChatKey = getStmbChatKey();
+    const templateData = includeOriginal ? await buildSettingsTemplateData() : buildSlothTemplateData(settings);
+    if (popup !== currentPopupInstance || !popup.dlg.hasAttribute('open') || getStmbChatKey() !== originChatKey) return;
+    const slothData = templateData;
     const newHtml = DOMPurify.sanitize(settingsTemplate(templateData));
 
     // Update the popup content directly
@@ -16628,6 +16625,8 @@ async function init() {
 
   // Initialize settings with validation
   const settings = initializeSettings();
+  // Start the single autocomplete build while independent initialization runs.
+  const sidePromptCacheReady = refreshSidePromptCache();
   syncSlothComposerButton(settings);
   if (getUnfinishedConsolidationCheckpoints().length > 0) {
     setTimeout(() => { void showConsolidationRecoveryPopup(); }, 1000);
@@ -16703,8 +16702,8 @@ async function init() {
   subscribeToStmbJobs(handleStmbJobStateChanged);
   initStmbJobsIfTopInfoBarEnabled();
 
-  // Preload side prompt names cache for autocomplete
-  await refreshSidePromptCache();
+  // The one startup refresh already ran alongside independent initialization.
+  await sidePromptCacheReady;
 
   // Register slash commands
   registerSlashCommands();

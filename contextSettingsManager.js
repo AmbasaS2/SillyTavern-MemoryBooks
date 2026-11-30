@@ -165,8 +165,8 @@ export async function listContextSettings() {
 export async function getContextSetting(key) {
     const normalizedKey = String(key || '').trim();
     if (!normalizedKey || normalizedKey === CONTEXT_NONE_KEY) return null;
-    const data = await loadContextSettings();
-    return data.settings?.[normalizedKey] || null;
+    const data = await loadContextSettings({allowMissing:true});
+    return data?.settings?.[normalizedKey] || null;
 }
 
 export async function upsertContextSetting(input = {}) {
@@ -247,8 +247,8 @@ export async function importContextSettingsJSON(json) {
 export async function getMigratedContextSettingKeyForProfile(profile) {
     const profileKey = String(profile?.profileKey || '').trim();
     if (!profileKey) return '';
-    const data = await loadContextSettings();
-    return String(data.migration?.additionalContextByProfileKey?.[profileKey]?.contextSettingKey || '').trim();
+    const data = await loadContextSettings({allowMissing:true});
+    return String(data?.migration?.additionalContextByProfileKey?.[profileKey]?.contextSettingKey || '').trim();
 }
 
 export async function resolveContextEntryRows(refs) {
@@ -349,7 +349,8 @@ function verifyMigration(originalKeys, profiles, doc) {
 
 export async function migrateProfileAdditionalContext(settings) {
     const profiles = Array.isArray(settings?.profiles) ? settings.profiles : [];
-    if (profiles.length === 0) return { migrated: 0, removedLegacy: 0, verified: true };
+    if (!profiles.some(profile => normalizeAdditionalContextEntries(profile?.additionalContextEntries).length))
+        return { migrated: 0, removedLegacy: 0, verified: true };
 
     const doc = await loadContextSettings();
     const originalKeys = new Set(Object.keys(doc.settings || {}));

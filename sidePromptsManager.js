@@ -878,7 +878,11 @@ function uniqueTokens(values = []) {
  * Collect required runtime macros for a set after applying stored per-item macros.
  */
 export async function collectSetRuntimeMacros(setKeyOrSet, commandRuntimeMacros = {}) {
-    const data = await loadSidePrompts();
+    return collectSetRuntimeMacrosFromDocument(await loadSidePrompts(),setKeyOrSet,commandRuntimeMacros);
+}
+
+/** Reuse one private library snapshot for a batch of autocomplete calculations. */
+export function collectSetRuntimeMacrosFromDocument(data,setKeyOrSet,commandRuntimeMacros = {}) {
     const set = typeof setKeyOrSet === 'string'
         ? data.sets?.[setKeyOrSet]
         : setKeyOrSet;

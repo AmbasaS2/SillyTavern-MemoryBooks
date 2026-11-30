@@ -87,7 +87,10 @@ function setupSortableList(list) {
     if (!list || typeof window.jQuery !== 'function') return;
     try {
         const $list = window.jQuery(list);
-        if ($list.data('ui-sortable')) $list.sortable('destroy');
+        if ($list.data('ui-sortable')) {
+            $list.sortable('refresh');
+            return;
+        }
         $list.sortable({
             delay: getSortableDelay(),
             handle: '.stmb-context-setting-drag',
@@ -97,43 +100,67 @@ function setupSortableList(list) {
     }
 }
 
+function showEmptyEntryList(list) {
+    const empty = list.ownerDocument.createElement('div');
+    empty.className = 'opacity70p';
+    empty.textContent = translate('No additional context entries selected.', 'STMemoryBooks_Profile_AlsoIncludeEmpty');
+    list.replaceChildren(empty);
+}
+
+function appendEntryRow(list, ref, title = String(ref.uid), staleReason = '') {
+    const doc = list.ownerDocument;
+    if (!list.querySelector('[data-lorebook-name][data-entry-uid]')) list.replaceChildren();
+    const node = doc.createElement('div');
+    node.className = 'stmb-context-setting-entry-row flex-container alignitemscenter gap10px marginTop5';
+    node.dataset.lorebookName = ref.lorebookName;
+    node.dataset.entryUid = ref.uid;
+    const drag = doc.createElement('span');
+    drag.className = 'fa-solid fa-grip-lines stmb-context-setting-drag drag-handle';
+    drag.title = translate('Drag to reorder', 'STMemoryBooks_Profile_AlsoIncludeDrag');
+    const label = doc.createElement('span');
+    label.className = 'flex1';
+    const stale = doc.createElement('span');
+    stale.className = 'textWarn';
+    const update = (name, reason = '') => {
+        label.textContent = ref.lorebookName + ' - ' + name;
+        stale.hidden = !reason;
+        stale.textContent = reason ? translate('Stale', 'STMemoryBooks_Profile_AlsoIncludeStale') + ': ' + reason : '';
+    };
+    update(title, staleReason);
+    const remove = doc.createElement('button');
+    remove.type = 'button';
+    remove.className = 'menu_button stmb-context-setting-remove whitespacenowrap';
+    remove.textContent = translate('Remove', 'STMemoryBooks_Profile_AlsoIncludeRemove');
+    remove.addEventListener('click', () => {
+        node.remove();
+        if (!list.querySelector('[data-lorebook-name][data-entry-uid]')) showEmptyEntryList(list);
+        setupSortableList(list);
+    });
+    node.append(drag, label, stale, remove);
+    list.append(node);
+    return {node,update};
+}
+
 async function renderEntryRows(list, refs) {
     if (!list) return;
     const normalized = normalizeAdditionalContextEntries(refs);
-    if (normalized.length === 0) {
-        list.innerHTML = `<div class="opacity70p">${escapeHtml(translate('No additional context entries selected.', 'STMemoryBooks_Profile_AlsoIncludeEmpty'))}</div>`;
+    list.replaceChildren();
+    if (!normalized.length) {
+        showEmptyEntryList(list);
+        setupSortableList(list);
         return;
     }
 
-    const renderToken = `${Date.now()}:${Math.random()}`;
-    list.dataset.renderToken = renderToken;
-    const rows = await resolveContextEntryRows(normalized);
-    if (list.dataset.renderToken !== renderToken) return;
-
-    list.innerHTML = rows.map(row => {
-        const label = `${row.lorebookName} - ${row.title}`;
-        const stale = row.staleReason
-            ? `<span class="textWarn">${escapeHtml(translate('Stale', 'STMemoryBooks_Profile_AlsoIncludeStale'))}: ${escapeHtml(row.staleReason)}</span>`
-            : '';
-        return `
-            <div class="stmb-context-setting-entry-row flex-container alignitemscenter gap10px marginTop5" data-lorebook-name="${escapeHtml(row.lorebookName)}" data-entry-uid="${escapeHtml(row.uid)}">
-                <span class="fa-solid fa-grip-lines stmb-context-setting-drag drag-handle" title="${escapeHtml(translate('Drag to reorder', 'STMemoryBooks_Profile_AlsoIncludeDrag'))}"></span>
-                <span class="flex1">${escapeHtml(label)}</span>
-                ${stale}
-                <button type="button" class="menu_button stmb-context-setting-remove whitespacenowrap">${escapeHtml(translate('Remove', 'STMemoryBooks_Profile_AlsoIncludeRemove'))}</button>
-            </div>
-        `;
-    }).join('');
-
-    list.querySelectorAll('.stmb-context-setting-remove').forEach(button => {
-        button.addEventListener('click', () => {
-            button.closest('[data-lorebook-name][data-entry-uid]')?.remove();
-            if (!list.querySelector('[data-lorebook-name][data-entry-uid]')) {
-                void renderEntryRows(list, []);
-            }
-        });
-    });
+    // The DOM immediately contains the complete ordered selection. Late title
+    // lookups only update the original surviving nodes, never rebuild the list.
+    const key = ref => JSON.stringify([ref.lorebookName,ref.uid]);
+    const nodes = new Map(normalized.map(ref => [key(ref),appendEntryRow(list,ref)]));
     setupSortableList(list);
+    const rows = await resolveContextEntryRows(normalized);
+    for (const row of rows) {
+        const target = nodes.get(key(row));
+        if (target?.node.parentElement === list) target.update(row.title,row.staleReason);
+    }
 }
 
 function populateLorebookSelect(select) {
@@ -227,7 +254,9 @@ async function openEditContextSetting(parentPopup, key = null) {
     const entryList = popup.dlg.querySelector('#stmb-context-setting-entry-list');
     populateLorebookSelect(lorebookSelect);
     await populateEntrySelect(entrySelect, lorebookSelect?.value || '');
-    await renderEntryRows(entryList, setting?.entries || []);
+    // The selected references are present synchronously before the dialog opens.
+    void renderEntryRows(entryList, setting?.entries || []).catch(error =>
+        console.warn('🦥 STMemoryBooks', 'Context entry title lookup failed:', error));
 
     lorebookSelect?.addEventListener('change', () => {
         void populateEntrySelect(entrySelect, lorebookSelect.value);
@@ -244,7 +273,10 @@ async function openEditContextSetting(parentPopup, key = null) {
             toastr.warning(translate('That entry is already included in this profile.', 'STMemoryBooks_Profile_AlsoIncludeDuplicate'), 'STMemoryBooks');
             return;
         }
-        await renderEntryRows(entryList, [...current, { lorebookName, uid }]);
+        // The picker already resolved the selected entry's title. Append only
+        // this row; do not reload or replace all previously selected entries.
+        appendEntryRow(entryList,{lorebookName,uid},entrySelect.selectedOptions?.[0]?.textContent || uid);
+        setupSortableList(entryList);
     });
 
     const result = await popup.show();
