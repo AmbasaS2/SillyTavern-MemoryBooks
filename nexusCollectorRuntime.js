@@ -3166,6 +3166,16 @@ async function recoverSlothTrackerSave({ref,roles,preset,record,signal}){
     if(book)assertReviewedCache(pending.book,book);
     const result=reconcileSlothTrackerReceipt(book,record,preset.id,sha256);
     if(result.status==='conflict')throw conflict();
+    if(result.status==='committed'&&preset.destination.create){
+        // The book may have been persisted before its automatic link failed.
+        // Finish only the already approved link, then verify the saved binding.
+        verifyOrigin();
+        await ensureSlothSideBookLink(ref,pending.book,verifyOrigin);
+        const disk=await readNexusSetupSettings();
+        const {character}=getActiveNexusRoleContext(settings);
+        if(!getLinkedCharacterWorlds({character,worldInfo:disk.world}).includes(pending.book))throw conflict();
+        verifyOrigin();
+    }
     // Repair only the tracker marker; don't touch Scene coverage or request AI.
     await patchVerifiedSlothMetadata(ref,async markers=>{
         verifyOrigin();

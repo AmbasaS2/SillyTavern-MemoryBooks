@@ -41,3 +41,27 @@ do not reward brevity at the expense of fidelity. Report examples of retained
 and omitted details, not only numeric scores. Keep actual host replay/save
 results separate from model quality. No candidate is automatically promoted;
 a user decision follows the experiment.
+
+## Ready-to-run offline request assembly
+
+Each candidate JSON now includes `writingMode: "r07"` to reuse the same
+production wrapper and reading-section layout. The writing text alone changes.
+Do not import them into an operational profile. The R07 built-in remains the
+control; the prior B wording is identical to the earlier Notion benchmark.
+
+Run from the repository root (no provider call and no ST installation needed):
+
+```sh
+node experiments/writing/assemble-requests.mjs experiments/writing/fixtures.json requests.json
+```
+
+The output contains 12 exact production prompt strings (3 new synthetic cases,
+4 candidates), using each fixture's initial book and source. The script refuses
+to overwrite an existing output. Reuse the earlier 8/16-message synthetic
+fixtures from the prior benchmark by converting only their container shape to
+the same case schema, without changing a message, source ID or baseline.
+For a real-host trial select the built-in R07, or import B/B2/B3 into isolated
+settings, and compare the actual sent request against the offline assembly.
+The common runtime wrapper still contains its existing continuity instructions;
+this comparison does not claim to remove those instructions. No candidate is
+promoted until the user selects it after evaluation.

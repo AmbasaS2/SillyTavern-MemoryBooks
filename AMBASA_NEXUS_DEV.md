@@ -354,3 +354,8 @@ Diary is unchanged. NPC Directory and Memorable Quotes are optional built-ins, w
 
 - Before writing an approved tracker result, persist a pending-save marker with the actual destination and exact reviewed bound. Store a receipt alongside the approved lorebook entry changes, including the source fingerprint and changed-entry proofs. On the next completed reply (even when the next interval is not due), repair a verified tracker checkpoint without another model request. If the old book is unchanged, clear only the pending-save marker; if its receipt or destination cannot be verified, stop and show a Korean recovery warning. No Scene coverage or Hide writes. Existing v1 checkpoints are still accepted. A failed no-details checkpoint has no lorebook receipt and can still require retry. A manual rename/deletion during a pending save may require explicit review/reset. No cross-device CAS guarantee.
 - Added pure recovery tests and visible blocked-checkpoint notices. Actual host fault-injection and persistent read-back must still be verified. No model calls or operating data changes. R07 remains the default.
+
+## 2026-11-30 — final experiment preparation and tracker link recovery
+
+- Tracker recovery also verifies an already-approved automatic book link before advancing checked coverage. Existing explicit side destinations are unchanged.
+- B/B2/B3 import files use the R07 writing wrapper. Offline benchmark assembly reads the exact production prompt-building block and generates requests without calling a provider or loading ST. Three synthetic cases and a checked shared-wrapper regression are included. R07 is unchanged. The old benchmark cases can be reused without rewriting their source. This is not a model quality verdict.
