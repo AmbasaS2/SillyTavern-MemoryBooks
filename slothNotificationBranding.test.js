@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { slothNotificationTitle, createSlothToastr, createSlothExceptionFormatter } from './sloth-notification-policy.js';
+import { withSlothRoleSync } from './nexusAuxLinks.js';
+import { localeData } from './locales.js';
 
 test('Sloth toast titles use the current language and preserve specific titles', () => {
     assert.equal(slothNotificationTitle('ko-KR', 'STMemoryBooks'), '🦥 메모리북');
@@ -41,4 +44,29 @@ test('exception formatting follows the registered host locale and preserves loca
     assert.match(fmt.format(new Error('Provider failed HTTP 503')),/콘솔.*HTTP 503/);
     assert.equal(warnings.length,1);
     locale='en-US';assert.equal(fmt.format(new Error('Provider failed')),'Provider failed');
+});
+
+test('overlapping role selection is blocked and explains how to retry in the active locale', async () => {
+    const key = 'STMemoryBooks_SlothAutoLinkBusy';
+    let finish;
+    const first = withSlothRoleSync(() => new Promise(resolve => { finish = resolve; }));
+    try {
+        await assert.rejects(withSlothRoleSync(() => assert.fail('overlapping edit ran')), error => {
+            assert.equal(error.message, localeData.en[key]);
+            const localeDir = new URL('locales/', import.meta.url);
+            for (const file of fs.readdirSync(localeDir).filter(name => !/^en(?:[.-])/.test(name) && name.endsWith('.json'))) {
+                const locale = file.slice(0, -5);
+                const current = JSON.parse(fs.readFileSync(new URL(file, localeDir), 'utf8'));
+                const formatter = createSlothExceptionFormatter(() => locale, text => text, () => assert.fail('missing translation '+locale));
+                formatter.register(locale, current, localeData.en);
+                assert.ok(current[key], locale);
+                assert.equal(formatter.format(error), current[key], locale);
+            }
+            return true;
+        });
+    } finally {
+        finish();
+        await first;
+    }
+    assert.equal(await withSlothRoleSync(() => 'saved after verification'), 'saved after verification');
 });

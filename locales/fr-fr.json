@@ -1,4 +1,5 @@
 {
+    "STMemoryBooks_SlothAutoLinkBusy": "Une modification des livres de lore du personnage est en cours d’enregistrement. Attendez la fin de l’enregistrement, puis réessayez.",
     "STMemoryBooks_SlothSideTranslationAI": "IA de traduction des prompts secondaires",
     "STMemoryBooks_SlothMergeConsent": "Analyser les scènes enregistrées avec l’IA sélectionnée de l’atelier des souvenirs. Cette opération peut consommer des crédits IA. Aucun lorebook ne sera modifié avant l’approbation séparée d’une proposition de fusion.",
     "STMemoryBooks_SlothNpcRecords": "Fiches de PNJ",

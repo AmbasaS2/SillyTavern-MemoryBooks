@@ -36,7 +36,7 @@ export function planNexusAuxBooks({ current, previous, next, ensure = [] }) {
 let syncing = false;
 export function isSlothRoleSyncPending() { return syncing; }
 export async function withSlothRoleSync(task) {
-    if (syncing) throw new Error('A character lorebook change is already in progress.');
+    if (syncing) throw new Error('A character lorebook change is already in progress. Wait for it to finish and try again.');
     syncing = true;
     try { return await task(); }
     finally { syncing = false; }

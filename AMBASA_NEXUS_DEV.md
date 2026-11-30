@@ -1,5 +1,9 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-11-30 — .45 Clarify concurrent lorebook role changes
+
+If a character's lorebook assignment is still being verified, a second selection shows a retry notice in the current SillyTavern language. The existing guard rejects the overlapping write and preserves the first assignment. Once verification finishes, both roles can be assigned in sequence. The translation uses the existing exception formatter and covers all 11 supported non-English locales. Rollback baseline: .44 `f1acc4d`.
+
 ## 2026-11-30 — .44 Sloth workspace dialog sizing
 
 Use the same standard SillyTavern dialog sizing and placement as Lorebook Ordering for the Sloth settings tab. The Original tab still uses its wide layout. The existing tab-selection path updates the native layout classes and adds no resize listener or observer. The Advanced profile label explicitly identifies the AI for this chat only. Rollback baseline `.43` `bde8701`.
