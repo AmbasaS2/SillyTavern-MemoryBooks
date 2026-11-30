@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothNpcRecords": "Rekod NPC",
+    "STMemoryBooks_SlothNpcCreateBook": "Cipta buku lore NPC",
+    "STMemoryBooks_SlothNpcMigrationHelp": "Salin rekod NPC ke buku khusus. Rekod asal dikekalkan. Apabila kedua-duanya dipautkan, cerita ini menggunakan salinannya.",
+    "STMemoryBooks_SlothNpcMigrationSkipped": "Kekalkan dalam buku lore asal",
+    "STMemoryBooks_SlothNpcBindingConflict": "Watak ini dipautkan kepada buku lore NPC lain.",
+    "STMemoryBooks_SlothNpcSourceRequired": "Rekod NPC memerlukan mesej sembang asal.",
     "STMemoryBooks_SlothProviderRequestFailed": "Permintaan model gagal. Semak profil sambungan.",
     "STMemoryBooks_SlothProviderRequestStatus": "Permintaan model gagal (HTTP {{status}}). Semak profil sambungan.",
     "STMemoryBooks_SlothLorebookReadFailed": "Buku lore “{{name}}” tidak dapat dibaca daripada SillyTavern (HTTP {{status}}).",

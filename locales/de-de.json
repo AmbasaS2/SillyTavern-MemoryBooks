@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothNpcRecords": "NPC-Einträge",
+    "STMemoryBooks_SlothNpcCreateBook": "NPC-Weltenbuch erstellen",
+    "STMemoryBooks_SlothNpcMigrationHelp": "Kopiere die NPC-Einträge in ein eigenes Weltenbuch. Die Originale bleiben erhalten. Wenn beide verbunden sind, nutzt diese Geschichte die Kopie.",
+    "STMemoryBooks_SlothNpcMigrationSkipped": "Im ursprünglichen Weltenbuch behalten",
+    "STMemoryBooks_SlothNpcBindingConflict": "Mit dieser Figur ist bereits ein anderes NPC-Weltenbuch verknüpft.",
+    "STMemoryBooks_SlothNpcSourceRequired": "NPC-Einträge benötigen die Originalnachrichten.",
     "STMemoryBooks_SlothProviderRequestFailed": "Die Modellanfrage ist fehlgeschlagen. Prüfe das Verbindungsprofil.",
     "STMemoryBooks_SlothProviderRequestStatus": "Die Modellanfrage ist fehlgeschlagen (HTTP {{status}}). Prüfe das Verbindungsprofil.",
     "STMemoryBooks_SlothLorebookReadFailed": "Das Weltenbuch „{{name}}“ konnte nicht aus SillyTavern gelesen werden (HTTP {{status}}).",

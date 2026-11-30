@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothNpcRecords": "Registros de NPC",
+    "STMemoryBooks_SlothNpcCreateBook": "Criar livro de NPCs",
+    "STMemoryBooks_SlothNpcMigrationHelp": "Copie os registros de NPCs para um livro próprio. Os originais são preservados. Com ambos vinculados, esta história usa a cópia.",
+    "STMemoryBooks_SlothNpcMigrationSkipped": "Manter no livro original",
+    "STMemoryBooks_SlothNpcBindingConflict": "Este personagem tem outro livro de NPCs vinculado.",
+    "STMemoryBooks_SlothNpcSourceRequired": "Os registros de NPCs exigem as mensagens originais.",
     "STMemoryBooks_SlothProviderRequestFailed": "A solicitação ao modelo falhou. Verifique o perfil de conexão.",
     "STMemoryBooks_SlothProviderRequestStatus": "A solicitação ao modelo falhou (HTTP {{status}}). Verifique o perfil de conexão.",
     "STMemoryBooks_SlothLorebookReadFailed": "Não foi possível ler o livro “{{name}}” do SillyTavern (HTTP {{status}}).",

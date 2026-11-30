@@ -170,10 +170,16 @@ function remapEntry(entry, change) {
     // Only Sloth's own records: do not migrate other extension or character data.
     if (entry.STMB_slothSideNote !== true && !String(history?.templateKey || '').startsWith('sloth-')) return false;
     const oldGroup = history?.group;
+    const oldStory=history?.storyKey;
     const snap = entry.STMB_sidePromptRegeneration;
     const snapshotWasCurrent = snap?.version === 2 &&
         fingerprintRollbackEntry(entry,{excludeSidePromptSnapshot:true}) === snap.writtenFingerprint;
     if (!remapHistory(history,change)) return false;
+    const npc=entry.STMB_slothNpcRecord;
+    if(npc?.version===1&&npc.storyKey===oldStory){
+        npc.storyKey=history.storyKey;
+        if(change.type==='lorebook'&&npc.origin?.book===change.oldBook)npc.origin.book=change.newBook;
+    }
     if (entry.group === oldGroup && typeof oldGroup === 'string') entry.group = history.group;
     if (change.type === 'chat') {
         if (entry.STMB_chatId === change.oldFile) entry.STMB_chatId = change.newFile;
@@ -189,6 +195,16 @@ export function stageSlothSideIdentityRename(original, change) {
     const staged = structuredClone(original);
     let changed = false;
     const marker = staged?.extensions?.stmbSlothSideBook;
+    const npcBook=staged?.extensions?.stmbSlothNpcBook;
+    if(npcBook?.version===1){
+        if(change.type==='lorebook')changed=remapHistory(npcBook,change)||changed;
+        if(change.type==='avatar'){
+            const story=parse(npcBook.storyKey);
+            if(Array.isArray(story)&&story.length===3&&story[0]===change.avatar){
+                story[0]=change.newAvatar;npcBook.storyKey=JSON.stringify(story);changed=true;
+            }
+        }
+    }
     const setup = staged?.extensions?.stmbNexusSetup;
     if (change.type === 'lorebook' && setup?.version === 1 && setup.pairedBook === change.oldBook) {
         setup.pairedBook = change.newBook;

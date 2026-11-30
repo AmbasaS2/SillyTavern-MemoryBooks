@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothNpcRecords": "NPC 記録",
+    "STMemoryBooks_SlothNpcCreateBook": "NPC ロアブックを作成",
+    "STMemoryBooks_SlothNpcMigrationHelp": "NPC 項目を専用ロアブックにコピーします。元の項目は残ります。両方が連携されている場合、この物語ではコピーを使います。",
+    "STMemoryBooks_SlothNpcMigrationSkipped": "元のロアブックに残す項目",
+    "STMemoryBooks_SlothNpcBindingConflict": "このキャラクターには別の NPC ロアブックが連携されています。",
+    "STMemoryBooks_SlothNpcSourceRequired": "NPC 記録には元のチャットメッセージが必要です。",
     "STMemoryBooks_SlothProviderRequestFailed": "モデルへのリクエストに失敗しました。接続プロファイルを確認してください。",
     "STMemoryBooks_SlothProviderRequestStatus": "モデルへのリクエストに失敗しました（HTTP {{status}}）。接続プロファイルを確認してください。",
     "STMemoryBooks_SlothLorebookReadFailed": "SillyTavern からロアブック「{{name}}」を読み込めませんでした（HTTP {{status}}）。",

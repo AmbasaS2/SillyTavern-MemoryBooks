@@ -1,5 +1,11 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-11-30 — independent NPC records (.32)
+
+Base and rollback: .31 / `b12a78f70d22831dad3167cd4c2b6877ab97d19c`. The existing source and UID stay intact during migration. Memory Workshop copies unambiguous individual NPC records into a verified dedicated World Info book and links it after approval. Protected entries, overlapping aliases, and the NPC Index are listed separately and remain intact. Scoped injection suppresses the matching original only while a viable copy is linked to the active story. Disabling the copy or removing the connection restores the original route. If a legacy undo or edit changed the source after migration, an unchanged copy does not override that source.
+
+The optional NPC Side Prompt requests a single batch, uses exact source references and stable UID/name matches, and routes approved entries through the existing review and book write lanes. The legacy NPC Directory remains available where configured. Fresh collection edits use Core, Continuity and Anchor only. The contract is stored with new recovery records; legacy stored drafts and undo journals retain their original behavior. R07 remains the default writing layer. A/B/C trial outputs are comparative evidence, not part of the installation bundle.
+
 ## 2026-11-30 — optional branch books and advanced layout (.31 candidate)
 
 Host acceptance follow-up: separate inherited Undo pointers from recovery markers owned by this chat. A stale inherited pointer does not gate ordinary collection. A live owner still protects shared books, and branch creation can select empty books without consuming or rewriting the parent's recovery. Provider failures display a localized connection message, including an HTTP status when supplied by the adapter. World Info read failures include a localized message, book name and HTTP status. Raw provider errors remain attached as causes for diagnosis. The experimental host uses a separate data root and no production installation is updated by this change.

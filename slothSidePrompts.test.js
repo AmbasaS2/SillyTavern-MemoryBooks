@@ -85,11 +85,14 @@ test('Little Things stays in its source chat and replaces only the same previous
 test('reader-facing built-ins are distinct, optional, and support all four recall modes', () => {
     const settings = {moduleSettings:{}};
     const presets = getSlothSidePresets(settings);
-    assert.deepEqual(presets.map(p=>p.id), ['sloth-diary','sloth-npc-directory','sloth-memorable-quotes']);
+    assert.deepEqual(presets.map(p=>p.id), ['sloth-diary','sloth-npc-records','sloth-memorable-quotes']);
     assert.ok(presets.every(p=>p.builtin));
-    assert.match(presets[1].text, /minor or one-off characters/);
+    assert.match(presets[1].text, /Individual NPC records/);
     assert.match(presets[2].text, /verbatim/);
     const ref={type:'character',avatarUrl:'test.png',fileName:'a'};
+    const legacy=JSON.stringify([ref.avatarUrl,'sloth-npc-directory']);
+    settings.moduleSettings.slothSideBooks={[legacy]:'Notes'};
+    assert.ok(getSlothSidePresets(settings).some(p=>p.id==='sloth-npc-directory'));
     for(const p of presets){
         const link=JSON.stringify([ref.avatarUrl,p.id]);
         settings.moduleSettings.slothSideCharacterLinks={[link]:true};

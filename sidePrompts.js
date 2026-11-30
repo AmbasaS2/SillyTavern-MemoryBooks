@@ -5,7 +5,7 @@ import { explicitMemoryBooksMode, getMemoryBooksMode } from './memoryBooksMode.j
 import { isManagedNexusWorld } from './nexusWorldInfoScope.js';
 import { chat, chat_metadata } from '../../../../script.js';
 import { extension_settings } from '../../../extensions.js';
-import { loadWorldInfo, world_names } from '../../../world-info.js';
+import { createWorldInfoEntry, loadWorldInfo, world_names } from '../../../world-info.js';
 import { toReadableText } from './chatcompile.js';
 import { compileMessageRange } from './messageRange.js';
 import { getCurrentApiInfo, getUIModelSettings, getCurrentMemoryBooksContext, normalizeCompletionSource, resolveEffectiveConnectionFromProfile, clampInt, createStmbInFlightTask, isStmbStopError, getStmbStopEpoch, throwIfStmbStopped } from './utils.js';
@@ -45,6 +45,7 @@ import { buildSlothSideReference, canContinueSlothSideEntry, sameSlothSideOwner,
 
 
 import { getCurrentNexusRoleResolution, getNexusRoleResolutionForChatRef } from './nexusCharacterRolesRuntime.js';
+import { buildSlothNpcPrompt,listSlothNpcRecords,readSlothNpcChanges,stageSlothNpcChange } from './slothNpcRecords.js';
 
 const MODULE_NAME = 'STMemoryBooks-SidePrompts';
 let hasShownSidePromptRangeTip = false;
@@ -1584,6 +1585,21 @@ async function resolveAfterMemoryItems(sceneMarkers, moduleSettings, sceneContex
 }
 
 /** Prepare a reviewed Sloth note for the selected lorebook. */
+export async function proposeReviewedNpcRecords(preset,destination,source,profile,{ref,storyKey,signal,onRequestMetric}){
+    const records=listSlothNpcRecords(destination.original,storyKey);
+    const task=createStmbInFlightTask('SidePrompts:npcRecords');
+    try{
+        const raw=await runSidePromptAttempt({taskLabel:'SidePrompts:npcRecords',finalPrompt:buildSlothNpcPrompt({records,source}),
+            conn:resolveSidePromptConnection(profile),runEpoch:task.epoch,signal,onRequestMetric});
+        return readSlothNpcChanges(raw,{records,source}).map(change=>({
+            label:change.name,text:change.text,keywords:normalizeSlothSideKeywords(change.keywords),
+            target:change.uid===null?null:destination.original.entries[change.uid],
+            stage:(book,content,keywords)=>stageSlothNpcChange(book,change,{ref,storyKey,
+                createEntry:working=>createWorldInfoEntry(destination.name,working),recall:preset.recall,content,keywords}),
+        }));
+    }finally{task.finish();}
+}
+
 export async function proposeReviewedSidePrompt(preset, lorebookName, original, compiledScene, profile, savedScene,
     { recallMode = 'disabled', nexus, chatRef, storyKey='', allowLegacyInheritance=false, onRequestMetric=null, signal=null, sourceThrough } = {}) {
     if(preset.sharedKey&&collectTemplateRuntimeMacros({prompt:preset.text,responseFormat:preset.responseFormat}).length)

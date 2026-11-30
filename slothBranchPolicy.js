@@ -1,6 +1,7 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 import { cloneLorebookForBranch } from './branchLorebooks.js';
+import { SLOTH_NPC_RECORDS_ID } from './slothNpcRecords.js';
 const names=roles=>[roles?.nexus,roles?.memory].filter(Boolean);
 const file=value=>String(value||'').trim().replace(/\.jsonl$/i,'');
 export function getSlothBranchParent(ref){
@@ -43,9 +44,9 @@ export function makeSlothBranchBookGuard(settings,key,independent){
     const active=independent??!!(own&&(own.branchPending===true||['verified-tip','empty','independent'].includes(own.branchSource)||names(own).some(name=>branchName.test(name))));
     const owned=new Set(names(own)),foreign=new Set();
     for(const [binding,book] of Object.entries(settings?.moduleSettings?.slothSideChatBooks||{})){
-        let owner='';
-        try{const [avatar,chat]=JSON.parse(binding);owner='character:'+avatar+':'+chat;}catch{}
-        (owner===key&&active?owned:foreign).add(book);
+        let owner='',preset='';
+        try{const [avatar,chat,id]=JSON.parse(binding);owner='character:'+avatar+':'+chat;preset=id;}catch{}
+        (owner===key&&(active||preset===SLOTH_NPC_RECORDS_ID)?owned:foreign).add(book);
     }
     return book=>!!book&&book!==':little-things:'&&(foreign.has(book)||
         /^Sloth (?:Nexus|Memory|Side) Branch [a-f0-9]{16}$/u.test(book)&&!owned.has(book));
@@ -105,12 +106,19 @@ export function stageSlothBranchBook(book,{parent,child,parentRoles,childRoles,m
             const h=entry[field];if(!h)continue;
             if(h.storyKey===story(parent,parentRoles)||(!h.storyKey&&h.chatKey===historyKey(child)))h.storyKey=story(child,childRoles);
         }
+        const npc=entry.STMB_slothNpcRecord;
+        if(npc?.storyKey===story(parent,parentRoles)){
+            npc.storyKey=story(child,childRoles);
+            if(npc.origin?.book===parentRoles.nexus)npc.origin.book=childRoles.nexus;
+        }
         // A branch never receives the parent's rollback/regeneration handle.
         delete entry.STMB_sidePromptRegeneration;
     }
     copy.extensions={...(kind==='side'?{}:copy.extensions||{}),
         stmbSlothBranchCopy:{version:1,avatar:child.avatarUrl,branchChat:child.fileName,sourceName,kind}};
     delete copy.extensions.stmbNexusSetup;
+    if(book.extensions?.stmbSlothNpcBook?.storyKey===story(parent,parentRoles))
+        copy.extensions.stmbSlothNpcBook={version:1,storyKey:story(child,childRoles)};
     if(kind==='side'&&book.extensions?.stmbSlothSideBook?.avatar===parent.avatarUrl)
         copy.extensions.stmbSlothSideBook={version:1,avatar:child.avatarUrl,branchChat:child.fileName};
     return copy;

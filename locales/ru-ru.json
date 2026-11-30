@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothNpcRecords": "Записи о NPC",
+    "STMemoryBooks_SlothNpcCreateBook": "Создать книгу NPC",
+    "STMemoryBooks_SlothNpcMigrationHelp": "Скопируйте записи о NPC в отдельную книгу. Оригиналы сохраняются. Если связаны обе книги, эта история использует копию.",
+    "STMemoryBooks_SlothNpcMigrationSkipped": "Оставить в исходной книге",
+    "STMemoryBooks_SlothNpcBindingConflict": "С этим персонажем связана другая книга NPC.",
+    "STMemoryBooks_SlothNpcSourceRequired": "Для записей о NPC нужны исходные сообщения.",
     "STMemoryBooks_SlothProviderRequestFailed": "Запрос к модели завершился ошибкой. Проверьте профиль подключения.",
     "STMemoryBooks_SlothProviderRequestStatus": "Запрос к модели завершился ошибкой (HTTP {{status}}). Проверьте профиль подключения.",
     "STMemoryBooks_SlothLorebookReadFailed": "Не удалось прочитать книгу знаний «{{name}}» из SillyTavern (HTTP {{status}}).",

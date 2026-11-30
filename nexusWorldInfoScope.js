@@ -1,11 +1,13 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { slothBranchPairBlocked,makeSlothBranchBookGuard,usesSlothBranchBooks } from './slothBranchPolicy.js';
+import { slothBranchPairBlocked,makeSlothBranchBookGuard,usesSlothBranchBooks,slothBranchSideStorageKey } from './slothBranchPolicy.js';
 import { getMemoryBooksMode } from './memoryBooksMode.js';
 import { getNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
 import { getCharacterNexusRoles } from './nexusCharacterRoles.js';
 import { getSidePromptHistoryStreamKey } from './sidePromptHistory.js';
+import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding } from './slothNpcRecords.js';
+import { stableHashString } from './clipReviewPolicy.js';
 
 const names = roles => [roles?.nexus, roles?.memory].filter(name => typeof name === 'string' && name.trim());
 
@@ -43,9 +45,11 @@ export function scopeNexusWorldInfo(lists, { settings, ref, chatKey, avatar }) {
     ]);
     const isSolo = ref?.type === 'character' && typeof avatar === 'string' && avatar.length > 0;
     const override = isSolo ? getNexusChatRoleOverride(overrides, ref, chatKey) : null;
-    const branchBlocked=isSolo&&getMemoryBooksMode(settings,ref,chatKey)==='sloth'&&slothBranchPairBlocked(settings,ref,chatKey,override);
+    const slothMode=isSolo&&getMemoryBooksMode(settings,ref,chatKey)==='sloth';
+    const branchBlocked=slothMode&&slothBranchPairBlocked(settings,ref,chatKey,override);
     const pair=isSolo&&!branchBlocked?(override?.invalid?null:override||getCharacterNexusRoles(defaults,avatar)):null;
-    const isReserved=makeSlothBranchBookGuard(settings,isSolo?chatKey:null,isSolo&&usesSlothBranchBooks(settings,ref,chatKey));
+    const independent=isSolo&&usesSlothBranchBooks(settings,ref,chatKey);
+    const isReserved=makeSlothBranchBookGuard(settings,isSolo?chatKey:null,independent);
     const pendingSideBooks=branchBlocked?new Set(Object.values(settings?.moduleSettings?.slothSideChatBooks||{})):null;
     const allowed = new Set(isSolo
         ? names(pair).filter(book => !isAssignedToAnotherNexusCharacter(settings, avatar, book)&&!isReserved(book))
@@ -56,12 +60,36 @@ export function scopeNexusWorldInfo(lists, { settings, ref, chatKey, avatar }) {
     const sideChatKey = isSolo && !branchBlocked && ref.fileName ? JSON.stringify(['character',ref.avatarUrl,ref.fileName]) : null;
 
     const entryLists = [lists.globalLore, lists.characterLore, lists.chatLore, lists.personaLore];
+    const npcBook=slothMode&&storyKey&&((independent||hasSlothNpcChatBinding(settings,ref,chatKey))
+        ?settings?.moduleSettings?.slothSideChatBooks?.[slothBranchSideStorageKey(ref,SLOTH_NPC_RECORDS_ID)]
+        :settings?.moduleSettings?.slothSideBooks?.[JSON.stringify([avatar,SLOTH_NPC_RECORDS_ID])]);
+    const migrated=new Set(),visibleNpc=new Set();
+    if(npcBook&&!isReserved(npcBook)&&!pendingSideBooks?.has(npcBook)){
+        const originals=new Map(),copies=[];
+        for(const entries of entryLists)for(const entry of Array.isArray(entries)?entries:[]){
+            if(entry?.world===pair.nexus)originals.set(entry.uid,entry);
+            else if(entry?.world===npcBook&&entry.STMB_slothNpcRecord?.storyKey===storyKey)copies.push(entry);
+        }
+        for(const entry of copies){
+            const origin=entry.STMB_slothNpcRecord.origin;
+            if(entry.disable)continue;
+            if(origin?.book===pair.nexus){
+                const source=originals.get(origin.uid);
+                if(origin.sourceDigest&&stableHashString(String(entry.content||''))===origin.sourceDigest&&
+                    (!source||stableHashString(String(source.content||''))!==origin.sourceDigest))continue;
+                migrated.add(origin.uid);
+            }
+            visibleNpc.add(entry);
+        }
+    }
     const dedicated = new Set();
     const legacy = new Map();
     for (const entries of entryLists) {
         if (!Array.isArray(entries)) continue;
         let writeIndex = 0;
         for (const entry of entries) {
+            if(entry?.STMB_slothNpcRecord&&!visibleNpc.has(entry))continue;
+            if(entry?.world===pair?.nexus&&migrated.has(entry.uid))continue;
             if(entry?.STMB_slothSideNote){
                 const history=entry.STMB_sidePromptHistory;
                 if(history?.storyKey ? !storyKey||history.storyKey!==storyKey : !sideChatKey||history?.chatKey!==sideChatKey)continue;

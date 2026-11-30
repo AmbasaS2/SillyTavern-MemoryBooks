@@ -8,6 +8,7 @@ import { validateSlothEventWindowEvidence } from './nexusEditEvidence.js';
 import { validateSlothSceneResponse } from './nexusSlothScenePrompt.js';
 import { splitSlothCollectionSource } from './nexusCollectionBudget.js';
 import { normalizeSlothCollectionDraft, recoverSlothCollectionDraft } from './nexusCollectionDraft.js';
+import { assertSlothNexusEvidence } from './slothNexusEvidence.js';
 
 const source=readFileSync(new URL('./nexusCollectionAI.js',import.meta.url),'utf8');
 const from=source.indexOf('function parseStrictJSON('),to=source.indexOf('\nfunction resolveConnection(',from);
@@ -25,6 +26,19 @@ test('a provider error inside an HTTP success response is not treated as AI JSON
     });
     await assert.rejects(makeRequest({},{})('original','Scene'),error=>
         /model request failed/i.test(error.message)&&error.cause?.message==='Bad Request');
+});
+test('new collection uses the three-role contract and legacy saved NPC responses still replay',()=>{
+    const find=(a,b)=>{const start=source.indexOf(a);return source.slice(start,source.indexOf(b,start+1));};
+    const policy=vm.runInNewContext([
+        find('function canonicalizeNewNexusTitles(','function parseStrictJSON('),
+        find('function readSlothNexusEdits(','async function reviewSlothSceneDrafts('),
+        'readSlothNexusEdits',
+    ].join('\n'),{stageNexusEdits,assertSlothNexusEvidence,slothEditSignature});
+    const nexus={entries:{74:{uid:74,comment:'NPC - Mira',content:'Mira waits at the shed.'}}};
+    const row={kind:'npc',action:'append',uid:74,text:'Mira closed the blue cabinet.'};
+    const input={nexus,messages:[],settings:{}};
+    assert.equal(policy({edits:[row]},input).edits.length,0);
+    assert.equal(policy({edits:[row]},{...input,legacyNpcEdits:true}).edits.length,1);
 });
 test('strict JSON parser accepts exact JSON and a JSON fence without rewriting malformed values',()=>{
     assert.equal(parse('{"events":[]}', 'plan').events.length,0);
