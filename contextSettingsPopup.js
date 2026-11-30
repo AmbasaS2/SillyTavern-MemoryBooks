@@ -151,8 +151,12 @@ function populateLorebookSelect(select) {
     ].join('');
 }
 
+const entryPickerRequests = new WeakMap();
 async function populateEntrySelect(select, lorebookName) {
     if (!select) return;
+    const token = {};
+    entryPickerRequests.set(select, token);
+    const current = () => entryPickerRequests.get(select) === token;
     select.disabled = true;
     if (!lorebookName) {
         select.innerHTML = `<option value="">${escapeHtml(translate('Select an entry...', 'STMemoryBooks_Profile_AlsoIncludeSelectEntry'))}</option>`;
@@ -161,6 +165,7 @@ async function populateEntrySelect(select, lorebookName) {
     select.innerHTML = `<option value="">${escapeHtml(translate('Loading entries...', 'STMemoryBooks_Profile_AlsoIncludeLoadingEntries'))}</option>`;
     try {
         const entries = await getLorebookEntriesForPicker(lorebookName);
+        if (!current()) return;
         if (entries.length === 0) {
             select.innerHTML = `<option value="">${escapeHtml(translate('No entries found', 'STMemoryBooks_Profile_AlsoIncludeNoEntries'))}</option>`;
             return;
@@ -171,6 +176,7 @@ async function populateEntrySelect(select, lorebookName) {
         ].join('');
         select.disabled = false;
     } catch (error) {
+        if (!current()) return;
         console.warn('🦥 STMemoryBooks', 'STMemoryBooks: Failed to load entries for context setting picker', error);
         select.innerHTML = `<option value="">${escapeHtml(translate('Failed to load entries', 'STMemoryBooks_Profile_AlsoIncludeLoadFailed'))}</option>`;
     }
@@ -229,7 +235,7 @@ async function openEditContextSetting(parentPopup, key = null) {
     popup.dlg.querySelector('#stmb-context-setting-add-entry')?.addEventListener('click', async () => {
         const lorebookName = String(lorebookSelect?.value || '').trim();
         const uid = String(entrySelect?.value || '').trim();
-        if (!lorebookName || !uid) {
+        if (entrySelect?.disabled || !lorebookName || !uid) {
             toastr.warning(translate('Choose a lorebook and entry first.', 'STMemoryBooks_Profile_AlsoIncludeMissingSelection'), 'STMemoryBooks');
             return;
         }
@@ -327,6 +333,11 @@ async function refreshContextSettingsPopup(popup) {
     });
 }
 
+function reportContextSettingsError(error) {
+    console.error('🦥 STMemoryBooks', 'Context settings operation failed:', error);
+    toastr.error(escapeHtml(formatSlothException(error)), 'STMemoryBooks');
+}
+
 export async function showContextSettingsPopup() {
     const content = DOMPurify.sanitize(`
         <h3>${escapeHtml(translate('Context Settings', 'STMemoryBooks_ContextSettings_Title'))}</h3>
@@ -348,17 +359,20 @@ export async function showContextSettingsPopup() {
     markStmbPopup(popup);
 
     popup.dlg.querySelector('#stmb-context-new')?.addEventListener('click', async () => {
-        await openEditContextSetting(popup, null);
+        try { await openEditContextSetting(popup, null); }
+        catch(error) { reportContextSettingsError(error); }
     });
     popup.dlg.querySelector('#stmb-context-export')?.addEventListener('click', async () => {
-        const json = await exportContextSettingsJSON();
-        const blob = new Blob([json], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'stmb-context-settings.json';
-        a.click();
-        URL.revokeObjectURL(url);
+        try {
+            const json = await exportContextSettingsJSON();
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'stmb-context-settings.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        } catch(error) { reportContextSettingsError(error); }
     });
     popup.dlg.querySelector('#stmb-context-import')?.addEventListener('click', () => {
         popup.dlg.querySelector('#stmb-context-import-file')?.click();
@@ -383,26 +397,28 @@ export async function showContextSettingsPopup() {
         if (!action || !row) return;
         event.preventDefault();
         const key = row.dataset.contextSettingKey;
-        if (action.classList.contains('stmb-context-action-edit')) {
-            await openEditContextSetting(popup, key);
-        } else if (action.classList.contains('stmb-context-action-duplicate')) {
-            await duplicateContextSetting(key);
-            toastr.success(translate('Context setting duplicated.', 'STMemoryBooks_ContextSettings_Duplicated'), 'STMemoryBooks');
-            await refreshContextSettingsPopup(popup);
-        } else if (action.classList.contains('stmb-context-action-delete')) {
-            const setting = await getContextSetting(key);
-            const confirmPopup = new Popup(
-                `<h3>${escapeHtml(translate('Delete Context Setting', 'STMemoryBooks_ContextSettings_DeleteTitle'))}</h3><p>${escapeHtml(tr('STMemoryBooks_ContextSettings_DeleteConfirm', 'Delete "{{name}}"? Chats referencing this setting will warn and continue without Additional Context.', { name: setting?.name || key }))}</p>`,
-                POPUP_TYPE.CONFIRM,
-                '',
-                { okButton: translate('Delete', 'STMemoryBooks_Delete'), cancelButton: translate('Cancel', 'STMemoryBooks_Cancel') },
-            );
-            if (await confirmPopup.show() === POPUP_RESULT.AFFIRMATIVE) {
-                await removeContextSetting(key);
-                toastr.success(translate('Context setting deleted.', 'STMemoryBooks_ContextSettings_Deleted'), 'STMemoryBooks');
+        try {
+            if (action.classList.contains('stmb-context-action-edit')) {
+                await openEditContextSetting(popup, key);
+            } else if (action.classList.contains('stmb-context-action-duplicate')) {
+                await duplicateContextSetting(key);
+                toastr.success(translate('Context setting duplicated.', 'STMemoryBooks_ContextSettings_Duplicated'), 'STMemoryBooks');
                 await refreshContextSettingsPopup(popup);
+            } else if (action.classList.contains('stmb-context-action-delete')) {
+                const setting = await getContextSetting(key);
+                const confirmPopup = new Popup(
+                    `<h3>${escapeHtml(translate('Delete Context Setting', 'STMemoryBooks_ContextSettings_DeleteTitle'))}</h3><p>${escapeHtml(tr('STMemoryBooks_ContextSettings_DeleteConfirm', 'Delete "{{name}}"? Chats referencing this setting will warn and continue without Additional Context.', { name: setting?.name || key }))}</p>`,
+                    POPUP_TYPE.CONFIRM,
+                    '',
+                    { okButton: translate('Delete', 'STMemoryBooks_Delete'), cancelButton: translate('Cancel', 'STMemoryBooks_Cancel') },
+                );
+                if (await confirmPopup.show() === POPUP_RESULT.AFFIRMATIVE) {
+                    await removeContextSetting(key);
+                    toastr.success(translate('Context setting deleted.', 'STMemoryBooks_ContextSettings_Deleted'), 'STMemoryBooks');
+                    await refreshContextSettingsPopup(popup);
+                }
             }
-        }
+        } catch(error) { reportContextSettingsError(error); }
     });
 
     await refreshContextSettingsPopup(popup);

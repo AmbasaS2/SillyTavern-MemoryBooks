@@ -17,6 +17,7 @@ import {
   isRegenerationOnlyPreset,
   selectConsolidationDefaultPresetKey,
 } from './consolidationPromptPolicy.js';
+import { createSettingsDocumentStore } from './settingsDocumentStore.js';
 
 export {
   isGroupChatOnlyPreset,
@@ -55,7 +56,9 @@ const BUILTIN_DISPLAY_NAMES = {
  * In-memory cache of loaded overrides
  * @type {Object|null}
  */
-let cachedOverrides = null;
+const documentStore = createSettingsDocumentStore({
+  name:PROMPTS_FILE,headers:getRequestHeaders,validate:validatePromptsFile,create:createInitialOverrides,
+});
 
 /**
  * Generates a safe slug from a string
@@ -133,7 +136,7 @@ function generateUniqueKey(baseName, existingOverrides) {
 function validatePromptsFile(data) {
   if (!data || typeof data !== 'object') return false;
   if (typeof data.version !== 'number') return false;
-  if (!data.overrides || typeof data.overrides !== 'object') return false;
+  if (!data.overrides || typeof data.overrides !== 'object' || Array.isArray(data.overrides)) return false;
   if (data.defaultPresetKey !== undefined && typeof data.defaultPresetKey !== 'string') return false;
   for (const [key, ov] of Object.entries(data.overrides)) {
     if (!ov || typeof ov !== 'object') return false;
@@ -153,79 +156,28 @@ function getFallbackDefaultPresetKey(data = null) {
  * @param {Object|null} settings
  * @returns {Promise<Object>}
  */
-async function loadOverrides(settings = null) {
-  if (cachedOverrides) return cachedOverrides;
-
-  let mustWrite = false;
-  let data = null;
-
-  try {
-    const response = await fetch(`/user/files/${PROMPTS_FILE}`, {
-      method: 'GET',
-      credentials: 'include',
-      headers: getRequestHeaders(),
-    });
-    if (!response.ok) {
-      mustWrite = true;
-    } else {
-      const text = await response.text();
-      data = JSON.parse(text);
-      if (!validatePromptsFile(data)) {
-        mustWrite = true;
-      }
-    }
-  } catch {
-    mustWrite = true;
-  }
-
-  if (mustWrite) {
-    const overrides = {};
-    const now = new Date().toISOString();
-    const builtIns = getBuiltInArcPrompts() || {};
-    // Seed all built-ins as overridable entries for consistent UX
-    for (const [key, prompt] of Object.entries(builtIns)) {
-      overrides[key] = {
-        displayName: getBuiltInDisplayName(key, prompt),
-        prompt,
-        createdAt: now,
-      };
-    }
-
-    data = {
-      version: SCHEMA.CURRENT_VERSION,
-      defaultPresetKey: 'arc_default',
-      overrides,
-    };
-    await saveOverrides(data);
-  }
-
-  cachedOverrides = data;
-  return cachedOverrides;
+async function loadOverrides(settings = null, options = {}) {
+  return documentStore.load({...options,settings});
 }
 
-/**
- * Saves overrides
- * @param {Object} doc
- * @returns {Promise<void>}
- */
-async function saveOverrides(doc) {
-  const json = JSON.stringify(doc, null, 2);
-  const base64 = btoa(unescape(encodeURIComponent(json)));
-  const response = await fetch('/api/files/upload', {
-    method: 'POST',
-    credentials: 'include',
-    headers: getRequestHeaders(),
-    body: JSON.stringify({
-      name: PROMPTS_FILE,
-      data: base64,
-    }),
-  });
-  if (!response.ok) {
-    const msg = translate("Failed to save consolidation prompts", "STMemoryBooks_ArcPromptManager_SaveFailed");
-    throw new Error(`${msg}: ${response.statusText}`);
+function createInitialOverrides() {
+  const overrides = {};
+  const now = new Date().toISOString();
+  const builtIns = getBuiltInArcPrompts() || {};
+  // Seed all built-ins as overridable entries for consistent UX
+  for (const [key, prompt] of Object.entries(builtIns)) {
+    overrides[key] = {
+      displayName: getBuiltInDisplayName(key, prompt),
+      prompt,
+      createdAt: now,
+    };
   }
-  cachedOverrides = doc;
-  console.log(`${MODULE_NAME}: Consolidation prompts saved`);
+
+  return {version:SCHEMA.CURRENT_VERSION,defaultPresetKey:'arc_default',overrides};
+}
+
+async function saveOverrides(doc, source=doc) {
+  await documentStore.save(doc,source);
 }
 
 /**
@@ -467,14 +419,14 @@ export async function importFromJSON(jsonString) {
     throw new Error('Invalid consolidation prompts file structure.');
   }
   obj.defaultPresetKey = getFallbackDefaultPresetKey(obj);
-  await saveOverrides(obj);
+  await documentStore.replace(obj);
 }
 
 /**
  * Clear in-memory cache (for testing)
  */
 export function clearCache() {
-  cachedOverrides = null;
+  documentStore.clear();
 }
 
 /**
@@ -500,7 +452,6 @@ export async function recreateBuiltInPrompts(mode = 'overwrite') {
   }
   data.defaultPresetKey = getFallbackDefaultPresetKey(data);
   await saveOverrides(data);
-  cachedOverrides = data;
   console.log(`${MODULE_NAME}: Recreated arc built-ins (removed ${removed} overrides)`);
   return { removed };
 }
@@ -524,30 +475,23 @@ export async function rebuildFromBuiltIns(options = {}) {
     };
   }
 
-  // Optional backup of existing file (using current persisted doc)
+  // An explicit reset still requires a readable baseline. If the requested
+  // backup fails, do not replace the existing prompts.
   let backupName;
-  let existing = null;
-  try {
-    existing = await loadOverrides();
-    if (backup && existing) {
-      const base = String(PROMPTS_FILE || 'stmb-arc-prompts.json').replace(/\.json$/i, '');
-      const ts = now.replace(/[:.]/g, '-');
-      backupName = `${base}.backup-${ts}.json`;
-
-      const backupJson = JSON.stringify(existing, null, 2);
-      const backupB64 = btoa(unescape(encodeURIComponent(backupJson)));
-      const resp = await fetch('/api/files/upload', {
-        method: 'POST',
-        credentials: 'include',
-        headers: getRequestHeaders(),
-        body: JSON.stringify({ name: backupName, data: backupB64 }),
-      });
-      if (!resp.ok) {
-        console.warn(`${MODULE_NAME}: Failed to write backup "${backupName}": ${resp.statusText}`);
-      }
-    }
-  } catch (e) {
-    console.warn(`${MODULE_NAME}: Backup step failed:`, e);
+  const existing = await loadOverrides(null,{forceReload:true});
+  if (backup) {
+    const base = String(PROMPTS_FILE || 'stmb-arc-prompts.json').replace(/\.json$/i, '');
+    const ts = now.replace(/[:.]/g, '-');
+    backupName = `${base}.backup-${ts}.json`;
+    const backupJson = JSON.stringify(existing, null, 2);
+    const backupB64 = btoa(unescape(encodeURIComponent(backupJson)));
+    const resp = await fetch('/api/files/upload', {
+      method: 'POST',
+      credentials: 'include',
+      headers: getRequestHeaders(),
+      body: JSON.stringify({ name: backupName, data: backupB64 }),
+    });
+    if (!resp.ok) throw new Error(`${MODULE_NAME}: Backup failed (HTTP ${resp.status}). Existing prompts were preserved.`);
   }
 
   const doc = {
@@ -558,8 +502,7 @@ export async function rebuildFromBuiltIns(options = {}) {
     }),
     overrides,
   };
-  await saveOverrides(doc);
-  cachedOverrides = doc;
+  await saveOverrides(doc,existing);
 
   // Notify listeners that consolidation presets changed
   try {
