@@ -65,6 +65,10 @@ test('compression changes only text within Scene, keeps the original once and va
     assert.deepEqual({...next,content:entry.content,STMB_slothCompression:undefined},{...entry,STMB_slothCompression:undefined});
     assert.equal(next.STMB_slothCompression.originalContent,entry.content);
     assert.equal(getCompressibleScene({...entry,disable:true}),null);
+    assert.equal(getCompressibleScene({...entry,position:7}),null);
+    assert.equal(getCompressibleScene({...entry,outletName:'QA panel'}),null);
+    assert.throws(()=>stageSlothSceneCompression({...entry,position:7},{scene:draft},short.target),/length or format/);
+    assert.equal(getCompressibleScene({...entry,stmemorybooks:true})?.scene,scene);
     assert.throws(()=>stageSlothSceneCompression(entry,{scene:'Wrong'},short.target),/length or format/);
 });
 

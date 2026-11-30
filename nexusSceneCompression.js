@@ -10,6 +10,7 @@ export const SLOTH_COMPRESSION_FOCUS = Object.freeze({
 
 export function getCompressibleScene(entry) {
     if (!entry?.content || entry.disable || entry.STMB_slothSceneSplitArchive || entry.STMB_slothSceneMergedInto) return null;
+    if (Number(entry.position) === 7 || String(entry.outletName ?? '').trim()) return null;
     const parts = entry.content.match(/^([\s\S]*?^(?:\*\*Scene\*\*|#{1,6}[ \t]+Scene)[ \t]*\r?\n(?:[ \t]*\r?\n)*)([\s\S]+?)(\r?\n(?:[ \t]*\r?\n)*(?:\*\*Result\*\*|#{1,6}[ \t]+Result)[ \t]*\r?\n[\s\S]+)$/im);
     if (!parts || !/^(?:\*\*Timeline\*\*|#{1,6}[ \t]+Timeline)/im.test(parts[1]) || parts[2].trim().length < 160) return null;
     return { before:parts[1], scene:parts[2].trim(), after:parts[3] };
