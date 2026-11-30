@@ -11,12 +11,12 @@ import { SLOTH_R07_DISPLAY_TEXT } from './slothR07Prompt.js';
 import { getSlothSideDestination, getSlothSidePresets, getSlothSideRecall,
     isSlothSideLinked, setSlothSideLinked, normalizeSlothSideRecall, SLOTH_CREATE_SIDE_BOOK, slothSideBookName, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
 import { getActiveNexusRoleContext } from './nexusCharacterRolesRuntime.js';
-import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding } from './slothNpcRecords.js';
+import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding,canBindSlothNpcBook,isSlothNpcBoundBook } from './slothNpcRecords.js';
 import { getCurrentStmbChatRef, getStmbChatKey } from './stmbJobs.js';
-import { getSlothSideContinuationOptions, resetSlothTrackerCheckpoint } from './nexusCollectorRuntime.js';
+import { getSlothSideContinuationOptions, resetSlothTrackerCheckpoint, bindExistingSlothNpcBook } from './nexusCollectorRuntime.js';
 import { markStmbPopup } from './utils.js';
 import { saveSlothSharedSideTemplate, removeSlothSharedSideTemplate, restoreBuiltInSidePromptWriting } from './sidePromptsManager.js';
-import { usesSlothBranchBooks,slothBranchSideStorageKey,slothBranchSideDestinationAllowed } from './slothBranchPolicy.js';
+import { usesSlothBranchBooks,slothBranchSideStorageKey,slothBranchSideDestinationAllowed,isReservedSlothBranchBook } from './slothBranchPolicy.js';
 import { getLocalSlothSidePresets } from './slothSidePrompts.js';
 import { getSlothTrackerInterval, normalizeSlothTrackerInterval } from './slothSharedSideLibrary.js';
 
@@ -146,9 +146,9 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
         if(!bookSelect)return;
         const {book,create,entry}=destination.get(current.id);
         const isNpc=current.id===SLOTH_NPC_RECORDS_ID;
-        const books=isNpc?[]:destination.books();
+        const books=destination.books(current.id);
         if(book&&!books.includes(book))books.push(book);
-        const placeholder=isNpc&&!book?t('Create NPC lorebook','SlothNpcCreateBook'):unassignedBook;
+        const placeholder=unassignedBook;
         bookSelect.replaceChildren(new Option(placeholder,''),...books.map(name=>new Option(name,name)),
             ...(!isNpc?[new Option(automaticBook(),SLOTH_CREATE_SIDE_BOOK)]:[]));
         bookSelect.value=create ? SLOTH_CREATE_SIDE_BOOK : book;
@@ -158,6 +158,7 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
         const info=find('destination-help-toggle');
         const helpText=!destination.enabled
             ? t('Open a character chat to choose a lorebook.','SlothSideOpenChat')
+            : isNpc ? t('Select an existing NPC lorebook and review its person records. To create one from Nexus, use Memory Workshop.','SlothNpcDestinationHelp')
             : create ? t('The first approved save creates and links the Side Prompt lorebook, or reuses this character’s existing dedicated lorebook.','SlothSideAutoBookHelp')
             : book ? t('Existing lorebook links stay as configured. Choose an entry to continue an older record.','SlothSideExistingBookHelp')
             : '';
@@ -243,6 +244,7 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
     });
     for(const input of [editor,response])input?.addEventListener('input',sync);
     recallSelect?.addEventListener('change',()=>void run(()=>recall.set(current.id,recallSelect.value)));
+    bookSelect?.addEventListener('focus',()=>{if(!busy&&current.id===SLOTH_NPC_RECORDS_ID)renderDestination();});
     bookSelect?.addEventListener('change',()=>void run(async()=>{
         try { await destination.setBook(current.id,bookSelect.value); }
         finally { renderDestination(); }
@@ -392,11 +394,19 @@ export function mountSlothSidePromptSettings(target,settings) {
             record.id===SLOTH_QUOTES_ID?t(record.name,'SlothMemorableQuotes'):record.name}));
     const destination={
         enabled,
-        books:()=>[...new Set(getActiveNexusRoleContext(settings).worldNames)].filter(book=>slothBranchSideDestinationAllowed(settings,ref,chatKey,book)),
+        books:id=>{
+            const context=getActiveNexusRoleContext(settings);
+            const chatScope=usesSlothBranchBooks(settings,ref,chatKey)||hasSlothNpcChatBinding(settings,ref,chatKey);
+            return [...new Set(context.worldNames)].filter(book=>id===SLOTH_NPC_RECORDS_ID?
+                canBindSlothNpcBook(settings,ref,book,chatScope)&&!isReservedSlothBranchBook(settings,chatKey,book,usesSlothBranchBooks(settings,ref,chatKey))&&
+                (context.linkedBooks.includes(book)||(settings.moduleSettings.slothLinkedBooksOnly===false&&settings.moduleSettings.slothAutoLinkCharacterBooks!==false)):
+                !isSlothNpcBoundBook(settings,book)&&slothBranchSideDestinationAllowed(settings,ref,chatKey,book));
+        },
         automaticName:()=>slothSideBookName(getActiveNexusRoleContext(settings).character, [], '', t('MemoryBook Side Prompt','SlothSideBookSuffix')),
         get:id=>getSlothSideDestination(settings,id,ref),
         setBook:async(id,book)=>{
             verifyChat();
+            if(id===SLOTH_NPC_RECORDS_ID)return bindExistingSlothNpcBook(book,ref);
             if(usesSlothBranchBooks(settings,ref)||(id===SLOTH_NPC_RECORDS_ID&&hasSlothNpcChatBinding(settings,ref))){
                 if(book&&book!==SLOTH_CREATE_SIDE_BOOK&&!slothBranchSideDestinationAllowed(settings,ref,chatKey,book))throw new Error('Choose a Side Prompt book belonging to this branch.');
                 params.slothSideChatBooks={...params.slothSideChatBooks,[slothBranchSideStorageKey(ref,id)]:book};

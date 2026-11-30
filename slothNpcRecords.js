@@ -4,6 +4,7 @@ import { describeNexusCollectionEntry } from './nexusCollectionPolicy.js';
 import { stableHashString } from './clipReviewPolicy.js';
 import { getNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
 import { getCharacterNexusRoles } from './nexusCharacterRoles.js';
+import { isCompletedSceneEntry } from './nexusSceneRotation.js';
 
 export const SLOTH_NPC_RECORDS_ID = 'sloth-npc-records';
 export function hasSlothNpcChatBinding(settings,ref,key='character:'+ref?.avatarUrl+':'+ref?.fileName){
@@ -70,6 +71,83 @@ export function stageSlothNpcMigration({nexus,sourceName,ref,storyKey}){
             {book:sourceName,uid:entry.uid,sourceDigest:stableHashString(String(entry.content||''))});
     }
     return {book:{entries,extensions:{stmbSlothNpcBook:{version:1,storyKey}}},records,skipped};
+}
+
+/** A dedicated NPC book may not also be a Nexus, Memory or another side destination. */
+export function slothNpcBinding(settings,ref,chatScope){
+    return {registry:chatScope?'slothSideChatBooks':'slothSideBooks',
+        key:JSON.stringify(chatScope?[ref.avatarUrl,ref.fileName,SLOTH_NPC_RECORDS_ID]:[ref.avatarUrl,SLOTH_NPC_RECORDS_ID])};
+}
+export function isSlothNpcBoundBook(settings,name){
+    return ['slothSideBooks','slothSideChatBooks'].some(registry=>Object.entries(settings?.moduleSettings?.[registry]||{})
+        .some(([key,book])=>{try{return book===name&&JSON.parse(key).at(-1)===SLOTH_NPC_RECORDS_ID;}catch{return false;}}));
+}
+export function canBindSlothNpcBook(settings,ref,name,chatScope){
+    if(!name||ref?.type!=='character'||!ref.avatarUrl||!ref.fileName)return false;
+    if([settings?.nexusCharacterRoles,settings?.nexusChatRoleOverrides].some(store=>
+        Object.values(store||{}).some(roles=>roles?.nexus===name||roles?.memory===name)))return false;
+    if(Object.values(settings?.nexusChatScopedWorlds||{}).some(books=>Array.isArray(books)&&books.includes(name)))return false;
+    const own=slothNpcBinding(settings,ref,chatScope);
+    return !['slothSideBooks','slothSideChatBooks'].some(registry=>Object.entries(settings?.moduleSettings?.[registry]||{})
+        .some(([key,book])=>book===name&&(registry!==own.registry||key!==own.key)));
+}
+
+function assertAdoptionOwner(book,storyKey){
+    if(!book?.entries||typeof book.entries!=='object'||Array.isArray(book.entries)||!storyKey)throw new Error('Invalid NPC lorebook.');
+    const marker=book.extensions?.stmbSlothNpcBook;
+    if(marker&&(marker.version!==1||marker.storyKey!==storyKey))throw new Error('The NPC lorebook belongs to a different story.');
+    for(const entry of Object.values(book.entries)){
+        const npc=entry?.STMB_slothNpcRecord;
+        if(npc&&(npc.version!==1||npc.storyKey!==storyKey||!marker))throw new Error('An NPC record belongs to a different story.');
+    }
+}
+
+/** Only reviewed identities become managed records. Ordinary entry titles are
+ * suggestions, not proof that the entry describes an individual person. */
+export function listSlothNpcAdoptionEntries(book,storyKey){
+    assertAdoptionOwner(book,storyKey);
+    const candidates=[],skipped=[];
+    for(const [key,entry] of Object.entries(book.entries)){
+        if(entry?.STMB_slothNpcRecord)continue;
+        const {roles,protected:isProtected}=describeNexusCollectionEntry({...entry,disable:false});
+        const legacy=legacyIdentity(entry);
+        const name=legacy.name||label(entry.comment);
+        if(!Number.isSafeInteger(entry.uid)||entry.uid<0||String(entry.uid)!==key||!name||
+            typeof entry.content!=='string'||!entry.content.trim()||isProtected||roles.some(role=>role!=='npc')||
+            entry.STMB_slothSideNote||entry.STMB_sourceRanges?.length||isCompletedSceneEntry(entry)){
+            skipped.push({uid:entry.uid,title:entry.comment||'#'+key});continue;
+        }
+        candidates.push({uid:entry.uid,title:entry.comment,name,aliases:legacy.aliases,suggested:!!legacy.name});
+    }
+    return {candidates,skipped};
+}
+export function stageSlothNpcAdoption({book,identities,ref,storyKey,nexus,sourceName}){
+    const {candidates}=listSlothNpcAdoptionEntries(book,storyKey);
+    const staged=structuredClone(book);
+    staged.extensions={...staged.extensions,stmbSlothNpcBook:{version:1,storyKey}};
+    const occupied=new Map();
+    const reserve=(identity,uid)=>{
+        for(const value of [identity.name,...identity.aliases]){
+            const key=normalize(value);
+            if(occupied.has(key)&&occupied.get(key)!==uid)throw new Error('An NPC name or alias refers to multiple records.');
+            occupied.set(key,uid);
+        }
+    };
+    for(const record of listSlothNpcRecords(staged,storyKey))reserve(record,record.uid);
+    const source=nexus?listSlothNpcMigrationEntries(nexus).records:[];
+    const selected=new Set();
+    for(const row of identities){
+        const candidate=candidates.find(entry=>entry.uid===row.uid),name=label(row.name);
+        if(!candidate||!name||selected.has(row.uid))throw new Error('Invalid NPC identity selection.');
+        selected.add(row.uid);
+        const identity={name,aliases:candidate.aliases.filter(alias=>normalize(alias)!==normalize(name))};
+        reserve(identity,row.uid);
+        const entry=staged.entries[row.uid];
+        const exact=source.filter(record=>normalize(record.name)===normalize(name)&&record.entry.content===entry.content);
+        const origin=exact.length===1&&sourceName?{book:sourceName,uid:exact[0].entry.uid,sourceDigest:stableHashString(entry.content)}:null;
+        staged.entries[row.uid]=withNpcMetadata(entry,identity,ref,storyKey,origin);
+    }
+    return {staged,adopted:selected.size};
 }
 
 export function listSlothNpcRecords(book,storyKey){

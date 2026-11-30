@@ -82,6 +82,16 @@ export const settingsTemplate = Handlebars.compile(`
                     {{/if}}
                   </select>
                 </label>
+                {{#if slothRoleActive}}
+                <label for="stmb-sloth-role-npc" class="stmb-sloth-npc-role">
+                  <strong data-i18n="STMemoryBooks_SlothNpcRole">NPC lorebook</strong>
+                  <select id="stmb-sloth-role-npc" class="text_pole">
+                    <option value="" data-i18n="STMemoryBooks_SlothUnassigned">Choose a lorebook</option>
+                    {{#if slothNpcMissingName}}<option selected disabled value="{{slothNpcMissingName}}">⚠ {{slothNpcMissingName}}</option>{{/if}}
+                    {{#each slothNpcRoleOptions}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+                  </select>
+                </label>
+                {{/if}}
               </div>
               {{#if slothSharedBook}}
               <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothSharedBook">This book is already assigned to another character. Choose a separate book for these memories.</p>

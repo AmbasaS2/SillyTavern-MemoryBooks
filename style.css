@@ -1973,3 +1973,8 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 .popup.stmb-popup .stmb-side-legacy-tools[hidden] { display:none!important; }
 .popup.stmb-popup .stmb-side-legacy-tools > summary { cursor:pointer; opacity:.8; }
 .popup.stmb-popup .stmb-side-legacy-tools > :is(p,ul) { margin:5px 0; text-align:start; }
+
+.popup.stmb-popup .stmb-sloth-role-grid > .stmb-sloth-npc-role { grid-column:1/-1; }
+.popup.stmb-popup .stmb-npc-adopt-list { display:grid; gap:5px; min-width:0; }
+.popup.stmb-popup .stmb-npc-adopt-row { display:grid; gap:2px; min-width:0; text-align:start; }
+.popup.stmb-popup .stmb-npc-adopt-row input[type="text"],.popup.stmb-popup .stmb-npc-adopt-row .text_pole { width:100%; margin:0; }

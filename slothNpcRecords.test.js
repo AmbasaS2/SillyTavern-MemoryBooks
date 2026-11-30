@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SLOTH_NPC_RECORDS_ID,listSlothNpcRecords,stageSlothNpcMigration,readSlothNpcChanges,stageSlothNpcChange,hasSlothNpcChatBinding } from './slothNpcRecords.js';
+import { SLOTH_NPC_RECORDS_ID,listSlothNpcRecords,stageSlothNpcMigration,readSlothNpcChanges,stageSlothNpcChange,hasSlothNpcChatBinding,canBindSlothNpcBook,listSlothNpcAdoptionEntries,stageSlothNpcAdoption } from './slothNpcRecords.js';
 import { scopeNexusWorldInfo } from './nexusWorldInfoScope.js';
 import { getSlothSideDestination } from './slothSidePrompts.js';
 import { stageSlothSideIdentityRename } from './slothSideIdentity.js';
@@ -100,4 +100,30 @@ test('a chat with a distinct pair selects its own NPC destination, while a share
     Object.assign(settings.nexusChatRoleOverrides[key],settings.nexusCharacterRoles['A.png']);
     assert.equal(hasSlothNpcChatBinding(settings,au),false);
     assert.equal(getSlothSideDestination(settings,SLOTH_NPC_RECORDS_ID,au).book,'Main NPC');
+});
+
+test('adoption preserves entry UIDs, text and flags, only approved records become managed',()=>{
+    const book={entries:{5:initial,6:{uid:6,comment:'NPC Index',content:'index'},17:{uid:17,comment:'Mira',content:'Mira lives nearby.',disable:true,key:['Mira']},18:{uid:18,comment:'Other',content:'unchanged'}},extensions:{keep:true}};
+    const before=structuredClone(book);
+    const review=listSlothNpcAdoptionEntries(book,storyKey);
+    assert.deepEqual(review.candidates.map(row=>[row.uid,row.suggested]),[[5,true],[17,false],[18,false]]);
+    const {staged}=stageSlothNpcAdoption({book,identities:[{uid:5,name:'Imani'},{uid:17,name:'Mira'}],ref,storyKey,nexus:records,sourceName:'Nexus'});
+    assert.deepEqual(book,before);
+    assert.equal(staged.entries[5].STMB_slothNpcRecord.origin.uid,5);
+    assert.equal(staged.entries[17].content,book.entries[17].content);
+    assert.equal(staged.entries[17].disable,true);
+    assert.deepEqual(staged.entries[17].key,['Mira']);
+    assert.deepEqual(staged.entries[18],book.entries[18]);
+    assert.equal(staged.extensions.keep,true);
+    assert.deepEqual(listSlothNpcRecords(staged,storyKey).map(row=>row.uid),[5,17]);
+    assert.throws(()=>stageSlothNpcAdoption({book,identities:[{uid:5,name:'Imani'},{uid:17,name:'Captain'}],ref,storyKey}),/multiple records/);
+    assert.throws(()=>listSlothNpcAdoptionEntries(staged,'foreign-story'),/different story/);
+});
+test('NPC book cannot also be a managed Nexus, Memory or another side destination',()=>{
+    const settings={nexusCharacterRoles:{'A.png':{nexus:'Nexus',memory:'Memory'},'B.png':{nexus:'Other Nexus'}},
+        moduleSettings:{slothSideBooks:{[JSON.stringify(['A.png',SLOTH_NPC_RECORDS_ID])]:'NPC',[JSON.stringify(['B.png',SLOTH_NPC_RECORDS_ID])]:'Other NPC',[JSON.stringify(['A.png','sloth-diary'])]:'Diary'}}};
+    for(const name of ['Nexus','Memory','Other Nexus','Other NPC','Diary'])assert.equal(canBindSlothNpcBook(settings,ref,name,false),false,name);
+    assert.equal(canBindSlothNpcBook(settings,ref,'NPC',false),true);
+    assert.equal(canBindSlothNpcBook(settings,ref,'NPC',true),false);
+    assert.equal(canBindSlothNpcBook(settings,ref,'Existing NPC',false),true);
 });
