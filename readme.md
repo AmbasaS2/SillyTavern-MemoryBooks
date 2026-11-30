@@ -27,6 +27,10 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 **Collection undo:** Memory Workshop can undo the latest verified collection with existing Nexus, Memory and Side Prompt books. It also restores messages hidden by that collection. Automatic rollback after verified tail deletion is a separate setting under Advanced settings → Chat and memory management. First setup, partial saves, externally edited books and new links can prevent undo. Resume interrupted undo in Memory Workshop.
 
+**NPC records:** Use **Memory Workshop → Create NPC lorebook** to preview and copy existing individual NPC records without an AI request. The original entries, NPC Index, protected entries, and ambiguous aliases remain available in Nexus. An active copy takes the place of its matching original for recall in that story. Enable **NPC records** under Side Prompts to update individual entries in one request. Existing NPC Directory presets remain available where configured. Scenes and Current Continuity continue recording relevant actions and state when NPC records are off.
+
+**NPC 이전:** **기억 정비소 → NPC 로어북 만들기**에서 기존 NPC 항목을 확인하고 복사할 수 있습니다. 이전에는 AI를 호출하지 않습니다. **사이드 프롬프트 → NPC 기록**을 연결하면 한 번의 요청으로 인물별 항목을 갱신합니다. 이 기능을 꺼도 사건과 현재 상태는 계속 기록됩니다. 원본이 보존되므로 NPC 책 연결을 해제하면 기존 기억의 주입으로 돌아갑니다.
+
 ## ⚡ Quick start
 
 **Once:** choose Nexus and Memory → collection AI → older-scene recall mode.

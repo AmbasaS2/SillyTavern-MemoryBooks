@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothNpcRecords": "NPC 記錄",
+    "STMemoryBooks_SlothNpcCreateBook": "建立 NPC 世界書",
+    "STMemoryBooks_SlothNpcMigrationHelp": "將 NPC 條目複製到專用世界書，保留原條目。兩者均已連結時，此故事使用副本。",
+    "STMemoryBooks_SlothNpcMigrationSkipped": "保留在原世界書中",
+    "STMemoryBooks_SlothNpcBindingConflict": "此角色已連結其他 NPC 世界書。",
+    "STMemoryBooks_SlothNpcSourceRequired": "NPC 記錄需要原始聊天訊息。",
     "STMemoryBooks_SlothProviderRequestFailed": "模型請求失敗。請檢查連線設定。",
     "STMemoryBooks_SlothProviderRequestStatus": "模型請求失敗（HTTP {{status}}）。請檢查連線設定。",
     "STMemoryBooks_SlothLorebookReadFailed": "無法從 SillyTavern 讀取世界書「{{name}}」（HTTP {{status}}）。",

@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothNpcRecords": "NPC 기록",
+    "STMemoryBooks_SlothNpcCreateBook": "NPC 로어북 만들기",
+    "STMemoryBooks_SlothNpcMigrationHelp": "아래 NPC 항목을 전용 로어북에 복사해요. 원본은 보존돼요. 두 책이 모두 연결된 현재 서사에서는 활성화된 복사본을 사용해요.",
+    "STMemoryBooks_SlothNpcMigrationSkipped": "원본 로어북에 남기는 항목",
+    "STMemoryBooks_SlothNpcBindingConflict": "이 캐릭터에는 다른 NPC 로어북이 연결되어 있어요.",
+    "STMemoryBooks_SlothNpcSourceRequired": "NPC 기록에는 채팅 원문이 필요해요.",
     "STMemoryBooks_SlothProviderRequestFailed": "모델 요청에 실패했어요. 연결 프로필을 확인해 주세요.",
     "STMemoryBooks_SlothProviderRequestStatus": "모델 요청에 실패했어요(HTTP {{status}}). 연결 프로필을 확인해 주세요.",
     "STMemoryBooks_SlothLorebookReadFailed": "SillyTavern에서 로어북 ‘{{name}}’을 읽지 못했어요(HTTP {{status}}).",

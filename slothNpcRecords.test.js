@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SLOTH_NPC_RECORDS_ID,listSlothNpcRecords,stageSlothNpcMigration,readSlothNpcChanges,stageSlothNpcChange,hasSlothNpcChatBinding } from './slothNpcRecords.js';
+import { scopeNexusWorldInfo } from './nexusWorldInfoScope.js';
+import { getSlothSideDestination } from './slothSidePrompts.js';
+import { stageSlothSideIdentityRename } from './slothSideIdentity.js';
+
+const ref={type:'character',avatarUrl:'A.png',fileName:'main'};
+const storyKey=JSON.stringify(['A.png','Nexus','Memory']);
+const sourceName='Nexus',bookName='NPC book';
+const initial={uid:5,comment:'NPC 001 - Imani',content:'Aliases: Captain\nImani kept the spare wick.',constant:true,key:['wick'],custom:{keep:true}};
+const records={entries:{5:initial,6:{uid:6,comment:'NPC Index'},7:{uid:7,comment:'NPC - Lamp',position:7,outletName:'panel'},
+    8:{uid:8,comment:'NPC - Mira',disable:true,content:'Mira lives nearby.'}}};
+const migrate=()=>stageSlothNpcMigration({nexus:records,sourceName,ref,storyKey});
+const source=[{id:0,mes:'Imani, known as Captain, lent Kato the wick.'}];
+
+test('migration preserves source and UID, retaining disabled, index and outlet semantics',()=>{
+    const before=structuredClone(records);
+    const {book,skipped}=migrate();
+    assert.deepEqual(records,before);
+    assert.deepEqual(Object.keys(book.entries),['5','8']);
+    assert.deepEqual(skipped.map(row=>row.reason),['index','protected']);
+    assert.equal(book.entries[8].disable,true);
+    assert.deepEqual(book.entries[5].custom,initial.custom);
+    assert.equal(book.entries[5].content,initial.content);
+    assert.deepEqual(book.entries[5].key,initial.key);
+    assert.deepEqual(listSlothNpcRecords(book,storyKey)[0].aliases,['Captain']);
+});
+
+test('a shared legacy alias keeps both ambiguous records in the source',()=>{
+    const nexus=structuredClone(records);
+    nexus.entries[8].content='Aliases: Captain\nMira lives nearby.';
+    const {book,skipped}=stageSlothNpcMigration({nexus,sourceName,ref,storyKey});
+    assert.deepEqual(Object.keys(book.entries),[]);
+    assert.deepEqual(skipped.filter(row=>row.reason==='ambiguous').map(row=>row.uid),[5,8]);
+    assert.equal(nexus.entries[8].disable,true);
+});
+
+test('one reviewed response can update an established UID and create a different person',()=>{
+    const {book}=migrate();
+    const evidence=[{id:0,quote:source[0].mes}];
+    const rows=[{uid:5,name:'Imani',aliases:['Captain'],text:'Imani lent Kato the wick.',evidence},
+        {uid:null,name:'Kato',aliases:[],text:'Kato borrowed the wick.',evidence}];
+    const args={records:listSlothNpcRecords(book,storyKey),source};
+    const changes=readSlothNpcChanges(JSON.stringify({records:rows}),args);
+    const saved=changes.reduce((current,change)=>stageSlothNpcChange(current,change,{ref,storyKey,
+        createEntry:()=>({uid:9}),recall:'keyword',content:change.text,keywords:['new cue']}),book);
+    assert.deepEqual(Object.keys(saved.entries),['5','8','9']);
+    assert.equal(saved.entries[5].content,rows[0].text);
+    assert.equal(saved.entries[5].constant,true);
+    assert.deepEqual(saved.entries[5].key,['wick']);
+    assert.equal(saved.entries[9].comment,'NPC - Kato');
+    assert.throws(()=>readSlothNpcChanges(JSON.stringify({records:[{...rows[1],name:'Captain'}]}),args),/multiple records/);
+    assert.throws(()=>readSlothNpcChanges(JSON.stringify({records:[{...rows[0],evidence:[{id:1,quote:'invented'}]}]}),args),/evidence/);
+});
+
+test('a linked copy replaces the migrated source in this story only',()=>{
+    const {book}=migrate();
+    const settings={nexusCharacterRoles:{'A.png':{nexus:'Nexus',memory:'Memory'}},
+        moduleSettings:{slothSideBooks:{[JSON.stringify(['A.png',SLOTH_NPC_RECORDS_ID])]:bookName}}};
+    const a={...initial,world:sourceName},b={...book.entries[5],world:bookName};
+    function filter(entries){
+        const lists={characterLore:entries};
+        scopeNexusWorldInfo(lists,{settings,ref,chatKey:'character:A.png:main',avatar:'A.png'});
+        return lists.characterLore;
+    }
+    assert.deepEqual(filter([a,b]),[b]);
+    const updated={...a,content:'Imani gave away the wick.'};
+    assert.deepEqual(filter([updated,b]),[updated]);
+    assert.deepEqual(filter([a]),[a]);
+    assert.deepEqual(filter([b]),[]);
+    delete settings.moduleSettings.slothSideBooks;
+    assert.deepEqual(filter([a,b]),[a]);
+});
+
+test('renaming Nexus retargets NPC metadata, matching history and migration provenance',()=>{
+    const {book}=migrate();
+    const change={type:'lorebook',oldBook:'Nexus',newBook:'Renamed Nexus'};
+    const next=stageSlothSideIdentityRename(book,change);
+    const renamed=JSON.stringify(['A.png','Renamed Nexus','Memory']);
+    assert.equal(next.extensions.stmbSlothNpcBook.storyKey,renamed);
+    assert.equal(next.entries[5].STMB_sidePromptHistory.storyKey,renamed);
+    assert.equal(next.entries[5].STMB_slothNpcRecord.storyKey,renamed);
+    assert.equal(next.entries[5].STMB_slothNpcRecord.origin.book,'Renamed Nexus');
+    assert.equal(next.entries[5].uid,5);
+    assert.equal(stageSlothSideIdentityRename(next,change),null);
+});
+
+test('a chat with a distinct pair selects its own NPC destination, while a shared pair uses the character destination',()=>{
+    const main=JSON.stringify(['A.png',SLOTH_NPC_RECORDS_ID]),au={...ref,fileName:'alternate'};
+    const key='character:A.png:alternate';
+    const settings={nexusCharacterRoles:{'A.png':{nexus:'Nexus',memory:'Memory'}},
+        nexusChatRoleOverrides:{[key]:{version:1,avatar:'A.png',nexus:'AU Nexus',memory:'AU Memory'}},
+        moduleSettings:{slothSideBooks:{[main]:'Main NPC'},slothSideChatBooks:{
+            [JSON.stringify(['A.png','alternate',SLOTH_NPC_RECORDS_ID])]:'AU NPC',
+        }}};
+    assert.equal(hasSlothNpcChatBinding(settings,au),true);
+    assert.equal(getSlothSideDestination(settings,SLOTH_NPC_RECORDS_ID,au).book,'AU NPC');
+    assert.equal(getSlothSideDestination(settings,SLOTH_NPC_RECORDS_ID,ref).book,'Main NPC');
+    Object.assign(settings.nexusChatRoleOverrides[key],settings.nexusCharacterRoles['A.png']);
+    assert.equal(hasSlothNpcChatBinding(settings,au),false);
+    assert.equal(getSlothSideDestination(settings,SLOTH_NPC_RECORDS_ID,au).book,'Main NPC');
+});

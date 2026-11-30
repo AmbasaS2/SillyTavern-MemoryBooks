@@ -85,7 +85,8 @@ import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCo
   beginSlothLorebookRename, observeSlothLorebookSave, finishSlothLorebookRename, finishPendingSlothLorebookRenames,
   hasPendingSlothSideRename, SLOTH_RENAME_RETRIED_EVENT,
   getSlothAutomaticProgress, invalidateSlothAutomaticProgress, isSlothOperationBusy, hasSlothPaidDraft,
-  refreshSlothPaidDraft, isSlothRecoveryUnavailable, getSlothCollectionBoundary, setSlothCollectionBoundary, runSlothUndoLatest, runSlothTrackers, prepareSlothBranch } from './nexusCollectorRuntime.js';
+  refreshSlothPaidDraft, isSlothRecoveryUnavailable, getSlothCollectionBoundary, setSlothCollectionBoundary, runSlothUndoLatest, runSlothTrackers, prepareSlothBranch, migrateSlothNpcBook } from './nexusCollectorRuntime.js';
+import { SLOTH_NPC_RECORDS_ID } from './slothNpcRecords.js';
 import { createSlothMiniMenu, parseSlothMiniRange, parseSlothMiniStart } from './slothMiniMenu.js';
 import { getSlothSidePresets, getConfiguredSlothSidePresets, getRunnableSlothSidePresets,
   isSlothSideLinked, setSlothSideLinked, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
@@ -2359,6 +2360,7 @@ async function handleStmbStopCommand(namedArgs, unnamedArgs) {
 function slothSideCommandName(preset){
   if(preset.id===SLOTH_DIARY_ID)return translate(preset.name,'STMemoryBooks_SlothDiary');
   if(preset.id===SLOTH_NPC_DIRECTORY_ID)return translate(preset.name,'STMemoryBooks_SlothNpcDirectory');
+  if(preset.id===SLOTH_NPC_RECORDS_ID)return translate(preset.name,'STMemoryBooks_SlothNpcRecords');
   if(preset.id===SLOTH_QUOTES_ID)return translate(preset.name,'STMemoryBooks_SlothMemorableQuotes');
   return preset.name;
 }
@@ -11375,7 +11377,6 @@ function buildSlothRecallSections(moduleSettings) {
         ['core','Core Memory','STMemoryBooks_SlothCoreRecall'],
         ['continuity','Current Continuity','STMemoryBooks_SlothContinuityRecall'],
         ['lt','Anchor','STMemoryBooks_SlothLTRecall'],
-        ['npc','NPC','STMemoryBooks_SlothNPCRecall'],
       ].map(([kind,title,key])=>field(kind,title,key,modes[kind],all,'stmb-nexus-recall-'+kind,false,true)),
     ]},
     {title:'Memory injection',key:'STMemoryBooks_SlothMemoryInjection',fields:[
@@ -12281,6 +12282,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
       }),
     'collection-stats': () => showSlothCollectionStats(),
     'legacy-coverage': () => reviewSlothLegacyCoverage(),
+    'npc-migrate': () => migrateSlothNpcBook(),
     'undo-latest': () => runSlothUndoLatest(),
     merge: () => runNexusSceneMerge(maintenanceProfile),
     split: () => runNexusSceneSplit(maintenanceProfile),

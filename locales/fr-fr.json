@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothNpcRecords": "Fiches de PNJ",
+    "STMemoryBooks_SlothNpcCreateBook": "Créer un livre de PNJ",
+    "STMemoryBooks_SlothNpcMigrationHelp": "Copiez les fiches de PNJ dans un livre dédié. Les originaux sont conservés. Si les deux sont liés, cette histoire utilise la copie.",
+    "STMemoryBooks_SlothNpcMigrationSkipped": "Conserver dans le livre original",
+    "STMemoryBooks_SlothNpcBindingConflict": "Un autre livre de PNJ est lié à ce personnage.",
+    "STMemoryBooks_SlothNpcSourceRequired": "Les fiches de PNJ nécessitent les messages d’origine.",
     "STMemoryBooks_SlothProviderRequestFailed": "La requête au modèle a échoué. Vérifiez le profil de connexion.",
     "STMemoryBooks_SlothProviderRequestStatus": "La requête au modèle a échoué (HTTP {{status}}). Vérifiez le profil de connexion.",
     "STMemoryBooks_SlothLorebookReadFailed": "Impossible de lire le livre « {{name}} » depuis SillyTavern (HTTP {{status}}).",

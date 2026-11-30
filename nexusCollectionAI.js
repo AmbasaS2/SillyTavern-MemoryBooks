@@ -277,13 +277,13 @@ const DEFAULT_SLOTH_COLLECTION_PROMPTS=Object.freeze({
         'Skip a fact already recorded correctly, even if the chat reconfirms it. Keep each change consistent with the actual current chat.',
         'Keep one live line per fact. Correct a matching line in place when more precise evidence changes the same condition; use append_section only for a distinct current fact. If a report is corrected in the same exchange, store the corrected live condition with its source. Retain the prior report separately only if a named person still believes it or later actions depend on it.',
         'A newly stated practical constraint can refine an otherwise unchanged line. Keep evidence-backed changes to ongoing treatment, allowed activity, or discharge in that same line when they affect the next turn. Do not append a duplicate condition or recopy the report that was disproven.',
-        'For each edit choose one kind: core, continuity, lt, npc, npc-index.',
+        'For each edit choose one kind: core, continuity, or lt.',
         'Choose exactly one action and include its fields:',
         '- replace_exact: uid (integer), find (the exact existing substring), text (minimal replacement). For an empty continuity replacement include supersession.',
-        '- append: uid and text (one grounded addition). For core, lt, npc and npc-index.',
+        '- append: uid and text (one grounded addition). For core or lt.',
         '- append_section: uid, section (one named Current Continuity section), text (one grounded addition). For continuity.',
         '- create: unique title, content, and optional keywords array.',
-        'Match the existing entry by role or subject before choosing an action. Reuse its UID for the update. An existing entry can hold both core and continuity: update only the relevant part. Only create Core Memory, Current Continuity or NPC Index if that role has no existing active entry.',
+        'Match the existing entry by role or subject before choosing an action. Reuse its UID for the update. An existing entry can hold both core and continuity: update only the relevant part. Only create Core Memory or Current Continuity if that role has no existing active entry.',
         'Core Memory stores durable operative rules, habits, wounds, boundaries, promises, secrets, lasting changes and concrete Recall Cues.',
         'Do not promote one continuous incident to a recurring habit. Preserve conditions, beneficiaries and chooser-owned exceptions individually.',
         'A promise to change behavior does not prove the habit changed. An unaffected or still uncertain mechanism keeps its wording.',
@@ -305,8 +305,7 @@ const DEFAULT_SLOTH_COLLECTION_PROMPTS=Object.freeze({
         'Never edit original === BEGIN ORIGINAL / END ORIGINAL === legacy source blocks.',
         'If the old Continuity has only legacy source blocks, add a grounded named section',
         'instead of rewriting or interpreting the original archive without an explicit review.',
-        'Match Anchor (kind lt) to the most specific existing subject after reading its body. Match NPC to the same explicitly named person, even if title numbers or honorifics differ. Use the surrounding chat context to identify the same person, including unambiguous pronouns or aliases. Never map one named person onto another merely because they share an occupation or courtesy title. If the source merely confirms an existing fact, omit it. A new Anchor needs a distinct lasting subject with no existing home.',
-        'Create a new NPC entry for a durable relationship or a separate future encounter supported by the chat. One visit or expected follow-up during the same visit is insufficient. Record relevant immediate follow-up or knowledge boundaries in continuity.',
+        'Match Anchor (kind lt) to the most specific existing subject after reading its body. If the source merely confirms an existing fact, omit it. A new Anchor needs a distinct lasting subject with no existing home.',
     ].join('\n\n'),
 });
 
@@ -437,7 +436,7 @@ async function nexusStateEvidenceFor(messages, ask) {
         const prompt=[
             'Extract ONLY durable character/world changes and currently live or completed conditions.',
             'Use direct text evidence, not narrative extrapolation. Include explicitly resolved',
-            'injuries, promises, secrecy, knowledge changes, relationship changes, NPC details,',
+            'injuries, promises, secrecy, knowledge changes and relationship changes,',
             'and still-active threads. Silence and a date passing are NOT proof of resolution.',
             'Return STRICT JSON {"evidence":[{"messageId":NUMBER,"quote":"exact substring of',
             'the original message, 8-400 chars","meaning":"grounded observation or report"}]}.',
@@ -460,23 +459,22 @@ async function nexusStateEvidenceFor(messages, ask) {
 }
 
 function slothNexusGuidance({nexus,plan,settings,initial,characterContext,partialSource,characterContextIncluded=false}) {
-    const entries=Object.values(nexus.entries||{}).map(e=>{
+    const entries=Object.values(nexus.entries||{}).flatMap(e=>{
         const {roles,legacyLayout,protected:protectedEntry}=describeNexusCollectionEntry(e);
-        return {uid:e.uid,title:e.comment,body:protectedEntry?'[protected; not included]':e.content,
+        if(roles.length&&!roles.some(role=>['core','continuity','lt'].includes(role)))return [];
+        return [{uid:e.uid,title:e.comment,body:protectedEntry?'[protected; not included]':e.content,
             roles,legacyLayout,protected:protectedEntry,constant:e.constant,disabled:e.disable,
-            position:e.position,outletName:e.outletName};
+            position:e.position,outletName:e.outletName}];
     });
     const source=JSON.stringify(entries);
     return [
         DEFAULT_SLOTH_COLLECTION_PROMPTS.nexus,
         ...(settings?.moduleSettings?.nexusDetailRecallMode==='keyword' || Object.values(settings?.moduleSettings?.nexusRecallModes||{}).includes('keyword')?
             ['Supply specific literal recall keywords for each new Nexus entry. Never overwrite existing entry activation settings.']:[]),
-        'For an existing NPC Index use the latest consequential role-relevant change, not the latest mention. Keep continuing role, tie, personality cue, current anchor and attributed knowledge separate.',
-        'An existing NPC may be updated if its lasting role or knowledge changed. Keep one-off people and near-term business within the Scene or continuity.',
-        'Before creating an Anchor or NPC, match the subject with existing titles, aliases, former names, and body context. If the same relationship, topic, or person already has a UID, update that UID even if the new wording or name differs. A different surname spelling or honorific alone is not evidence of a new person.',
+        'Before creating an Anchor, match its subject with existing titles and body context. Reuse its UID even if the new wording differs.',
         ...(initial?[
             'This is a first collection from an empty Nexus. Propose only create edits; use distinct Core Memory and Current Continuity entries when evidence supports each.',
-            'Do not create an NPC Index as a default. Do not seed entries with placeholders or infer events or personal states from the character card.',
+            'Do not seed entries with placeholders or infer events or personal states from the character card.',
             ...(characterContextIncluded?
                 ['The character card reference above is for disambiguation only. New memories must reflect the actual chat.']:
                 ['The following character card is reference for disambiguation only. New memories must reflect the actual chat:',characterContext]),
@@ -494,12 +492,12 @@ function slothNexusGuidance({nexus,plan,settings,initial,characterContext,partia
             'Newer chat messages are outside this input. Only propose grounded durable edits. Do not create or modify Current Continuity or Present Handoff from this historical slice.',
         ] : []),
         'Current Nexus entries (exact UIDs):',source,
-        'New core and continuity titles are exactly "Core Memory" and "Current Continuity" without any subtitle. New Anchor entries use the title "Anchor - Subject" and the existing JSON kind lt. Existing LT and Anchor titles refer to the same role; reuse the matching UID without renaming old entries. Use append_section only for continuity; additional Anchor or NPC text uses append.',
+        'New core and continuity titles are exactly "Core Memory" and "Current Continuity" without any subtitle. New Anchor entries use the title "Anchor - Subject" and the existing JSON kind lt. Existing LT and Anchor titles refer to the same role; reuse the matching UID without renaming old entries. Use append_section only for continuity; additional Anchor text uses append.',
         'Keep the complete JSON within the output budget. Patch existing entries with minimal spans. Keep the handoff and durable changes; omit redundant recaps and routine dialogue.',
     ].join('\n\n');
 }
 
-function readSlothNexusEdits(response, {messages,nexus,settings,initial,partialSource,committedEdits=[],strictNexusEvidence=false,evidencePolicyVersion=1}) {
+function readSlothNexusEdits(response, {messages,nexus,settings,initial,partialSource,committedEdits=[],strictNexusEvidence=false,evidencePolicyVersion=1,legacyNpcEdits=false}) {
     const edits = [], acceptedRawEdits=[], pendingEdits=[],pendingIssues=[];
     const evidenceSource=strictNexusEvidence?new Map(messages.map(message=>[message.id,message.mes])):null;
     if (!Array.isArray(response.edits) || response.edits.length > 80) {
@@ -522,6 +520,8 @@ function readSlothNexusEdits(response, {messages,nexus,settings,initial,partialS
             // Ordinary edits retain structural checks. New sensitive edits add
             // exact source evidence; legacy responses keep their old contract.
             const edit = candidate;
+            if(!legacyNpcEdits&&!['core','continuity','lt'].includes(String(edit.kind).trim().toLowerCase()))
+                throw new Error('This collection supports Core Memory, Current Continuity and Anchor edits.');
             if (partialSource && String(edit.kind).trim().toLowerCase() === 'continuity') {
                 pendingEdits.push(response.edits[index]);
                 pendingIssues.push({type:'nexus',row:index+1,reason:'Historical source slice cannot change live continuity.'});
@@ -676,7 +676,8 @@ export async function composeApprovedSlothCollection(options) {
 export async function composeSingleSlothCollection(options) {
     const {nexus,memory,messages,profile,settings,characterContext='',initial=false,
         partialSource=false,signal=null,verifyOrigin=()=>{},reviewSummaries=false,
-        rawDraft=null,onDraft=()=>{},lockedScenes=[],committedEdits=[],strictNexusEvidence=typeof rawDraft!=='string',evidencePolicyVersion=4,onRequestMetric=null,onPhase=null}=options;
+        rawDraft=null,onDraft=()=>{},lockedScenes=[],committedEdits=[],strictNexusEvidence=typeof rawDraft!=='string',evidencePolicyVersion=4,onRequestMetric=null,onPhase=null,
+        legacyNpcEdits=typeof rawDraft==='string'}=options;
     const ids=messages.map(m=>m.id);
     const recent=Object.values(memory?.entries||{}).filter(e=>!e.disable&&isCompletedSceneEntry(e))
         .sort((a,b)=>sceneNumberFromTitle(a.comment)-sceneNumberFromTitle(b.comment))
@@ -766,7 +767,7 @@ export async function composeSingleSlothCollection(options) {
         verifyOrigin();
     }
     const accepted=finalizeSingleSlothScenes(plan,drafts);
-    const nexusResult=readSlothNexusEdits(raw,{messages,nexus,settings,initial,partialSource,committedEdits,strictNexusEvidence,evidencePolicyVersion});
+    const nexusResult=readSlothNexusEdits(raw,{messages,nexus,settings,initial,partialSource,committedEdits,strictNexusEvidence,evidencePolicyVersion,legacyNpcEdits});
     const pendingDraft=buildSlothPendingDraft(raw,accepted.scenes,lockedScenes.length,nexusResult.pendingEdits,
         [...(plan.issues??[]),...(nexusResult.pendingIssues??[])]);
     return {plan,...accepted,...nexusResult,pendingDraft,

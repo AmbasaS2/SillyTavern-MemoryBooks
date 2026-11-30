@@ -5,6 +5,7 @@ import { classifyNexusLegacyTitle } from './nexusLegacyMigration.js';
 import { isCompletedSceneEntry } from './nexusSceneRotation.js';
 import { usesSlothBranchBooks, slothBranchSideStorageKey } from './slothBranchPolicy.js';
 import { mergeSlothSideTemplates, getSlothTrackerInterval } from './slothSharedSideLibrary.js';
+import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding } from './slothNpcRecords.js';
 
 export const SLOTH_NO_SIDE_DETAILS = '[[NO_NEW_DETAILS]]';
 
@@ -124,12 +125,19 @@ export function getLocalSlothSidePresets(settings) {
 }
 
 export function getSlothSidePresets(settings) {
-    return [DIARY, NPC_DIRECTORY, MEMORABLE_QUOTES, ...mergeSlothSideTemplates(getLocalSlothSidePresets(settings))];
+    const npcRecords={id:SLOTH_NPC_RECORDS_ID,name:'NPC records',text:'Individual NPC records',responseFormat:'',builtin:true};
+    const module=settings?.moduleSettings;
+    const keepDirectory=Object.values(module?.slothSideSlots||{}).some(slots=>slots?.includes?.(SLOTH_NPC_DIRECTORY_ID))||
+        [module?.slothSideCharacterLinks,module?.slothSideBooks,module?.slothSideChatBooks]
+            .some(registry=>Object.keys(registry||{}).some(key=>key.endsWith(','+JSON.stringify(SLOTH_NPC_DIRECTORY_ID)+']')));
+    return [DIARY,npcRecords,MEMORABLE_QUOTES,...(keepDirectory?[NPC_DIRECTORY]:[]),
+        ...mergeSlothSideTemplates(getLocalSlothSidePresets(settings))];
 }
 
 export function getSlothSideDestination(settings, id, ref) {
     const module = settings?.moduleSettings;
-    const choice = usesSlothBranchBooks(settings,ref)?module?.slothSideChatBooks?.[slothBranchSideStorageKey(ref,id)]:module?.slothSideBooks?.[JSON.stringify([ref?.avatarUrl, id])];
+    const chatScope=usesSlothBranchBooks(settings,ref)||(id===SLOTH_NPC_RECORDS_ID&&hasSlothNpcChatBinding(settings,ref));
+    const choice = chatScope?module?.slothSideChatBooks?.[slothBranchSideStorageKey(ref,id)]:module?.slothSideBooks?.[JSON.stringify([ref?.avatarUrl, id])];
     const create = choice === SLOTH_CREATE_SIDE_BOOK;
     const book = !create && typeof choice === 'string' ? choice : '';
     const entry = module?.slothSideEntries?.[JSON.stringify([ref?.avatarUrl, ref?.fileName, id])];
