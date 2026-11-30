@@ -1966,6 +1966,7 @@
     "STMemoryBooks_SlothStepCollect": "2 · Ereignisse prüfen",
     "STMemoryBooks_SlothStepSave": "3 · Prüfen und speichern",
     "STMemoryBooks_SlothAIModule": "KI-Profil für die Erinnerungssammlung",
+    "STMemoryBooks_SlothChatCollectionAI": "Separate KI nur für diesen Chat",
     "STMemoryBooks_SlothAdvancedLegacy": "Ursprüngliche Memory-Books-Werkzeuge und erweiterte Einstellungen",
     "STMemoryBooks_SlothEditNexusOperation": "Prüfe oder bearbeite die vorgeschlagene Nexus-Änderung. Die Quellenprüfung bleibt aktiv.",
     "STMemoryBooks_SlothLegacyCoverage": "Frühere Zusammenfassungsbereiche registrieren",

@@ -1966,6 +1966,7 @@
     "STMemoryBooks_SlothStepCollect": "2 · 出来事を確認",
     "STMemoryBooks_SlothStepSave": "3 · 承認して保存",
     "STMemoryBooks_SlothAIModule": "記憶収集用のAIプロファイル",
+    "STMemoryBooks_SlothChatCollectionAI": "このチャット専用の別のAI",
     "STMemoryBooks_SlothAdvancedLegacy": "従来のMemory Booksツールと詳細設定",
     "STMemoryBooks_SlothEditNexusOperation": "提案されたNexusの変更を確認・編集できます。原文の根拠チェックは維持されます。",
     "STMemoryBooks_SlothLegacyCoverage": "要約済み範囲を登録",

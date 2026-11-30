@@ -1966,6 +1966,7 @@
     "STMemoryBooks_SlothStepCollect": "2 · 审核事件",
     "STMemoryBooks_SlothStepSave": "3 · 批准并保存",
     "STMemoryBooks_SlothAIModule": "用于收集记忆的 AI 配置",
+    "STMemoryBooks_SlothChatCollectionAI": "仅用于此聊天的独立 AI",
     "STMemoryBooks_SlothAdvancedLegacy": "原版 Memory Books 工具和高级设置",
     "STMemoryBooks_SlothEditNexusOperation": "审核或修改拟议的 Nexus 更改；原文证据检查仍会执行。",
     "STMemoryBooks_SlothLegacyCoverage": "登记已总结的消息范围",

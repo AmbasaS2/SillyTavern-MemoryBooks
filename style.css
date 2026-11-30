@@ -933,7 +933,6 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 .popup.stmb-popup.stmb-memorybooks-workspace:has(#stmb-sloth-panel:not([hidden])) {
     height: fit-content !important;
     min-height: 0;
-    max-height: min(90dvh, calc(100dvh - 2em));
 }
 .popup.stmb-popup.stmb-memorybooks-workspace:has(#stmb-sloth-panel:not([hidden])) .popup-body {
     height: auto;

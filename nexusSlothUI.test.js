@@ -367,6 +367,9 @@ test('default collection AI stays in Collection and chat AI stays visible but di
     const remember=h.indexOf('id="stmb-sloth-remember-profile"'),profile=h.indexOf('id="stmb-sloth-profile-select"');
     const chat=h.indexOf('id="stmb-sloth-chat-profile-select"'),review=h.indexOf('id="stmb-sloth-review-profile"');
     assert.ok(collection<profile&&profile<advanced&&advanced<remember&&remember<chat&&chat<review);
+    assert.match(h.slice(collection,advanced),/data-i18n="STMemoryBooks_SlothAIModule"/);
+    assert.match(h.slice(advanced,chat),/data-i18n="STMemoryBooks_SlothChatCollectionAI"/);
+    assert.equal(JSON.parse(file('./locales/ko-kr.json')).STMemoryBooks_SlothChatCollectionAI,'이 채팅에만 사용할 별도 AI');
     for(const id of ['stmb-sloth-profile-select','stmb-sloth-chat-profile-select'])
         assert.equal(h.split('id="'+id+'"').length-1,1);
     assert.doesNotMatch(h,/id="stmb-sloth-chat-profile-row"[^>]+hidden/);
