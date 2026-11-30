@@ -17,9 +17,9 @@ import { toReadableText } from './chatcompile.js';
 import { getTemplate } from './sidePromptsManager.js';
 import { resolveSidePromptConnection } from './sidePrompts.js';
 import { getEntryByTitle, upsertLorebookEntryByTitle } from './addlore.js';
-import { applyClipReviewSuggestion, isClipEntryTitle, showTopicalClipPopup } from './clipManager.js';
+import { applyClipReviewSuggestion, commitReviewedClipBook, isClipEntryTitle, loadReviewedClipBook, showTopicalClipPopup } from './clipManager.js';
 import { createStmbInFlightTask, isStmbStopError, getCurrentManualLorebookResolution, markStmbPopup, withGoBackButton } from './utils.js';
-import { areStmbJobsEnabled, enqueueStmbJob, withStmbWriteLane, getCurrentStmbChatRef } from './stmbJobs.js';
+import { areStmbJobsEnabled, enqueueStmbJob, withStmbWriteLane, getCurrentStmbChatRef, getStmbChatKey } from './stmbJobs.js';
 import { getMemoryBooksMode } from './memoryBooksMode.js';
 import { getNexusRoleResolutionForChatRef } from './nexusCharacterRolesRuntime.js';
 import {
@@ -222,7 +222,7 @@ async function confirmOversizedBatch(estimatedTokens, threshold) {
     return await popup.show() === POPUP_RESULT.AFFIRMATIVE;
 }
 
-async function saveClipReviewReport(lorebookName, compiledScene, candidates, status, details = {}) {
+async function saveClipReviewReport(lorebookName, compiledScene, candidates, status, details = {}, expectedReport) {
     const sceneStart = compiledScene?.metadata?.sceneStart ?? 0;
     const sceneEnd = compiledScene?.metadata?.sceneEnd ?? 0;
     const metadata = {
@@ -235,9 +235,13 @@ async function saveClipReviewReport(lorebookName, compiledScene, candidates, sta
         candidates,
         ...details,
     };
+    const chatKey = getStmbChatKey(getCurrentStmbChatRef());
     await withStmbWriteLane({ type: 'lorebook', name: lorebookName }, async () => {
-        const freshLorebook = await loadWorldInfo(lorebookName);
-        if (!freshLorebook?.entries) throw new Error(`Lorebook "${lorebookName}" could not be loaded.`);
+        const original = await loadReviewedClipBook(lorebookName);
+        if (expectedReport !== undefined && JSON.stringify(getMemoryAssistanceReportEntry(original)?.[CLIP_REVIEW_METADATA_KEY] ?? null) !== expectedReport) {
+            throw new Error(tr('STMemoryBooks_Regeneration_TargetChanged', 'The target entry changed during generation. Nothing was overwritten.'));
+        }
+        const freshLorebook = structuredClone(original);
         const legacyEntry = getEntryByTitle(freshLorebook, LEGACY_CLIP_REVIEW_ENTRY_TITLE);
         if (legacyEntry && !getEntryByTitle(freshLorebook, CLIP_REVIEW_ENTRY_TITLE)) {
             legacyEntry.comment = CLIP_REVIEW_ENTRY_TITLE;
@@ -251,9 +255,11 @@ async function saveClipReviewReport(lorebookName, compiledScene, candidates, sta
                 defaults: { vectorized: false, selective: true, order: 20, position: 0 },
                 metadataUpdates: { [CLIP_REVIEW_METADATA_KEY]: metadata },
                 entryOverrides: { disable: true, constant: false, vectorized: false, preventRecursion: true, delayUntilRecursion: false },
+                save: (name, staged) => commitReviewedClipBook(name, original, staged, chatKey, { lockHeld: true, refreshEditor: false }),
             },
         );
     });
+    return metadata;
 }
 
 async function showClipReviewUpdatedPopup(lorebookName) {
@@ -615,13 +621,14 @@ function getClipReviewReportDetails(metadata) {
     };
 }
 
-async function persistClipReviewMetadata(lorebookName, metadata) {
-    await saveClipReviewReport(
+async function persistClipReviewMetadata(lorebookName, metadata, expectedReport) {
+    return saveClipReviewReport(
         lorebookName,
         { metadata: { sceneStart: metadata.sceneStart, sceneEnd: metadata.sceneEnd, chatId: metadata.chatId } },
         Array.isArray(metadata.candidates) ? metadata.candidates : [],
         metadata.status || 'complete',
         getClipReviewReportDetails(metadata),
+        expectedReport,
     );
 }
 
@@ -676,7 +683,8 @@ function collectTopicSuggestionRows(container, existingRecords) {
 
 async function showClipTopicSuggestionsPopup(lorebookName, options = {}) {
     const lorebookData = await loadWorldInfo(lorebookName);
-    const metadata = getMemoryAssistanceReportEntry(lorebookData)?.[CLIP_REVIEW_METADATA_KEY] || null;
+    const stored = getMemoryAssistanceReportEntry(lorebookData)?.[CLIP_REVIEW_METADATA_KEY] || null;
+    const metadata = structuredClone(stored);
     if (!metadata || !Array.isArray(metadata.topicSuggestions)) return;
     if (metadata.topicSuggestions.length === 0 && !options.allowEmpty) return;
 
@@ -718,7 +726,7 @@ async function showClipTopicSuggestionsPopup(lorebookName, options = {}) {
     const existingRecords = getClipEntries(currentLorebook).map(makeClipReviewRecord);
     const selected = collectTopicSuggestionRows(rows, existingRecords);
     metadata.topicSuggestions = selected;
-    await persistClipReviewMetadata(lorebookName, metadata);
+    let expectedReport = JSON.stringify(await persistClipReviewMetadata(lorebookName, metadata, JSON.stringify(stored)));
 
     for (const suggestion of selected) {
         const saved = await showTopicalClipPopup({
@@ -729,7 +737,7 @@ async function showClipTopicSuggestionsPopup(lorebookName, options = {}) {
         });
         if (!saved) continue;
         metadata.topicSuggestions = metadata.topicSuggestions.filter(item => item.id !== suggestion.id);
-        await persistClipReviewMetadata(lorebookName, metadata);
+        expectedReport = JSON.stringify(await persistClipReviewMetadata(lorebookName, metadata, expectedReport));
     }
 }
 
@@ -752,6 +760,7 @@ export async function showClipReviewSuggestionsPopup(options = {}) {
     let lorebookName = '';
     let lorebookData = null;
     let metadata = null;
+    let expectedReport;
     const render = () => {
         const container = popup.dlg?.querySelector('#stmb-clip-review-suggestions');
         if (!container) return;
@@ -785,27 +794,36 @@ export async function showClipReviewSuggestionsPopup(options = {}) {
         mountListSort(container, getPopupSort(popup), { title: tr('STMemoryBooks_Entry', 'Entry') },
             { title: row => row.querySelector('h4')?.textContent.trim() }, ':scope > section[data-clip-review-uid]');
     };
-    const saveRemaining = async () => {
-        await persistClipReviewMetadata(lorebookName, metadata);
-    };
     const load = async name => {
-        lorebookName = String(name || '');
-        lorebookData = lorebookName ? await loadWorldInfo(lorebookName) : null;
-        metadata = getMemoryAssistanceReportEntry(lorebookData)?.[CLIP_REVIEW_METADATA_KEY] || null;
+        const requested = String(name || '');
+        lorebookName = requested;
+        const book = requested ? await loadWorldInfo(requested) : null;
+        if (lorebookName !== requested) return;
+        lorebookData = book;
+        const stored = getMemoryAssistanceReportEntry(lorebookData)?.[CLIP_REVIEW_METADATA_KEY] || null;
+        expectedReport = JSON.stringify(stored);
+        metadata = structuredClone(stored);
         render();
     };
     const showPromise = popup.show();
     popup.dlg?.querySelector('#stmb-clip-review-book')?.addEventListener('change', event => { void load(event.target.value); });
     popup.dlg?.querySelector('#stmb-clip-review-suggestions')?.addEventListener('click', async event => {
+        const book = lorebookName;
         if (event.target.closest('.stmb-clip-topics-review')) {
-            await showClipTopicSuggestionsPopup(lorebookName, { allowEmpty: true });
-            await load(lorebookName);
+            try {
+                await showClipTopicSuggestionsPopup(book, { allowEmpty: true });
+            } catch (error) {
+                toastr.error(error?.message || tr('STMemoryBooks_ClipReview_ApplyFailed', 'Failed to apply the Clip suggestion.'), 'STMemoryBooks');
+            }
+            if (lorebookName === book) await load(book);
             return;
         }
         const section = event.target.closest('[data-clip-review-uid]');
         if (!section || (!event.target.closest('.stmb-clip-review-apply') && !event.target.closest('.stmb-clip-review-dismiss'))) return;
         const uid = String(section.dataset.clipReviewUid || '');
-        const candidate = metadata?.candidates?.find(item => String(item.uid) === uid);
+        const next = structuredClone(metadata);
+        const report = expectedReport;
+        const candidate = next?.candidates?.find(item => String(item.uid) === uid);
         if (!candidate) return;
         if (event.target.closest('.stmb-clip-review-apply')) {
             const edited = String(section.querySelector('.stmb-clip-review-draft')?.value || '').trim();
@@ -814,19 +832,23 @@ export async function showClipReviewSuggestionsPopup(options = {}) {
                 candidate.additions = lines.map((text, index) => ({ ...(candidate.additions[index] || candidate.additions[0]), text }));
             } else candidate.proposedContent = edited;
             try {
-                if (!await applyClipReviewSuggestion(lorebookName, candidate)) return;
+                if (!await applyClipReviewSuggestion(book, candidate)) return;
             } catch (error) {
                 toastr.error(error?.message || tr('STMemoryBooks_ClipReview_ApplyFailed', 'Failed to apply the Clip suggestion.'), 'STMemoryBooks');
                 return;
             }
         }
-        metadata.candidates = metadata.candidates.filter(item => String(item.uid) !== uid);
-        if (metadata.status === 'automatic') {
-            metadata.failedCount = metadata.candidates.filter(item => !!item.applyError).length;
-            metadata.reviewCount = metadata.candidates.filter(item => item.type === 'topical' && !item.applyError).length;
+        next.candidates = next.candidates.filter(item => String(item.uid) !== uid);
+        if (next.status === 'automatic') {
+            next.failedCount = next.candidates.filter(item => !!item.applyError).length;
+            next.reviewCount = next.candidates.filter(item => item.type === 'topical' && !item.applyError).length;
         }
-        await saveRemaining();
-        render();
+        try {
+            await persistClipReviewMetadata(book, next, report);
+        } catch (error) {
+            toastr.error(error?.message || tr('STMemoryBooks_ClipReview_ApplyFailed', 'Failed to apply the Clip suggestion.'), 'STMemoryBooks');
+        }
+        if (lorebookName === book) await load(book);
     });
     await load(defaultName);
     await showPromise;

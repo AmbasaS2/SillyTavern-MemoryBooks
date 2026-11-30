@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { Popup, POPUP_RESULT, POPUP_TYPE } from '../../../popup.js';
-import { chat, chat_metadata, eventSource, event_types, saveSettingsDebounced } from '../../../../script.js';
+import { chat, chat_metadata, eventSource, event_types, getRequestHeaders, saveSettingsDebounced } from '../../../../script.js';
 import { extension_settings } from '../../../extensions.js';
 import {
     createWorldInfoEntry,
@@ -11,6 +11,7 @@ import {
     reloadEditor,
     saveWorldInfo,
     world_names,
+    worldInfoCache,
 } from '../../../world-info.js';
 import { DOMPurify } from '../../../../lib.js';
 import { oai_settings } from '../../../openai.js';
@@ -36,6 +37,7 @@ import {
     withGoBackButton,
 } from './utils.js';
 import { getCurrentStmbChatRef, getStmbChatKey, withStmbWriteLane } from './stmbJobs.js';
+import { commitVerifiedWorldInfoBooks } from './nexusCollectionCommit.js';
 import {
     DEFAULT_COMPACTION_PROMPT_TEMPLATE,
     DEFAULT_TOPICAL_CLIP_PROMPT_TEMPLATE,
@@ -509,11 +511,65 @@ function shouldRefreshEditor() {
     return extension_settings?.STMemoryBooks?.moduleSettings?.refreshEditor !== false;
 }
 
-async function saveLorebook(lorebookName, lorebookData) {
-    await saveWorldInfo(lorebookName, lorebookData, true);
-    if (shouldRefreshEditor()) {
-        await Promise.resolve(reloadEditor(lorebookName));
+function clipReviewConflict() {
+    return new Error(tr('STMemoryBooks_Regeneration_TargetChanged', 'The target entry changed during generation. Nothing was overwritten.'));
+}
+
+export async function loadReviewedClipBook(name) {
+    const response = await fetch('/api/worldinfo/get', {
+        method: 'POST',
+        headers: getRequestHeaders(),
+        cache: 'no-store',
+        body: JSON.stringify({ name }),
+    });
+    if (!response.ok) {
+        throw new Error(tr('STMemoryBooks_SlothLorebookReadFailed', 'Could not read lorebook “{{name}}” from SillyTavern (HTTP {{status}}).')
+            .replace('{{status}}', String(response.status)).replace('{{name}}', () => name));
     }
+    const data = await response.json();
+    if (!data?.entries || typeof data.entries !== 'object' || Array.isArray(data.entries)) throw clipReviewConflict();
+    if (Object.keys(data).length === 1 && Object.keys(data.entries).length === 0) {
+        const list = await fetch('/api/worldinfo/list', {
+            method: 'POST',
+            headers: getRequestHeaders(),
+            cache: 'no-store',
+            body: '{}',
+        });
+        if (!list.ok) throw clipReviewConflict();
+        const books = await list.json();
+        if (!Array.isArray(books) || !books.some(book => book.file_id === name)) throw clipReviewConflict();
+    }
+    return data;
+}
+
+export async function commitReviewedClipBook(name, original, staged, chatKey, options = {}) {
+    try {
+        await commitVerifiedWorldInfoBooks([{ name, original, staged }], {
+            loadFresh: loadReviewedClipBook,
+            save: (bookName, book) => saveWorldInfo(bookName, book, true),
+            withLocks: ([bookName], task) => options.lockHeld ? task() : withStmbWriteLane({ type: 'lorebook', name: bookName }, task),
+            verifyOrigin() {
+                if (getStmbChatKey(getCurrentStmbChatRef()) !== chatKey) throw clipReviewConflict();
+                if (options.messageSelection && !validateChatSelection(options.messageSelection, chat, chatKey)) {
+                    throw new Error(tr('STMemoryBooks_Extract_Changed', 'The chat or selected messages changed. Select them again.'));
+                }
+            },
+            verifyBeforeWrite(bookName, expected, alternate) {
+                const cached = worldInfoCache.get(bookName);
+                if (!cached) return;
+                const snapshot = JSON.stringify(cached);
+                if (snapshot !== JSON.stringify(expected) && snapshot !== options.reviewedCache
+                    && (!alternate || snapshot !== JSON.stringify(alternate))) {
+                    throw clipReviewConflict();
+                }
+            },
+            resetCache: (bookName, book) => worldInfoCache.set(bookName, structuredClone(book)),
+        });
+    } catch (error) {
+        if (error.message?.startsWith('World Info conflict in ')) throw clipReviewConflict();
+        throw error;
+    }
+    if (options.refreshEditor !== false && shouldRefreshEditor()) await Promise.resolve(reloadEditor(name));
 }
 
 async function confirmDuplicateBullet() {
@@ -767,7 +823,7 @@ async function showLongEntryWarning(lorebookName, lorebookData, entry, content) 
     return false;
 }
 
-async function saveExistingClip(lorebookName, lorebookData, title, bulletText, editedHeadline) {
+async function saveExistingClip(lorebookName, lorebookData, title, bulletText, editedHeadline, persist) {
     const entry = getEntryByTitle(lorebookData, title);
     if (!entry) throw new Error(tr('STMemoryBooks_Clip_ErrorEntryNotFound', 'Selected clip entry was not found.'));
 
@@ -794,11 +850,11 @@ async function saveExistingClip(lorebookName, lorebookData, title, bulletText, e
     entry.content = updatedContent;
     if (originalFormat) setClipFormat(entry, originalFormat.template, headline);
     else if (entry?.data?.extensions?.aikobots?.clip_format) delete entry.data.extensions.aikobots.clip_format;
-    await saveLorebook(lorebookName, lorebookData);
+    await persist(lorebookName, lorebookData);
     return true;
 }
 
-async function saveNewClip(lorebookName, lorebookData, dlg) {
+async function saveNewClip(lorebookName, lorebookData, dlg, persist) {
     const headline = validateClipHeadline(dlg.querySelector('#stmb-clip-headline')?.value || '');
     const title = makeClipEntryTitle(headline);
     if (getClipEntryByFinalTitle(lorebookData, title)) {
@@ -833,7 +889,7 @@ async function saveNewClip(lorebookName, lorebookData, dlg) {
     newEntry.position = typeof newEntry.position === 'number' ? newEntry.position : 0;
     newEntry.order = typeof newEntry.order === 'number' ? newEntry.order : 100;
 
-    await saveLorebook(lorebookName, lorebookData);
+    await persist(lorebookName, lorebookData);
     return true;
 }
 
@@ -857,6 +913,7 @@ export async function openClipModalFromSelection({ selectedText, source = 'messa
     }
 
     hideFloatingClipButton();
+    const chatKey = getStmbChatKey(getCurrentStmbChatRef());
     const validation = await validateLorebookRequirement({ createContext: 'clip' });
     if (!validation?.valid || !validation?.data || !validation?.name) {
         if (!validation?.handled) {
@@ -865,7 +922,8 @@ export async function openClipModalFromSelection({ selectedText, source = 'messa
         return;
     }
 
-    const { name: lorebookName, data: lorebookData } = validation;
+    const lorebookName = validation.name;
+    const lorebookData = structuredClone(validation.data);
     const clipEntries = getClipEntries(lorebookData);
     const popup = new Popup(buildClipModalHtml(normalizedSelectedText, clipEntries), POPUP_TYPE.TEXT, '', {
         wide: true,
@@ -886,9 +944,11 @@ export async function openClipModalFromSelection({ selectedText, source = 'messa
         formatClipBullet(bulletText); // Validates non-empty text, throws if invalid
         const selectedTitle = dlg.querySelector('#stmb-clip-entry-select')?.value || CREATE_NEW_VALUE;
         const editedHeadline = dlg.querySelector('#stmb-clip-headline')?.value || '';
+        const original = structuredClone(lorebookData);
+        const persist = (name, staged) => commitReviewedClipBook(name, original, staged, chatKey);
         const saved = selectedTitle === CREATE_NEW_VALUE
-            ? await saveNewClip(lorebookName, lorebookData, dlg)
-            : await saveExistingClip(lorebookName, lorebookData, selectedTitle, bulletText, editedHeadline);
+            ? await saveNewClip(lorebookName, lorebookData, dlg, persist)
+            : await saveExistingClip(lorebookName, lorebookData, selectedTitle, bulletText, editedHeadline, persist);
 
         if (saved) {
             toastr.success(tr('STMemoryBooks_Clip_SaveSuccess', 'Clip saved to Memory Book.'), 'STMemoryBooks');
@@ -1376,6 +1436,9 @@ async function showCompactionRequestPopup(entry, originalContent, entryKind, opt
 
 export async function showCompactReviewPopup(lorebookName, lorebookData, entry, options = {}) {
     if (!entry || !lorebookName || !lorebookData) return false;
+    const reviewedBook = structuredClone(lorebookData);
+    const entryId = entry.uid ?? entry.id;
+    const chatKey = getStmbChatKey(getCurrentStmbChatRef());
     const originalContent = options.pendingContent != null ? String(options.pendingContent) : String(entry.content || '');
     const entryKind = getCompactionEntryKind(entry);
     if (!entryKind) return false;
@@ -1441,8 +1504,20 @@ export async function showCompactReviewPopup(lorebookName, lorebookData, entry, 
         return false;
     }
 
+    const staged = structuredClone(reviewedBook);
+    const target = findEntryByStableId(staged, entryId);
+    if (!target) {
+        toastr.error(clipReviewConflict().message, 'STMemoryBooks');
+        return false;
+    }
+    target.content = replacement;
+    try {
+        await commitReviewedClipBook(lorebookName, reviewedBook, staged, chatKey);
+    } catch (error) {
+        toastr.error(formatSlothException(error, tr('STMemoryBooks_Compaction_Failed', 'Compaction failed.')), 'STMemoryBooks');
+        return false;
+    }
     entry.content = replacement;
-    await saveLorebook(lorebookName, lorebookData);
     toastr.success(tr('STMemoryBooks_Clip_ReplaceSuccess', 'Entry content replaced.'), 'STMemoryBooks');
     return true;
 }
@@ -1949,10 +2024,13 @@ async function saveTopicalClipDraft(context, draft, options = {}) {
     let result = null;
     const entrySettings = context.entrySettings?.enabled ? context.entrySettings : null;
     await withStmbWriteLane({ type: 'lorebook', name: lorebookName }, async () => {
-        const freshLorebook = await loadWorldInfo(lorebookName);
-        if (!freshLorebook?.entries) {
-            throw new Error(tr('STMemoryBooks_Error_FailedToLoadLorebook', 'Failed to load lorebook'));
-        }
+        const original = await loadReviewedClipBook(lorebookName);
+        const freshLorebook = structuredClone(original);
+        const persist = () => commitReviewedClipBook(lorebookName, original, freshLorebook, context.chatKey, {
+            lockHeld: true,
+            reviewedCache: context.reviewedCache,
+            messageSelection: context.messageSelection,
+        });
         if (context.messageSelection && !validateChatSelection(
             context.messageSelection, chat, getStmbChatKey(getCurrentStmbChatRef()))) {
             throw new Error(tr('STMemoryBooks_Extract_Changed', 'The chat or selected messages changed. Select them again.'));
@@ -1991,7 +2069,7 @@ async function saveTopicalClipDraft(context, draft, options = {}) {
                 sourceSnapshot,
                 messageSource,
             }));
-            await saveLorebook(lorebookName, freshLorebook);
+            await persist();
             result = { mode: 'update', lorebookData: freshLorebook };
             return;
         }
@@ -2027,59 +2105,57 @@ async function saveTopicalClipDraft(context, draft, options = {}) {
             sourceSnapshot,
             messageSource,
         }));
-        await saveLorebook(lorebookName, freshLorebook);
+        await persist();
         result = { mode: 'create', lorebookData: freshLorebook };
     });
     return result;
 }
 
 export async function applyClipReviewSuggestion(lorebookName, candidate, options = {}) {
-    let applied = false;
-    await withStmbWriteLane({ type: 'lorebook', name: lorebookName }, async () => {
-        const lorebookData = await loadWorldInfo(lorebookName);
-        const entry = findEntryByStableId(lorebookData, candidate?.uid);
-        if (!entry) throw new Error(tr('STMemoryBooks_ClipReview_TargetMissing', 'The suggested Clip no longer exists.'));
-        if (entry.disable) throw new Error(tr('STMemoryBooks_ClipReview_TargetDisabled', 'This Clip is disabled. Run Memory Assistance again after enabling it.'));
-        if (!isClipEntryTitle(entry.comment || '')) {
-            throw new Error(tr('STMemoryBooks_ClipReview_TargetNotClip', 'The suggestion target is no longer an STMB Clip.'));
-        }
-        const actualType = getTopicalClipMetadata(entry) ? 'topical' : 'ordinary';
-        if (candidate?.type !== actualType) {
-            throw new Error(tr('STMemoryBooks_ClipReview_TargetTypeChanged', 'The Clip type changed after this review. Run Memory Assistance again.'));
-        }
-        if (candidate?.contentHash && stableHashString(entry.content || '') !== candidate.contentHash) {
-            const error = new Error(tr('STMemoryBooks_ClipReview_TargetChanged', 'The Clip changed after this review. Run Memory Assistance again before applying the suggestion.'));
-            error.code = 'CLIP_REVIEW_TARGET_CHANGED';
-            throw error;
-        }
+    const chatKey = getStmbChatKey(getCurrentStmbChatRef());
+    const original = await loadReviewedClipBook(lorebookName);
+    const lorebookData = structuredClone(original);
+    const entry = findEntryByStableId(lorebookData, candidate?.uid);
+    if (!entry) throw new Error(tr('STMemoryBooks_ClipReview_TargetMissing', 'The suggested Clip no longer exists.'));
+    if (entry.disable) throw new Error(tr('STMemoryBooks_ClipReview_TargetDisabled', 'This Clip is disabled. Run Memory Assistance again after enabling it.'));
+    if (!isClipEntryTitle(entry.comment || '')) {
+        throw new Error(tr('STMemoryBooks_ClipReview_TargetNotClip', 'The suggestion target is no longer an STMB Clip.'));
+    }
+    const actualType = getTopicalClipMetadata(entry) ? 'topical' : 'ordinary';
+    if (candidate?.type !== actualType) {
+        throw new Error(tr('STMemoryBooks_ClipReview_TargetTypeChanged', 'The Clip type changed after this review. Run Memory Assistance again.'));
+    }
+    if (candidate?.contentHash && stableHashString(entry.content || '') !== candidate.contentHash) {
+        const error = new Error(tr('STMemoryBooks_ClipReview_TargetChanged', 'The Clip changed after this review. Run Memory Assistance again before applying the suggestion.'));
+        error.code = 'CLIP_REVIEW_TARGET_CHANGED';
+        throw error;
+    }
 
-        if (candidate.type === 'ordinary') {
-            let content = String(entry.content || '');
-            const headline = getClipHeadlineFromTitle(entry.comment || '');
-            for (const addition of candidate.additions || []) {
-                if (hasDuplicateBullet(content, addition.text)) continue;
-                content = buildUpdatedExistingContent({ ...entry, content }, addition.text, headline);
-            }
-            if (content === entry.content) return;
-            if (!options.skipLongEntryWarning && !await showLongEntryWarning(lorebookName, lorebookData, entry, content)) return;
-            entry.content = content;
-        } else {
-            const headline = getClipHeadlineFromTitle(entry.comment || '');
-            const format = getClipFormat(getClipFormatKind(entry));
-            entry.content = createTopicalClipEntryContent(headline, candidate.proposedContent, format);
-            setClipFormat(entry, format, headline);
-            const prior = getTopicalClipMetadata(entry) || {};
-            setTopicalClipMetadata(entry, {
-                ...prior,
-                version: Math.max(2, Number(prior.version || 0)),
-                last_successful_run_at: new Date().toISOString(),
-                last_message_source: candidate.messageSource || prior.last_message_source || null,
-            });
+    if (candidate.type === 'ordinary') {
+        let content = String(entry.content || '');
+        const headline = getClipHeadlineFromTitle(entry.comment || '');
+        for (const addition of candidate.additions || []) {
+            if (hasDuplicateBullet(content, addition.text)) continue;
+            content = buildUpdatedExistingContent({ ...entry, content }, addition.text, headline);
         }
-        await saveLorebook(lorebookName, lorebookData);
-        applied = true;
-    });
-    return applied;
+        if (content === entry.content) return false;
+        if (!options.skipLongEntryWarning && !await showLongEntryWarning(lorebookName, lorebookData, entry, content)) return false;
+        entry.content = content;
+    } else {
+        const headline = getClipHeadlineFromTitle(entry.comment || '');
+        const format = getClipFormat(getClipFormatKind(entry));
+        entry.content = createTopicalClipEntryContent(headline, candidate.proposedContent, format);
+        setClipFormat(entry, format, headline);
+        const prior = getTopicalClipMetadata(entry) || {};
+        setTopicalClipMetadata(entry, {
+            ...prior,
+            version: Math.max(2, Number(prior.version || 0)),
+            last_successful_run_at: new Date().toISOString(),
+            last_message_source: candidate.messageSource || prior.last_message_source || null,
+        });
+    }
+    await commitReviewedClipBook(lorebookName, original, lorebookData, chatKey);
+    return true;
 }
 
 async function confirmTopicalClipTargetChangedCreateNew() {
@@ -2662,8 +2738,12 @@ export async function showTopicalClipPopup(options = {}) {
             const selectedFormat = getClipFormat(mode === 'update' ? getClipFormatKind(target) : 'topical');
             const profileIndex = getCompactionProfileIndexFromSelect(popup, 'stmb-topical-clip-profile-select');
             setCompactionProfileIndex(profileIndex);
+            const chatKey = getStmbChatKey(getCurrentStmbChatRef());
+            const reviewedCache = JSON.stringify(currentLorebookData);
+            const targetContentHash = target ? stableHashString(String(target.content || '')) : null;
+            const targetDisabled = !!target?.disable;
             const draft = await requestTopicalClipDraft(prompt, profileIndex, !!sourceMessages);
-            if (requestedRevision !== draftRevision || (messageMode.value === 'selection'
+            if (requestedRevision !== draftRevision || getStmbChatKey(getCurrentStmbChatRef()) !== chatKey || (messageMode.value === 'selection'
                 && !validateChatSelection(selectedMessages, chat, getStmbChatKey(getCurrentStmbChatRef())))) return;
             extension_settings.STMemoryBooks.moduleSettings.topicalClipEntrySettings = selectedEntrySettings;
             saveSettingsDebounced();
@@ -2676,12 +2756,14 @@ export async function showTopicalClipPopup(options = {}) {
             }
             generationContext = {
                 lorebookName: currentLorebookName,
+                chatKey,
+                reviewedCache,
                 mode,
                 topic,
                 keywords,
                 targetUid: target ? getEntryStableId(target) : null,
-                targetContentHash: target ? stableHashString(String(target.content || '')) : null,
-                targetDisabled: !!target?.disable,
+                targetContentHash,
+                targetDisabled,
                 entrySettings: selectedEntrySettings,
                 format: selectedFormat,
                 sourceSnapshot: includeMemories
@@ -2755,8 +2837,8 @@ export async function showTopicalClipPopup(options = {}) {
 
 async function saveCombinedClips(context, draft, disableOriginals) {
     await withStmbWriteLane({ type: 'lorebook', name: context.lorebookName }, async () => {
-        const lorebook = await loadWorldInfo(context.lorebookName);
-        if (!lorebook?.entries) throw new Error(tr('STMemoryBooks_Error_FailedToLoadLorebook', 'Failed to load lorebook'));
+        const original = await loadReviewedClipBook(context.lorebookName);
+        const lorebook = structuredClone(original);
         const entries = Object.values(lorebook.entries);
         if (!areCombineSourcesCurrent(context.sources, entries)) {
             throw new Error(tr('STMemoryBooks_CombineClips_SourcesChanged', 'A selected clip changed. Generate the draft again.'));
@@ -2791,7 +2873,10 @@ async function saveCombinedClips(context, draft, disableOriginals) {
             combined_at: new Date().toISOString(),
         };
         if (disableOriginals) sources.forEach(source => { source.disable = true; });
-        await saveLorebook(context.lorebookName, lorebook);
+        await commitReviewedClipBook(context.lorebookName, original, lorebook, context.chatKey, {
+            lockHeld: true,
+            reviewedCache: context.reviewedCache,
+        });
     });
 }
 
@@ -2914,12 +2999,15 @@ export async function showCombineClipsPopup(options = {}) {
         try { headline = validateClipHeadline(titleInput.value); }
         catch (error) { toastr.error(formatSlothException(error), 'STMemoryBooks'); return; }
         const name = lorebookSelect.value;
+        const chatKey = getStmbChatKey(getCurrentStmbChatRef());
+        const sources = selected.map(snapshotCombineSource);
+        const reviewedCache = JSON.stringify(worldInfoCache.get(name));
         generateButton.disabled = true;
         try {
-            const fresh = await loadWorldInfo(name);
+            const fresh = await loadReviewedClipBook(name);
             if (requestedRevision !== revision || lorebookSelect.value !== name) return;
             if (getClipEntryByFinalTitle(fresh, makeClipEntryTitle(headline))) throw new Error(getTopicalDuplicateCreateMessage());
-            if (!areCombineSourcesCurrent(selected.map(snapshotCombineSource), Object.values(fresh?.entries || {}))) {
+            if (!areCombineSourcesCurrent(sources, Object.values(fresh.entries))) {
                 throw new Error(tr('STMemoryBooks_CombineClips_SourcesChanged', 'A selected clip changed. Generate the draft again.'));
             }
             const entrySettings = readClipInsertionControls(dlg, 'stmb-combine');
@@ -2932,12 +3020,12 @@ export async function showCombineClipsPopup(options = {}) {
             const profileIndex = getCompactionProfileIndexFromSelect(popup, 'stmb-combine-profile');
             setCompactionProfileIndex(profileIndex);
             const draft = await requestTopicalClipDraft(prompt, profileIndex);
-            if (requestedRevision !== revision || lorebookSelect.value !== name) return;
+            if (requestedRevision !== revision || lorebookSelect.value !== name || getStmbChatKey(getCurrentStmbChatRef()) !== chatKey) return;
             const body = normalizeTopicalClipDraftBody(draft, headline);
             if (!body) throw new Error(tr('STMemoryBooks_TopicalClip_EmptyDraft', 'Generated draft is empty.'));
             getModuleSettings().topicalClipEntrySettings = entrySettings;
             saveSettingsDebounced();
-            context = { lorebookName: name, headline, keywords: unionClipKeywords(selected), sources: selected.map(snapshotCombineSource), entrySettings, format: selectedFormat };
+            context = { lorebookName: name, headline, keywords: unionClipKeywords(selected), sources, entrySettings, format: selectedFormat, chatKey, reviewedCache };
             draftInput.value = body;
             saveButton.disabled = false;
         } catch (error) {
