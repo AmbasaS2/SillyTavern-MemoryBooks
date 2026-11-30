@@ -6,11 +6,12 @@ const file=value=>String(value||'').trim().replace(/\.jsonl$/i,'');
 export function getSlothBranchParent(ref){
     if(ref?.type!=='character'||!ref.fileName)return '';
     const child=file(ref.fileName),parent=file(ref.mainChat);
+    if(parent&&ref.slothUseLinkedParent===parent&&!ref.slothBranchPrepared)return '';
     if(parent&&parent!==child)return parent;
-    const match=child.match(/^(.+) - Branch #\d+$/i);
-    return match?.[1]||'';
+    return '';
 }
 export const isSlothBranchRef=ref=>!!getSlothBranchParent(ref);
+export const canUseSlothLinkedBooks=ref=>isSlothBranchRef(ref)&&!ref.slothBranchPrepared;
 export function slothBranchForbiddenBooks(settings,ref,key){
     return new Set([...Object.values(settings?.nexusCharacterRoles||{}).flatMap(names),
         ...Object.entries(settings?.nexusChatRoleOverrides||{}).filter(([k])=>k!==key).flatMap(([,v])=>names(v))]);
@@ -23,15 +24,19 @@ export function slothBranchPairBlocked(settings,ref,key,pair){
         names(pair).some(name=>forbidden.has(name));
 }
 export function slothBranchSideStorageKey(ref,id){return JSON.stringify([ref.avatarUrl,ref.fileName,id]);}
-export function isReservedSlothBranchBook(settings,key,book){
-    if(!book||book===':little-things:')return false;
+export function makeSlothBranchBookGuard(settings,key){
     const own=settings?.nexusChatRoleOverrides?.[key];
-    const mapped=Object.entries(settings?.moduleSettings?.slothSideChatBooks||{}).filter(([,v])=>v===book);
-    const owner=k=>{try{const t=JSON.parse(k);return 'character:'+t[0]+':'+t[1];}catch{return '';}};
-    if(mapped.some(([k])=>owner(k)!==key))return true;
-    if(/^Sloth (?:Nexus|Memory|Side) Branch [a-f0-9]{16}$/u.test(book))
-        return !names(own).includes(book)&&!mapped.some(([k])=>owner(k)===key);
-    return false;
+    const owned=new Set(names(own)),foreign=new Set();
+    for(const [binding,book] of Object.entries(settings?.moduleSettings?.slothSideChatBooks||{})){
+        let owner='';
+        try{const [avatar,chat]=JSON.parse(binding);owner='character:'+avatar+':'+chat;}catch{}
+        (owner===key?owned:foreign).add(book);
+    }
+    return book=>!!book&&book!==':little-things:'&&(foreign.has(book)||
+        /^Sloth (?:Nexus|Memory|Side) Branch [a-f0-9]{16}$/u.test(book)&&!owned.has(book));
+}
+export function isReservedSlothBranchBook(settings,key,book){
+    return makeSlothBranchBookGuard(settings,key)(book);
 }
 export function slothBranchSideDestinationAllowed(settings,ref,key,book){
     if(isReservedSlothBranchBook(settings,key,book))return false;
@@ -43,8 +48,13 @@ export function slothBranchSideDestinationAllowed(settings,ref,key,book){
         try{const t=JSON.parse(k);return t[0]===ref.avatarUrl&&t[1]===ref.fileName&&v===book;}catch{return false;}
     })&&!slothBranchForbiddenBooks(settings,ref,key).has(book)&&book!==raw.memory;
 }
-const visibleIdentity=message=>[message?.name??'',message?.mes??'',!!message?.is_user,!!message?.is_system,
-    message?.send_date??null,message?.swipe_id??null,message?.swipes??null];
+function visibleIdentity(message){
+    const text=message?.mes??'';
+    // SillyTavern fills in the first swipe when opening older messages.
+    const swipes=Array.isArray(message?.swipes)&&message.swipes.length?message.swipes:[text];
+    return [message?.name??'',text,!!message?.is_user,!!message?.is_system,
+        message?.send_date??null,message?.swipe_id??0,swipes];
+}
 export function assertSlothBranchTip(parent,child){
     if(!Array.isArray(parent)||!Array.isArray(child)||parent.length!==child.length||
         parent.some((m,i)=>JSON.stringify(visibleIdentity(m))!==JSON.stringify(visibleIdentity(child[i]))))

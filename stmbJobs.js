@@ -257,6 +257,8 @@ export function getCurrentStmbChatRef() {
         avatarUrl,
         fileName,
         ...(typeof context?.chatMetadata?.main_chat==='string'&&context.chatMetadata.main_chat!==fileName?{mainChat:context.chatMetadata.main_chat}:{}),
+        ...(context?.chatMetadata?.STMemoryBooks?.slothUseLinkedParent?{slothUseLinkedParent:context.chatMetadata.STMemoryBooks.slothUseLinkedParent}:{}),
+        ...(context?.chatMetadata?.STMemoryBooks?.slothBranchSetup?{slothBranchPrepared:true}:{}),
         label: `${avatarUrl || 'char'}:${fileName || 'chat'}`,
     };
 }

@@ -1,4 +1,9 @@
 {
+    "STMemoryBooks_SlothBranchCopyTipRequired": "Копируйте книги знаний с последнего сохранённого сообщения исходного чата. Для более ранней ветки начните с пустых книг.",
+    "STMemoryBooks_SlothBranchUseLinked": "Продолжить со связанными книгами знаний",
+    "STMemoryBooks_SlothBranchUseLinkedConfirm": "Использовать в этом чате книги знаний, связанные с персонажем? Чаты с одними и теми же книгами используют общие воспоминания.",
+    "STMemoryBooks_SlothBranchChooseBooks": "Сначала выберите способ использования книг в разделе «Книги для чата / ветки».",
+    "STMemoryBooks_SlothBranchOptionsHelp": "Используйте связанные книги, чтобы продолжить ту же историю. Чтобы разделить воспоминания, скопируйте книги в конце сохранённого исходного чата или начните с пустых книг при ответвлении от более раннего сообщения.",
     "STMemoryBooks_Profile_UseGlobalDefault": "Использовать глобальный профиль по умолчанию",
     "STMemoryBooks_Profile_MissingFallback": "Профиль отсутствует — используется профиль по умолчанию",
     "STMemoryBooks_Profile_RememberChat": "Выбор профиля запоминается для этого чата.",
@@ -2142,9 +2147,9 @@
     "STMemoryBooks_SlothMiniRecoverFirst": "Сначала соберите воспоминания, чтобы проверить сохранённый ответ.",
     "STMemoryBooks_SlothMiniSource": "Источник",
     "STMemoryBooks_SlothMiniChatRange": "Диапазон сообщений чата",
-    "STMemoryBooks_SlothUndoHelp": "Включите перед сбором, чтобы сохранить историю последнего проверенного сбора. Сбор со скрытием сообщений, первичная настройка, новые книги или конфликты не отменяются. Автооткат требует точно подтверждённого удаления в конце чата.",
+    "STMemoryBooks_SlothUndoHelp": "Последний проверенный сбор можно отменить в Мастерской памяти вместе со скрытием сообщений. Эта настройка также включает автооткат при точно подтверждённом удалении в конце чата.",
     "STMemoryBooks_SlothUndoLatest": "Отменить последний проверенный сбор",
-    "STMemoryBooks_SlothUndoConfirm": "Восстановить книги и точку сбора до последнего сбора? Изменения источников или книг блокируют отмену.",
+    "STMemoryBooks_SlothUndoConfirm": "Восстановить книги, точку сбора и видимость, изменённую последним сбором? Изменения источников или книг блокируют отмену.",
     "STMemoryBooks_SlothUndoDone": "Последний сбор отменён.",
     "STMemoryBooks_SlothUndoPending": "Сначала завершите прерванную отмену в мастерской памяти.",
     "STMemoryBooks_SlothTrackerInterval": "Интервал трекера (0 = выкл.)",
@@ -2165,6 +2170,6 @@
     "STMemoryBooks_SlothAdvancedReminders": "Напоминания",
     "STMemoryBooks_SlothAdvancedMiniMenu": "Мини-меню",
     "STMemoryBooks_SlothAdvancedChat": "Управление чатом и памятью",
-    "STMemoryBooks_SlothUndoEnabled": "Отмена сбора / автооткат",
+    "STMemoryBooks_SlothUndoEnabled": "Автооткат после удаления сообщений",
     "STMemoryBooks_SlothReminderHelp": "Работает и при отключённом автосборе. Считает только видимые несобранные сообщения после начальной точки; не обращается к ИИ."
 }

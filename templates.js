@@ -115,6 +115,9 @@ export const settingsTemplate = Handlebars.compile(`
                 {{#unless slothBranchPending}}<p class="stmb-sloth-branch-status" data-i18n="STMemoryBooks_SlothBranchIndependent">Using independent branch books</p>{{/unless}}
                 {{#if slothBranchPending}}
                 <div class="stmb-sloth-controls">
+                  {{#if slothBranchCanUseLinked}}
+                  <button type="button" class="menu_button" data-stmb-sloth-action="branch-linked" data-i18n="STMemoryBooks_SlothBranchUseLinked">Continue with linked lorebooks</button>
+                  {{/if}}
                   <button type="button" class="menu_button" data-stmb-sloth-action="branch-copy" data-i18n="STMemoryBooks_SlothBranchCopy">Copy parent lorebooks</button>
                   <button type="button" class="menu_button" data-stmb-sloth-action="branch-empty" data-i18n="STMemoryBooks_SlothBranchEmpty">Start with empty lorebooks</button>
                 </div>
@@ -138,7 +141,7 @@ export const settingsTemplate = Handlebars.compile(`
                 <label class="checkbox_label" for="stmb-sloth-copy-on-branch"><input id="stmb-sloth-copy-on-branch" type="checkbox" aria-describedby="stmb-sloth-branch-help" {{#if slothCopyOnBranch}}checked{{/if}}><span data-i18n="STMemoryBooks_SlothBranchAuto">Automatically copy books when branching</span></label>
                 <button type="button" id="stmb-sloth-branch-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-branch-help" aria-label="Branch lorebook help" data-i18n="[aria-label]STMemoryBooks_SlothChatBooksSettings"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
               </div>
-              <small id="stmb-sloth-branch-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothBranchPending" hidden>Branches always use independent books. Copying (including automatic copying) is possible only when the new branch exactly matches the parent's saved final message and history. For an earlier branch, start with empty books. Already hidden messages stay hidden.</small>
+              <small id="stmb-sloth-branch-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothBranchOptionsHelp" hidden>Choose linked lorebooks to continue the same story. To keep memories separate, copy the parent lorebooks from its saved tip or start with empty lorebooks from an earlier message.</small>
             </details>
             {{#if slothMissingCompanion}}
             <div class="stmb-sloth-controls stmb-sloth-companion-controls">
@@ -336,10 +339,10 @@ export const settingsTemplate = Handlebars.compile(`
             <hr class="stmb-sloth-settings-rule">
             <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedChat">Chat and memory management</h4>
             <div class="stmb-sloth-help-row">
-              <label class="checkbox_label"><input id="stmb-sloth-auto-rollback" type="checkbox" {{#if slothAutoRollbackEnabled}}checked{{/if}}><span data-i18n="STMemoryBooks_SlothUndoEnabled">Collection undo / automatic rollback</span></label>
-              <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-undo-help" aria-label="Collection undo / automatic rollback" data-i18n="[aria-label]STMemoryBooks_SlothUndoEnabled"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+              <label class="checkbox_label"><input id="stmb-sloth-auto-rollback" type="checkbox" {{#if slothAutoRollbackEnabled}}checked{{/if}}><span data-i18n="STMemoryBooks_SlothUndoEnabled">Automatic rollback after message deletion</span></label>
+              <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-undo-help" aria-label="Automatic rollback after message deletion" data-i18n="[aria-label]STMemoryBooks_SlothUndoEnabled"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
             </div>
-            <small id="stmb-sloth-undo-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothUndoHelp" hidden>Enable before collecting to keep the latest verified undo history. Collections that hide messages, first setup, new books or conflicting edits cannot be undone. Automatic rollback also requires exact tail deletion.</small>
+            <small id="stmb-sloth-undo-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothUndoHelp" hidden>Undo the latest verified collection and its Hide changes in Memory Workshop. This switch adds automatic rollback after verified deletion at the end of the chat.</small>
             <div class="stmb-sloth-hide-setting">
               <label class="checkbox_label">
                 <input id="stmb-sloth-hide-after" type="checkbox" {{#if slothHideAfter}}checked{{/if}}>

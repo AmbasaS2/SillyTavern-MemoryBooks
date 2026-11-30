@@ -73,7 +73,7 @@ import {
   setCharacterNexusRole, moveCharacterNexusRoles, removeCharacterNexusRoles,
 } from './nexusCharacterRoles.js';
 import { getActiveNexusRoleContext, getCurrentNexusRoleResolution, getNexusRoleResolutionForChatRef } from './nexusCharacterRolesRuntime.js';
-import { isSlothBranchRef,slothBranchPairBlocked,slothBranchForbiddenBooks,isReservedSlothBranchBook } from './slothBranchPolicy.js';
+import { canUseSlothLinkedBooks,isSlothBranchRef,slothBranchPairBlocked,slothBranchForbiddenBooks,isReservedSlothBranchBook,makeSlothBranchBookGuard } from './slothBranchPolicy.js';
 import { isAssignedToAnotherNexusCharacter, isManagedNexusWorld, rememberNexusChatWorlds, scopeNexusWorldInfo } from './nexusWorldInfoScope.js';
 import {
   getNexusChatRoleOverride, setNexusChatRoleOverride, clearNexusChatRoleOverride, renameNexusChatRoleOverride,
@@ -84,7 +84,7 @@ import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCo
   beginSlothLorebookRename, observeSlothLorebookSave, finishSlothLorebookRename, finishPendingSlothLorebookRenames,
   hasPendingSlothSideRename, SLOTH_RENAME_RETRIED_EVENT,
   getSlothAutomaticProgress, invalidateSlothAutomaticProgress, isSlothOperationBusy, hasSlothPaidDraft,
-  refreshSlothPaidDraft, isSlothRecoveryUnavailable, getSlothCollectionBoundary, setSlothCollectionBoundary, runSlothUndoLatest, runSlothTrackers, prepareSlothBranch } from './nexusCollectorRuntime.js';
+  refreshSlothPaidDraft, isSlothRecoveryUnavailable, getSlothCollectionBoundary, setSlothCollectionBoundary, runSlothUndoLatest, runSlothTrackers, prepareSlothBranch, useSlothLinkedBooks } from './nexusCollectorRuntime.js';
 import { createSlothMiniMenu, parseSlothMiniRange, parseSlothMiniStart } from './slothMiniMenu.js';
 import { getSlothSidePresets, getConfiguredSlothSidePresets, getRunnableSlothSidePresets,
   isSlothSideLinked, setSlothSideLinked, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
@@ -11402,8 +11402,9 @@ function buildSlothTemplateData(settings) {
     : null;
   const slothBranch=isSlothBranchRef(slothChatRef);
   const slothBranchPending=slothBranchPairBlocked(settings,slothChatRef,getStmbChatKey(slothChatRef),slothChatOverride);
+  const slothBranchCanUseLinked=slothBranchPending&&!slothChatOverride&&sloth.linkedBooks.length>0&&canUseSlothLinkedBooks(slothChatRef);
   const slothSelectedRoles = slothChatOverride && !slothChatOverride.invalid
-    ? slothChatOverride : slothBranch?{nexus:'',memory:''}:sloth.assigned;
+    ? slothChatOverride : slothBranch&&!slothBranchCanUseLinked?{nexus:'',memory:''}:sloth.assigned;
   const slothRoleActive = slothRoleMemory.state === 'ready' && slothRoleNexus.state === 'ready';
   const slothFirstSetup = canStartNexusSetup(slothChatRef, settings);
   const {stConnectionProfileId,profileIndex:slothProfileIndex} = getSlothProfileConfiguration(settings);
@@ -11420,17 +11421,21 @@ function buildSlothTemplateData(settings) {
   const slothAutomatic = getSlothAutomaticSettings(settings);
   const slothAutoLinkCharacterBooks = autoLinkCharacterBooks(settings);
   const slothLinkedBooksOnly = settings.moduleSettings.slothLinkedBooksOnly !== false;
-  const roleAllowed=name=>!isReservedSlothBranchBook(settings,getStmbChatKey(slothChatRef),name)&&(!slothBranch||!slothBranchForbiddenBooks(settings,slothChatRef,getStmbChatKey(slothChatRef)).has(name));
+  const slothChatKey=getStmbChatKey(slothChatRef);
+  const isReserved=makeSlothBranchBookGuard(settings,slothChatKey);
+  const forbidden=slothBranch?slothBranchForbiddenBooks(settings,slothChatRef,slothChatKey):new Set();
+  const roleAllowed=name=>!isReserved(name)&&!forbidden.has(name);
   const unlinkedBooks = slothLinkedBooksOnly ? [] : sloth.worldNames.filter(name => !sloth.linkedBooks.includes(name)&&roleAllowed(name));
-  const roleOptions = (role) => sloth.linkedBooks.filter(roleAllowed).map(name => ({
+  const roleOptions = (role) => sloth.linkedBooks.filter(name=>!isReserved(name)).map(name => ({
     name,
     selected: slothSelectedRoles[role] === name,
-    disabled: slothSelectedRoles[role === 'nexus' ? 'memory' : 'nexus'] === name,
+    disabled: slothSelectedRoles[role === 'nexus' ? 'memory' : 'nexus'] === name ||
+      (!slothBranchCanUseLinked&&forbidden.has(name)),
   }));
   return {
     isGroupChat: slothChatRef?.type === 'group',
     slothMemoryName: slothRoleMemory.name,
-    slothBranch,slothBranchPending,slothCopyOnBranch:settings.moduleSettings.slothCopyOnBranch===true,
+    slothBranch,slothBranchPending,slothBranchCanUseLinked,slothCopyOnBranch:settings.moduleSettings.slothCopyOnBranch===true,
     slothProfiles: settings.profiles.map((profile, index) => ({
       name: profile.isBuiltinCurrentST ? translate('Current SillyTavern Settings','STMemoryBooks_Profile_CurrentST') : profile.name,
       isSlothProfile: index === slothProfileIndex,
@@ -12269,6 +12274,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     companion: () => createSlothCompanion(),
     'branch-copy': () => prepareSlothBranch({copy:true}),
     'branch-empty': () => prepareSlothBranch({copy:false}),
+    'branch-linked': () => useSlothLinkedBooks(),
     'recall-apply': () => applySlothNexusRecallSettings(),
     'nexus-health': () => showSlothNexusHealth(),
     'nexus-health-review': () => runCancellableSlothButton(button, controls =>
@@ -12484,7 +12490,7 @@ function slothRoleUiSignature(data) {
   // Do not include prompt/AI settings: their live DOM must survive role edits.
   const keys = ['isGroupChat','slothCharacterAvailable','slothCharacterName','slothRoleActive','slothModeActive',
     'slothFirstSetup','slothCanCollect','slothMissingCompanion','slothSharedBook',
-    'slothChatOverrideAvailable','slothChatOverrideActive','slothChatOverrideInvalid','slothBranch','slothBranchPending',
+    'slothChatOverrideAvailable','slothChatOverrideActive','slothChatOverrideInvalid','slothBranch','slothBranchPending','slothBranchCanUseLinked',
     'slothLinkedBooksAvailable','slothRoleChoicesAvailable','slothHasWorldBooks','slothLinkedBooksOnly',
     'slothAutoLinkCharacterBooks','slothCanReconnect','slothUnlinkedBooks','slothNexusRoleOptions','slothMemoryRoleOptions','slothNexusMissing',
     'slothMemoryMissing','slothNexusMissingName','slothMemoryMissingName'];
@@ -13120,7 +13126,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       const sloth = getActiveNexusRoleContext(settings);
       const enabled = e.target.checked;
       try {
-        if(isSlothBranchRef(ref))throw new Error('Native branches always use independent books.');
+        if(isSlothBranchRef(ref))throw new Error(translate('Choose how this branch uses lorebooks in Chat-specific books / branches first.', 'STMemoryBooks_SlothBranchChooseBooks'));
         if (!sloth.character || ref?.avatarUrl !== sloth.character.avatar || !String(ref.fileName || '').trim()) {
           throw new Error(translate('Choose an existing individual-character chat before overriding lorebooks.',
             'STMemoryBooks_SlothChatOverrideUnavailable'));
@@ -13151,9 +13157,12 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
         if (!sloth.character) throw new Error(translate('Choose a character to assign lorebook roles.', 'STMemoryBooks_SlothSelectCharacter'));
         const override = getNexusChatRoleOverride(settings.nexusChatRoleOverrides, ref, chatKey);
         if(isSlothBranchRef(ref)){
-          if(slothBranchPairBlocked(settings,ref,chatKey,override))throw new Error('Prepare independent branch books first.');
-          if(name&&slothBranchForbiddenBooks(settings,ref,chatKey).has(name))throw new Error('This lorebook belongs to another story.');
-          if(!name)throw new Error('A native branch must keep both independent roles.');
+          if(slothBranchPairBlocked(settings,ref,chatKey,override)){
+            const branchSettings=popupElement.querySelector('#stmb-sloth-chat-books');
+            if(branchSettings)branchSettings.open=true;
+            throw new Error(translate('Choose how this branch uses lorebooks in Chat-specific books / branches first.', 'STMemoryBooks_SlothBranchChooseBooks'));
+          }
+          if(!name||slothBranchForbiddenBooks(settings,ref,chatKey).has(name))throw new Error(translate('Choose an available lorebook for this character.', 'STMemoryBooks_SlothAutoLinkInvalid'));
         }
         const next = { ...(override?.invalid ? sloth.assigned : (override || sloth.assigned)), [role]: name };
         if (next.nexus && next.nexus === next.memory) throw new Error(translate('Nexus and Memory must use different lorebooks.', 'STMemoryBooks_SlothDifferentBooks'));

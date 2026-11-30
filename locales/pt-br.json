@@ -1,4 +1,9 @@
 {
+    "STMemoryBooks_SlothBranchCopyTipRequired": "Copie os livros da última mensagem salva do chat original. Para uma ramificação anterior, comece com livros vazios.",
+    "STMemoryBooks_SlothBranchUseLinked": "Continuar com os livros vinculados",
+    "STMemoryBooks_SlothBranchUseLinkedConfirm": "Usar os livros vinculados ao personagem neste chat? Chats que usam os mesmos livros compartilham memórias.",
+    "STMemoryBooks_SlothBranchChooseBooks": "Escolha primeiro como esta ramificação usa os livros em Livros por chat / ramificações.",
+    "STMemoryBooks_SlothBranchOptionsHelp": "Use os livros vinculados para continuar a mesma história. Para separar memórias, copie os livros no final salvo do chat original ou comece com livros vazios de uma mensagem anterior.",
     "STMemoryBooks_Profile_UseGlobalDefault": "Usar o padrão global",
     "STMemoryBooks_Profile_MissingFallback": "Perfil ausente — usando o padrão",
     "STMemoryBooks_Profile_RememberChat": "A seleção de perfil é lembrada para este chat.",
@@ -2141,9 +2146,9 @@
     "STMemoryBooks_SlothMiniRecoverFirst": "Colete memórias primeiro para revisar a resposta retida.",
     "STMemoryBooks_SlothMiniSource": "Fonte",
     "STMemoryBooks_SlothMiniChatRange": "Intervalo de mensagens do chat",
-    "STMemoryBooks_SlothUndoHelp": "Ative antes da coleta para guardar o último histórico verificado. Coletas que ocultam mensagens, configuração inicial, novos livros ou conflitos não podem ser desfeitas. A reversão automática exige exclusão exata no final do chat.",
+    "STMemoryBooks_SlothUndoHelp": "Desfaça a última coleta verificada na Oficina de Memória, incluindo as mensagens que ela ocultou. Esta opção também ativa a reversão automática após verificar uma exclusão exata no fim do chat.",
     "STMemoryBooks_SlothUndoLatest": "Desfazer a última coleta verificada",
-    "STMemoryBooks_SlothUndoConfirm": "Restaurar os livros e o ponto de coleta anteriores? Alterações nas fontes ou nos livros impedem a reversão.",
+    "STMemoryBooks_SlothUndoConfirm": "Restaurar os livros, o ponto de coleta e a visibilidade alterada pela última coleta? Alterações nas fontes ou nos livros impedem a reversão.",
     "STMemoryBooks_SlothUndoDone": "Última coleta restaurada.",
     "STMemoryBooks_SlothUndoPending": "Conclua a reversão interrompida na Oficina de Memórias.",
     "STMemoryBooks_SlothTrackerInterval": "Intervalo do rastreador (0 = desativado)",
@@ -2164,6 +2169,6 @@
     "STMemoryBooks_SlothAdvancedReminders": "Lembretes",
     "STMemoryBooks_SlothAdvancedMiniMenu": "Minimenu",
     "STMemoryBooks_SlothAdvancedChat": "Gerenciamento do chat e da memória",
-    "STMemoryBooks_SlothUndoEnabled": "Desfazer coleta / reversão automática",
+    "STMemoryBooks_SlothUndoEnabled": "Reversão automática após exclusão",
     "STMemoryBooks_SlothReminderHelp": "Funciona mesmo com a coleta automática desligada. Conta apenas mensagens visíveis ainda não coletadas após o ponto inicial; não chama a IA."
 }

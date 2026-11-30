@@ -39,13 +39,16 @@ function bounded(journal){
     if(new TextEncoder().encode(JSON.stringify(journal)).length>MAX_UNDO_BYTES)throw Error('Collection undo history exceeds the storage limit.');
     return journal;
 }
-export function createSlothUndoJournal({id,chatKey,roles,states,chat,sourceIds,markers,chatIds},hash){
+export function createSlothUndoJournal({id,chatKey,roles,states,chat,sourceIds,markers,chatIds,hideRanges=[]},hash){
     if(!id||!chatKey||!roles?.nexus||!roles?.memory||roles.nexus===roles.memory||
         !Array.isArray(states)||states.length!==2||new Set(states.map(s=>s.name)).size!==2||
         ![roles.nexus,roles.memory].every(n=>states.some(s=>s.name===n))||
         !Array.isArray(sourceIds)||!sourceIds.length||sourceIds.some((n,i)=>!Number.isSafeInteger(n)||n<0||n>=chat.length||(i>0&&n<=sourceIds[i-1])||chat[n]?.is_system||typeof chat[n]?.mes!=='string'))
         throw Error('Invalid collection undo origin.');
     const receipt=markers?.slothCollection??null;
+    const hiddenIds=sourceIds.filter(id=>hideRanges.some(([start,end])=>id>=start&&id<=end));
+    if(hiddenIds.length!==hideRanges.reduce((count,[start,end])=>count+end-start+1,0))
+        throw Error('Invalid undo Hide range.');
     if(receipt&&(receipt.chatKey!==chatKey||!same(receipt.books,roles)))throw Error('Previous receipt belongs to another story.');
     const ids=new Set(chatIds.filter(Boolean).map(String));
     const oldMemory=states.find(s=>s.name===roles.memory).original;
@@ -56,7 +59,7 @@ export function createSlothUndoJournal({id,chatKey,roles,states,chat,sourceIds,m
     const review=markers?.slothLegacyCoverage?.[JSON.stringify([roles.nexus,roles.memory])];
     if(review?.chatKey===chatKey)priorThrough=Math.max(priorThrough,rangeEnd(review.ranges));
     return bounded({version:1,id,chatKey,roles:structuredClone(roles),phase:'prepared',beforeReceipt:receiptBefore(receipt),
-        source:sourceIds.map(id=>[id,messageDigest(hash,chat[id])]),priorThrough,
+        source:sourceIds.map(id=>[id,messageDigest(hash,chat[id])]),hiddenIds,priorThrough,
         legacyGuard:digest(hash,markers?.slothLegacyCoverage),boundaryGuard:digest(hash,markers?.slothManualBoundary),
         books:states.map(s=>bookInverse(s,hash))});
 }
@@ -95,9 +98,17 @@ export function validateSlothUndoOrigin(journal,{chatKey,roles,markers,chat,dele
             deletion.receiptDigest!==hash(JSON.stringify(markers.slothCollection??null))||
             !journal.source.some(([id])=>id>=deletion.start&&id<=deletion.end))throw Error('The deleted source cannot be rolled back safely.');
     }else if(deletion)throw Error('Deletion proof does not match current source state.');
+    const hiddenIds=new Set(journal.hiddenIds??[]);
+    const sourceIds=new Set(journal.source.map(([id])=>id));
+    if(hiddenIds.size!==(journal.hiddenIds?.length??0)||
+        [...hiddenIds].some(id=>!sourceIds.has(id)))throw Error('Invalid undo Hide range.');
     for(const [id,proof] of journal.source){
         if(deletion&&id>=deletion.start&&id<=deletion.end)continue;
-        if(!chat[id]||chat[id].is_system||messageDigest(hash,chat[id])!==proof)throw Error('Collection source changed or was hidden.');
+        const message=chat[id],hiddenByCollection=hiddenIds.has(id);
+        if(!message||(!hiddenByCollection&&message.is_system)||
+            (hiddenByCollection&&journal.phase==='ready'&&message.is_system!==true)||
+            messageDigest(hash,hiddenByCollection?{...message,is_system:false}:message)!==proof)
+            throw Error('Collection source changed or its visibility was modified.');
     }
     return true;
 }

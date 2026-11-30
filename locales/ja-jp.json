@@ -1,4 +1,9 @@
 {
+    "STMemoryBooks_SlothBranchCopyTipRequired": "元のチャットの最後に保存されたメッセージからロアブックをコピーしてください。それより前の分岐では空のロアブックで始めます。",
+    "STMemoryBooks_SlothBranchUseLinked": "連携済みロアブックで続ける",
+    "STMemoryBooks_SlothBranchUseLinkedConfirm": "このチャットでキャラクターに連携されたロアブックを使いますか？ 同じロアブックを使うチャット間で記憶が共有されます。",
+    "STMemoryBooks_SlothBranchChooseBooks": "先に「チャット別ロアブック / 分岐」でロアブックの使い方を選択してください。",
+    "STMemoryBooks_SlothBranchOptionsHelp": "同じ物語を続けるには連携済みロアブックを使います。記憶を分けるには、元のチャットの保存済みの末尾からコピーするか、以前のメッセージから空のロアブックで始めます。",
     "STMemoryBooks_Profile_UseGlobalDefault": "全体のデフォルトを使用",
     "STMemoryBooks_Profile_MissingFallback": "プロファイルが見つかりません — デフォルトを使用",
     "STMemoryBooks_Profile_RememberChat": "プロファイルの選択はこのチャットに記憶されます。",
@@ -2142,9 +2147,9 @@
     "STMemoryBooks_SlothMiniRecoverFirst": "先に記憶収集を実行し、保留された応答を確認してください。",
     "STMemoryBooks_SlothMiniSource": "ソース",
     "STMemoryBooks_SlothMiniChatRange": "チャットメッセージ範囲",
-    "STMemoryBooks_SlothUndoHelp": "収集前に有効にすると、最後の検証済み収集の取り消し記録を保存します。非表示にした収集、初回設定、新規ブックや競合のある収集は取り消せません。自動ロールバックは末尾の正確な削除が確認された場合のみ実行します。",
+    "STMemoryBooks_SlothUndoHelp": "記憶工房では最後の検証済み収集を取り消せます。その収集で非表示にしたメッセージも元に戻ります。この設定はチャット末尾の正確な削除が確認された場合の自動ロールバックを有効にします。",
     "STMemoryBooks_SlothUndoLatest": "検証済みの最新収集を取り消す",
-    "STMemoryBooks_SlothUndoConfirm": "ロアブックと収集位置を最新収集前の状態に戻しますか？ 原文やロアブックが変更されている場合は実行できません。",
+    "STMemoryBooks_SlothUndoConfirm": "ロアブック、収集位置、最新収集で変更した表示状態を元に戻しますか？ 原文やロアブックが変更されている場合は実行できません。",
     "STMemoryBooks_SlothUndoDone": "最新の収集を取り消しました。",
     "STMemoryBooks_SlothUndoPending": "記憶の整備所で中断した取り消しを先に完了してください。",
     "STMemoryBooks_SlothTrackerInterval": "トラッカー間隔（0 = オフ）",
@@ -2165,6 +2170,6 @@
     "STMemoryBooks_SlothAdvancedReminders": "リマインダー",
     "STMemoryBooks_SlothAdvancedMiniMenu": "ミニメニュー",
     "STMemoryBooks_SlothAdvancedChat": "チャットと記憶の管理",
-    "STMemoryBooks_SlothUndoEnabled": "収集の取り消し / 自動ロールバック",
+    "STMemoryBooks_SlothUndoEnabled": "メッセージ削除後の自動ロールバック",
     "STMemoryBooks_SlothReminderHelp": "自動収集がオフでも動作します。開始点以降の表示中で未収集のメッセージのみ数え、AIは呼び出しません。"
 }

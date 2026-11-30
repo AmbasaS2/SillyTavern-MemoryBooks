@@ -823,8 +823,6 @@ async function waitForCharacterData(config = {}, legacyCheckIntervalMs = null) {
             return false;
         }
 
-        let currentInterval = initialIntervalMs;
-        
         // Import context detection to check if we're in a group chat        
         if (context.isGroupChat) {
             // Group chat - check if group data is available
@@ -842,21 +840,22 @@ async function waitForCharacterData(config = {}, legacyCheckIntervalMs = null) {
         }
         
         // Wait before checking again with potential backoff
-        await new Promise((resolve, reject) => {
-            const timeoutId = setTimeout(resolve, currentInterval);
-            
-            // Handle cancellation during sleep
-            if (signal) {
-                const onAbort = () => {
-                    clearTimeout(timeoutId);
-                    reject(new Error('Cancelled'));
-                };
-                signal.addEventListener('abort', onAbort, { once: true });
+        const elapsed = await new Promise(resolve => {
+            const onAbort = () => {
+                clearTimeout(timeoutId);
+                resolve(false);
+            };
+            const timeoutId = setTimeout(() => {
+                signal?.removeEventListener('abort', onAbort);
+                resolve(true);
+            }, Math.min(currentInterval, Math.max(0, maxWaitMs - (Date.now() - startTime))));
+            signal?.addEventListener('abort', onAbort, { once: true });
+            if(signal?.aborted){
+                signal.removeEventListener('abort', onAbort);
+                onAbort();
             }
-        }).catch(() => {
-            // Cancellation during sleep
-            return false;
         });
+        if(!elapsed)return false;
 
         // Apply exponential backoff if enabled
         if (useExponentialBackoff && currentInterval < maxIntervalMs) {

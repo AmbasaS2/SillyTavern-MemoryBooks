@@ -7,6 +7,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.4.0-ambasa.30 (November 30, 2026)
+- Show character-linked lorebooks on branches. A new branch can explicitly share them to continue the same story, copy the saved parent tip, or start with independent empty books. Localize the selection and confirmation.
+- Offer manual undo for eligible collections with Hide and restore only the visibility that changed during collection. Retain the separate optional automatic rollback after verified tail deletion.
+- Bound each tracker source window to 200 visible messages, reuse branch ownership lookup per World Info scope pass, and clear connection wait listeners when the wait settles.
+
 ## v9.4.0-ambasa.29 (November 30, 2026) — clearer Sloth settings
 - Fold chat-specific lorebooks and branch controls; use a readable status for native branches rather than a locked checkbox. Long explanations are behind the info button.
 - Group advanced settings and clarify independent reminders/Side Prompt trackers and limits of undo when Hide is used.

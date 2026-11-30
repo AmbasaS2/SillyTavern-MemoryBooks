@@ -1,4 +1,9 @@
 {
+    "STMemoryBooks_SlothBranchCopyTipRequired": "원본 채팅의 마지막 저장 메시지에서만 로어북을 복사할 수 있어요. 이전 시점에서 분기했다면 빈 로어북으로 시작하세요.",
+    "STMemoryBooks_SlothBranchUseLinked": "연결된 로어북으로 계속하기",
+    "STMemoryBooks_SlothBranchUseLinkedConfirm": "이 채팅에서 캐릭터에 연결된 로어북을 사용할까요? 같은 로어북을 쓰는 채팅끼리 기억을 공유합니다.",
+    "STMemoryBooks_SlothBranchChooseBooks": "채팅별 로어북 / 분기에서 로어북 사용 방식을 먼저 선택해 주세요.",
+    "STMemoryBooks_SlothBranchOptionsHelp": "같은 이야기를 이어가려면 연결된 로어북을 사용하세요. 기억을 분리하려면 원본 채팅의 마지막 저장 시점에서 로어북을 복사하거나, 이전 시점에서는 빈 로어북으로 시작하세요.",
     "STMemoryBooks_Profile_UseGlobalDefault": "전역 기본값 사용",
     "STMemoryBooks_Profile_MissingFallback": "프로필 없음 — 기본값 사용",
     "STMemoryBooks_Profile_RememberChat": "이 채팅의 프로필 선택을 기억합니다.",
@@ -2160,9 +2165,9 @@
     "STMemoryBooks_SlothSourcePairChanged": "수집 범위를 검토하려면 기존 넥서스와 메모리 로어북 조합을 선택해 주세요.",
     "STMemoryBooks_SlothSourceRepairHelp": "기존 수집 범위가 현재 채팅과 일치하지 않을 수 있습니다. 관련 기억 본문과 넥서스, 사이드 프롬프트 내용을 직접 확인한 후 현재 채팅에서 이미 수집된 범위만 입력해 주세요. 저장하면 잘못된 메시지 번호 연결만 해제하며 기억 본문은 삭제하지 않습니다.",
     "STMemoryBooks_SlothSourceRepairAck": "관련 기억을 검토했으며 수집 범위를 다시 지정합니다.",
-    "STMemoryBooks_SlothUndoHelp": "수집 전에 켜면 마지막 수집을 되돌릴 기록을 저장합니다. 메시지를 Hide한 수집, 최초 설정, 새 로어북 생성 및 충돌이 있는 수집은 되돌릴 수 없습니다. 자동 롤백은 끝부분 메시지의 정확한 삭제가 확인될 때만 작동합니다.",
+    "STMemoryBooks_SlothUndoHelp": "기억 정비소에서 마지막 검증된 수집을 되돌릴 수 있습니다. 그 수집에서 숨긴 메시지도 복원됩니다. 이 설정을 켜면 채팅 끝부분의 정확한 삭제가 확인될 때 자동으로 되돌립니다.",
     "STMemoryBooks_SlothUndoLatest": "마지막 수집 되돌리기",
-    "STMemoryBooks_SlothUndoConfirm": "마지막 수집 전의 로어북과 수집 지점으로 되돌릴까요? 원문이나 로어북이 변경되었다면 진행하지 않습니다.",
+    "STMemoryBooks_SlothUndoConfirm": "마지막 수집 전의 로어북과 수집 지점으로 되돌리고, 이번 수집에서 숨긴 메시지를 복원할까요? 원문이나 로어북이 변경되었다면 진행하지 않습니다.",
     "STMemoryBooks_SlothUndoDone": "마지막 수집을 되돌렸습니다.",
     "STMemoryBooks_SlothUndoPending": "기억 정비소에서 중단된 되돌리기를 먼저 완료해 주세요.",
     "STMemoryBooks_SlothTrackerInterval": "트래커 간격 (0 = 끄기)",
@@ -2183,5 +2188,5 @@
     "STMemoryBooks_SlothAdvancedReminders": "알림",
     "STMemoryBooks_SlothAdvancedMiniMenu": "미니 메뉴",
     "STMemoryBooks_SlothAdvancedChat": "채팅 및 기억 관리",
-    "STMemoryBooks_SlothUndoEnabled": "수집 되돌리기 / 자동 롤백"
+    "STMemoryBooks_SlothUndoEnabled": "메시지 삭제 시 자동 롤백"
 }
