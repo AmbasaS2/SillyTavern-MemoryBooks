@@ -18,19 +18,19 @@ jobs:
       - uses: actions/checkout@v5.0.0
         with:
           repository: AmbasaS2/SillyTavern-WorldInfoInfo
-          ref: master
+          ref: 9e6b996aa5ea081107694e218a503559b292d387
           path: info
           persist-credentials: false
       - uses: actions/checkout@v5.0.0
         with:
           repository: AmbasaS2/SillyTavern-LorebookOrdering
-          ref: main
+          ref: 6e426994a51f29b7195e88a5fabafd7c4bc670ad
           path: ordering
           persist-credentials: false
       - uses: actions/checkout@v5.0.0
         with:
           repository: AmbasaS2/lore-manager
-          ref: main
+          ref: b62e4f37dd01439c8515ce1ec76a25b17f2fd425
           path: manager
           persist-credentials: false
       - uses: actions/checkout@v5.0.0
