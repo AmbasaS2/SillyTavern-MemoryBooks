@@ -20,28 +20,21 @@ one("s.extension_settings.worldInfoInfo={linkLoreLibrary:true,showTokenTotal:fal
     "s.extension_settings.STMemoryBooks={moduleSettings:{slothAutoEnabled:false}};\n s.extension_settings.worldInfoInfo={linkLoreLibrary:true,showTokenTotal:false};");
 one("window.__slbLoreLibraryBridge?.apiVersion===1&&SillyTavern.getContext().characters.some",
     "window.__slbLoreLibraryBridge?.apiVersion===1&&document.querySelectorAll('#stmb-menu-item-container').length===1&&SillyTavern.getContext().characters.some");
-// Diagnose a refusal rather than weakening the save guard or ignoring the test.
-one("await detail.locator('[data-action=\"save-edit\"]').evaluate(e=>e.click());",
-    `const beforeShelf=await page.evaluate(async name=>{
-      const w=await import('/scripts/world-info.js');
-      return {cached:w.worldInfoCache.get(name),label:document.querySelector('.slb-library-edit-panel label')?.textContent};
-    },aBook);
-    const diskBefore=readBook(aBook);
-    const diff=(a,b,p='',out=[])=>{
-      if(out.length>=40||Object.is(a,b))return out;
-      if(a&&b&&typeof a==='object'&&typeof b==='object'){
-        for(const k of new Set([...Object.keys(a),...Object.keys(b)]))diff(a[k],b[k],p+'.'+k,out);
-      }else out.push({path:p,cached:a,disk:b});
-      return out;
-    };
-    console.log('AUDIT_BEFORE_SHELF '+JSON.stringify({caseId,label:beforeShelf.label,diff:diff(beforeShelf.cached,diskBefore)}));
-    await detail.locator('[data-action="save-edit"]').evaluate(e=>e.click());
+// Capture the draft at the moment of saving and the native write traffic.
+const shelf=path.join(manager,'library-shelf.js');
+let shelfSrc=fs.readFileSync(shelf,'utf8');
+const point='const next = active.textarea?.value;';
+assert.ok(shelfSrc.includes(point));
+shelfSrc=shelfSrc.replace(point,point+" console.log('AUDIT_SAVE_ENTRY '+JSON.stringify({next,initial:active.initial,connected:active.textarea?.isConnected,inputs:[...document.querySelectorAll('.slb-library-editor-text')].map(e=>({value:e.value,active:e===active.textarea}))}));");
+fs.writeFileSync(shelf,shelfSrc);
+one("await openPage();", `page.on('console',m=>{if(m.text().startsWith('AUDIT_'))console.log(m.text())});
+    page.on('request',r=>{if(r.url().includes('/api/worldinfo/edit')){try{const b=r.postDataJSON();console.log('AUDIT_WRITE '+JSON.stringify({name:b.name,core:b.data?.entries?.[1]?.content,comment:b.data?.entries?.[2]?.comment}));}catch{}}});
+    await openPage();`);
+one("await detail.locator('.slb-library-editor-text').fill(newCore);", `await detail.locator('.slb-library-editor-text').fill(newCore);
+    console.log('AUDIT_FILLED '+JSON.stringify(await detail.locator('.slb-library-editor-text').inputValue()));`);
+one("await detail.locator('[data-action=\\"save-edit\\"]').evaluate(e=>e.click());", `await detail.locator('[data-action="save-edit"]').evaluate(e=>e.click());
     await pause(800);
-    console.log('AUDIT_AFTER_SHELF '+JSON.stringify(await page.evaluate(()=>({
-      toasts:[...document.querySelectorAll('#toast-container .toast-message')].map(e=>e.textContent),
-      editor:document.querySelector('.slb-library-editor-text')?.value,
-      disabled:document.querySelector('.slb-library-editor-text')?.disabled
-    }))));`);
+    console.log('AUDIT_AFTER '+JSON.stringify(await page.evaluate(()=>({toasts:[...document.querySelectorAll('#toast-container .toast-message')].map(e=>e.textContent),editor:document.querySelector('.slb-library-editor-text')?.value}))));`);
 const target=path.join(manager,'ci/sloth-four-audit-host.mjs');
 fs.writeFileSync(target,s);
 console.log('Generated four-extension host fixture:',target);
