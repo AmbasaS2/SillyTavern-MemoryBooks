@@ -12,10 +12,10 @@ import { readSlothBookCoverage, mergeSlothCoverageRanges } from './slothMemoryBo
 import { getSlothSourceConflict, sourceReferenceRanges, stageSlothSourceRepair, repairSlothSourceMarkers, verifiedSlothDeletionRebase } from './slothSourceIntegrity.js';
 import { sameSlothDraftBinding, canReplaySlothPartial } from './slothSingleRecovery.js';
 import { stableHashString } from './clipReviewPolicy.js';
-import { chat, eventSource, getRequestHeaders, menu_type, saveSettings, main_api } from '../../../../script.js';
+import { cancelDebouncedChatSave, chat, chat_metadata, eventSource, getRequestHeaders, menu_type, saveSettings, main_api } from '../../../../script.js';
 import { Popup, POPUP_TYPE, POPUP_RESULT } from '../../../popup.js';
 import { hideChatMessageRange } from '../../../chats.js';
-import { extension_settings } from '../../../extensions.js';
+import { cancelDebouncedMetadataSave, extension_settings } from '../../../extensions.js';
 import { saveWorldInfo, createWorldInfoEntry, reloadEditor, worldInfoCache,
     charUpdateAddAuxWorld, updateWorldInfoList } from '../../../world-info.js';
 import { getTokenCountAsync, getTokenizerModel } from '../../../tokenizers.js';
@@ -1404,14 +1404,17 @@ async function assertInheritedSlothUndoClear(ref,markers) {
     }
 }
 
-async function readCurrentSlothChatForWrite(ref,{checkInheritedUndo=true}={}) {
+async function readCurrentSlothChatForWrite(ref,{checkInheritedUndo=true,onStoredSourceConflict}={}) {
     const key=getStmbChatKey(ref);
     if(!key||getStmbChatKey()!==key) throw slothWriteConflict();
     const snapshot=canonicalSlothWriteSnapshot(chat);
     const stored=await readStoredSlothChat(ref);
     if(checkInheritedUndo)await assertInheritedSlothUndoClear(ref,stored[0].chat_metadata.STMemoryBooks);
-    if(getStmbChatKey()!==key||canonicalSlothWriteSnapshot(chat)!==snapshot||
-        canonicalSlothWriteSnapshot(stored.slice(1))!==snapshot) throw slothWriteConflict();
+    if(getStmbChatKey()!==key||canonicalSlothWriteSnapshot(chat)!==snapshot)throw slothWriteConflict();
+    if(canonicalSlothWriteSnapshot(stored.slice(1))!==snapshot){
+        onStoredSourceConflict?.();
+        throw slothWriteConflict();
+    }
     return stored;
 }
 
@@ -3249,15 +3252,60 @@ export async function runSlothTrackers({profileIndex,stConnectionProfileId,signa
                         stringify(p.destination)===stringify(preset.destination)))throw slothWriteConflict();
             };
             const verifySource=async()=>{verifyOrigin();await readCurrentSlothChatForWrite(ref);verifyOrigin();};
-            const saveCheckpoint=async next=>{
-                await patchVerifiedSlothMetadata(ref,markers=>{
-                    verifyOrigin();
-                    return {...markers,slothTrackerCheckpoints:{...(markers.slothTrackerCheckpoints||{}),[preset.id]:next}};
-                });
-                expected=next;
-                const stored=await readCurrentSlothChatForWrite(ref);
-                if(stringify(stored[0].chat_metadata.STMemoryBooks?.slothTrackerCheckpoints?.[preset.id])!==stringify(next))
-                    throw slothWriteConflict();
+            const saveCheckpoint=async (next,retryNoDetails=false)=>{
+                const markerProof=markers=>canonicalSlothWriteSnapshot(normalizeSlothWriteMarkers(markers));
+                const readOptions=retryNoDetails?{onStoredSourceConflict:()=>{
+                    // The queued host writes carry the same stale message body.
+                    cancelDebouncedMetadataSave();
+                    cancelDebouncedChatSave();
+                }}:undefined;
+                const readMarkers=async()=> (await readCurrentSlothChatForWrite(ref,readOptions))[0].chat_metadata.STMemoryBooks;
+                let before,staged;
+                const verifyStored=async()=>{
+                    expected=next;
+                    if(stringify((await readMarkers())?.slothTrackerCheckpoints?.[preset.id])!==stringify(next))
+                        throw slothWriteConflict();
+                };
+                try{
+                    await patchVerifiedSlothMetadata(ref,markers=>{
+                        verifyOrigin();
+                        // This write already includes the live chat metadata,
+                        // including any variables set while expanding the prompt.
+                        if(retryNoDetails)cancelDebouncedMetadataSave();
+                        before=markers;
+                        staged={...markers,slothTrackerCheckpoints:{...(markers.slothTrackerCheckpoints||{}),[preset.id]:next}};
+                        return staged;
+                    },readOptions);
+                    await verifyStored();
+                }catch(error){
+                    if(!retryNoDetails||!staged)throw error;
+                    // SillyTavern can keep the proposed metadata in memory when the
+                    // server save fails. Retry only our exact checkpoint, and only
+                    // while the original chat and the rest of the metadata match.
+                    const oldProof=markerProof(before),newProof=markerProof(staged);
+                    const localProof=markerProof(getSceneMarkers());
+                    if(localProof!==oldProof&&localProof!==newProof)throw error;
+                    try{
+                        expected=localProof===newProof?next:before.slothTrackerCheckpoints?.[preset.id]??null;
+                        verifyOrigin();
+                        const persisted=markerProof(await readMarkers());
+                        verifyOrigin();
+                        if(persisted===newProof&&localProof===newProof)return;
+                        if(persisted!==oldProof)throw error;
+                        await patchStmbMetadataForChatRef(ref,async markers=>{
+                            verifyOrigin();
+                            const disk=(await readCurrentSlothChatForWrite(ref,readOptions))[0].chat_metadata;
+                            if(markerProof(markers)!==localProof||markerProof(disk.STMemoryBooks)!==oldProof)throw slothWriteConflict();
+                            verifyOrigin();
+                            cancelDebouncedMetadataSave();
+                            return staged;
+                        });
+                        await verifyStored();
+                    }catch(retryError){
+                        if(getStmbChatKey()===key&&markerProof(getSceneMarkers())===newProof)chat_metadata.STMemoryBooks=before;
+                        throw retryError;
+                    }
+                }
             };
             // A durable attempted-through marker prevents repeated paid calls
             // on cancellation, failure, or reload. It is NOT saved coverage.
@@ -3277,10 +3325,13 @@ export async function runSlothTrackers({profileIndex,stConnectionProfileId,signa
                     stageSlothTrackerReceipt(state.staged,state.original,pendingAttempt,preset.id,sha256);
                 }});
             if(outcome?.saved||outcome?.reason==='no-details'){
-                try{await saveCheckpoint({...attempt,checkedThrough:ids.at(-1)});}
+                try{await saveCheckpoint({...attempt,checkedThrough:ids.at(-1)},outcome.reason==='no-details');}
                 catch(error){
                     console.warn('🦥 STMemoryBooks: tracker checkpoint verification failed',error);
-                    toastr.warning(t('The tracker result was written, but its checkpoint could not be verified. Reload the chat to recover the previous save.','STMemoryBooks_SlothTrackerCheckpointSaveFailed'),'STMemoryBooks',{preventDuplicates:true});
+                    const notice=outcome.saved
+                        ?t('The tracker result was written, but its checkpoint could not be verified. Reload the chat to recover the previous save.','STMemoryBooks_SlothTrackerCheckpointSaveFailed')
+                        :t('No new details were found, but the tracker checkpoint could not be saved. Reload the chat before continuing.','STMemoryBooks_SlothTrackerNoDetailsCheckpointFailed');
+                    toastr.warning(notice,'STMemoryBooks',{preventDuplicates:true});
                     throw error;
                 }
                 saved||=outcome.saved;

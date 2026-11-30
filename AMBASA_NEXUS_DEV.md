@@ -1,5 +1,15 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-11-30 — final host check and tracker checkpoint repair
+
+Source baseline: PR #45 merge `63fdc5a9a3fad53ffcc44d4aefbae1bc71f83d0d`. Roll back to this commit if a retry repeats generation, advances past an unverified source, or overwrites an external edit. When the tracker reports no new details and its checkpoint write lacks acknowledgment, it verifies the loaded chat against the server. It acknowledges an exact stored checkpoint or retries the metadata write once against the unchanged snapshot. A conflict or repeated failure ends the operation with its own message. This path creates no lorebook entry and does not schedule another model request. Approved results that changed a book still use its durable receipt.
+
+Rapid consecutive manual boundary commands intermittently hit SillyTavern's active-chat or metadata-write guard. That path remains a separate investigation.
+
+R07 remains the built-in writing prompt. Three-model trials on synthetic source found that removing repetition reduced request size and sometimes improved in-story date accuracy. The shorter candidates also introduced avoidable event splitting or lost part of an open thread. Exact JSON, source, closure and Nexus evidence checks remain in place. The development Notion records the full prompts and trial evidence.
+
+Installation baseline: the checked-in JS, CSS and manifest still belong to 9.4.0-ambasa.32 (`8ca015576241252e1c4f8ec2f65ff453d6c3dcda`). The isolated host validation uses a fresh Bun build from development source. Publish matching generated artifacts and a manifest version together when preparing an installable release.
+
 ## 2026-11-30 — independent NPC records (.32)
 
 Base and rollback: .31 / `b12a78f70d22831dad3167cd4c2b6877ab97d19c`. The existing source and UID stay intact during migration. Memory Workshop copies unambiguous individual NPC records into a verified dedicated World Info book and links it after approval. Protected entries, overlapping aliases, and the NPC Index are listed separately and remain intact. Scoped injection suppresses the matching original only while a viable copy is linked to the active story. Disabling the copy or removing the connection restores the original route. If a legacy undo or edit changed the source after migration, an unchanged copy does not override that source.
