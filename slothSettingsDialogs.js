@@ -15,7 +15,7 @@ import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding } from './slothNpcRecords.j
 import { getCurrentStmbChatRef, getStmbChatKey } from './stmbJobs.js';
 import { getSlothSideContinuationOptions, resetSlothTrackerCheckpoint } from './nexusCollectorRuntime.js';
 import { markStmbPopup } from './utils.js';
-import { saveSlothSharedSideTemplate, removeSlothSharedSideTemplate } from './sidePromptsManager.js';
+import { saveSlothSharedSideTemplate, removeSlothSharedSideTemplate, restoreBuiltInSidePromptWriting } from './sidePromptsManager.js';
 import { usesSlothBranchBooks,slothBranchSideStorageKey,slothBranchSideDestinationAllowed } from './slothBranchPolicy.js';
 import { getLocalSlothSidePresets } from './slothSidePrompts.js';
 import { getSlothTrackerInterval, normalizeSlothTrackerInterval } from './slothSharedSideLibrary.js';
@@ -338,6 +338,13 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
             recallMode:!isSummary?normalizeSlothSideRecall(data.recallMode):undefined});
     }));
     render();
+    return {refreshBuiltins:()=>{
+        if(card&&current.builtin&&!dirty()){
+            const latest=card.names().find(record=>record.id===current.id);
+            if(latest){current=latest;render();return;}
+        }
+        renderChoices();
+    }};
 }
 
 const randomId=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),value=>value.toString(16)).join('-');
@@ -442,12 +449,30 @@ export function mountSlothSidePromptSettings(target,settings) {
     addIcon.setAttribute('aria-hidden','true');
     add.append(addIcon,document.createTextNode(t('Add Side Prompt','SlothSideAdd')));
     const publish=document.createElement('button');publish.type='button';publish.className='menu_button';
-    publish.textContent=t('Share existing custom prompts','SlothShareCustomPrompts');
-    publish.hidden=!getLocalSlothSidePresets(settings).length;
+    publish.textContent=t('Migrate legacy custom prompts','SlothShareCustomPrompts');
+    const legacy=document.createElement('details');
+    legacy.className='stmb-side-legacy-tools';
+    const legacySummary=document.createElement('summary');
+    legacySummary.textContent=t('Legacy custom prompts','SlothLegacyCustomHeading');
+    const legacyHelp=document.createElement('p');
+    legacyHelp.textContent=t('These custom presets are still stored in the old Sloth settings. They remain usable without migration. Migration makes the definitions available in Original mode too.','SlothLegacyCustomHelp');
+    const legacyNames=document.createElement('ul');
+    const refreshLegacy=()=>{
+        const local=getLocalSlothSidePresets(settings);
+        legacy.hidden=!local.length;
+        legacyNames.replaceChildren(...local.map(record=>{
+            const li=document.createElement('li');li.textContent=record.name;return li;
+        }));
+    };
+    legacy.append(legacySummary,legacyHelp,legacyNames,publish);
+    refreshLegacy();
     publish.addEventListener('click',async()=>{
         publish.disabled=true;
         try{
             const local=getLocalSlothSidePresets(settings);
+            const warning=t('Move the listed legacy custom definitions into the shared Side Prompt library? Existing IDs, destinations and saved memories are retained. Conflicting definitions are not overwritten.','SlothShareCustomConfirm');
+            if(await markStmbPopup(new Popup('<p>'+html(warning)+'</p><ul>'+local.map(record=>'<li>'+html(record.name)+'</li>').join('')+'</ul>',POPUP_TYPE.CONFIRM,'',{
+                okButton:t('Migrate','SlothShareCustomApprove'),cancelButton:t('Cancel','Cancel')})).show()!==POPUP_RESULT.AFFIRMATIVE)return;
             for(const preset of local){
                 const existing=getSlothSidePresets(settings).find(record=>record.id===preset.id&&record.sharedOwned);
                 if(existing&&(existing.text!==preset.text||existing.name!==preset.name||existing.responseFormat!==preset.responseFormat))throw new Error('A shared prompt has a newer or different version. Open it to resolve the conflict.');
@@ -459,11 +484,28 @@ export function mountSlothSidePromptSettings(target,settings) {
                 const before=published.get(record?.id);
                 return !before||record.name!==before.name||record.text!==before.text||(record.responseFormat||'')!==before.responseFormat;
             });
-            await saveSettings();publish.hidden=!getLocalSlothSidePresets(settings).length;
+            await saveSettings();refreshLegacy();
             toastr.success(t('Custom prompts shared. Reopen the settings to refresh the list.','SlothShareCustomDone'),'STMemoryBooks');
         }catch(error){reportSettingsError(error);}finally{publish.disabled=false;}
     });
-    target.append(list,add,publish);
+    const toolbar=document.createElement('div');
+    toolbar.className='stmb-side-library-toolbar';
+    const restore=document.createElement('button');
+    restore.type='button';restore.className='menu_button';
+    restore.textContent=t('Recreate built-in prompts','SlothRestoreBuiltins');
+    restore.addEventListener('click',async()=>{
+        restore.disabled=true;
+        try{
+            const warning=t('Restore the built-in shared Side Prompt names, writing instructions and response formats? Custom prompts, execution settings, destinations, and saved lorebook entries are retained. Native Sloth presets are already built in.','SlothRestoreBuiltinsHelp');
+            if(await markStmbPopup(new Popup(html(warning),POPUP_TYPE.CONFIRM,'',{
+                okButton:t('Recreate','SlothRestoreBuiltins'),cancelButton:t('Cancel','Cancel')})).show()!==POPUP_RESULT.AFFIRMATIVE)return;
+            await restoreBuiltInSidePromptWriting();
+            rows.forEach(row=>row.library?.refreshBuiltins());
+            toastr.success(t('Built-in prompts restored.','SlothRestoreBuiltinsDone'),'STMemoryBooks');
+        }catch(error){reportSettingsError(error);}finally{restore.disabled=false;}
+    });
+    toolbar.append(restore);
+    target.append(toolbar,list,add,legacy);
     const rows=[];
     let sequence=0;
     const persistSlots=async()=>{
@@ -529,7 +571,7 @@ export function mountSlothSidePromptSettings(target,settings) {
                 await persistSlots();
             } catch(error) {reportSettingsError(error);}
         });
-        mountPromptLibrary({target:wrapper,title:t('Choose a prompt','SlothSideChoosePreset'),
+        row.library=mountPromptLibrary({target:wrapper,title:t('Choose a prompt','SlothSideChoosePreset'),
             records:getRecords(),appliedId:row.record?.id,format:'sloth-side-prompt',destination,recall,save,remove,
             card:{
                 number,names:getRecords,checkbox,removeSlot,open,

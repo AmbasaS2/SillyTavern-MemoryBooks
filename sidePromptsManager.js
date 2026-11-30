@@ -8,6 +8,7 @@ import { applySidePromptMacros, collectTemplateRuntimeMacros, hasTemplateRuntime
 import { DEFAULT_CLIP_REVIEW_PROMPT, DEFAULT_CLIP_SUGGESTIONS_PROMPT } from './clipPromptDefaults.js';
 import { CLIP_REVIEW_TEMPLATE_KEY } from './clipReviewPolicy.js';
 import { publishSlothSharedTemplates } from './slothSharedSideLibrary.js';
+import { createSidePromptDocumentWriter, stageBuiltInSidePromptWriting } from './sidePromptDocumentWritePolicy.js';
 
 const MODULE_NAME = 'STMemoryBooks-SidePromptsManager';
 const SIDE_PROMPTS_FILE = FILE_NAMES.SIDE_PROMPTS_FILE;
@@ -18,6 +19,18 @@ const SIDE_PROMPTS_FILE = FILE_NAMES.SIDE_PROMPTS_FILE;
  * @type {Object|null}
  */
 let cachedDoc = null;
+let loadingDoc = null;
+const documentBases = new WeakMap();
+const documentSnapshot = doc => doc===null?null:JSON.stringify(doc);
+function publishDoc(doc) {
+    cachedDoc=structuredClone(doc);
+    publishSlothSharedTemplates(cachedDoc.prompts);
+}
+function copyLoadedDoc() {
+    const doc=structuredClone(cachedDoc);
+    documentBases.set(doc,documentSnapshot(cachedDoc));
+    return doc;
+}
 
 /**
  * Generate ISO timestamp
@@ -450,82 +463,69 @@ function createBaseDoc() {
 /**
  * Save document to server
  */
-async function saveDoc(doc) {
-    const json = JSON.stringify(doc, null, 2);
-    const base64 = btoa(unescape(encodeURIComponent(json)));
-
-    const res = await fetch('/api/files/upload', {
-        method: 'POST',
-        credentials: 'include',
-        headers: getRequestHeaders(),
-        body: JSON.stringify({
-            name: SIDE_PROMPTS_FILE,
-            data: base64,
-        }),
+async function readServerDoc() {
+    const res=await fetch(`/user/files/${SIDE_PROMPTS_FILE}`,{
+        method:'GET',credentials:'include',headers:getRequestHeaders(),cache:'no-store',
     });
-
-    if (!res.ok) {
-        throw new Error(__st_t_tag`Failed to save side prompts: ${res.status} ${res.statusText}`);
-    }
-
-    cachedDoc = doc;
-    publishSlothSharedTemplates(doc.prompts);
-    console.log(`${MODULE_NAME}: ${translate('Side prompts saved successfully', 'STMemoryBooks_SidePromptsSaved')}`);
+    if(res.status===404)return null;
+    if(!res.ok)throw new Error('Could not read the Side Prompt library: '+res.status);
+    return JSON.parse(await res.text());
 }
 
-/**
- * Load document from server, creating or migrating it if missing/invalid
- */
-export async function loadSidePrompts() {
-    if (cachedDoc) return cachedDoc;
-
-    let data = null;
-
-    try {
-        const res = await fetch(`/user/files/${SIDE_PROMPTS_FILE}`, {
-            method: 'GET',
-            credentials: 'include',
-            headers: getRequestHeaders(),
+const writeDocument=createSidePromptDocumentWriter({
+    read:readServerDoc,
+    write:async doc=>{
+        const json=JSON.stringify(doc,null,2);
+        const base64=btoa(unescape(encodeURIComponent(json)));
+        const res=await fetch('/api/files/upload',{
+            method:'POST',credentials:'include',headers:getRequestHeaders(),
+            body:JSON.stringify({name:SIDE_PROMPTS_FILE,data:base64}),
         });
+        if(!res.ok)throw new Error(__st_t_tag`Failed to save side prompts: ${res.status} ${res.statusText}`);
+    },
+    // All cooperating same-origin tabs use the same file lock. The ST API
+    // does not offer compare-and-swap against a different device.
+    withLock:task=>globalThis.navigator?.locks?.request?
+        globalThis.navigator.locks.request('stmb-side-prompt-library:'+SIDE_PROMPTS_FILE,task):task(),
+    conflict:()=>new Error(translate('The Side Prompt library changed. Reload it before editing again. No stale document was uploaded.','STMemoryBooks_SlothSharedLibraryConflict')),
+    unverified:()=>new Error(translate('The Side Prompt library save could not be verified. Reload it before retrying.','STMemoryBooks_SlothSharedLibraryUnverified')),
+});
 
-        if (res.status === 404) {
-            // Only a confirmed missing file can initialize the shared library.
-            data = createBaseDoc();
-            await saveDoc(data);
-        } else if (!res.ok) {
-            throw new Error('Could not read the Side Prompt library: '+res.status);
-        } else {
-            const text = await res.text();
-            const parsed = JSON.parse(text);
-
-            // If looks like old V1 -> migrate to V2
-            if (looksLikeV1(parsed)) {
-                console.log(`${MODULE_NAME}: ${translate('Migrating side prompts file from V1(type) to V2(triggers)', 'STMemoryBooks_MigratingSidePrompts')}`);
-                    data = normalizeDoc(migrateV1toV2(parsed));
-                    await saveDoc(data);
-                } else {
-                // Validate as V2; if invalid generate base
-                if (!validateSidePromptsFileV2(parsed)) {
-                    throw new Error('Invalid Side Prompt library; existing file was preserved.');
-                } else {
-                    const beforeNormalize = JSON.stringify(parsed);
-                    data = normalizeDoc(parsed);
-                    // If version < 2 but passes V2 validation, bump version
-                    if (Number(data.version || 1) < 2) {
-                        data.version = 2;
-                    }
-                    if (JSON.stringify(data) !== beforeNormalize) await saveDoc(data);
-                }
-            }
-        }
-    } catch (e) {
-        console.warn(`${MODULE_NAME}: Could not load the shared Side Prompt library; existing file was preserved.`, e);
-        throw e;
+async function saveDoc(doc, expected=documentBases.get(doc)) {
+    if(expected===undefined)throw new Error('Missing Side Prompt document base.');
+    try{
+        const stored=await writeDocument(doc,expected);
+        publishDoc(stored);
+        documentBases.set(doc,documentSnapshot(stored));
+    }catch(error){
+        clearCache();
+        throw error;
     }
+}
 
-    cachedDoc = data;
-    publishSlothSharedTemplates(data.prompts);
-    return cachedDoc;
+/** Return independent snapshots; each write checks its own server baseline. */
+export async function loadSidePrompts() {
+    if(!cachedDoc){
+        if(!loadingDoc){
+            loadingDoc=(async()=>{
+                const parsed=await readServerDoc();
+                const before=documentSnapshot(parsed);
+                let data;
+                if(parsed===null)data=createBaseDoc();
+                else if(looksLikeV1(parsed))data=normalizeDoc(migrateV1toV2(parsed));
+                else{
+                    if(!validateSidePromptsFileV2(parsed))
+                        throw new Error('Invalid Side Prompt library; existing file was preserved.');
+                    data=normalizeDoc(parsed);
+                    if(Number(data.version||1)<2)data.version=2;
+                }
+                if(documentSnapshot(data)!==before)await saveDoc(data,before);
+                else publishDoc(data);
+            })().finally(()=>{loadingDoc=null;});
+        }
+        await loadingDoc;
+    }
+    return copyLoadedDoc();
 }
 
 /**
@@ -667,8 +667,8 @@ export async function findTemplateByName(name) {
 /**
  * Create or update a template (v2)
  */
-export async function upsertTemplate(input) {
-    const data = await loadSidePrompts();
+export async function upsertTemplate(input, sourceDoc=null) {
+    const data = sourceDoc || await loadSidePrompts();
     const isNew = !input.key;
     const ts = nowIso();
 
@@ -1071,7 +1071,7 @@ export async function importFromJSON(jsonString) {
         setsAdded++;
     }
 
-    await saveDoc(merged);
+    await saveDoc(merged,documentBases.get(existing));
     return { added, renamed, setsAdded, setsRenamed, strippedDetails };
 }
 
@@ -1103,7 +1103,6 @@ export async function recreateBuiltInSidePrompts(mode = 'overwrite') {
     }
 
     await saveDoc(doc);
-    cachedDoc = doc;
     console.log(`${MODULE_NAME}: Recreated built-in side prompts (overwrote ${replaced} entries)`);
     return { replaced };
 }
@@ -1128,6 +1127,17 @@ export async function recreateBuiltInSidePrompt(key) {
     doc.prompts[normalizedKey] = builtin;
     await saveDoc(doc);
     return { replaced: 1 };
+}
+
+/** Restore only the shared built-in Side Prompt writing fields. Sloth's native
+ * immutable presets and the separate Memory Assistance tool need no reset. */
+export async function restoreBuiltInSidePromptWriting() {
+    clearCache();
+    const original=await loadSidePrompts();
+    const builtins=Object.fromEntries(Object.entries(getBuiltinTemplates()).filter(([,value])=>!value.specialKind));
+    const {doc,count}=stageBuiltInSidePromptWriting(original,builtins);
+    await saveDoc(doc,documentBases.get(original));
+    return {replaced:count};
 }
 
 /**
@@ -1186,12 +1196,13 @@ export function clearCache() {
 /** Explicit Sloth save only. Never changes another template with a colliding key. */
 export async function saveSlothSharedSideTemplate({id,name,text,responseFormat}) {
     clearCache();
-    const current=await getTemplate(id);
+    const sourceDoc=await loadSidePrompts();
+    const current=sourceDoc.prompts[id];
     if(current && current.settings?.slothSharedPresetId!==id)
         throw new Error('The shared library already contains a different prompt with this ID.');
     const key=await upsertTemplate({key:id,name,prompt:text,responseFormat,
         ...(!current?{enabled:false,triggers:{commands:['sideprompt']}}:{}),
-        settings:{slothSharedPresetId:id}});
+        settings:{slothSharedPresetId:id}},sourceDoc);
     clearCache();const saved=await getTemplate(key);
     if(saved?.prompt!==text||saved?.name!==name||saved?.responseFormat!==(responseFormat||'')||saved?.settings?.slothSharedPresetId!==id)throw new Error('Shared prompt save could not be verified. The local preset was retained.');
     try{window.dispatchEvent(new CustomEvent('stmb-sideprompts-updated'));}catch{}
@@ -1199,12 +1210,12 @@ export async function saveSlothSharedSideTemplate({id,name,text,responseFormat})
 }
 export async function removeSlothSharedSideTemplate(id) {
     clearCache();
-    const template=await getTemplate(id);
+    const data=await loadSidePrompts(), template=data.prompts[id];
     if(!template || template.settings?.slothSharedPresetId!==id)
         throw new Error('Use the Original template manager for this shared prompt.');
-    if(template.enabled || (await listSets()).some(set=>set.items.some(item=>item.promptKey===id)))
+    if(template.enabled || Object.values(data.sets||{}).some(set=>set.items.some(item=>item.promptKey===id)))
         throw new Error('This prompt is used by Original mode. Remove its Original references first.');
-    const data=await loadSidePrompts(), previous=data.prompts[id];
+    const previous=template;
     delete data.prompts[id];
     try{await saveDoc(data);}catch(error){data.prompts[id]=previous;throw error;}
     clearCache();if(await getTemplate(id))throw new Error('Shared prompt deletion could not be verified.');

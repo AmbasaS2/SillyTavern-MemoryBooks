@@ -1965,3 +1965,11 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 .stmb-mini-input small { white-space:pre-wrap;text-align:start;overflow-wrap:anywhere;display:block; }
 @media (pointer:coarse) { .stmb-mini-action { min-height:34px; } .stmb-mini-cancel { min-width:24px;min-height:24px; } }
 @media (prefers-reduced-motion:reduce) { #stmb-sloth-composer.stmb-mini-busy::after { animation:none; } }
+
+/* Keep reset above the Side Prompt cards; legacy tools are secondary. */
+.popup.stmb-popup .stmb-side-library-toolbar { display:flex; justify-content:flex-end; margin: 0 0 4px; }
+.popup.stmb-popup .stmb-side-library-toolbar > button { width:auto; min-height:26px; margin:0; font-size:.88em; }
+.popup.stmb-popup .stmb-side-legacy-tools { margin-top:7px; font-size:.86em; }
+.popup.stmb-popup .stmb-side-legacy-tools[hidden] { display:none!important; }
+.popup.stmb-popup .stmb-side-legacy-tools > summary { cursor:pointer; opacity:.8; }
+.popup.stmb-popup .stmb-side-legacy-tools > :is(p,ul) { margin:5px 0; text-align:start; }
