@@ -1,4 +1,5 @@
 {
+    "STMemoryBooks_SlothMergeConsent": "Gespeicherte Szenen mit der ausgewählten KI der Erinnerungswerkstatt auf mögliche Zusammenführungen prüfen. Dabei kann KI-Nutzung anfallen. Kein Lorebook wird geändert, bevor ein Zusammenführungsvorschlag separat bestätigt wurde.",
     "STMemoryBooks_SlothNpcRecords": "NPC-Einträge",
     "STMemoryBooks_SlothNpcCreateBook": "NPC-Weltenbuch erstellen",
     "STMemoryBooks_SlothNpcMigrationHelp": "Kopiere die NPC-Einträge in ein eigenes Weltenbuch. Die Originale bleiben erhalten. Wenn beide verbunden sind, nutzt diese Geschichte die Kopie.",
