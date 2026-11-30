@@ -1671,7 +1671,7 @@ export async function evaluateTrackers() {
         }
     } catch (outer) {
         if (isStmbStopError(outer)) return;
-        if (['STMB_TRACKER_SOURCE_CHANGED','STMB_TRACKER_TARGET_CHANGED'].includes(outer?.code))toastr.warning(outer.message,'STMemoryBooks',{preventDuplicates:true});
+        if (['STMB_TRACKER_SOURCE_CHANGED','STMB_TRACKER_TARGET_CHANGED'].includes(outer?.code))toastr.warning(formatSlothException(outer),'STMemoryBooks',{preventDuplicates:true});
         else console.warn('🦥 STMemoryBooks', `${MODULE_NAME}: Interval evaluation stopped`, outer);
     } finally {
         activeTrackerEvaluations.delete(originKey);
@@ -2106,7 +2106,7 @@ export async function runAfterMemory(compiledScene, profile = null, options = {}
             if (failCount === 0) {
                 toastr.info(__st_t_tag`Side Prompts after memory: ${okCount} succeeded. ${summarize(succeeded)}`, 'STMemoryBooks');
             } else {
-                toastr.warning(__st_t_tag`Side Prompts after memory: ${okCount} succeeded, ${failCount} failed. ${failCount ? 'Failed: ' + summarize(failed) : ''}`, 'STMemoryBooks');
+                toastr.warning(__st_t_tag`Side Prompts after memory: ${okCount} succeeded, ${failCount} failed. ${failCount ? summarize(failed) : ''}`, 'STMemoryBooks');
             }
         }
     } catch (outer) {
@@ -2305,7 +2305,7 @@ export async function runSidePrompt(args) {
             } catch (err) {
                 if (isStmbStopError(err)) return '';
                 console.error('🦥 STMemoryBooks', `${MODULE_NAME}: /sideprompt failed:`, err);
-                toastr.error(__st_t_tag`SidePrompt "${tpl.name}" failed: ${err.message}`, 'STMemoryBooks');
+                toastr.error(__st_t_tag`SidePrompt "${tpl.name}" failed: ${formatSlothException(err)}`, 'STMemoryBooks');
                 return '';
             }
 
@@ -2467,7 +2467,7 @@ export async function runSidePromptSet(args, options = {}) {
                     failCount++;
                     if (reportSidePromptHistoryConflict(err, runItem.name)) continue;
                     console.error('🦥 STMemoryBooks', `${MODULE_NAME}: side prompt set item queueing failed:`, err);
-                    toastr.error(__st_t_tag`SidePrompt "${runItem.name}" failed: ${err.message}`, 'STMemoryBooks');
+                    toastr.error(__st_t_tag`SidePrompt "${runItem.name}" failed: ${formatSlothException(err)}`, 'STMemoryBooks');
                 }
             }
             if (queued > 0 && showNotifications) {
@@ -2566,7 +2566,7 @@ export async function runSidePromptSet(args, options = {}) {
                 failCount++;
                 if (reportSidePromptHistoryConflict(err, runItem.name)) continue;
                 console.error('🦥 STMemoryBooks', `${MODULE_NAME}: side prompt set item failed:`, err);
-                toastr.error(__st_t_tag`SidePrompt "${runItem.name}" failed: ${err.message}`, 'STMemoryBooks');
+                toastr.error(__st_t_tag`SidePrompt "${runItem.name}" failed: ${formatSlothException(err)}`, 'STMemoryBooks');
             }
         }
 
@@ -2588,4 +2588,4 @@ export async function runSidePromptSet(args, options = {}) {
     }
 }
 
-import { slothToastr as toastr } from './sloth-notifications.js';
+import { slothToastr as toastr, formatSlothException } from './sloth-notifications.js';

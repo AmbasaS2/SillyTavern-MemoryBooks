@@ -90,7 +90,8 @@ export async function loadLocaleJson(lang) {
         'en-GB': 'en',
         'en-gb': 'en',
     };
-    const normalized = alias[lang] || lang;
+    const locale = String(lang || '').trim().toLowerCase().replaceAll('_','-');
+    const normalized = alias[locale] || locale;
 
     const paths = {
         'zh-cn': './locales/zh-cn.json',

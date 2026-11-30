@@ -236,7 +236,7 @@ async function handleAdvancedConfirmation(popup, settings) {
         toastr.success(tr('STMemoryBooks_Toast_ProfileSaved', 'Profile "{{name}}" saved successfully', { name: newProfileName }), translate('STMemoryBooks', 'confirmationPopup.toast.title'));
       } catch (error) {
         console.error('🦥 STMemoryBooks', translate(`${MODULE_NAME}: Failed to save profile:`, 'confirmationPopup.log.saveFailed'), error);
-        toastr.error(tr('STMemoryBooks_Toast_ProfileSaveFailed', 'Failed to save profile: {{message}}', { message: error.message }), translate('STMemoryBooks', 'confirmationPopup.toast.title'));
+        toastr.error(tr('STMemoryBooks_Toast_ProfileSaveFailed', 'Failed to save profile: {{message}}', { message: formatSlothException(error) }), translate('STMemoryBooks', 'confirmationPopup.toast.title'));
         // Continues with memory creation even if profile save fails
       }
     } else {
@@ -1137,4 +1137,4 @@ export async function showConsolidationPreviewPopup({
   }
 }
 
-import { slothToastr as toastr } from './sloth-notifications.js';
+import { slothToastr as toastr, formatSlothException } from './sloth-notifications.js';

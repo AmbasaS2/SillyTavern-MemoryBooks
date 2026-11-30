@@ -372,7 +372,7 @@ export async function showContextSettingsPopup() {
             await refreshContextSettingsPopup(popup);
         } catch (error) {
             console.error('🦥 STMemoryBooks', 'STMemoryBooks: Context settings import failed:', error);
-            toastr.error(tr('STMemoryBooks_ContextSettings_ImportFailed', 'Failed to import context settings: {{message}}', { message: error?.message || 'Unknown error' }), 'STMemoryBooks');
+            toastr.error(tr('STMemoryBooks_ContextSettings_ImportFailed', 'Failed to import context settings: {{message}}', { message: formatSlothException(error) }), 'STMemoryBooks');
         } finally {
             event.target.value = '';
         }
@@ -483,4 +483,4 @@ export async function maybePromptForMigratedContextSetting(profile, options = {}
     return await showContextSelectionPrompt({ profile, blocking: !!options.blocking });
 }
 
-import { slothToastr as toastr } from './sloth-notifications.js';
+import { slothToastr as toastr, formatSlothException } from './sloth-notifications.js';

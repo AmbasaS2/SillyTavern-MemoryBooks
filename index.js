@@ -2476,7 +2476,7 @@ async function handleSidePromptToggle(namedArgs, unnamedArgs, enabled) {
             }
           }
         }
-        toastr.success(__st_t_tag`${enabled ? "Enabled" : "Disabled"} ${changed} side prompt${changed === 1 ? "" : "s"}`,'STMemoryBooks');
+        toastr.success(enabled ? __st_t_tag`Enabled ${changed} side prompts.` : __st_t_tag`Disabled ${changed} side prompts.`,'STMemoryBooks');
         return '';
       }
     }
@@ -2499,7 +2499,7 @@ async function handleSidePromptToggle(namedArgs, unnamedArgs, enabled) {
         /* noop */
       }
       toastr.success(
-        __st_t_tag`${enabled ? "Enabled" : "Disabled"} ${changed} side prompt${changed === 1 ? "" : "s"}`,
+        enabled ? __st_t_tag`Enabled ${changed} side prompts.` : __st_t_tag`Disabled ${changed} side prompts.`,
         translate("STMemoryBooks", "index.toast.title"),
       );
       return "";
@@ -2525,7 +2525,7 @@ async function handleSidePromptToggle(namedArgs, unnamedArgs, enabled) {
     }
     if (tpl.enabled === enabled) {
       toastr.info(
-        __st_t_tag`"${tpl.name}" is already ${enabled ? "enabled" : "disabled"}`,
+        enabled ? __st_t_tag`"${tpl.name}" is already enabled.` : __st_t_tag`"${tpl.name}" is already disabled.`,
         translate("STMemoryBooks", "index.toast.title"),
       );
       return "";
@@ -2537,7 +2537,7 @@ async function handleSidePromptToggle(namedArgs, unnamedArgs, enabled) {
       /* noop */
     }
     toastr.success(
-      __st_t_tag`${enabled ? "Enabled" : "Disabled"} "${tpl.name}"`,
+      enabled ? __st_t_tag`Enabled "${tpl.name}".` : __st_t_tag`Disabled "${tpl.name}".`,
       translate("STMemoryBooks", "index.toast.title"),
     );
   } catch (e) {
@@ -5916,14 +5916,14 @@ async function executeMemoryGeneration(
     // Show working toast with actual memory count after fetching
     let workingToastMessage;
     if (retryCount > 0) {
-      workingToastMessage = `Retrying memory creation (attempt ${retryCount + 1}/${maxRetries + 1})...`;
+      workingToastMessage = __st_t_tag`Retrying memory creation (attempt ${retryCount + 1}/${maxRetries + 1})...`;
     } else {
       workingToastMessage =
         memoryFetchResult.actualCount > 0
-          ? `Creating memory with ${memoryFetchResult.actualCount} context memories...`
-          : "Creating memory...";
+          ? __st_t_tag`Creating memory with ${memoryFetchResult.actualCount} context memories...`
+          : __st_t_tag`Creating memory...`;
     }
-    toastr.info(__st_t_tag`${workingToastMessage}`, "STMemoryBooks", {
+    toastr.info(workingToastMessage, "STMemoryBooks", {
       timeOut: 0,
     });
 
@@ -6153,7 +6153,7 @@ async function executeMemoryGeneration(
     // Success notification
     const contextMsg =
       memoryFetchResult.actualCount > 0
-        ? ` (with ${memoryFetchResult.actualCount} context ${memoryFetchResult.actualCount === 1 ? "memory" : "memories"})`
+        ? __st_t_tag` (with ${memoryFetchResult.actualCount} context memories)`
         : "";
 
     // Clear working toast and show success
@@ -6162,7 +6162,7 @@ async function executeMemoryGeneration(
     lastFailedAIError = null;
     lastFailedAIContext = null;
     const retryMsg =
-      retryCount > 0 ? ` (succeeded on attempt ${retryCount + 1})` : "";
+      retryCount > 0 ? __st_t_tag` (succeeded on attempt ${retryCount + 1})` : "";
     toastr.success(
       __st_t_tag`Memory "${addResult.entryTitle}" created successfully${contextMsg}${retryMsg}!`,
       "STMemoryBooks",
@@ -6213,7 +6213,7 @@ async function executeMemoryGeneration(
 
     // No more retries or non-retryable error - show final error
     const retryMsg =
-      retryCount > 0 ? ` (failed after ${retryCount + 1} attempts)` : "";
+      retryCount > 0 ? __st_t_tag` (failed after ${retryCount + 1} attempts)` : "";
     const codeTag = error && error.code ? ` [${error.code}]` : "";
 
     // Provide specific error messages for different types of failures
@@ -11046,7 +11046,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
           }
         } catch (e) {
           if (isStmbStopError(e)) return;
-          toastr.error(__st_t_tag`Summary preview failed for "${workItem.lorebookName}": ${e.message || e}`, "STMemoryBooks");
+          toastr.error(__st_t_tag`Summary preview failed for "${workItem.lorebookName}": ${formatSlothException(e)}`, "STMemoryBooks");
           return;
         }
       }
@@ -11232,11 +11232,12 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
           const leftoverCount = Array.isArray(previewResult?.leftovers)
             ? previewResult.leftovers.length
             : 0;
-          let msg = `Created ${created} ${createdLabel}${leftoverCount ? `, ${leftoverCount} leftover` : ""}.`;
+          let msg = __st_t_tag`Created ${created} ${createdLabel}.`;
+          if(leftoverCount)msg += " " + __st_t_tag`Remaining: ${leftoverCount}.`;
           if (previewResult?.canceled) {
-            msg += " Remaining consolidation canceled.";
+            msg += " " + translate("Remaining consolidation canceled.","STMemoryBooks_GroupConsolidation_RemainingCanceled");
           }
-          toastr.success(__st_t_tag`${msg}`, "STMemoryBooks");
+          toastr.success(msg, "STMemoryBooks");
           await runPostConsolidationCommitFlow({
             created,
             targetTier,
@@ -11255,7 +11256,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
           return;
         }
         toastr.error(
-          __st_t_tag`Summary preview failed: ${e.message || e}`,
+          __st_t_tag`Summary preview failed: ${formatSlothException(e)}`,
           "STMemoryBooks",
         );
       }
@@ -11283,11 +11284,12 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
         created === 1
           ? targetLabel.toLowerCase()
           : pluralizeSummaryLabel(targetLabel).toLowerCase();
-      let msg = `Created ${created} ${createdLabel}${leftovers?.length ? `, ${leftovers.length} leftover` : ""}.`;
+      let msg = __st_t_tag`Created ${created} ${createdLabel}.`;
+      if(leftovers?.length)msg += " " + __st_t_tag`Remaining: ${leftovers.length}.`;
       if (created === 1 && (!leftovers || leftovers.length === 0)) {
-        msg += ` (all selected ${sourcePlural.toLowerCase()} were consumed into a single ${targetLabel.toLowerCase()})`;
+        msg += " " + __st_t_tag`All selected ${sourcePlural.toLowerCase()} were combined into one ${targetLabel.toLowerCase()}.`;
       }
-      toastr.success(__st_t_tag`${msg}`, "STMemoryBooks");
+      toastr.success(msg, "STMemoryBooks");
       lastFailedArcError = null;
       lastFailedArcContext = null;
       try {
