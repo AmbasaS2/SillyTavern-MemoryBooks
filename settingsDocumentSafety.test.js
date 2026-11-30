@@ -234,3 +234,40 @@ test('profile deletion confirmation treats special characters in a profile name 
     assert.ok(body.includes('&lt;b&gt;Profile $&amp;&lt;/b&gt;'));assert.ok(!body.includes('<b>'));
     assert.equal(settings.profiles.length,2);
 });
+
+test('context: startup migration with no legacy references does not read or create a file',async()=>{
+    const h=harness(fixtures[2],null);
+    const result=await h.api.migrateProfileAdditionalContext({profiles:[{profileKey:'a'},{profileKey:'b',additionalContextEntries:[]}]});
+    assert.deepEqual(clone(result),{migrated:0,removedLegacy:0,verified:true});
+    assert.equal(h.calls.length,0);
+});
+test('context: passive missing lookups reuse confirmed absence; explicit opening initializes once',async()=>{
+    const h=harness(fixtures[2],null);
+    assert.equal(await h.api.getMigratedContextSettingKeyForProfile({profileKey:'legacy'}),'');
+    assert.equal(await h.api.getContextSetting('old'),null);
+    assert.equal(await h.api.getMigratedContextSettingKeyForProfile({profileKey:'another'}),'');
+    assert.equal(h.calls.length,1);assert.equal(h.writes(),0);
+    await h.list();assert.equal(h.writes(),1);
+    const key=await h.api.upsertContextSetting({name:'new',entries:[]});
+    assert.equal((await h.api.getContextSetting(key)).name,'new');
+});
+test('context: legacy migration mapping remains readable without initialization',async()=>{
+    const doc=contextDoc();doc.migration.additionalContextByProfileKey.legacy={contextSettingKey:'a'};
+    const h=harness(fixtures[2],JSON.stringify(doc));
+    assert.equal(await h.api.getMigratedContextSettingKeyForProfile({profileKey:'legacy'}),'a');
+    assert.equal((await h.api.getContextSetting('a')).name,'A');
+    assert.equal(h.calls.length,1);assert.equal(h.writes(),0);
+});
+test('context: a transient passive read failure is not cached as missing',async()=>{
+    const doc=contextDoc();doc.migration.additionalContextByProfileKey.legacy={contextSettingKey:'a'};
+    const h=harness(fixtures[2],JSON.stringify(doc));h.failRead(500);
+    await assert.rejects(h.api.getMigratedContextSettingKeyForProfile({profileKey:'legacy'}));
+    assert.equal(await h.api.getMigratedContextSettingKeyForProfile({profileKey:'legacy'}),'a');
+    assert.equal(h.writes(),0);assert.equal(h.calls.length,2);
+});
+test('context: explicit opening discovers a file created after a cached missing result',async()=>{
+    const h=harness(fixtures[2],null);
+    assert.equal(await h.api.getContextSetting('a'),null);
+    h.files.set(h.fixture.name,JSON.stringify(contextDoc()));
+    assert.equal((await h.list()).length,2);assert.equal(h.writes(),0);
+});

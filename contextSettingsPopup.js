@@ -94,6 +94,7 @@ function setupSortableList(list) {
         $list.sortable({
             delay: getSortableDelay(),
             handle: '.stmb-context-setting-drag',
+            items: '> [data-lorebook-name][data-entry-uid]',
         });
     } catch (error) {
         console.warn('🦥 STMemoryBooks', 'STMemoryBooks: Failed to initialize context setting sorting', error);
