@@ -688,8 +688,9 @@ function getSidePromptLookupTitles(tpl, runtimeMacros = {}, fallbackKinds = []) 
 }
 
 function getHighestProcessedMessageBaseline() {
-    const highestProcessed = Number(getSceneMarkers()?.highestMemoryProcessed);
-    return Number.isFinite(highestProcessed) ? highestProcessed : -1;
+    const value=getSceneMarkers()?.highestMemoryProcessed;
+    const highestProcessed=value==null||value===''?NaN:Number(value);
+    return Number.isSafeInteger(highestProcessed)?highestProcessed:-1;
 }
 
 function getSidePromptLastMessageId(tpl, existingEntry) {
@@ -1028,7 +1029,7 @@ function trackerTargetConflict(){
     return Object.assign(new Error(tr('STMemoryBooks_TrackerTargetChanged','The tracker destination or previous record changed. Nothing was saved.')),{code:'STMB_TRACKER_TARGET_CHANGED'});
 }
 async function verifyStoredTrackerSource(source,ref,signal){
-    if(!source||source.key!==getStmbChatKey(ref))throw trackerSourceConflict();
+    if(!source||source.key!==getStmbChatKey(ref)||getMemoryBooksMode(extension_settings.STMemoryBooks,ref)!=='original')throw trackerSourceConflict();
     const checkLive=()=>{
         if(getStmbChatKey()===source.key&&!matchesStoredTrackerSource(source,source.key,chat_metadata,chat,sha256))throw trackerSourceConflict();
     };
@@ -1439,7 +1440,7 @@ export async function evaluateTrackers() {
                 tpl.settings?.lorebook?.targetLorebookName,getSidePromptChatLorebookOverrides(),
                 getHighestProcessedMessageBaseline()]);
             const checkpoint = trackerCheckpoints.get(checkpointKey);
-            if (checkpoint && isExistingLorebookName(checkpoint.book) &&
+            if (checkpoint && checkpoint.lastMsgId<=currentLast && isExistingLorebookName(checkpoint.book) &&
                 (Date.now()-checkpoint.lastRunAt < 10000 ||
                     countVisibleMessagesSince(checkpoint.lastMsgId,currentLast) < threshold)) continue;
             const checkpointRevision = trackerCheckpointRevision;

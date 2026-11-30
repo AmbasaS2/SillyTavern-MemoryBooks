@@ -58,7 +58,7 @@ import { createSlothHealthTranslationSession, createSlothHealthMarkdownRenderer 
 import { buildSlothHealthCatalog, stageSlothHealthReviewBatch } from './slothNexusHealthReview.js';
 import { showSlothHealthReviewFindings, healthReviewLabel } from './slothNexusHealthReviewDialog.js';
 import { createSlothCollectionRun, addSlothRequestMetric, recordSlothCollectionRun } from './slothCollectionStats.js';
-import { planSlothTracker, makeSlothTrackerCheckpoint, trackerPrefixFingerprint } from './slothTrackerPolicy.js';
+import { planSlothTracker, makeSlothTrackerCheckpoint, trackerPrefixFingerprint,validSlothTrackerPending,makeSlothTrackerPending,stageSlothTrackerReceipt,reconcileSlothTrackerReceipt } from './slothTrackerPolicy.js';
 import { normalizeSlothSideRename, sideRenameMatches, planSlothSideSettingsRename,
     slothSideRenameBooks, stageSlothSideIdentityRename, retargetSlothLorebookRoles } from './slothSideIdentity.js';
 
@@ -3144,6 +3144,44 @@ export async function runSlothUndoLatest({automatic=false}={}){
 
 // Use the same reviewed Side Prompt transaction and the existing completed
 // reply scheduler. No observer, separate timer, Scene receipt or auto-Hide.
+async function recoverSlothTrackerSave({ref,roles,preset,record,signal}){
+    const key=getStmbChatKey(ref),pending=record.pendingSave,settings=extension_settings.STMemoryBooks;
+    const conflict=()=>new Error(t('The previous tracker save could not be verified. Inspect its lorebook and checkpoint before restarting.','STMemoryBooks_SlothTrackerRecoveryConflict'));
+    const verifyOrigin=()=>{
+        signal?.throwIfAborted();assertSlothBookRoles(ref,roles);assertSideRenameReady(ref);
+        if(!validSlothTrackerPending(record)||record.chatKey!==key||record.version!==1||
+            !Number.isSafeInteger(record.attemptedThrough)||record.attemptedThrough>=chat.length||
+            !Number.isSafeInteger(record.checkedThrough)||record.checkedThrough<-1||
+            getMemoryBooksMode(settings,ref,key)!=='sloth'||
+            pending.storyKey!==slothSideStoryKey(ref,roles)||
+            pending.destinationKey!==stringify(getSlothSideDestination(settings,preset.id,ref))||
+            !isSlothSideLinked(settings,preset.id,ref)||
+            stringify(getSceneMarkers()?.slothTrackerCheckpoints?.[preset.id]??null)!==stringify(record)||
+            trackerPrefixFingerprint(chat,record.attemptedThrough,fingerprintSlothReviewedRanges)!==record.fingerprint)
+            throw conflict();
+    };
+    verifyOrigin();await readCurrentSlothChatForWrite(ref);verifyOrigin();
+    const names=(await listSlothSideBooks()).map(book=>book.file_id);
+    const book=names.includes(pending.book)?await loadServerWorld(pending.book,signal):null;
+    if(book)assertReviewedCache(pending.book,book);
+    const result=reconcileSlothTrackerReceipt(book,record,preset.id,sha256);
+    if(result.status==='conflict')throw conflict();
+    // Repair only the tracker marker; don't touch Scene coverage or request AI.
+    await patchVerifiedSlothMetadata(ref,async markers=>{
+        verifyOrigin();
+        const latestNames=(await listSlothSideBooks()).map(book=>book.file_id);
+        const latest=latestNames.includes(pending.book)?await loadServerWorld(pending.book,signal):null;
+        if(canonicalSlothWriteSnapshot(latest)!==canonicalSlothWriteSnapshot(book))throw conflict();
+        if(latest)assertReviewedCache(pending.book,latest);
+        verifyOrigin();
+        return {...markers,slothTrackerCheckpoints:{...(markers.slothTrackerCheckpoints||{}),[preset.id]:result.next}};
+    });
+    const saved=await readCurrentSlothChatForWrite(ref);
+    if(stringify(saved[0].chat_metadata.STMemoryBooks?.slothTrackerCheckpoints?.[preset.id])!==stringify(result.next))throw conflict();
+    if(result.status==='committed')toastr.success(t('The saved tracker record was recovered without another AI request.','STMemoryBooks_SlothTrackerRecoveryDone'),'STMemoryBooks');
+    return result.status;
+}
+
 export async function runSlothTrackers({profileIndex,stConnectionProfileId,signal,onSaveStart,automaticChatKey}={}){
     if(collectorBusy||isSlothRoleSyncPending())return {saved:false,reason:'busy'};
     const ref=structuredClone(getCurrentStmbChatRef()),key=getStmbChatKey(ref),settings=extension_settings.STMemoryBooks;
@@ -3152,22 +3190,40 @@ export async function runSlothTrackers({profileIndex,stConnectionProfileId,signa
     const presetList=()=>getRunnableSlothSidePresets(settings,ref).filter(p=>p.trackerInterval>0);
     const stateFor=id=>getSceneMarkers()?.slothTrackerCheckpoints?.[id]??null;
     const planned=presetList().map(p=>[p,planSlothTracker(chat,key,stateFor(p.id),p.trackerInterval,fingerprintSlothReviewedRanges)])
-        .filter(([,plan])=>plan&&!plan.blocked);
+        .filter(([preset,plan])=>plan||stateFor(preset.id)?.pendingSave);
     if(!planned.length)return {saved:false,reason:'not-due'};
     const roles={nexus:getNexusRoleResolutionForChatRef('nexus',ref,settings).name,
         memory:getNexusRoleResolutionForChatRef('memory',ref,settings).name};
     if(!roles.nexus||!roles.memory||roles.nexus===roles.memory)return {saved:false,reason:'books-unavailable'};
     if(hasLocalSlothUndoPending(getSceneMarkers(),ref)||getSlothSourceConflict(getSceneMarkers(),key))return {saved:false,reason:'source-conflict'};
     const profile=collectionProfile(settings,profileIndex,stConnectionProfileId);
-    if(!profile)return {saved:false,reason:'profile-unavailable'};
+    if(!profile&&!planned.some(([preset])=>stateFor(preset.id)?.pendingSave))return {saved:false,reason:'profile-unavailable'};
     collectorBusy=true;
     let saved=false;
     try{
         assertSlothBookRoles(ref,roles);
         if(await refreshSlothPaidDraft(ref)||isSlothRecoveryUnavailable(ref))return {saved:false,reason:'recovery-pending'};
-        for(const [preset,plan] of planned){
+        for(const [preset,initialPlan] of planned){
             signal?.throwIfAborted();
-            if(stringify(planSlothTracker(chat,key,stateFor(preset.id),preset.trackerInterval,fingerprintSlothReviewedRanges))!==stringify(plan))throw slothWriteConflict();
+            const pending=stateFor(preset.id);
+            if(pending?.pendingSave){
+                try{
+                    const recovered=await recoverSlothTrackerSave({ref,roles,preset,record:pending,signal});
+                    saved||=recovered==='committed';
+                }catch(error){
+                    if(signal?.aborted)throw error;
+                    console.warn('🦥 STMemoryBooks: tracker save recovery stopped',error);
+                    toastr.warning(t('The previous tracker save could not be verified. Inspect its lorebook and checkpoint before restarting.','STMemoryBooks_SlothTrackerRecoveryConflict'),'STMemoryBooks',{preventDuplicates:true});
+                    continue;
+                }
+            }
+            const plan=planSlothTracker(chat,key,stateFor(preset.id),preset.trackerInterval,fingerprintSlothReviewedRanges);
+            if(!pending?.pendingSave&&stringify(plan)!==stringify(initialPlan))throw slothWriteConflict();
+            if(plan?.blocked){
+                toastr.warning(t('The tracker checkpoint no longer matches this chat. Review the source before restarting the tracker.','STMemoryBooks_SlothTrackerCheckpointConflict'),'STMemoryBooks',{preventDuplicates:true});
+                continue;
+            }
+            if(!plan||!profile)continue;
             const previous=plan.previous,ids=plan.ids,options={allowHidden:false};
             const fingerprint=fingerprintSlothChat(chat,ids,options);
             const attempt=makeSlothTrackerCheckpoint(chat,key,plan.attemptedThrough,fingerprintSlothReviewedRanges,plan.checkedThrough);
@@ -3198,9 +3254,25 @@ export async function runSlothTrackers({profileIndex,stConnectionProfileId,signa
             await verifySource();await saveCheckpoint(attempt);
             const outcome=await runReviewedSlothSidePrompts({ref,roles,presets:[preset],profile,signal,onSaveStart,
                 source:{ids,entry:{content:''}},verifyOrigin,verifySource,
-                onBeforeWrite:async()=>{await verifySource();await invalidateLatestSlothUndo(ref);}});
+                onBeforeWrite:async(state,destination)=>{
+                    await verifySource();await invalidateLatestSlothUndo(ref);
+                    const pendingAttempt=makeSlothTrackerPending(attempt,{
+                        id:crypto.randomUUID?.()||sha256(String(Date.now())+Math.random()),name:state.name,isNew:destination.isNew,
+                        destinationKey:stringify(preset.destination),storyKey:slothSideStoryKey(ref,roles),
+                        reviewedThrough:ids.at(-1),original:state.original,hash:sha256,
+                    });
+                    // Persist the exact destination before saving its approved
+                    // entries; the receipt is written together with the data.
+                    await saveCheckpoint(pendingAttempt);
+                    stageSlothTrackerReceipt(state.staged,state.original,pendingAttempt,preset.id,sha256);
+                }});
             if(outcome?.saved||outcome?.reason==='no-details'){
-                await saveCheckpoint({...attempt,checkedThrough:ids.at(-1)});
+                try{await saveCheckpoint({...attempt,checkedThrough:ids.at(-1)});}
+                catch(error){
+                    console.warn('🦥 STMemoryBooks: tracker checkpoint verification failed',error);
+                    toastr.warning(t('The tracker result was written, but its checkpoint could not be verified. Reload the chat to recover the previous save.','STMemoryBooks_SlothTrackerCheckpointSaveFailed'),'STMemoryBooks',{preventDuplicates:true});
+                    throw error;
+                }
                 saved||=outcome.saved;
             }
         }
