@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothProviderRequestFailed": "Запрос к модели завершился ошибкой. Проверьте профиль подключения.",
+    "STMemoryBooks_SlothProviderRequestStatus": "Запрос к модели завершился ошибкой (HTTP {{status}}). Проверьте профиль подключения.",
+    "STMemoryBooks_SlothLorebookReadFailed": "Не удалось прочитать книгу знаний «{{name}}» из SillyTavern (HTTP {{status}}).",
     "STMemoryBooks_SlothBranchCopyTipRequired": "Копируйте книги знаний с последнего сохранённого сообщения исходного чата. Для более ранней ветки начните с пустых книг.",
     "STMemoryBooks_SlothBranchUseLinked": "Продолжить со связанными книгами знаний",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "Использовать в этом чате книги знаний, связанные с персонажем? Чаты с одними и теми же книгами используют общие воспоминания.",

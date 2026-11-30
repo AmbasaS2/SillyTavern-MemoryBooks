@@ -74,6 +74,7 @@ import {
 } from './nexusCharacterRoles.js';
 import { getActiveNexusRoleContext, getCurrentNexusRoleResolution, getNexusRoleResolutionForChatRef } from './nexusCharacterRolesRuntime.js';
 import { getSlothBranchSelection,isSlothBranchRef,slothBranchForbiddenBooks,isReservedSlothBranchBook,makeSlothBranchBookGuard } from './slothBranchPolicy.js';
+import { hasLocalSlothUndoPending } from './slothUndoJournal.js';
 import { isAssignedToAnotherNexusCharacter, isManagedNexusWorld, rememberNexusChatWorlds, scopeNexusWorldInfo } from './nexusWorldInfoScope.js';
 import {
   getNexusChatRoleOverride, setNexusChatRoleOverride, clearNexusChatRoleOverride, renameNexusChatRoleOverride,
@@ -11444,7 +11445,7 @@ function buildSlothTemplateData(settings) {
     slothSourceConflict:!!getSlothSourceConflict(slothMarkers,getStmbChatKey(slothChatRef)),
     slothMemoryReminders:settings.moduleSettings.slothMemoryReminders===true,
     slothAutoRollbackEnabled:settings.moduleSettings.slothAutoRollbackEnabled===true,
-    slothUndoPending:!!slothMarkers.slothUndoPending,
+    slothUndoPending:hasLocalSlothUndoPending(slothMarkers,slothChatRef),
     slothMemoryReminderInterval:normalizeReminderInterval(settings.moduleSettings.slothMemoryReminderInterval,50),
     slothProfileMissing:slothProfileIndex<0&&!stConnectionProfileId,
     slothMaintenanceInherit:!maintenance,
@@ -12140,7 +12141,7 @@ async function runSlothMiniAction(action,raw='',{direct=false,presetIds=null}={}
     toastr.info(translate('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'),'STMemoryBooks');return '';
   }
   if(slothMiniBusy()){toastr.info(translate('Finish the current memory operation before changing modes.','STMemoryBooks_ModeBusy'),'STMemoryBooks');return '';}
-  if(getSceneMarkers()?.slothUndoPending){toastr.warning(translate('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'),'STMemoryBooks');return '';}
+  if(hasLocalSlothUndoPending(getSceneMarkers(),ref)){toastr.warning(translate('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'),'STMemoryBooks');return '';}
   const controller=new AbortController(),operation={action:action==='catchup'?'collect':action,chatKey:key,controller,saving:false,startedAt:Date.now()};
   activeSlothMiniOperation=operation;slothMiniMenu?.refresh();
   const controls={signal:controller.signal,onSaveStart:()=>{operation.saving=true;slothMiniMenu?.refresh();}};
@@ -12288,7 +12289,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   };
   const action = button.dataset.stmbSlothAction;
   if (!Object.hasOwn(actions, action)) return;
-  if(getSceneMarkers()?.slothUndoPending&&action!=='undo-latest'){toastr.warning(translate('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'),'STMemoryBooks');return;}
+  if(hasLocalSlothUndoPending(getSceneMarkers(),getCurrentStmbChatRef())&&action!=='undo-latest'){toastr.warning(translate('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'),'STMemoryBooks');return;}
   const buttons = popupElement.querySelectorAll('button[data-stmb-sloth-action]');
   for (const item of buttons) item.disabled = !['collect','nexus-health-review'].includes(action) || item !== button;
   try {
@@ -12426,7 +12427,7 @@ function syncSlothAutomaticStatus() {
 // User-initiated role changes synchronize the real character auxiliary list.
 // Do not auto-attach detached books during chat loads or settings refreshes.
 async function changeSlothRoleLinks(settings, ref, edit, ensure = []) {
-  if(getSceneMarkers()?.slothUndoPending)throw new Error(translate('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'));
+  if(hasLocalSlothUndoPending(getSceneMarkers(),ref))throw new Error(translate('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'));
   return withSlothRoleSync(async () => {
     const sloth = getActiveNexusRoleContext(settings);
     const avatar = ref?.avatarUrl;

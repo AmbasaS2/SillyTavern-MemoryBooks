@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothProviderRequestFailed": "Falló la solicitud al modelo. Revisa el perfil de conexión.",
+    "STMemoryBooks_SlothProviderRequestStatus": "Falló la solicitud al modelo (HTTP {{status}}). Revisa el perfil de conexión.",
+    "STMemoryBooks_SlothLorebookReadFailed": "No se pudo leer el libro «{{name}}» desde SillyTavern (HTTP {{status}}).",
     "STMemoryBooks_SlothBranchCopyTipRequired": "Copia los libros desde el último mensaje guardado del chat original. Si la rama empieza antes, usa libros vacíos.",
     "STMemoryBooks_SlothBranchUseLinked": "Continuar con los libros vinculados",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "¿Usar en este chat los libros vinculados al personaje? Los chats que usan los mismos libros comparten recuerdos.",

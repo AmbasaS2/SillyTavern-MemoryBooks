@@ -197,7 +197,8 @@ test('single-attempt collection never falls back after a legacy service request 
     let attempts = 0;
     service.sendRequest = async () => { attempts++; throw failure; };
     await assert.rejects(send({ api: 'nanogpt', model: 'model', prompt: 'scene',
-        useChatCompletionService: true, singleAttempt: true }), error => error === failure);
+        useChatCompletionService: true, singleAttempt: true }), error =>
+        error.code === 'STMB_PROVIDER_REQUEST_FAILED' && error.cause === failure);
     assert.equal(attempts,1);
     assert.equal(calls.length,0);
 });

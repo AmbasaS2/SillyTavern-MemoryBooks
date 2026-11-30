@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothProviderRequestFailed": "La requête au modèle a échoué. Vérifiez le profil de connexion.",
+    "STMemoryBooks_SlothProviderRequestStatus": "La requête au modèle a échoué (HTTP {{status}}). Vérifiez le profil de connexion.",
+    "STMemoryBooks_SlothLorebookReadFailed": "Impossible de lire le livre « {{name}} » depuis SillyTavern (HTTP {{status}}).",
     "STMemoryBooks_SlothBranchCopyTipRequired": "Copiez les livres depuis le dernier message enregistré du chat parent. Pour une branche plus ancienne, commencez avec des livres vides.",
     "STMemoryBooks_SlothBranchUseLinked": "Continuer avec les livres liés",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "Utiliser les livres liés au personnage dans ce chat ? Les chats qui utilisent les mêmes livres partagent leurs souvenirs.",

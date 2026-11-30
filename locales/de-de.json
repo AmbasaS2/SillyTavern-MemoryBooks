@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothProviderRequestFailed": "Die Modellanfrage ist fehlgeschlagen. Prüfe das Verbindungsprofil.",
+    "STMemoryBooks_SlothProviderRequestStatus": "Die Modellanfrage ist fehlgeschlagen (HTTP {{status}}). Prüfe das Verbindungsprofil.",
+    "STMemoryBooks_SlothLorebookReadFailed": "Das Weltenbuch „{{name}}“ konnte nicht aus SillyTavern gelesen werden (HTTP {{status}}).",
     "STMemoryBooks_SlothBranchCopyTipRequired": "Kopiere Weltenbücher von der letzten gespeicherten Nachricht des Elternchats. Starte bei einem früheren Abzweig mit leeren Büchern.",
     "STMemoryBooks_SlothBranchUseLinked": "Mit verknüpften Weltenbüchern fortfahren",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "Die mit der Figur verknüpften Weltenbücher in diesem Chat verwenden? Chats mit denselben Büchern teilen ihre Erinnerungen.",

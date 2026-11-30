@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothProviderRequestFailed": "模型請求失敗。請檢查連線設定。",
+    "STMemoryBooks_SlothProviderRequestStatus": "模型請求失敗（HTTP {{status}}）。請檢查連線設定。",
+    "STMemoryBooks_SlothLorebookReadFailed": "無法從 SillyTavern 讀取世界書「{{name}}」（HTTP {{status}}）。",
     "STMemoryBooks_SlothBranchCopyTipRequired": "請從原聊天最後一則已儲存的訊息複製世界書。若從較早的訊息分支，請使用空白世界書。",
     "STMemoryBooks_SlothBranchUseLinked": "使用已連結的世界書繼續",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "要在這個聊天中使用角色已連結的世界書嗎？使用同一本世界書的聊天會共用記憶。",

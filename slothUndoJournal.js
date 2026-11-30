@@ -4,6 +4,16 @@
 import { sourceReferenceRanges } from './slothSourceIntegrity.js';
 
 export const MAX_UNDO_BYTES=2*1024*1024;
+export function getInheritedSlothUndoOrigin(pending,ref){
+    if(pending?.version!==1||typeof pending.id!=='string'||!pending.id||ref?.type!=='character'||
+        !ref.avatarUrl||!ref.fileName||typeof pending.chatKey!=='string')return null;
+    const prefix='character:'+ref.avatarUrl+':';
+    if(!pending.chatKey.startsWith(prefix))return null;
+    const fileName=pending.chatKey.slice(prefix.length);
+    return fileName&&fileName!==ref.fileName&&!/[\\/]/u.test(fileName)?{...ref,fileName}:null;
+}
+export const hasLocalSlothUndoPending=(markers,ref)=>!!markers?.slothUndoPending&&
+    !getInheritedSlothUndoOrigin(markers.slothUndoPending,ref);
 const own=(o,k)=>Object.hasOwn(o,k);
 const canonical=value=>JSON.stringify(value,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?
     Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);

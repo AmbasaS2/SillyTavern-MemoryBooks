@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothProviderRequestFailed": "モデルへのリクエストに失敗しました。接続プロファイルを確認してください。",
+    "STMemoryBooks_SlothProviderRequestStatus": "モデルへのリクエストに失敗しました（HTTP {{status}}）。接続プロファイルを確認してください。",
+    "STMemoryBooks_SlothLorebookReadFailed": "SillyTavern からロアブック「{{name}}」を読み込めませんでした（HTTP {{status}}）。",
     "STMemoryBooks_SlothBranchCopyTipRequired": "元のチャットの最後に保存されたメッセージからロアブックをコピーしてください。それより前の分岐では空のロアブックで始めます。",
     "STMemoryBooks_SlothBranchUseLinked": "連携済みロアブックで続ける",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "このチャットでキャラクターに連携されたロアブックを使いますか？ 同じロアブックを使うチャット間で記憶が共有されます。",

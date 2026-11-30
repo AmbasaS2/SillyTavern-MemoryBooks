@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothProviderRequestFailed": "Permintaan model gagal. Semak profil sambungan.",
+    "STMemoryBooks_SlothProviderRequestStatus": "Permintaan model gagal (HTTP {{status}}). Semak profil sambungan.",
+    "STMemoryBooks_SlothLorebookReadFailed": "Buku lore “{{name}}” tidak dapat dibaca daripada SillyTavern (HTTP {{status}}).",
     "STMemoryBooks_SlothBranchCopyTipRequired": "Salin buku lore daripada mesej terakhir yang disimpan dalam sembang asal. Untuk cabang lebih awal, mulakan dengan buku kosong.",
     "STMemoryBooks_SlothBranchUseLinked": "Teruskan dengan buku lore yang dipautkan",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "Gunakan buku lore yang dipautkan kepada watak dalam sembang ini? Sembang yang menggunakan buku yang sama berkongsi ingatan.",

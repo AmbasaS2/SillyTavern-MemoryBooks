@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {fingerprintSlothChat,fingerprintSlothReviewedRanges} from './nexusCollectionPolicy.js';
 import {isCompletedSceneEntry} from './nexusSceneRotation.js';
 import {readSlothBookCoverage,mergeSlothCoverageRanges} from './slothMemoryBoundary.js';
+import {getInheritedSlothUndoOrigin} from './slothUndoJournal.js';
 
 const source=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
 const start=source.indexOf('const legacyPairKey');
@@ -83,7 +84,7 @@ test('the collection receipt is tied to persisted source and is reread after met
     let metadataWrites = 0;
     const checks = {
         stringify: JSON.stringify,
-        chat:turns,t:s=>s,
+        chat:turns,t:s=>s,getInheritedSlothUndoOrigin,
         fingerprintSlothChat,
         getRequestHeaders: () => ({}),
         getStmbChatKey: () => 'character:A.png:chat-a',
