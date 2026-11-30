@@ -6,7 +6,8 @@ import { isManagedNexusWorld } from './nexusWorldInfoScope.js';
 import { chat, chat_metadata } from '../../../../script.js';
 import { extension_settings } from '../../../extensions.js';
 import { createWorldInfoEntry, loadWorldInfo, world_names } from '../../../world-info.js';
-import { toReadableText } from './chatcompile.js';
+import { toReadableText, compileScene, createSceneRequest } from './chatcompile.js';
+import { captureTrackerSource, matchesTrackerSource, approvedSidePromptPreview } from './sidePromptSafety.js';
 import { compileMessageRange } from './messageRange.js';
 import { getCurrentApiInfo, getUIModelSettings, getCurrentMemoryBooksContext, normalizeCompletionSource, resolveEffectiveConnectionFromProfile, clampInt, createStmbInFlightTask, isStmbStopError, getStmbStopEpoch, throwIfStmbStopped } from './utils.js';
 import { appendAdditionalContextSection, applySelectedRegex, assertProviderDidNotTruncate, requestCompletion } from './stmemory.js';
@@ -867,8 +868,10 @@ async function resolveSidePromptPreview({
     queuePreview = false,
     retryTaskLabel,
     unifiedTitle = null,
+    assertSource = () => {},
 }) {
     let textToSave = initialText;
+    assertSource();
     const settings = extension_settings?.STMemoryBooks;
     if (!settings?.moduleSettings?.showMemoryPreviews) {
         return { approved: true, text: textToSave };
@@ -887,12 +890,14 @@ async function resolveSidePromptPreview({
 
         if (queuePreview) {
             await enqueuePreview(async () => {
+                assertSource();
                 previewResult = await showMemoryPreviewPopup(memoryResult, sceneDataForPreview, profileSettingsForPreview, { lockTitle: true });
             });
         } else {
             previewResult = await showMemoryPreviewPopup(memoryResult, sceneDataForPreview, profileSettingsForPreview, { lockTitle: true });
         }
 
+        assertSource();
         if (previewResult?.action === 'cancel') {
             return { approved: false, text: textToSave };
         }
@@ -907,12 +912,16 @@ async function resolveSidePromptPreview({
             continue;
         }
 
-        if (previewResult?.action === 'edit' && previewResult.memoryData) {
-            textToSave = previewResult.memoryData.content ?? textToSave;
+        if (!approvedSidePromptPreview(previewResult)) {
+            throw new Error(tr('STMemoryBooks_SidePromptPreviewNotApproved', 'Side prompt preview could not be approved. Nothing was saved.'));
         }
-
-        return { approved: true, text: textToSave };
+        return { approved: true, text: previewResult.memoryData.content };
     }
+}
+
+function reportUnapprovedSidePromptPreview(error) {
+    console.warn('🦥 STMemoryBooks', `${MODULE_NAME}: Preview failed; no save`, error);
+    toastr.error(tr('STMemoryBooks_SidePromptPreviewNotApproved', 'Side prompt preview could not be approved. Nothing was saved.'), 'STMemoryBooks');
 }
 
 function logSkippedSetItems(skipped = [], context = 'set') {
@@ -1183,8 +1192,8 @@ async function executeQueuedSidePromptBatchJob(job, context) {
                         );
                         if (previewResult?.action === 'cancel') return { decision: 'cancel' };
                         if (previewResult?.action === 'retry') return { decision: 'retry' };
-                        if (previewResult?.action === 'edit') return { decision: 'accept', editedText: previewResult.memoryData?.content ?? textToSave };
-                        return { decision: 'accept' };
+                        if (approvedSidePromptPreview(previewResult)) return { decision: 'accept', editedText: previewResult.memoryData.content };
+                        return { decision: 'cancel' };
                     },
                 },
                 { detail: name },
@@ -1311,6 +1320,9 @@ export async function evaluateTrackers() {
     const evalEpoch = parentTask.epoch;
     try {
         throwIfStmbStopped(evalEpoch);
+        const trackerChatKey = getStmbChatKey();
+        const trackerMetadata = chat_metadata;
+        const sameTrackerOrigin = () => getStmbChatKey() === trackerChatKey && chat_metadata === trackerMetadata;
         const sceneContext = getCurrentMemoryBooksContext();
         const sceneMarkers = getSceneMarkers() || {};
         const moduleSettings = extension_settings?.STMemoryBooks?.moduleSettings || {};
@@ -1337,13 +1349,12 @@ export async function evaluateTrackers() {
                 item: null,
             }));
         }
-        if (intervalRunItems.length === 0) return;
+        if (!sameTrackerOrigin() || intervalRunItems.length === 0) return;
 
         const defaultOverrides = resolveSidePromptConnection(null);
 
         const currentLast = chat.length - 1;
         if (currentLast < 0) return;
-        const trackerChatKey = getStmbChatKey();
         const minimum = Math.min(...intervalRunItems.map(item =>
             Math.max(1, Number(item.tpl?.triggers?.onInterval?.visibleMessages ?? 50))));
         // A tracker cannot be due if even a never-run tracker has too few turns.
@@ -1355,7 +1366,7 @@ export async function evaluateTrackers() {
         if (possible < minimum) return;
 
         for (const runItem of intervalRunItems) {
-            if (getStmbChatKey() !== trackerChatKey) return;
+            if (!sameTrackerOrigin()) return;
             const tpl = runItem.tpl;
             const runtimeMacros = runItem.runtimeMacros || {};
             const displayName = runItem.name || tpl.name;
@@ -1379,6 +1390,7 @@ export async function evaluateTrackers() {
                 continue;
             }
 
+            if (!sameTrackerOrigin()) return;
             let existing;
             try {
                 existing = resolveSidePromptHistory(lore.data, getSidePromptHistory(tpl, runtimeMacros, ['tracker'])).latest;
@@ -1391,7 +1403,7 @@ export async function evaluateTrackers() {
                 ? Date.parse(existing[`STMB_sp_${tpl.key}_lastRunAt`])
                 : (existing?.STMB_tracker_lastRunAt ? Date.parse(existing.STMB_tracker_lastRunAt) : null);
             const now = Date.now();
-            if (getStmbChatKey() !== trackerChatKey) return;
+            if (!sameTrackerOrigin()) return;
             if (checkpointRevision === trackerCheckpointRevision) {
                 if (trackerCheckpoints.size >= 128) trackerCheckpoints.clear();
                 trackerCheckpoints.set(checkpointKey,{book:lore.name,lastMsgId,lastRunAt});
@@ -1414,9 +1426,21 @@ export async function evaluateTrackers() {
             const cap = 200;
             const boundedStart = Math.max(start, currentLast - cap + 1);
 
+            // Compile without temporarily unhiding messages in a live chat.
+            const source = captureTrackerSource(trackerChatKey, trackerMetadata, chat, boundedStart, currentLast);
+            const assertSource = () => {
+                if (!matchesTrackerSource(source, getStmbChatKey(), chat_metadata, chat)) {
+                    const error = new Error(tr('STMemoryBooks_TrackerSourceChanged', 'The tracker source chat or messages changed. Nothing was saved.'));
+                    error.code = 'STMB_TRACKER_SOURCE_CHANGED';
+                    throw error;
+                }
+            };
             let compiled = null;
             try {
-                compiled = await compileRange(boundedStart, currentLast);
+                assertSource();
+                compiled = compileScene(createSceneRequest(boundedStart, currentLast), {
+                    includeHiddenMessages: !!extension_settings?.STMemoryBooks?.moduleSettings?.unhideBeforeMemory,
+                });
             } catch (err) {
                 console.warn('🦥 STMemoryBooks', `${MODULE_NAME}: Interval compile failed:`, err);
                 continue;
@@ -1437,6 +1461,7 @@ export async function evaluateTrackers() {
                 continue;
             }
 
+            assertSource();
             if (areStmbJobsEnabled()) {
                 ensureSidePromptJobExecutorRegistered();
                 enqueueStmbJob(buildSidePromptJob({
@@ -1446,6 +1471,7 @@ export async function evaluateTrackers() {
                     prepared,
                     runtimeMacros,
                     trigger: 'onInterval',
+                    chatKey: trackerChatKey,
                     setMeta: runItem.set ? { setKey: runItem.set.key, setName: runItem.set.name, itemId: runItem.item?.id || '' } : null,
                 }));
                 console.log('🦥 STMemoryBooks', `${MODULE_NAME}: Interval sideprompt queued`, {
@@ -1479,11 +1505,12 @@ export async function evaluateTrackers() {
             } catch (err) {
                 if (isStmbStopError(err)) return;
                 console.error('🦥 STMemoryBooks', `${MODULE_NAME}: Interval sideprompt LLM failed:`, err);
-                toastr.error(__st_t_tag`SidePrompt "${displayName}" failed: ${err.message}`, 'STMemoryBooks');
+                toastr.error(tr('STMemoryBooks_Toast_SidePromptFailed', 'SidePrompt "{{name}}" failed: {{message}}', { name: displayName, message: tr('STMemoryBooks_SlothProviderRequestFailed', 'Model request failed. Check the connection profile.') }), 'STMemoryBooks');
                 continue;
             }
 
             throwIfStmbStopped(runEpoch);
+            assertSource();
             if (!ensureSidePromptTextNotBlank(resultText, tpl, 'onInterval')) continue;
 
             // Preview gating if enabled
@@ -1499,6 +1526,7 @@ export async function evaluateTrackers() {
                     queuePreview: true,
                     unifiedTitle: prepared.unifiedTitle,
                     retryTaskLabel: `SidePrompt:onInterval:retry:${tpl?.key || tpl?.name || 'unknown'}`,
+                    assertSource,
                 });
                 if (!previewResult.approved) {
                     console.log('🦥 STMemoryBooks', `${MODULE_NAME}: SidePrompt "${tpl.name}" canceled in preview; skipping save`);
@@ -1507,7 +1535,9 @@ export async function evaluateTrackers() {
                 resultText = previewResult.text;
             } catch (previewErr) {
                 if (isStmbStopError(previewErr)) return;
-                console.warn('🦥 STMemoryBooks', `${MODULE_NAME}: Preview step failed; proceeding without preview`, previewErr);
+                if (previewErr?.code === 'STMB_TRACKER_SOURCE_CHANGED') throw previewErr;
+                reportUnapprovedSidePromptPreview(previewErr);
+                continue;
             }
 
             if (!ensureSidePromptTextNotBlank(resultText, tpl, 'onInterval')) continue;
@@ -1518,7 +1548,10 @@ export async function evaluateTrackers() {
                 const lbs = getEffectiveLorebookSettingsForTemplate(tpl);
                 const { defaults, entryOverrides } = makeUpsertParamsFromLorebook(lbs, runtimeMacros);
                 const endId = compiled?.metadata?.sceneEnd ?? currentLast;
-                await withFreshSidePromptLorebook(lore.name, fresh => upsertLorebookEntryByTitle(lore.name, fresh, prepared.unifiedTitle, resultText, {
+                assertSource();
+                await withFreshSidePromptLorebook(lore.name, fresh => {
+                    assertSource();
+                    return upsertLorebookEntryByTitle(lore.name, fresh, prepared.unifiedTitle, resultText, {
                     defaults,
                     entryOverrides,
                     sidePromptHistory: prepared.sidePromptHistory,
@@ -1535,7 +1568,8 @@ export async function evaluateTrackers() {
                         runtimeMacros,
                     ),
                     refreshEditor: extension_settings?.STMemoryBooks?.moduleSettings?.refreshEditor !== false,
-                }));
+                    });
+                });
                 console.log('🦥 STMemoryBooks', `${MODULE_NAME}: SidePrompt success`, {
                     trigger: 'onInterval',
                     name: displayName,
@@ -1544,14 +1578,16 @@ export async function evaluateTrackers() {
                     contentChars: resultText.length,
                 });
             } catch (err) {
+                if (err?.code === 'STMB_TRACKER_SOURCE_CHANGED') throw err;
                 console.error('🦥 STMemoryBooks', `${MODULE_NAME}: Interval sideprompt upsert failed:`, err);
-                toastr.error(__st_t_tag`Failed to update sideprompt entry "${tpl.name}"`, 'STMemoryBooks');
+                toastr.error(tr('STMemoryBooks_Toast_FailedToUpdateSidePrompt', 'Failed to update sideprompt entry "{{name}}"', { name: tpl.name }), 'STMemoryBooks');
                 continue;
             }
         }
     } catch (outer) {
         if (isStmbStopError(outer)) return;
-        // No lorebook or other fatal issues
+        if (outer?.code === 'STMB_TRACKER_SOURCE_CHANGED') toastr.warning(outer.message, 'STMemoryBooks');
+        else console.warn('🦥 STMemoryBooks', `${MODULE_NAME}: Interval evaluation stopped`, outer);
     } finally {
         parentTask.finish();
     }
@@ -1893,7 +1929,8 @@ export async function runAfterMemory(compiledScene, profile = null, options = {}
                     textToSave = previewResult.text;
                 } catch (previewErr) {
                     if (isStmbStopError(previewErr)) return;
-                    console.warn('🦥 STMemoryBooks', `${MODULE_NAME}: Preview step failed; proceeding without preview`, previewErr);
+                    reportUnapprovedSidePromptPreview(previewErr);
+                    approved = false;
                 }
 
                 if (approved) {
@@ -2144,7 +2181,9 @@ export async function runSidePrompt(args) {
                 }
                 resultText = previewResult.text;
             } catch (previewErr) {
-                console.warn('🦥 STMemoryBooks', `${MODULE_NAME}: Preview step failed; proceeding without preview`, previewErr);
+                if (isStmbStopError(previewErr)) return '';
+                reportUnapprovedSidePromptPreview(previewErr);
+                return '';
             }
             throwIfStmbStopped(runEpoch);
             if (!ensureSidePromptTextNotBlank(resultText, tpl, 'manual')) return '';

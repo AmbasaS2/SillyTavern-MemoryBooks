@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_SidePromptPreviewNotApproved": "사이드 프롬프트 미리보기 승인을 확인하지 못했어요. 저장하지 않았어요.",
+    "STMemoryBooks_TrackerSourceChanged": "트래커의 원본 채팅이나 메시지가 바뀌었어요. 저장하지 않았어요.",
     "STMemoryBooks_SlothNpcRecords": "NPC 기록",
     "STMemoryBooks_SlothNpcCreateBook": "NPC 로어북 만들기",
     "STMemoryBooks_SlothNpcMigrationHelp": "아래 NPC 항목을 전용 로어북에 복사해요. 원본은 보존돼요. 두 책이 모두 연결된 현재 서사에서는 활성화된 복사본을 사용해요.",

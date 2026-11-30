@@ -322,3 +322,11 @@ No manifest/version bump, main merge, live lorebook write or new ZIP release bef
 ## Reader-facing Side Prompt examples (2026-11-26)
 
 Diary is unchanged. NPC Directory and Memorable Quotes are optional built-ins, with no injection by default. Existing independent always-on, vector, keyword and no-injection paths apply to built-ins and custom presets. Quotes require original chat messages; no reconstruction from summaries. Nexus collection is unchanged. Existing destinations, review and save routes are reused.
+
+
+## 2026-11-30 — stability and Korean UI candidate (unreleased)
+
+- Base .32 / 8ca0155; no changes to the writing prompt, NPC contracts, installed bundle, manifest, or user data.
+- Original side-prompt previews require explicit approval. Interval tracker captures the origin before async lookups, validates selected messages before generation/preview and inside the lorebook write lane, and compiles hidden messages without changing visibility. Queued job execution retains the existing contract; persisted/remote source validation remains open.
+- Korean preview/source-change notices and localized interval request/save failures. Avoid idle rename-check timers, pending-progress scheduling with no pending records, and floating Clip updates outside chat.
+- Source-only candidate; regression tests added. CI, verified bundle, and isolated host verification required before merge. Cross-device writes, shared prompt-library serialization, remaining localization and profiling are open.

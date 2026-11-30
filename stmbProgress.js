@@ -185,7 +185,11 @@ export function invalidatePendingProgress() {
 
 function schedulePrompt() {
     clearTimeout(timer);
+    timer = null;
+    const chatKey = hooks?.getChatKey();
+    if (!chatKey || !hasPendingProgress(chatKey) || promptedVisit === visit) return;
     timer = setTimeout(async () => {
+        timer = null;
         const live = current();
         if (!live?.loaded || !hasPendingProgress(live.chatKey) || promptedVisit === visit) return;
         if (live.busy || recovery || activePopup || Popup.util.isPopupOpen()) { schedulePrompt(); return; }

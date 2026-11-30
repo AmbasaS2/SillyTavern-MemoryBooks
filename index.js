@@ -82,7 +82,7 @@ import {
 } from './nexusChatRoleOverrides.js';
 import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCollector, runNexusSceneMerge, runNexusSceneSplit,
   runNexusSidePromptFollowup, runSlothSceneCompression, queueSlothSideRename, retrySlothSideRenames, applySlothNexusRecallSettings, reviewSlothLegacyCoverage, showSlothNexusHealth, runSlothNexusHealthReview,
-  beginSlothLorebookRename, observeSlothLorebookSave, finishSlothLorebookRename, finishPendingSlothLorebookRenames,
+  beginSlothLorebookRename, observeSlothLorebookSave, finishSlothLorebookRename, finishPendingSlothLorebookRenames, hasPendingSlothLorebookRenames,
   hasPendingSlothSideRename, SLOTH_RENAME_RETRIED_EVENT,
   getSlothAutomaticProgress, invalidateSlothAutomaticProgress, isSlothOperationBusy, hasSlothPaidDraft,
   refreshSlothPaidDraft, isSlothRecoveryUnavailable, getSlothCollectionBoundary, setSlothCollectionBoundary, runSlothUndoLatest, runSlothTrackers, prepareSlothBranch, migrateSlothNpcBook } from './nexusCollectorRuntime.js';
@@ -15252,6 +15252,7 @@ function setupEventListeners() {
   function scheduleSlothRenameCheck(remaining=20) {
     const revision=++slothRenameCheckRevision;
     clearTimeout(slothRenameCheckTimer);
+    if(!hasPendingSlothLorebookRenames())return;
     const check=async()=>{
       let pending=true;
       try {
@@ -15259,7 +15260,7 @@ function setupEventListeners() {
         pending=result.pending;
         if(result.changed)refreshAfterSlothRename();
       }catch(error){console.warn('🦥 STMemoryBooks', 'Memory Books lorebook rename verification stopped:',error);}
-      if(revision===slothRenameCheckRevision&&pending&&remaining-->1)
+      if(revision===slothRenameCheckRevision&&pending&&hasPendingSlothLorebookRenames()&&remaining-->1)
         slothRenameCheckTimer=setTimeout(check,500);
     };
     slothRenameCheckTimer=setTimeout(check,350);

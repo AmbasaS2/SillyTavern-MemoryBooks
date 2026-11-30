@@ -767,6 +767,12 @@ export async function finishSlothLorebookRename(newBook,names) {
 
 // Native hosts can rebuild the list without selecting the renamed file.
 // Only explicitly observed rename actions qualify for this automatic path.
+export function hasPendingSlothLorebookRenames() {
+    for(const [name,candidate] of possibleLorebookRenames)
+        if(Date.now()>candidate.expires) possibleLorebookRenames.delete(name);
+    return [...possibleLorebookRenames.values()].some(candidate=>candidate.explicit===true);
+}
+
 export async function finishPendingSlothLorebookRenames() {
     for(const [name,candidate] of possibleLorebookRenames)
         if(Date.now()>candidate.expires) possibleLorebookRenames.delete(name);
