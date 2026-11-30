@@ -23,7 +23,8 @@ import { getTokenCountAsync, getTokenizerModel } from '../../../tokenizers.js';
 import { DOMPurify, sha256, showdown } from '../../../../lib.js';
 import { createSlothRecoveryStore, selectSlothRecoveryRecord } from './slothRecoveryStore.js';
 import { escapeHtml } from '../../../utils.js';
-import { translate } from '../../../i18n.js';
+import { translate, getCurrentLocale } from '../../../i18n.js';
+import { wireSideDraftTranslation } from './slothSideDraftTranslation.js';
 import { getCurrentStmbChatRef, getStmbChatKey, patchStmbMetadataForChatRef, setSlothCollectionProgress, withStmbWriteLane } from './stmbJobs.js';
 import { getSceneMarkers } from './sceneManager.js';
 import { waitForProgressChatSave } from './stmbProgress.js';
@@ -32,7 +33,7 @@ import { parseReviewedSegments, fingerprintSlothChat, fingerprintSlothReviewedRa
     listSlothUntrackedScenes, findSlothLegacyEvidence,
     getSlothHideRanges, normalizeSlothVisibleTail, slothSourceRanges, stageNexusRecallSettings, getNexusRecallModes, slothDisplayAnchorTitle } from './nexusCollectionPolicy.js';
 import { composeSingleSlothCollection, composeSlothScene,
-    suggestSlothSceneMerges, composeSlothMergedScene, suggestSlothSceneSplit, compressSlothScene, suggestSlothNexusHealthReview } from './nexusCollectionAI.js';
+    suggestSlothSceneMerges, composeSlothMergedScene, suggestSlothSceneSplit, compressSlothScene, suggestSlothNexusHealthReview, translateSlothSideDraft } from './nexusCollectionAI.js';
 import { getCompressibleScene, SLOTH_COMPRESSION_AMOUNTS } from './nexusSceneCompression.js';
 import { commitSlothBooks, commitVerifiedWorldInfoBooks } from './nexusCollectionCommit.js';
 import { createSlothUndoJournal, appendSlothUndoBook, readySlothUndoJournal, validateSlothUndoOrigin, stageSlothUndoBooks, restoreSlothUndoMarkers, getInheritedSlothUndoOrigin, hasLocalSlothUndoPending } from './slothUndoJournal.js';
@@ -1191,7 +1192,7 @@ export async function migrateSlothNpcBook({profileIndex,stConnectionProfileId}={
     }finally{collectorBusy=false;}
 }
 
-async function reviewSlothSideDrafts(drafts, signal, {npcWorkshop=false,source=[]}={}) {
+async function reviewSlothSideDrafts(drafts, signal, {npcWorkshop=false,source=[],profile=null,verifyOrigin=()=>{}}={}) {
     const title = npcWorkshop?t('Review NPC proposals','STMemoryBooks_SlothNpcWorkshopProposals'):t('Review Side Prompts', 'STMemoryBooks_SlothSideReview');
     const fields = drafts.map(({ preset, draft, destination }) => '<section class="stmb-sloth-side-draft">' +
         '<label class="checkbox_label"><input class="stmb-sloth-side-save" type="checkbox" checked><strong>' +
@@ -1210,6 +1211,8 @@ async function reviewSlothSideDrafts(drafts, signal, {npcWorkshop=false,source=[
     { wide: true, allowVerticalScrolling: true, okButton: t('Save', 'STMemoryBooks_Save'),
         cancelButton: t('Cancel', 'STMemoryBooks_Cancel'),
         onClosing: ({ result }) => result !== POPUP_RESULT.AFFIRMATIVE || canSave() }));
+    const previewAbort = new AbortController();
+    const abortPreview = () => previewAbort.abort();
     const rows = [...popup.dlg.querySelectorAll('.stmb-sloth-side-draft')].map((row, index) => {
         const { draft, destination } = drafts[index];
         const content = row.querySelector('textarea');
@@ -1217,6 +1220,22 @@ async function reviewSlothSideDrafts(drafts, signal, {npcWorkshop=false,source=[
         const checked = row.querySelector('.stmb-sloth-side-save');
         content.value = draft.text;
         if (keywords) keywords.value = draft.keywords.join(', ');
+        if (!npcWorkshop) wireSideDraftTranslation({
+            row, content, signal: previewAbort.signal,
+            labels: {
+                translate: t('View translation','STMemoryBooks_SlothHealthViewTranslation'),
+                original: t('View original','STMemoryBooks_SlothHealthViewOriginal'),
+            },
+            request: (source, requestSignal) => {
+                verifyOrigin();
+                return translateSlothSideDraft({source, locale:getCurrentLocale(), profile,
+                    settings:extension_settings.STMemoryBooks, signal:requestSignal, verifyOrigin});
+            },
+            onError(error) {
+                console.warn('🦥 STMemoryBooks', 'Side Prompt preview translation failed', error);
+                toastr.warning(t('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed'), 'STMemoryBooks');
+            },
+        });
         return { draft, destination, content, keywords, checked };
     });
     const picked = () => rows.filter(row => row.checked.checked);
@@ -1227,10 +1246,16 @@ async function reviewSlothSideDrafts(drafts, signal, {npcWorkshop=false,source=[
     const refresh = () => setSidePromptConfirmationAvailable(saveButton, canSave());
     popup.dlg.addEventListener('input', refresh);
     refresh();
-    if (await showCollectionPopup(popup, signal) !== POPUP_RESULT.AFFIRMATIVE || !canSave()) return [];
-    return picked().map(({ draft, destination, content, keywords }) => ({
-        draft, destination, content: content.value.trim(), keywords: normalizeSlothSideKeywords(keywords?.value),
-    }));
+    signal?.addEventListener('abort', abortPreview, {once:true});
+    try {
+        if (await showCollectionPopup(popup, signal) !== POPUP_RESULT.AFFIRMATIVE || !canSave()) return [];
+        return picked().map(({ draft, destination, content, keywords }) => ({
+            draft, destination, content: content.value.trim(), keywords: normalizeSlothSideKeywords(keywords?.value),
+        }));
+    } finally {
+        abortPreview();
+        signal?.removeEventListener('abort', abortPreview);
+    }
 }
 
 async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profile, verifyOrigin, verifySource, signal, onRequestMetric=null, onSaved=null, onSaveFailure=null, onProgress=null, onSaveStart=null, onBeforeWrite=null }) {
@@ -1305,7 +1330,7 @@ async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profil
     }
     verifyDestinations();
     onProgress?.(t('Reviewing side prompts','STMemoryBooks_SlothMiniSideReviewing'),{completed:presets.length,total:presets.length});
-    const approved = await reviewSlothSideDrafts(drafts, signal);
+    const approved = await reviewSlothSideDrafts(drafts, signal, {profile, verifyOrigin:verifyDestinations});
     if (!approved.length) return { saved: false, failed, reason:'cancelled' };
     await verifySource();
     verifyDestinations();

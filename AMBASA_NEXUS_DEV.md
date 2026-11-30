@@ -1,5 +1,8 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-11-30 — Side Prompt draft translation preview only (candidate)
+User explicitly declined Lorebook Manager integration and translation persistence. Add a small horizontal Translate/Original button beside each normal Side Prompt draft title. Use the existing selected collection/Side Prompt profile and English lorebook-body translation guidance, copied as a standalone prompt; target the current ST UI locale. Translate only on click, retain results only within this popup, and keep the original editable textarea and save/approval path unchanged. No separate settings, dependency, shared storage, background requests or changes to existing prompts. No NPC Workshop change. Candidate only, not an installed release; verify layout and existing regressions before bundling. Rollback .35 07a596b.
+
 ## 2026-11-30 — .35 independent summary review AI, localized notices and bounded recovery
 User requested the same independent AI selection as Workshop for optional summary verification. Collection settings offers an explicit review profile or inheritance of the collection profile. Existing optional-review default and R07 unchanged. The first request uses the collection AI; the optional second request uses the review profile, independently capacity-checked. Retained response replay and disabled review do not create an extra request. Deleted explicit profile is not silently replaced. Model selection and original/review request routing covered by automated tests.
 
