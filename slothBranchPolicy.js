@@ -6,41 +6,57 @@ const file=value=>String(value||'').trim().replace(/\.jsonl$/i,'');
 export function getSlothBranchParent(ref){
     if(ref?.type!=='character'||!ref.fileName)return '';
     const child=file(ref.fileName),parent=file(ref.mainChat);
-    if(parent&&ref.slothUseLinkedParent===parent&&!ref.slothBranchPrepared)return '';
     if(parent&&parent!==child)return parent;
     return '';
 }
 export const isSlothBranchRef=ref=>!!getSlothBranchParent(ref);
-export const canUseSlothLinkedBooks=ref=>isSlothBranchRef(ref)&&!ref.slothBranchPrepared;
+// Native lineage is not a request for separate lorebooks. Only an actual
+// chat-scoped copy uses the independent Side Prompt and ownership paths.
+const branchName=/^Sloth (?:Nexus|Memory|Side) Branch [a-f0-9]{16}$/u;
+const branchKey=ref=>'character:'+ref?.avatarUrl+':'+ref?.fileName;
+export function getSlothBranchSelection(settings,ref,key=branchKey(ref)){
+    if(ref?.type!=='character'||!ref.avatarUrl||!ref.fileName||key!==branchKey(ref))return '';
+    const raw=settings?.nexusChatRoleOverrides?.[key];
+    if(!raw||raw.version!==1||raw.avatar!==ref.avatarUrl)return '';
+    if(Object.hasOwn(raw,'branchSource')){
+        if(['verified-tip','empty','independent'].includes(raw.branchSource))return raw.branchSource;
+        return raw.branchPending===true?'pending':'';
+    }
+    if(ref.slothBranchPrepared&&['verified-tip','empty'].includes(ref.slothBranchSource))return ref.slothBranchSource;
+    return raw.branchPending===true||names(raw).some(name=>branchName.test(name))?'independent':'';
+}
+export const usesSlothBranchBooks=(settings,ref,key)=>!!getSlothBranchSelection(settings,ref,key);
 export function slothBranchForbiddenBooks(settings,ref,key){
     return new Set([...Object.values(settings?.nexusCharacterRoles||{}).flatMap(names),
         ...Object.entries(settings?.nexusChatRoleOverrides||{}).filter(([k])=>k!==key).flatMap(([,v])=>names(v))]);
 }
 export function slothBranchPairBlocked(settings,ref,key,pair){
-    if(!isSlothBranchRef(ref))return false;
+    if(!usesSlothBranchBooks(settings,ref,key))return false;
     const raw=settings?.nexusChatRoleOverrides?.[key];
     const forbidden=slothBranchForbiddenBooks(settings,ref,key);
-    return !raw||raw.branchPending===true||!pair?.nexus||!pair?.memory||pair.nexus===pair.memory||
+    return raw.branchPending===true||!pair?.nexus||!pair?.memory||pair.nexus===pair.memory||
         names(pair).some(name=>forbidden.has(name));
 }
 export function slothBranchSideStorageKey(ref,id){return JSON.stringify([ref.avatarUrl,ref.fileName,id]);}
-export function makeSlothBranchBookGuard(settings,key){
+export function makeSlothBranchBookGuard(settings,key,independent){
     const own=settings?.nexusChatRoleOverrides?.[key];
+    const active=independent??!!(own&&(own.branchPending===true||['verified-tip','empty','independent'].includes(own.branchSource)||names(own).some(name=>branchName.test(name))));
     const owned=new Set(names(own)),foreign=new Set();
     for(const [binding,book] of Object.entries(settings?.moduleSettings?.slothSideChatBooks||{})){
         let owner='';
         try{const [avatar,chat]=JSON.parse(binding);owner='character:'+avatar+':'+chat;}catch{}
-        (owner===key?owned:foreign).add(book);
+        (owner===key&&active?owned:foreign).add(book);
     }
     return book=>!!book&&book!==':little-things:'&&(foreign.has(book)||
         /^Sloth (?:Nexus|Memory|Side) Branch [a-f0-9]{16}$/u.test(book)&&!owned.has(book));
 }
-export function isReservedSlothBranchBook(settings,key,book){
-    return makeSlothBranchBookGuard(settings,key)(book);
+export function isReservedSlothBranchBook(settings,key,book,independent){
+    return makeSlothBranchBookGuard(settings,key,independent)(book);
 }
 export function slothBranchSideDestinationAllowed(settings,ref,key,book){
-    if(isReservedSlothBranchBook(settings,key,book))return false;
-    if(!isSlothBranchRef(ref))return true;
+    const independent=usesSlothBranchBooks(settings,ref,key);
+    if(isReservedSlothBranchBook(settings,key,book,independent))return false;
+    if(!independent)return true;
     const raw=settings?.nexusChatRoleOverrides?.[key];
     if(slothBranchPairBlocked(settings,ref,key,raw))return false;
     if(book===raw.nexus)return true;
@@ -124,8 +140,8 @@ export function stageSlothBranchMarkers(current,parentMarkers,{parentKey,childKe
     next.slothBranchSetup={version:1,chatKey:childKey,books:childRoles,source:copy?'verified-tip':'empty'};
     return next;
 }
-export function sameSlothBranchSideOwner(book,ref){
+export function sameSlothBranchSideOwner(book,ref,settings){
     const marker=book?.extensions?.stmbSlothSideBook;
     return marker?.version===1&&marker.avatar===ref.avatarUrl&&
-        (marker.branchChat||'')===(isSlothBranchRef(ref)?ref.fileName:'');
+        (marker.branchChat||'')===(usesSlothBranchBooks(settings,ref)?ref.fileName:'');
 }

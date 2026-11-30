@@ -3,7 +3,7 @@
 
 import { classifyNexusLegacyTitle } from './nexusLegacyMigration.js';
 import { isCompletedSceneEntry } from './nexusSceneRotation.js';
-import { isSlothBranchRef, slothBranchSideStorageKey } from './slothBranchPolicy.js';
+import { usesSlothBranchBooks, slothBranchSideStorageKey } from './slothBranchPolicy.js';
 import { mergeSlothSideTemplates, getSlothTrackerInterval } from './slothSharedSideLibrary.js';
 
 export const SLOTH_NO_SIDE_DETAILS = '[[NO_NEW_DETAILS]]';
@@ -129,7 +129,7 @@ export function getSlothSidePresets(settings) {
 
 export function getSlothSideDestination(settings, id, ref) {
     const module = settings?.moduleSettings;
-    const choice = isSlothBranchRef(ref)?module?.slothSideChatBooks?.[slothBranchSideStorageKey(ref,id)]:module?.slothSideBooks?.[JSON.stringify([ref?.avatarUrl, id])];
+    const choice = usesSlothBranchBooks(settings,ref)?module?.slothSideChatBooks?.[slothBranchSideStorageKey(ref,id)]:module?.slothSideBooks?.[JSON.stringify([ref?.avatarUrl, id])];
     const create = choice === SLOTH_CREATE_SIDE_BOOK;
     const book = !create && typeof choice === 'string' ? choice : '';
     const entry = module?.slothSideEntries?.[JSON.stringify([ref?.avatarUrl, ref?.fileName, id])];

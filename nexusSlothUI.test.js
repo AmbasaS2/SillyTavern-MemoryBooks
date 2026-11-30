@@ -74,7 +74,8 @@ test('Sloth exposes setup and settings without opening the original tab',()=>{
     assert.match(css,/\.popup\.stmb-popup \.stmb-sloth-review/);
     assert.match(css,/\.stmb-memorybooks-workspace:has\(#stmb-sloth-panel:not\(\[hidden\]\)\)\s*\{\s*height: fit-content !important/);
     assert.match(css,/\.popup-controls:has\(> \.stmb-collection-footer:not\(\[hidden\]\)\)\s*\{\s*align-self: stretch;/);
-    assert.match(css,/\.stmb-sloth-advanced-fields > \.stmb-sloth-select-row\.stmb-sloth-compact-field\s*\{\s*grid-template-columns: min\(42%, 10em\)/);
+    assert.match(css,/\.stmb-sloth-advanced-fields \.stmb-sloth-select-row\s*\{[\s\S]+?grid-template-columns: minmax\(0, 1fr\)/);
+    assert.match(css,/\.stmb-sloth-advanced-fields \.stmb-sloth-hide-setting\s*\{[\s\S]+?grid-template-columns: minmax\(0, 1fr\)/);
 });
 
 test('Side Prompt has one always-visible preset selector and independent disclosure',()=>{
@@ -206,21 +207,34 @@ test('Memory Workshop groups existing actions without extra rendering and only L
 });
 
 
-test('chat-specific books and branching are collapsed, with an independent status instead of a disabled switch',()=>{
+test('branch options are optional, collapsed and mutually exclusive; the regular override remains available',()=>{
     const html=file('./templates.js');
     const panel=html.slice(html.indexOf('<details id="stmb-sloth-chat-books"'),html.indexOf('{{#if slothMissingCompanion}}'));
     assert.doesNotMatch(panel.split('>')[0],/\bopen\b/);
-    assert.match(panel,/\{\{#if slothBranch\}\}[\s\S]+STMemoryBooks_SlothBranchIndependent[\s\S]+\{\{else\}\}[\s\S]+id="stmb-sloth-chat-override"/);
+    assert.ok(panel.indexOf('id="stmb-sloth-chat-override"')<panel.indexOf('{{#if slothBranch}}'));
     assert.doesNotMatch(panel,/id="stmb-sloth-chat-override"[^>]+disabled/);
     assert.match(panel,/aria-controls="stmb-sloth-branch-help"/);
     assert.match(panel,/id="stmb-sloth-branch-help"[^>]+hidden/);
-    assert.match(file('./index.js'),/if\(isSlothBranchRef\(ref\)\)throw new Error/);
+    assert.equal((panel.match(/type="radio" name="stmb-sloth-branch-choice"/g)||[]).length,2);
+    assert.doesNotMatch(panel,/branch-linked|stmb-sloth-copy-on-branch|SlothBranchNeedsBooks/);
+    const source=file('./index.js');
+    assert.doesNotMatch(source,/SlothBranchChooseBooks|slothCopyOnBranch|useSlothLinkedBooks/);
+    assert.match(source,/await prepareSlothBranch\(\{copy:e.target.value==='copy'\}\)/);
 });
 test('advanced settings group AI, reminders, mini menu and chat management without reordering related controls apart',()=>{
     const html=file('./templates.js');const p=html.slice(html.indexOf('id="stmb-sloth-advanced"'),html.indexOf('id="stmb-manage-memories"'));
-    const order=['SlothAdvancedAI','stmb-sloth-remember-profile','stmb-sloth-maintenance-profile','SlothAdvancedReminders','stmb-sloth-memory-reminders','stmb-sloth-memory-reminder-interval','SlothAdvancedMiniMenu','stmb-sloth-composer-enabled','stmb-sloth-composer-size','SlothAdvancedChat','stmb-sloth-auto-rollback','stmb-sloth-hide-after'];
+    const order=['SlothAdvancedAI','stmb-sloth-remember-profile','stmb-sloth-maintenance-profile','SlothAdvancedReminders','stmb-sloth-memory-reminders','stmb-sloth-memory-reminder-interval','SlothAdvancedMiniMenu','stmb-sloth-composer-enabled','stmb-sloth-composer-size','SlothAdvancedChat','stmb-sloth-auto-link-character-books','stmb-sloth-auto-rollback','stmb-sloth-hide-after','stmb-sloth-hide-recent'];
     let last=-1;for(const x of order){const next=p.indexOf(x);assert.ok(next>last,x);last=next;}
     assert.equal((p.match(/class="stmb-sloth-settings-rule"/g)||[]).length,3);
     assert.match(p,/Works even when automatic collection is off/);
     assert.match(p,/Undo the latest verified collection and its Hide changes in Memory Workshop/);
+});
+
+
+test('auto link lives in Advanced while the selection filter stays with role choices; Hide controls occupy separate rows',()=>{
+    const h=file('./templates.js'),start=h.indexOf('id="stmb-sloth-advanced"');
+    assert.ok(h.indexOf('id="stmb-sloth-auto-link-character-books"')>start);
+    assert.ok(h.indexOf('id="stmb-sloth-linked-books-only"')<start);
+    assert.equal((h.match(/id="stmb-sloth-auto-link-character-books"/g)||[]).length,1);
+    assert.match(h,/id="stmb-sloth-hide-after"[\s\S]+?<\/div>[\s\S]+?<label for="stmb-sloth-hide-recent" class="stmb-sloth-select-row">/);
 });

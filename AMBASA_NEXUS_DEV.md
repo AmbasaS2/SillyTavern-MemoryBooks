@@ -1,5 +1,9 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-11-30 — optional branch books and advanced layout (.31 candidate)
+
+Base .30 / 010528051cdce7592228ec27790986d0dbd0ebdc. User requested normal character-linked lorebook selection by default, optional two-radio branch copy/empty setup only, removal of forced linked-book confirmation/automatic-copy checkbox, vertical advanced controls, and auto-link moved under chat/memory management. Native lineage is not independent book ownership. Actual independent bindings and pending transactions preserve their protections; old shared decisions are not required and old auto-copy settings no longer trigger copying. Original mode and existing user data are unchanged. Local desktop/mobile acceptance and wider toast localization/NPC restructuring/model experiment are separate. Rollback baseline .30. Candidate requires regression, four-extension contracts, and generated bundle verification before release.
+
 ## 2026-11-30 — linked branch continuation and Hide undo (.30)
 
 Base `c7628f860f5340b1e7a508ff290d174f10dbddfc`. SillyTavern stores `main_chat` for both native branches and checkpoints. A branch or checkpoint with that parent marker shows character-linked books immediately. An explicit **Continue with linked lorebooks** confirmation records the choice in the current chat. Separate branch setup still verifies an exact saved tip before copying and retains its own Nexus, Memory and Side Prompt destinations. An independent branch with existing bindings keeps them. The linked-book option, confirmation, pending warning and help are available in all 11 translated locales.

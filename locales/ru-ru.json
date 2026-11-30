@@ -3,7 +3,7 @@
     "STMemoryBooks_SlothBranchUseLinked": "Продолжить со связанными книгами знаний",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "Использовать в этом чате книги знаний, связанные с персонажем? Чаты с одними и теми же книгами используют общие воспоминания.",
     "STMemoryBooks_SlothBranchChooseBooks": "Сначала выберите способ использования книг в разделе «Книги для чата / ветки».",
-    "STMemoryBooks_SlothBranchOptionsHelp": "Используйте связанные книги, чтобы продолжить ту же историю. Чтобы разделить воспоминания, скопируйте книги в конце сохранённого исходного чата или начните с пустых книг при ответвлении от более раннего сообщения.",
+    "STMemoryBooks_SlothBranchOptionsHelp": "По умолчанию используются связанные книги. Выбирайте вариант только для создания отдельных книг ветки. Копирование возможно из последнего сохранённого состояния исходного чата. Более ранние ветки могут начинаться с пустых книг. Скрытые сообщения остаются скрытыми.",
     "STMemoryBooks_Profile_UseGlobalDefault": "Использовать глобальный профиль по умолчанию",
     "STMemoryBooks_Profile_MissingFallback": "Профиль отсутствует — используется профиль по умолчанию",
     "STMemoryBooks_Profile_RememberChat": "Выбор профиля запоминается для этого чата.",
@@ -119,7 +119,7 @@
     "STMemoryBooks_SlothAutoLastChecked": "Последняя проверка: {{count}} / {{threshold}} {{unit}}",
     "STMemoryBooks_SlothAutoUpperBound": "Последняя проверка: не более {{count}} {{unit}} (точный подсчёт отложен)",
     "STMemoryBooks_SlothAutoWaiting": "Готово — проверка после следующего ответа.",
-    "STMemoryBooks_SlothHideRecent": "Сколько последних собранных сообщений оставить видимыми",
+    "STMemoryBooks_SlothHideRecent": "Последние сообщения, видимые после сбора",
     "STMemoryBooks_SlothHideHelpTitle": "Как работает скрытие сообщений",
     "STMemoryBooks_SlothHideHelp": "Если скрывать сообщения после сбора, 0 скроет все сообщения, сохранённые за этот раз. При значении 6 останутся видны шесть последних сохранённых сообщений. Несобранные сообщения останутся видны.",
     "STMemoryBooks_SlothCommandHelp": "Собирает ещё не обработанные воспоминания.",
@@ -2001,7 +2001,7 @@
     "STMemoryBooks_SlothRecoveryNotDurable": "Ответ хранится в этой вкладке, но файл восстановления не проверен. Повторите попытку без нового запроса к ИИ перед сохранением воспоминаний.",
     "STMemoryBooks_SlothRecoveryUnavailable": "Не удалось проверить файл восстановления. Автоматический сбор приостановлен.",
     "STMemoryBooks_SlothPaidDraftFailed": "Ответ ИИ сохранён. Нажмите «Собрать» ещё раз, чтобы проверить или повторно обработать его без нового запроса к ИИ.",
-    "STMemoryBooks_SlothAutoLinkCharacterBooks": "Автоматически синхронизировать дополнительные книги знаний персонажа",
+    "STMemoryBooks_SlothAutoLinkCharacterBooks": "Автоматически связывать книги персонажа",
     "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Назначение или удаление Nexus и Memory также обновляет дополнительные книги знаний персонажа.",
     "STMemoryBooks_SlothAutoLinkReconnect": "Повторно связать выбранные книги знаний",
     "STMemoryBooks_SlothAutoLinkInvalid": "Выберите доступную для этого персонажа книгу знаний.",
@@ -2171,5 +2171,7 @@
     "STMemoryBooks_SlothAdvancedMiniMenu": "Мини-меню",
     "STMemoryBooks_SlothAdvancedChat": "Управление чатом и памятью",
     "STMemoryBooks_SlothUndoEnabled": "Автооткат после удаления сообщений",
-    "STMemoryBooks_SlothReminderHelp": "Работает и при отключённом автосборе. Считает только видимые несобранные сообщения после начальной точки; не обращается к ИИ."
+    "STMemoryBooks_SlothReminderHelp": "Работает и при отключённом автосборе. Считает только видимые несобранные сообщения после начальной точки; не обращается к ИИ.",
+    "STMemoryBooks_SlothBranchSettings": "Книги чата ветки",
+    "STMemoryBooks_SlothBranchFinishPending": "Сначала завершите начатое копирование книг ветки."
 }

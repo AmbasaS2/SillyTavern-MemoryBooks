@@ -3,7 +3,7 @@
     "STMemoryBooks_SlothBranchUseLinked": "連携済みロアブックで続ける",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "このチャットでキャラクターに連携されたロアブックを使いますか？ 同じロアブックを使うチャット間で記憶が共有されます。",
     "STMemoryBooks_SlothBranchChooseBooks": "先に「チャット別ロアブック / 分岐」でロアブックの使い方を選択してください。",
-    "STMemoryBooks_SlothBranchOptionsHelp": "同じ物語を続けるには連携済みロアブックを使います。記憶を分けるには、元のチャットの保存済みの末尾からコピーするか、以前のメッセージから空のロアブックで始めます。",
+    "STMemoryBooks_SlothBranchOptionsHelp": "既定ではリンク済みのロアブックを使います。分岐専用の本が必要な場合だけ選択してください。コピーは元のチャットの最後に保存された時点で可能です。それ以前の分岐は空の本で開始できます。非表示メッセージはそのままです。",
     "STMemoryBooks_Profile_UseGlobalDefault": "全体のデフォルトを使用",
     "STMemoryBooks_Profile_MissingFallback": "プロファイルが見つかりません — デフォルトを使用",
     "STMemoryBooks_Profile_RememberChat": "プロファイルの選択はこのチャットに記憶されます。",
@@ -119,7 +119,7 @@
     "STMemoryBooks_SlothAutoLastChecked": "最終確認：{{count}} / {{threshold}} {{unit}}",
     "STMemoryBooks_SlothAutoUpperBound": "最終確認：最大{{count}} {{unit}}（正確な計算は保留）",
     "STMemoryBooks_SlothAutoWaiting": "準備完了 — 次の返信後に確認します。",
-    "STMemoryBooks_SlothHideRecent": "収集済みのうち表示を残す最新メッセージ数",
+    "STMemoryBooks_SlothHideRecent": "収集後に表示したままにする最新メッセージ数",
     "STMemoryBooks_SlothHideHelpTitle": "メッセージ非表示の説明",
     "STMemoryBooks_SlothHideHelp": "収集後にメッセージを非表示にする場合に適用されます。0 なら今回保存したメッセージをすべて非表示にします。6 なら保存したメッセージのうち最後の6件が表示されたままになります。未収集のメッセージはそのまま表示されます。",
     "STMemoryBooks_SlothCommandHelp": "未収集の記憶を収集します。",
@@ -2001,7 +2001,7 @@
     "STMemoryBooks_SlothRecoveryNotDurable": "応答は現在のタブに保持されていますが、復旧ファイルを確認できません。記憶を保存する前に追加 AI リクエストなしで再試行してください。",
     "STMemoryBooks_SlothRecoveryUnavailable": "復旧ファイルを確認できませんでした。自動収集を一時停止しました。",
     "STMemoryBooks_SlothPaidDraftFailed": "受信した AI 応答を保持しました。もう一度収集を押すと、追加 AI リクエストなしで確認・再処理できます。",
-    "STMemoryBooks_SlothAutoLinkCharacterBooks": "キャラクターの追加ロアブックを自動同期",
+    "STMemoryBooks_SlothAutoLinkCharacterBooks": "キャラクターのロアブックを自動連携",
     "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Nexus と Memory の割り当て・解除は、キャラクターの追加ロアブックにも反映されます。",
     "STMemoryBooks_SlothAutoLinkReconnect": "選択したロアブックを再連携",
     "STMemoryBooks_SlothAutoLinkInvalid": "このキャラクターで利用できるロアブックを選択してください。",
@@ -2171,5 +2171,7 @@
     "STMemoryBooks_SlothAdvancedMiniMenu": "ミニメニュー",
     "STMemoryBooks_SlothAdvancedChat": "チャットと記憶の管理",
     "STMemoryBooks_SlothUndoEnabled": "メッセージ削除後の自動ロールバック",
-    "STMemoryBooks_SlothReminderHelp": "自動収集がオフでも動作します。開始点以降の表示中で未収集のメッセージのみ数え、AIは呼び出しません。"
+    "STMemoryBooks_SlothReminderHelp": "自動収集がオフでも動作します。開始点以降の表示中で未収集のメッセージのみ数え、AIは呼び出しません。",
+    "STMemoryBooks_SlothBranchSettings": "分岐チャットのロアブック設定",
+    "STMemoryBooks_SlothBranchFinishPending": "進行中の分岐ロアブックのコピーを先に完了してください。"
 }

@@ -1,13 +1,12 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { isSlothBranchRef } from './slothBranchPolicy.js';
 import { getCharacterNexusRoles } from './nexusCharacterRoles.js';
 import { getNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
 
 export function canInitializeNexusBooks({ character, ref, key, settings }) {
     const avatar = character?.avatar;
-    if (isSlothBranchRef(ref) || !avatar || ref?.type !== 'character' || ref.avatarUrl !== avatar || !ref.fileName || !key) return false;
+    if (!avatar || ref?.type !== 'character' || ref.avatarUrl !== avatar || !ref.fileName || !key) return false;
     const roles = getCharacterNexusRoles(settings?.nexusCharacterRoles, avatar);
     return !roles.nexus && !roles.memory
         && !getNexusChatRoleOverride(settings?.nexusChatRoleOverrides, ref, key);
@@ -15,7 +14,7 @@ export function canInitializeNexusBooks({ character, ref, key, settings }) {
 
 export function getNexusCompanionPlan({ character, ref, key, settings, linkedBooks }) {
     const avatar = character?.avatar;
-    if (isSlothBranchRef(ref) || !avatar || ref?.type !== 'character' || ref.avatarUrl !== avatar || !ref.fileName || !key ||
+    if (!avatar || ref?.type !== 'character' || ref.avatarUrl !== avatar || !ref.fileName || !key ||
         getNexusChatRoleOverride(settings?.nexusChatRoleOverrides, ref, key)) return null;
     const roles = getCharacterNexusRoles(settings?.nexusCharacterRoles, avatar);
     if (Boolean(roles.nexus) === Boolean(roles.memory)) return null;

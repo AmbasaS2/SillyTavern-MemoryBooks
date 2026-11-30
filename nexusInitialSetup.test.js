@@ -110,3 +110,15 @@ test('the original Scene schema is checked and retrieval keywords are cleaned lo
     const keywords = ['  sealed note  ', 'SEALED NOTE', 3, '', 'broken\nphrase', 'pocket watch'];
     assert.deepEqual(validateSlothSceneResponse({...response, keywords}).keywords, ['sealed note', 'pocket watch']);
 });
+
+
+test('unprepared branches use the ordinary setup and companion paths; existing explicit overrides remain protected',()=>{
+ const branch={...ref,fileName:'branch',mainChat:'first'},branchKey='character:Mira.png:branch';
+ const ctx={...eligible,ref:branch,key:branchKey};
+ assert.equal(canInitializeNexusBooks(ctx),true);
+ const assigned={nexusCharacterRoles:{[avatar]:{nexus:'B'}}};
+ assert.deepEqual(getNexusCompanionPlan({...ctx,settings:assigned,linkedBooks:['B']}),{existing:'B',existingRole:'nexus',missingRole:'memory'});
+ const settings={...assigned,nexusChatRoleOverrides:{[branchKey]:{version:1,avatar,nexus:'Branch N',memory:'Branch M',branchPending:true}}};
+ assert.equal(canInitializeNexusBooks({...ctx,settings}),false);
+ assert.equal(getNexusCompanionPlan({...ctx,settings,linkedBooks:['B']}),null);
+});

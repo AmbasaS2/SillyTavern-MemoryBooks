@@ -257,8 +257,9 @@ export function getCurrentStmbChatRef() {
         avatarUrl,
         fileName,
         ...(typeof context?.chatMetadata?.main_chat==='string'&&context.chatMetadata.main_chat!==fileName?{mainChat:context.chatMetadata.main_chat}:{}),
-        ...(context?.chatMetadata?.STMemoryBooks?.slothUseLinkedParent?{slothUseLinkedParent:context.chatMetadata.STMemoryBooks.slothUseLinkedParent}:{}),
-        ...(context?.chatMetadata?.STMemoryBooks?.slothBranchSetup?{slothBranchPrepared:true}:{}),
+        ...(context?.chatMetadata?.STMemoryBooks?.slothBranchSetup?.chatKey===`character:${avatarUrl}:${fileName}`?{
+            slothBranchPrepared:true,slothBranchSource:context.chatMetadata.STMemoryBooks.slothBranchSetup.source,
+        }:{}),
         label: `${avatarUrl || 'char'}:${fileName || 'chat'}`,
     };
 }

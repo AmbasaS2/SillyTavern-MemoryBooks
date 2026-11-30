@@ -3,7 +3,7 @@
     "STMemoryBooks_SlothBranchUseLinked": "使用已关联的世界书继续",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "在此聊天中使用角色已关联的世界书吗？使用同一世界书的聊天会共享记忆。",
     "STMemoryBooks_SlothBranchChooseBooks": "请先在「聊天专用世界书 / 分支」中选择世界书的使用方式。",
-    "STMemoryBooks_SlothBranchOptionsHelp": "使用已关联的世界书可以延续同一故事。若要分开记忆，可在原聊天已保存的末尾复制世界书，或在较早的消息处使用空白世界书。",
+    "STMemoryBooks_SlothBranchOptionsHelp": "默认使用已关联的世界书。仅当需要分支专用世界书时选择一个选项。原书复制仅适用于原聊天最后保存的时点。较早的分支可从空世界书开始。已隐藏的消息仍然隐藏。",
     "STMemoryBooks_Profile_UseGlobalDefault": "使用全局默认配置",
     "STMemoryBooks_Profile_MissingFallback": "配置文件缺失 — 使用默认配置",
     "STMemoryBooks_Profile_RememberChat": "此聊天会记住所选的配置文件。",
@@ -119,7 +119,7 @@
     "STMemoryBooks_SlothAutoLastChecked": "上次检查：{{count}} / {{threshold}} {{unit}}",
     "STMemoryBooks_SlothAutoUpperBound": "上次检查：最多 {{count}} {{unit}}（暂缓精确计数）",
     "STMemoryBooks_SlothAutoWaiting": "已准备就绪，下一次回复后检查。",
-    "STMemoryBooks_SlothHideRecent": "保留可见的最新已收集消息数",
+    "STMemoryBooks_SlothHideRecent": "收集后保留可见的最近消息数",
     "STMemoryBooks_SlothHideHelpTitle": "隐藏消息说明",
     "STMemoryBooks_SlothHideHelp": "选择收集后隐藏消息时，此设置才会生效。设为 0 会隐藏本次保存的所有消息。设为 6 会保留最后保存的六条消息。尚未收集的消息仍然可见。",
     "STMemoryBooks_SlothCommandHelp": "收集尚未收集的记忆。",
@@ -2001,7 +2001,7 @@
     "STMemoryBooks_SlothRecoveryNotDurable": "回复保留在当前标签页，但恢复文件尚未验证。保存记忆前请在不发起新 AI 请求的情况下重试。",
     "STMemoryBooks_SlothRecoveryUnavailable": "无法检查恢复文件。自动收集已暂停。",
     "STMemoryBooks_SlothPaidDraftFailed": "已保留收到的 AI 回复。再次点击收集即可检查或重新处理，无需再次请求 AI。",
-    "STMemoryBooks_SlothAutoLinkCharacterBooks": "自动同步角色附加世界书",
+    "STMemoryBooks_SlothAutoLinkCharacterBooks": "自动关联角色世界书",
     "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "指定或取消 Nexus 和 Memory 时，也会更新角色的附加世界书。",
     "STMemoryBooks_SlothAutoLinkReconnect": "重新关联所选世界书",
     "STMemoryBooks_SlothAutoLinkInvalid": "请选择此角色可用的世界书。",
@@ -2171,5 +2171,7 @@
     "STMemoryBooks_SlothAdvancedMiniMenu": "迷你菜单",
     "STMemoryBooks_SlothAdvancedChat": "聊天与记忆管理",
     "STMemoryBooks_SlothUndoEnabled": "删除消息时自动回滚",
-    "STMemoryBooks_SlothReminderHelp": "关闭自动收集后仍可使用。只统计收集起点之后尚未收集的可见消息，不调用 AI。"
+    "STMemoryBooks_SlothReminderHelp": "关闭自动收集后仍可使用。只统计收集起点之后尚未收集的可见消息，不调用 AI。",
+    "STMemoryBooks_SlothBranchSettings": "分支聊天世界书设置",
+    "STMemoryBooks_SlothBranchFinishPending": "请先完成正在进行的分支世界书复制。"
 }

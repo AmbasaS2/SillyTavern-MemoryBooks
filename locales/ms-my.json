@@ -3,7 +3,7 @@
     "STMemoryBooks_SlothBranchUseLinked": "Teruskan dengan buku lore yang dipautkan",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "Gunakan buku lore yang dipautkan kepada watak dalam sembang ini? Sembang yang menggunakan buku yang sama berkongsi ingatan.",
     "STMemoryBooks_SlothBranchChooseBooks": "Pilih dahulu cara cabang ini menggunakan buku lore dalam Buku khusus sembang / cabang.",
-    "STMemoryBooks_SlothBranchOptionsHelp": "Gunakan buku lore yang dipautkan untuk meneruskan cerita yang sama. Untuk mengasingkan ingatan, salin buku dari penghujung sembang asal yang disimpan atau mulakan dengan buku kosong dari mesej terdahulu.",
+    "STMemoryBooks_SlothBranchOptionsHelp": "Secara lalai, buku yang dipautkan digunakan. Pilih pilihan hanya jika cabang memerlukan buku tersendiri. Salinan boleh dibuat dari keadaan terakhir chat asal yang disimpan. Cabang terdahulu boleh bermula dengan buku kosong. Mesej tersembunyi kekal tersembunyi.",
     "STMemoryBooks_Profile_UseGlobalDefault": "Gunakan lalai global",
     "STMemoryBooks_Profile_MissingFallback": "Profil tiada — menggunakan lalai",
     "STMemoryBooks_Profile_RememberChat": "Pilihan profil diingati untuk sembang ini.",
@@ -119,7 +119,7 @@
     "STMemoryBooks_SlothAutoLastChecked": "Semakan terakhir: {{count}} / {{threshold}} {{unit}}",
     "STMemoryBooks_SlothAutoUpperBound": "Semakan terakhir: paling banyak {{count}} {{unit}} (kiraan tepat ditangguhkan)",
     "STMemoryBooks_SlothAutoWaiting": "Sedia — disemak selepas balasan seterusnya.",
-    "STMemoryBooks_SlothHideRecent": "Mesej terkumpul terkini yang kekal kelihatan",
+    "STMemoryBooks_SlothHideRecent": "Mesej terkini yang kekal kelihatan selepas kutipan",
     "STMemoryBooks_SlothHideHelpTitle": "Cara mesej disembunyikan",
     "STMemoryBooks_SlothHideHelp": "Jika anda memilih untuk menyembunyikan mesej selepas pengumpulan, 0 menyembunyikan semua mesej yang disimpan kali ini. Dengan 6, enam mesej terakhir yang disimpan kekal kelihatan. Mesej yang belum dikumpulkan kekal kelihatan.",
     "STMemoryBooks_SlothCommandHelp": "Kumpul memori yang belum diproses.",
@@ -2001,7 +2001,7 @@
     "STMemoryBooks_SlothRecoveryNotDurable": "Respons dikekalkan dalam tab ini, tetapi fail pemulihan belum disahkan. Cuba lagi tanpa permintaan AI lain sebelum menyimpan ingatan.",
     "STMemoryBooks_SlothRecoveryUnavailable": "Fail pemulihan tidak dapat disemak. Pengumpulan automatik dijeda.",
     "STMemoryBooks_SlothPaidDraftFailed": "Respons AI yang diterima telah dikekalkan. Tekan Kumpulkan lagi untuk menyemak atau memproses semula tanpa permintaan AI lain.",
-    "STMemoryBooks_SlothAutoLinkCharacterBooks": "Segerakkan lorebook tambahan watak secara automatik",
+    "STMemoryBooks_SlothAutoLinkCharacterBooks": "Paut buku watak secara automatik",
     "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Menetapkan atau membuang Nexus dan Memory turut mengemas kini lorebook tambahan watak.",
     "STMemoryBooks_SlothAutoLinkReconnect": "Sambung semula lorebook terpilih",
     "STMemoryBooks_SlothAutoLinkInvalid": "Pilih lorebook yang tersedia untuk watak ini.",
@@ -2171,5 +2171,7 @@
     "STMemoryBooks_SlothAdvancedMiniMenu": "Menu mini",
     "STMemoryBooks_SlothAdvancedChat": "Pengurusan chat dan ingatan",
     "STMemoryBooks_SlothUndoEnabled": "Pemulihan automatik selepas pemadaman",
-    "STMemoryBooks_SlothReminderHelp": "Berfungsi walaupun kutipan automatik dimatikan. Hanya mengira mesej kelihatan yang belum dikutip selepas titik mula; tidak memanggil AI."
+    "STMemoryBooks_SlothReminderHelp": "Berfungsi walaupun kutipan automatik dimatikan. Hanya mengira mesej kelihatan yang belum dikutip selepas titik mula; tidak memanggil AI.",
+    "STMemoryBooks_SlothBranchSettings": "Buku chat cabang",
+    "STMemoryBooks_SlothBranchFinishPending": "Selesaikan salinan buku cabang yang sedang berjalan dahulu."
 }

@@ -7,6 +7,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.4.0-ambasa.31 (November 30, 2026) — optional branch books and stacked settings
+- Default native branches and checkpoints to normal character-linked books. Separate lorebooks are an explicit optional choice; remove the mandatory shared-book confirmation and automatic copying.
+- Preserve previously created independent bindings, pending copy safeguards, source receipts and undo handling. Use branch-specific Side Prompt destinations only for actual independent books.
+- Stack advanced controls at every viewport width; move character lorebook auto-link to Advanced and split Hide settings onto separate rows.
+
 ## v9.4.0-ambasa.30 (November 30, 2026)
 - Show character-linked lorebooks on branches. A new branch can explicitly share them to continue the same story, copy the saved parent tip, or start with independent empty books. Localize the selection and confirmation.
 - Offer manual undo for eligible collections with Hide and restore only the visibility that changed during collection. Retain the separate optional automatic rollback after verified tail deletion.

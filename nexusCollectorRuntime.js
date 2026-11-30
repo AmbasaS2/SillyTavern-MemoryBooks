@@ -3,7 +3,7 @@
 //
 // Classify and write memories in one request, then validate, stage and save.
 
-import { getSlothBranchParent,isSlothBranchRef,canUseSlothLinkedBooks,slothBranchPairBlocked,slothBranchForbiddenBooks,slothBranchSideDestinationAllowed,slothBranchSideStorageKey,assertSlothBranchTip,stageSlothBranchBook,stageSlothBranchMarkers,sameSlothBranchSideOwner } from './slothBranchPolicy.js';
+import { getSlothBranchParent,usesSlothBranchBooks,slothBranchForbiddenBooks,slothBranchSideDestinationAllowed,slothBranchSideStorageKey,assertSlothBranchTip,stageSlothBranchBook,stageSlothBranchMarkers,sameSlothBranchSideOwner } from './slothBranchPolicy.js';
 import { getNexusChatRoleOverride,setNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
 import { rememberNexusChatWorlds } from './nexusWorldInfoScope.js';
 import { getMemoryBooksMode } from './memoryBooksMode.js';
@@ -787,18 +787,18 @@ async function resolveSlothSideBook(ref, books, {book: selected, create}, signal
         return { name: selected, original, isNew: false, autoLink: false };
     }
     if (!create) throw new Error('Choose a lorebook for this Side Prompt.');
-    const owned = books.filter(book => sameSlothBranchSideOwner(book,ref));
+    const owned = books.filter(book => sameSlothBranchSideOwner(book,ref,extension_settings.STMemoryBooks));
     if (owned.length > 1) throw new Error('More than one dedicated Side Prompt lorebook is linked to this character.');
     if (owned.length) {
         const name = owned[0].file_id;
         const original = await loadServerWorld(name, signal);
-        if (!sameSlothBranchSideOwner(original,ref)) throw new Error('Side Prompt lorebook ownership changed.');
+        if (!sameSlothBranchSideOwner(original,ref,extension_settings.STMemoryBooks)) throw new Error('Side Prompt lorebook ownership changed.');
         return { name, original, isNew: false, autoLink: true };
     }
     const suffix = Array.from(crypto.getRandomValues(new Uint8Array(3)), byte => byte.toString(16).padStart(2, '0')).join('');
     const name = slothSideBookName(getActiveNexusRoleContext().character, books.map(book => book.file_id), suffix,
         t('MemoryBook Side Prompt', 'STMemoryBooks_SlothSideBookSuffix'));
-    return { name, original: { entries: {}, extensions: { stmbSlothSideBook: { version: 1, avatar: ref.avatarUrl, ...(isSlothBranchRef(ref)?{branchChat:ref.fileName}:{}) } } },
+    return { name, original: { entries: {}, extensions: { stmbSlothSideBook: { version: 1, avatar: ref.avatarUrl, ...(usesSlothBranchBooks(extension_settings.STMemoryBooks,ref)?{branchChat:ref.fileName}:{}) } } },
         isNew: true, autoLink: true };
 }
 
@@ -837,7 +837,7 @@ async function saveSlothSideBook({ ref, destination, staged, verifyOrigin }) {
             load: loadServerWorld, save, verifyOrigin, withLocks: withBothWriteLanes, link,
             verifyUnbound: async () => {
                 if ((await listSlothSideBooks()).some(book =>
-                    sameSlothBranchSideOwner(book,ref) && book.file_id !== name)) {
+                    sameSlothBranchSideOwner(book,ref,extension_settings.STMemoryBooks) && book.file_id !== name)) {
                     throw new Error('The dedicated Side Prompt lorebook was already created in another session. Try again.');
                 }
             },
@@ -3003,42 +3003,17 @@ export async function resetSlothTrackerCheckpoint(presetId,expectedRef=getCurren
 }
 
 
-export async function useSlothLinkedBooks(){
-    if(collectorBusy||isSlothRoleSyncPending())return {saved:false,reason:'busy'};
-    const ref=getCurrentStmbChatRef(),key=getStmbChatKey(ref),parent=getSlothBranchParent(ref);
-    const settings=extension_settings.STMemoryBooks;
-    const canShare=live=>canUseSlothLinkedBooks(live)&&getMemoryBooksMode(settings,live,key)==='sloth'&&
-        !getNexusChatRoleOverride(settings.nexusChatRoleOverrides,live,key);
-    if(!canShare(ref))return {saved:false,reason:'branch'};
-    collectorBusy=true;
-    try{
-        const warning=t('Use the character’s linked lorebooks for this chat? Memories may be shared with other chats using these books.',
-            'STMemoryBooks_SlothBranchUseLinkedConfirm');
-        const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review"><p>'+html(warning)+'</p></div>',
-            POPUP_TYPE.CONFIRM,'',{okButton:t('Confirm','STMemoryBooks_Confirm'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
-        if(await popup.show()!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
-        await patchVerifiedSlothMetadata(ref,(markers,metadata)=>{
-            const live=getCurrentStmbChatRef();
-            if(getStmbChatKey(live)!==key||getSlothBranchParent(live)!==parent||!canShare(live)||
-                metadata.main_chat!==ref.mainChat||markers.slothCollection||markers.slothUndoPending)throw slothWriteConflict();
-            return {...markers,slothUseLinkedParent:parent};
-        });
-        const stored=await readCurrentSlothChatForWrite(ref);
-        if(stored[0].chat_metadata.STMemoryBooks?.slothUseLinkedParent!==parent)throw slothWriteConflict();
-        invalidateSlothAutomaticProgress();
-        return {saved:true};
-    }finally{collectorBusy=false;}
-}
-
 // Copy only a verified saved tip. Earlier branches can start with empty books.
-export async function prepareSlothBranch({copy=false,automatic=false}={}){
+export async function prepareSlothBranch({copy=false}={}){
     if(collectorBusy||isSlothRoleSyncPending())return {saved:false,reason:'busy'};
     const ref=structuredClone(getCurrentStmbChatRef()),key=getStmbChatKey(ref),settings=extension_settings.STMemoryBooks;
     const parentFile=getSlothBranchParent(ref);
     if(!parentFile||getMemoryBooksMode(settings,ref,key)!=='sloth')return {saved:false,reason:'not-branch'};
-    const previous=getNexusChatRoleOverride(settings.nexusChatRoleOverrides,ref,key);
-    if(!slothBranchPairBlocked(settings,ref,key,previous))return {saved:false,reason:'already-independent'};
-    if(automatic&&settings.moduleSettings?.slothCopyOnBranch!==true)return {saved:false,reason:'disabled'};
+    const previous=settings.nexusChatRoleOverrides?.[key];
+    const branchSource=copy?'verified-tip':'empty';
+    if(usesSlothBranchBooks(settings,ref,key)&&!previous?.branchPending)return {saved:false,reason:'already-independent'};
+    if(previous?.branchPending&&['verified-tip','empty'].includes(previous.branchSource)&&previous.branchSource!==branchSource)
+        throw new Error(t('Finish the pending lorebook copy before choosing a different option.','STMemoryBooks_SlothBranchFinishPending'));
     collectorBusy=true;
     try{
         const parent={...ref,fileName:parentFile,mainChat:''},parentKey=getStmbChatKey(parent);
@@ -3047,7 +3022,7 @@ export async function prepareSlothBranch({copy=false,automatic=false}={}){
         if(currentMarkers.slothUndoPending?.chatKey===key||
             selectSlothRecoveryRecord(key,await slothRecoveryStore.read(key),currentMarkers.slothCollectionDraft,slothPaidDrafts.get(key)))
             throw new Error('Resolve this branch’s own pending recovery first.');
-        if(currentMarkers.slothCollection?.chatKey===key&&currentMarkers.slothBranchSetup?.chatKey!==key)
+        if(currentMarkers.slothCollection?.chatKey===key&&!previous?.branchPending)
             throw new Error('This branch already has collection history. Do not reset its bindings.');
         let parentStored=null,parentMarkers={},parentRoles={},sources=new Map(),bindings=[];
         if(copy){
@@ -3059,8 +3034,8 @@ export async function prepareSlothBranch({copy=false,automatic=false}={}){
             }
             parent.mainChat=String(parentStored[0].chat_metadata.main_chat||'');
             parentMarkers=parentStored[0].chat_metadata.STMemoryBooks||{};
-            parent.slothUseLinkedParent=parentMarkers.slothUseLinkedParent;
-            parent.slothBranchPrepared=!!parentMarkers.slothBranchSetup;
+            parent.slothBranchPrepared=parentMarkers.slothBranchSetup?.chatKey===parentKey;
+            parent.slothBranchSource=parent.slothBranchPrepared?parentMarkers.slothBranchSetup.source:undefined;
             if(parentMarkers.slothUndoPending||parentMarkers.slothSourceConflict||
                 selectSlothRecoveryRecord(parentKey,await slothRecoveryStore.read(parentKey),parentMarkers.slothCollectionDraft,slothPaidDrafts.get(parentKey)))
                 throw new Error('Resolve the parent’s pending recovery before copying.');
@@ -3072,14 +3047,15 @@ export async function prepareSlothBranch({copy=false,automatic=false}={}){
             if(parentRoles.nexus===parentRoles.memory)throw new Error('Parent roles must be distinct.');
             assertSlothLegacyCoverage(getSlothLegacyCoverage(parentMarkers,parentKey,parentRoles),parentStored.slice(1));
             const params=settings.moduleSettings||{};
-            const selected=isSlothBranchRef(parent)?params.slothSideChatBooks:params.slothSideBooks;
+            const parentIndependent=usesSlothBranchBooks(settings,parent,parentKey);
+            const selected=parentIndependent?params.slothSideChatBooks:params.slothSideBooks;
             const available=await listSlothSideBooks();
             for(const [tuple,choice] of Object.entries(selected||{})){
                 let id;try{const p=JSON.parse(tuple);if(p[0]!==ref.avatarUrl)continue;
-                    if(isSlothBranchRef(parent)){if(p[1]!==parentFile)continue;id=p[2];}else id=p[1];}catch{continue;}
+                    if(parentIndependent){if(p[1]!==parentFile)continue;id=p[2];}else id=p[1];}catch{continue;}
                 if(typeof id!=='string'||!choice)continue;
                 if(choice===':little-things:'){
-                    const found=available.filter(book=>sameSlothBranchSideOwner(book,parent));
+                    const found=available.filter(book=>sameSlothBranchSideOwner(book,parent,settings));
                     if(found.length>1)throw new Error('Choose one parent Side Prompt destination before copying.');
                     bindings.push({id,source:found[0]?.file_id||'',create:true});
                 }else bindings.push({id,source:choice,create:false});
@@ -3090,6 +3066,9 @@ export async function prepareSlothBranch({copy=false,automatic=false}={}){
         }
         const makeName=(kind,source)=>'Sloth '+kind+' Branch '+sha256(key+'|'+source+'|'+kind).slice(0,16);
         const childRoles={nexus:makeName('Nexus',copy?parentRoles.nexus:'empty'),memory:makeName('Memory',copy?parentRoles.memory:'empty')};
+        // A partially persisted transaction may only resume its own pair.
+        if(previous?.branchPending&&(previous.nexus!==childRoles.nexus||previous.memory!==childRoles.memory))
+            throw new Error(t('Finish the pending lorebook copy before choosing a different option.','STMemoryBooks_SlothBranchFinishPending'));
         const mappings=new Map(copy?[[parentRoles.nexus,childRoles.nexus],[parentRoles.memory,childRoles.memory]]:[]);
         if(copy)for(const source of sources.keys())if(!mappings.has(source))mappings.set(source,makeName('Side',source));
         const stages=new Map();
@@ -3163,7 +3142,7 @@ export async function prepareSlothBranch({copy=false,automatic=false}={}){
             // Persist the pending gate before linking the copies to the character.
             settings.nexusChatRoleOverrides ||= {};
             setNexusChatRoleOverride(settings.nexusChatRoleOverrides,ref,key,childRoles);
-            const pending={...settings.nexusChatRoleOverrides[key],branchPending:true};
+            const pending={...settings.nexusChatRoleOverrides[key],branchSource,branchPending:true};
             settings.nexusChatRoleOverrides[key]=pending;
             settings.nexusChatScopedWorlds ||= {};rememberNexusChatWorlds(settings.nexusChatScopedWorlds,ref.avatarUrl,childRoles);
             params.slothSideChatBooks=nextDest;params.slothSideEntries=nextEntries;

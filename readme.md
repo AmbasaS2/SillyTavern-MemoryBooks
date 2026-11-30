@@ -21,9 +21,9 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 **Side Prompt library and trackers:** Compatible Original prompts appear in the Sloth selector without adopting Original targets or triggers. Use Share existing custom prompts to publish your old custom definitions; the Original manager remains the editor for Original definitions. Summary contracts and prompts requiring custom command macros remain mode-specific. Set a linked Side Prompt's tracker interval to a positive number to review visible messages on completed replies even when automatic memory collection is off; 0 disables it. Trackers do not advance collection receipts or Hide messages.
 
-**Chat-specific books / branches:** Expand this section under Lorebook setup. Choose **Continue with linked lorebooks** to keep writing the same story from a new branch. Chats using the same pair share memories. For separate memories, copy the parent books at an identical saved chat tip or start with empty books at an earlier point. Optional automatic exact-tip copy is off by default.
+**Chat-specific books / branches:** A branch uses the character's linked books by default, just like any other chat. Chats using the same pair share memories. Expand this section under Lorebook setup to explicitly choose **Copy parent lorebooks** (only at an identical saved parent tip) or **Start with empty lorebooks** for separate memories. No automatic copying or prerequisite choice. Previously created independent books remain linked.
 
-**선택형 트래커 / 분기:** 사이드 프롬프트에서 기존 사용자 정의 프롬프트 공유 및 실행 주기(0=끄기)를 설정할 수 있습니다. 트래커는 별도 검토·저장 기록을 사용하며 메시지를 숨기지 않습니다. 같은 서사를 이어갈 분기는 **로어북 준비 → 채팅별 로어북 / 분기 → 연결된 로어북으로 계속하기**를 선택하면 기존 책을 공유합니다. 기억을 분리하려면 원본의 마지막 저장 시점에서 로어북을 복사하거나 빈 Nexus/Memory로 시작하세요. 자동 복사는 기본 꺼짐입니다.
+**선택형 트래커 / 분기:** 사이드 프롬프트에서 기존 사용자 정의 프롬프트 공유 및 실행 주기(0=끄기)를 설정할 수 있습니다. 트래커는 별도 검토·저장 기록을 사용하며 메시지를 숨기지 않습니다. 분기 채팅은 별도 설정 없이 캐릭터의 연결된 로어북을 사용합니다. 기억을 분리하려면 **로어북 준비 → 채팅별 로어북 / 분기**에서 원본 로어북 복사(마지막 저장 시점) 또는 빈 로어북으로 시작을 선택하세요. 자동 복사나 강제 선택 절차는 없습니다.
 
 **Collection undo:** Memory Workshop can undo the latest verified collection with existing Nexus, Memory and Side Prompt books. It also restores messages hidden by that collection. Automatic rollback after verified tail deletion is a separate setting under Advanced settings → Chat and memory management. First setup, partial saves, externally edited books and new links can prevent undo. Resume interrupted undo in Memory Workshop.
 
@@ -472,7 +472,7 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 
 > **🎛️ 고급 설정**
 >
-> AI 설정 / 알림 / 미니 메뉴 / 채팅 및 기억 관리로 나뉩니다. 미수집 메시지 알림은 자동 수집을 꺼도 사용할 수 있어요. 수집 아이콘 표시 여부 / 모양 / 위치 / 크기(기본 14px).
+> AI 설정 / 알림 / 미니 메뉴 / 채팅 및 기억 관리로 나뉩니다. 캐릭터 로어북 자동 연동은 채팅 및 기억 관리에서 설정합니다. 미수집 메시지 알림은 자동 수집을 꺼도 사용할 수 있어요. 수집 아이콘 표시 여부 / 모양 / 위치 / 크기(기본 14px).
 >
 > 저장한 구간을 /hide 처리하기(기본 꺼짐), 숨길 때 남겨 둘 수집 메시지 수(기본 0).
 

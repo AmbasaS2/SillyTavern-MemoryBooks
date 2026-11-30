@@ -3,7 +3,7 @@
     "STMemoryBooks_SlothBranchUseLinked": "Continuar com os livros vinculados",
     "STMemoryBooks_SlothBranchUseLinkedConfirm": "Usar os livros vinculados ao personagem neste chat? Chats que usam os mesmos livros compartilham memórias.",
     "STMemoryBooks_SlothBranchChooseBooks": "Escolha primeiro como esta ramificação usa os livros em Livros por chat / ramificações.",
-    "STMemoryBooks_SlothBranchOptionsHelp": "Use os livros vinculados para continuar a mesma história. Para separar memórias, copie os livros no final salvo do chat original ou comece com livros vazios de uma mensagem anterior.",
+    "STMemoryBooks_SlothBranchOptionsHelp": "Por padrão, os livros vinculados são usados. Escolha uma opção apenas se a ramificação precisar de livros próprios. A cópia é possível no último estado salvo do chat original. Ramificações anteriores podem começar com livros vazios. Mensagens ocultas continuam ocultas.",
     "STMemoryBooks_Profile_UseGlobalDefault": "Usar o padrão global",
     "STMemoryBooks_Profile_MissingFallback": "Perfil ausente — usando o padrão",
     "STMemoryBooks_Profile_RememberChat": "A seleção de perfil é lembrada para este chat.",
@@ -119,7 +119,7 @@
     "STMemoryBooks_SlothAutoLastChecked": "Última verificação: {{count}} / {{threshold}} {{unit}}",
     "STMemoryBooks_SlothAutoUpperBound": "Última verificação: no máximo {{count}} {{unit}} (contagem exata adiada)",
     "STMemoryBooks_SlothAutoWaiting": "Pronto — verificação após a próxima resposta.",
-    "STMemoryBooks_SlothHideRecent": "Mensagens coletadas recentes que continuarão visíveis",
+    "STMemoryBooks_SlothHideRecent": "Mensagens recentes a manter visíveis após a coleta",
     "STMemoryBooks_SlothHideHelpTitle": "Como funciona ocultar mensagens",
     "STMemoryBooks_SlothHideHelp": "Se você escolher ocultar mensagens após a coleta, 0 oculta todas as mensagens salvas desta vez. Com 6, as seis últimas mensagens salvas ficam visíveis. As mensagens ainda não coletadas continuam visíveis.",
     "STMemoryBooks_SlothCommandHelp": "Coleta as memórias pendentes.",
@@ -1998,7 +1998,7 @@
     "STMemoryBooks_SlothRecoveryNotDurable": "A resposta está preservada nesta aba, mas o arquivo de recuperação não foi verificado. Tente novamente sem outra solicitação à IA antes de salvar as memórias.",
     "STMemoryBooks_SlothRecoveryUnavailable": "Não foi possível verificar o arquivo de recuperação. A coleta automática está pausada.",
     "STMemoryBooks_SlothPaidDraftFailed": "A resposta da IA foi preservada. Clique novamente em Coletar para revisar ou reprocessar sem outra solicitação à IA.",
-    "STMemoryBooks_SlothAutoLinkCharacterBooks": "Sincronizar automaticamente os lorebooks adicionais do personagem",
+    "STMemoryBooks_SlothAutoLinkCharacterBooks": "Vincular automaticamente os livros do personagem",
     "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Atribuir ou remover Nexus e Memory também atualiza os lorebooks adicionais do personagem.",
     "STMemoryBooks_SlothAutoLinkReconnect": "Reconectar os lorebooks selecionados",
     "STMemoryBooks_SlothAutoLinkInvalid": "Escolha um lorebook disponível para este personagem.",
@@ -2170,5 +2170,7 @@
     "STMemoryBooks_SlothAdvancedMiniMenu": "Minimenu",
     "STMemoryBooks_SlothAdvancedChat": "Gerenciamento do chat e da memória",
     "STMemoryBooks_SlothUndoEnabled": "Reversão automática após exclusão",
-    "STMemoryBooks_SlothReminderHelp": "Funciona mesmo com a coleta automática desligada. Conta apenas mensagens visíveis ainda não coletadas após o ponto inicial; não chama a IA."
+    "STMemoryBooks_SlothReminderHelp": "Funciona mesmo com a coleta automática desligada. Conta apenas mensagens visíveis ainda não coletadas após o ponto inicial; não chama a IA.",
+    "STMemoryBooks_SlothBranchSettings": "Livros do chat da ramificação",
+    "STMemoryBooks_SlothBranchFinishPending": "Conclua primeiro a cópia dos livros da ramificação em andamento."
 }
