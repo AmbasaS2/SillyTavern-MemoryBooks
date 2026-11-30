@@ -27,9 +27,9 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 **Collection undo:** Memory Workshop can undo the latest verified collection with existing Nexus, Memory and Side Prompt books. It also restores messages hidden by that collection. Automatic rollback after verified tail deletion is a separate setting under Advanced settings → Chat and memory management. First setup, partial saves, externally edited books and new links can prevent undo. Resume interrupted undo in Memory Workshop.
 
-**NPC records:** Use **Memory Workshop → Create NPC lorebook** to preview and copy existing individual NPC records without an AI request. The original entries, NPC Index, protected entries, and ambiguous aliases remain available in Nexus. An active copy takes the place of its matching original for recall in that story. Enable **NPC records** under Side Prompts to update individual entries in one request. Existing NPC Directory presets remain available where configured. Scenes and Current Continuity continue recording relevant actions and state when NPC records are off.
+**NPC records (optional):** Nexus and Memory are the only required books. Open **NPC management (optional)** below Side Prompts to connect an existing NPC book or choose Not used. **Memory Workshop → Manage NPCs** creates a named book or reviews individual NPC copies and optional AI-assisted split/update proposals; AI analysis requires separate consent. Original records are preserved, and verified active individual copies replace matching Nexus sources only in that story. Enable **NPC records** under Side Prompts only if you want to update a connected book. Normal collection does not create an NPC book. Restore shared built-in Side Prompts in the Original manager.
 
-**NPC 이전:** **기억 정비소 → NPC 로어북 만들기**에서 기존 NPC 항목을 확인하고 복사할 수 있습니다. 이전에는 AI를 호출하지 않습니다. **사이드 프롬프트 → NPC 기록**을 연결하면 한 번의 요청으로 인물별 항목을 갱신합니다. 이 기능을 꺼도 사건과 현재 상태는 계속 기록됩니다. 원본이 보존되므로 NPC 책 연결을 해제하면 기존 기억의 주입으로 돌아갑니다.
+**NPC 관리 (선택):** 필수 로어북은 넥서스와 메모리 두 개입니다. 사이드 프롬프트 아래 **NPC 관리 (선택)**에서 기존 NPC 로어북을 연결하거나 사용하지 않음을 선택할 수 있습니다. **기억 정비소 → NPC 정리하기**에서 직접 이름을 지정해 책을 만들거나 기존 NPC를 복사·정리합니다. AI 분석은 별도 동의가 필요하며 원본은 보존합니다. 기존 책을 갱신하려면 **사이드 프롬프트 → NPC 기록**을 선택적으로 켭니다. 일반 기억 수집은 NPC 책을 만들지 않습니다. 공용 내장 프롬프트 복원은 Original 관리자에서 진행합니다.
 
 ## ⚡ Quick start
 
@@ -146,7 +146,7 @@ One request per source chunk by default, with uncollected source, editable Nexus
 
 **Automatic collection:** off by default. Set 50,000 tokens or 50 messages initially; it runs after replies when both books are linked and the threshold is reached.
 
-**Side Prompts:** choose Diary, NPC Directory, Memorable Quotes (actual original dialogue), or a custom prompt → enable → select destination → choose injection.
+**Side Prompts:** choose Diary, optional NPC records (legacy NPC Directory where configured), Memorable Quotes (actual original dialogue), or a custom prompt → enable → select destination → choose injection.
 
 <details>
 <summary>More about Side Prompts and Advanced settings</summary>

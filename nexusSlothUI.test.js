@@ -280,3 +280,43 @@ test('Workshop cancel or error releases only its own lock, not unrelated disable
     assert.equal(calls,1);
     assert.equal(next.disabled,false);
 });
+
+test('NPC management is optional and outside the two required role selectors',()=>{
+    const html=file('./templates.js');
+    const role=html.slice(html.indexOf('id="stmb-sloth-lorebooks"'),html.indexOf('id="stmb-sloth-collection-settings"'));
+    assert.doesNotMatch(role,/stmb-sloth-role-npc/);
+    const start=html.indexOf('id="stmb-sloth-npc-settings"');
+    assert.ok(start>html.indexOf('id="stmb-sloth-side-prompts"'));
+    assert.ok(start<html.indexOf('id="stmb-sloth-advanced"'));
+    const block=html.slice(start,html.indexOf('</details>',start));
+    assert.match(block,/stmb-sloth-role-npc/);
+    assert.match(block,/SlothNpcOptionalNone/);
+    assert.match(block,/SlothNpcOptionalHelp/);
+    assert.match(file('./index.js'),/replace\(oldNpc,newNpc,/);
+});
+test('NPC Workshop opens its first read-only popup before server validation',()=>{
+    const js=file('./nexusCollectorRuntime.js');
+    const body=js.slice(js.indexOf('export async function migrateSlothNpcBook('),js.indexOf('async function reviewSlothSideDrafts('));
+    const first=body.indexOf('await showCollectionPopup(first)');
+    assert.ok(first>0);
+    assert.doesNotMatch(body.slice(body.indexOf('        // Opening the first dialog'),first),/\bawait\b/);
+    for(const required of ['await readCurrentSlothChatForWrite(ref)','await refreshSlothPaidDraft(ref)','await verifyDisk(name)','await listSlothSideBooks()']){
+        assert.ok(body.indexOf(required,first)>first,required);
+    }
+    assert.ok(body.indexOf('await listSlothSideBooks()',first)<body.indexOf('await loadServerWorld(name)',first));
+});
+test('Korean mini-menu labels are complete; picker button contains just the selected icon',()=>{
+    const ko=JSON.parse(file('./locales/ko-kr.json'));
+    for(const [key,label] of Object.entries({Toggle:'미니 메뉴 인풋창에 표시',Position:'미니 메뉴 아이콘 위치',Size:'미니 메뉴 아이콘 크기',Icon:'미니 메뉴 아이콘 선택'}))
+        assert.equal(ko['STMemoryBooks_SlothComposer'+key],label);
+    const html=file('./templates.js'),start=html.indexOf('id="stmb-sloth-icon-trigger"');
+    const button=html.slice(start,html.indexOf('</button>',start));
+    assert.match(button,/fa-\{\{slothComposerIcon.id\}\}/);
+    assert.doesNotMatch(button,/<span|SlothChooseIcon/);
+    assert.match(button,/aria-labelledby="stmb-sloth-composer-icon-label"/);
+});
+test('Sloth Side Prompt settings omit the built-in restore toolbar',()=>{
+    const js=file('./slothSettingsDialogs.js');
+    assert.doesNotMatch(js,/restoreBuiltInSidePromptWriting|SlothRestoreBuiltins/);
+    assert.match(js,/target\.append\(list,add,legacy\)/);
+});

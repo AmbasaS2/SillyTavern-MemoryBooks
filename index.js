@@ -12568,6 +12568,9 @@ async function refreshSlothRoleControls({forceRoles=false} = {}) {
   const sideControls = '#stmb-sloth-side-prompts > .stmb-sloth-controls';
   const oldSide = content.querySelector(sideControls), newSide = fragment.content.querySelector(sideControls);
   if (!!oldSide?.firstElementChild !== !!newSide?.firstElementChild) replace(oldSide,newSide,oldSide?.parentElement);
+  const oldNpc = content.querySelector('#stmb-sloth-npc-settings');
+  const newNpc = fragment.content.querySelector('#stmb-sloth-npc-settings');
+  replace(oldNpc,newNpc,content.querySelector('#stmb-sloth-panel'),content.querySelector('#stmb-sloth-advanced'));
   const oldMaintenance = content.querySelector('#stmb-manage-memories');
   const newMaintenance = fragment.content.querySelector('#stmb-manage-memories');
   if (!!oldMaintenance !== !!newMaintenance) {

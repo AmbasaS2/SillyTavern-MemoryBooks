@@ -15,7 +15,7 @@ import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding,canBindSlothNpcBook,isSloth
 import { getCurrentStmbChatRef, getStmbChatKey } from './stmbJobs.js';
 import { getSlothSideContinuationOptions, resetSlothTrackerCheckpoint, bindExistingSlothNpcBook } from './nexusCollectorRuntime.js';
 import { markStmbPopup } from './utils.js';
-import { saveSlothSharedSideTemplate, removeSlothSharedSideTemplate, restoreBuiltInSidePromptWriting } from './sidePromptsManager.js';
+import { saveSlothSharedSideTemplate, removeSlothSharedSideTemplate } from './sidePromptsManager.js';
 import { usesSlothBranchBooks,slothBranchSideStorageKey,slothBranchSideDestinationAllowed,isReservedSlothBranchBook } from './slothBranchPolicy.js';
 import { getLocalSlothSidePresets } from './slothSidePrompts.js';
 import { getSlothTrackerInterval, normalizeSlothTrackerInterval } from './slothSharedSideLibrary.js';
@@ -498,24 +498,7 @@ export function mountSlothSidePromptSettings(target,settings) {
             toastr.success(t('Custom prompts shared. Reopen the settings to refresh the list.','SlothShareCustomDone'),'STMemoryBooks');
         }catch(error){reportSettingsError(error);}finally{publish.disabled=false;}
     });
-    const toolbar=document.createElement('div');
-    toolbar.className='stmb-side-library-toolbar';
-    const restore=document.createElement('button');
-    restore.type='button';restore.className='menu_button';
-    restore.textContent=t('Recreate built-in prompts','SlothRestoreBuiltins');
-    restore.addEventListener('click',async()=>{
-        restore.disabled=true;
-        try{
-            const warning=t('Restore the built-in shared Side Prompt names, writing instructions and response formats? Custom prompts, execution settings, destinations, and saved lorebook entries are retained. Native Sloth presets are already built in.','SlothRestoreBuiltinsHelp');
-            if(await markStmbPopup(new Popup(html(warning),POPUP_TYPE.CONFIRM,'',{
-                okButton:t('Recreate','SlothRestoreBuiltins'),cancelButton:t('Cancel','Cancel')})).show()!==POPUP_RESULT.AFFIRMATIVE)return;
-            await restoreBuiltInSidePromptWriting();
-            rows.forEach(row=>row.library?.refreshBuiltins());
-            toastr.success(t('Built-in prompts restored.','SlothRestoreBuiltinsDone'),'STMemoryBooks');
-        }catch(error){reportSettingsError(error);}finally{restore.disabled=false;}
-    });
-    toolbar.append(restore);
-    target.append(toolbar,list,add,legacy);
+    target.append(list,add,legacy);
     const rows=[];
     let sequence=0;
     const persistSlots=async()=>{

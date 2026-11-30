@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SLOTH_NPC_RECORDS_ID,listSlothNpcRecords,stageSlothNpcMigration,readSlothNpcChanges,stageSlothNpcChange,hasSlothNpcChatBinding,canBindSlothNpcBook,listSlothNpcAdoptionEntries,stageSlothNpcAdoption,listSlothNpcWorkshopSources,applySlothNpcWorkshopRecall,stageSlothNpcWorkshopCopies,suggestSlothNpcWorkshopAdoptions,buildSlothNpcPrompt } from './slothNpcRecords.js';
 import { scopeNexusWorldInfo,isManagedNexusWorld } from './nexusWorldInfoScope.js';
-import { getSlothSideDestination } from './slothSidePrompts.js';
+import { getSlothSideDestination, getRunnableSlothSidePresets, SLOTH_CREATE_SIDE_BOOK } from './slothSidePrompts.js';
 import { stageSlothSideIdentityRename } from './slothSideIdentity.js';
 
 const ref={type:'character',avatarUrl:'A.png',fileName:'main'};
@@ -179,4 +179,16 @@ test('NPC workshop suggests only one canonical adoption among duplicate names',(
     const existing={entries:{1:{uid:1,comment:'NPC - Imani',content:'First.'},
         2:{uid:2,comment:'NPC 02 - Imani',content:'Second.'}}};
     assert.deepEqual(suggestSlothNpcWorkshopAdoptions(existing,storyKey),[1]);
+});
+
+test('NPC destination is opt-in and cannot auto-create through a legacy sentinel',()=>{
+    const key=JSON.stringify([ref.avatarUrl,SLOTH_NPC_RECORDS_ID]);
+    const settings={moduleSettings:{slothSideCharacterLinks:{[key]:true},slothSideBooks:{}}};
+    assert.deepEqual(getSlothSideDestination(settings,SLOTH_NPC_RECORDS_ID,ref),{book:'',create:false,entry:null});
+    assert.ok(!getRunnableSlothSidePresets(settings,ref).some(p=>p.id===SLOTH_NPC_RECORDS_ID));
+    settings.moduleSettings.slothSideBooks[key]=SLOTH_CREATE_SIDE_BOOK;
+    assert.deepEqual(getSlothSideDestination(settings,SLOTH_NPC_RECORDS_ID,ref),{book:'',create:false,entry:null});
+    assert.ok(!getRunnableSlothSidePresets(settings,ref).some(p=>p.id===SLOTH_NPC_RECORDS_ID));
+    settings.moduleSettings.slothSideBooks[key]=bookName;
+    assert.equal(getRunnableSlothSidePresets(settings,ref).find(p=>p.id===SLOTH_NPC_RECORDS_ID).destination.book,bookName);
 });

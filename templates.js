@@ -82,16 +82,6 @@ export const settingsTemplate = Handlebars.compile(`
                     {{/if}}
                   </select>
                 </label>
-                {{#if slothRoleActive}}
-                <label for="stmb-sloth-role-npc" class="stmb-sloth-npc-role">
-                  <strong data-i18n="STMemoryBooks_SlothNpcRole">NPC lorebook</strong>
-                  <select id="stmb-sloth-role-npc" class="text_pole">
-                    <option value="" data-i18n="STMemoryBooks_SlothUnassigned">Choose a lorebook</option>
-                    {{#if slothNpcMissingName}}<option selected disabled value="{{slothNpcMissingName}}">⚠ {{slothNpcMissingName}}</option>{{/if}}
-                    {{#each slothNpcRoleOptions}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
-                  </select>
-                </label>
-                {{/if}}
               </div>
               {{#if slothSharedBook}}
               <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothSharedBook">This book is already assigned to another character. Choose a separate book for these memories.</p>
@@ -263,6 +253,22 @@ export const settingsTemplate = Handlebars.compile(`
           </div>
           {{/if}}
         </details>
+        {{#if slothRoleActive}}
+        <details id="stmb-sloth-npc-settings" class="stmb-workspace-panel stmb-workspace-drawer">
+          <summary data-i18n="STMemoryBooks_SlothNpcOptionalTitle">NPC management (optional)</summary>
+          <div class="stmb-sloth-role-grid">
+                <label for="stmb-sloth-role-npc" class="stmb-sloth-npc-role">
+                  <strong data-i18n="STMemoryBooks_SlothNpcRole">NPC lorebook</strong>
+                  <select id="stmb-sloth-role-npc" class="text_pole">
+                    <option value="" data-i18n="STMemoryBooks_SlothNpcOptionalNone">Not used</option>
+                    {{#if slothNpcMissingName}}<option selected disabled value="{{slothNpcMissingName}}">⚠ {{slothNpcMissingName}}</option>{{/if}}
+                    {{#each slothNpcRoleOptions}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+                  </select>
+                </label>
+          </div>
+          <small class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothNpcOptionalHelp">Nexus and Memory work without an NPC lorebook. Connect one only if wanted. To create or organize NPC records, use Memory Workshop.</small>
+        </details>
+        {{/if}}
         <details id="stmb-sloth-advanced" class="stmb-workspace-drawer">
           <summary data-i18n="STMemoryBooks_SlothAdvanced">Advanced settings</summary>
           <div class="stmb-sloth-advanced-fields">
@@ -308,7 +314,7 @@ export const settingsTemplate = Handlebars.compile(`
             <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedMiniMenu">Mini menu</h4>
             <label class="checkbox_label">
               <input id="stmb-sloth-composer-enabled" type="checkbox" {{#if slothComposerEnabled}}checked{{/if}}>
-              <span data-i18n="STMemoryBooks_SlothComposerToggle">Show Memory Books mini menu</span>
+              <span data-i18n="STMemoryBooks_SlothComposerToggle">Show mini menu in the input bar</span>
             </label>
             <label for="stmb-sloth-composer-position" class="stmb-sloth-select-row stmb-sloth-compact-field">
               <span data-i18n="STMemoryBooks_SlothComposerPosition">Mini menu icon position</span>
@@ -324,10 +330,10 @@ export const settingsTemplate = Handlebars.compile(`
               </select>
             </label>
             <div class="stmb-sloth-select-row stmb-sloth-icon-field stmb-sloth-compact-field">
-              <span id="stmb-sloth-composer-icon-label" data-i18n="STMemoryBooks_SlothComposerIcon">Mini menu icon</span>
+              <span id="stmb-sloth-composer-icon-label" data-i18n="STMemoryBooks_SlothComposerIcon">Choose mini menu icon</span>
               <button type="button" id="stmb-sloth-icon-trigger" class="menu_button stmb-sloth-composer-picker" aria-labelledby="stmb-sloth-composer-icon-label"
                 aria-expanded="false" aria-controls="stmb-sloth-icon-popover" title="{{slothComposerIcon.title}}">
-                <i class="fa-solid fa-{{slothComposerIcon.id}}" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothChooseIcon">Choose icon</span>
+                <i class="fa-solid fa-{{slothComposerIcon.id}}" aria-hidden="true"></i>
               </button>
               <div id="stmb-sloth-icon-popover" class="stmb-sloth-icon-popover" popover="auto" hidden
                 role="group" aria-labelledby="stmb-sloth-composer-icon-label">
