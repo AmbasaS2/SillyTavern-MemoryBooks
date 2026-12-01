@@ -18,6 +18,7 @@
     "STMemoryBooks_SlothRetconRestoreConfirm": "이 로어북들의 원본 스냅샷을 복원하시겠습니까?",
     "STMemoryBooks_SlothRetconRestored": "원래 기억 로어북을 복원했습니다.",
     "STMemoryBooks_SlothRetconTooLarge": "전체 기억 목록이 너무 크거나 안전하게 검토할 수 없습니다. 아무것도 변경하지 않았습니다.",
+    "STMemoryBooks_SlothRetconApprovedCanon": "기억 정비소에서 승인한 설정을 바꾸려면 새 기억 조작 제안을 검토해 주세요.",
     "STMemoryBooks_SlothRetconInvalid": "수정 제안이 유효하지 않거나 불완전합니다. 아무것도 변경하지 않았습니다.",
     "STMemoryBooks_SlothAutoLinkBusy": "캐릭터 로어북 연결을 저장 중입니다. 저장이 끝나면 다시 선택해 주세요.",
     "STMemoryBooks_SlothSideTranslationAI": "초안 번역 AI",

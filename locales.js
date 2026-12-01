@@ -145,6 +145,7 @@ export const localeData_en = {
     'STMemoryBooks_SlothRetconRestoreConfirm': "Restore the original snapshots of these books?",
     'STMemoryBooks_SlothRetconRestored': "The original memory books were restored.",
     'STMemoryBooks_SlothRetconTooLarge': "The full memory inventory is too large or unavailable for a safe review. Nothing was changed.",
+    'STMemoryBooks_SlothRetconApprovedCanon': 'To change a canon statement approved in the Workshop, review a new memory revision.',
     'STMemoryBooks_SlothRetconInvalid': "The proposed revision was invalid or incomplete. Nothing was changed.",
 
     'STMemoryBooks_SlothReviewAI': 'Summary review AI',

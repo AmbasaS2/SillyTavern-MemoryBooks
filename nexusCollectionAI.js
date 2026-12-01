@@ -496,7 +496,7 @@ function slothNexusGuidance({nexus,plan,settings,initial,characterContext,partia
             'Newer chat messages are outside this input. Only propose grounded durable edits. Do not create or modify Current Continuity or Present Handoff from this historical slice.',
         ] : []),
         'Current Nexus entries (exact UIDs):',source,
-        ...(entries.some(entry=>entry.userRevised)?['Entries marked userRevised state the intentional story canon. Update a revised fact only for an explicit new development; a retelling of the earlier version is not a change.']:[]),
+        ...(entries.some(entry=>entry.userRevised)?['Entries marked userRevised state intentional story canon. Keep the approved Core statement and record explicit new developments separately. A retelling of the earlier version does not change canon.']:[]),
         'New core and continuity titles are exactly "Core Memory" and "Current Continuity" without any subtitle. New Anchor entries use the title "Anchor - Subject" and the existing JSON kind lt. Existing LT and Anchor titles refer to the same role; reuse the matching UID without renaming old entries. Use append_section only for continuity; additional Anchor text uses append.',
         'Keep the complete JSON within the output budget. Patch existing entries with minimal spans. Keep the handoff and durable changes; omit redundant recaps and routine dialogue.',
     ].join('\n\n');
@@ -543,7 +543,10 @@ function readSlothNexusEdits(response, {messages,nexus,settings,initial,partialS
             edits.push(edit);acceptedRawEdits.push(edit);
         } catch (error) {
             pendingEdits.push(response.edits[index]);
-            pendingIssues.push({type:'nexus',row:index+1,reason:String(error?.message||error)});
+            const reason=error?.code==='STMB_SLOTH_WORKSHOP_CANON'
+                ?translate('To change a canon statement approved in the Workshop, review a new memory revision.','STMemoryBooks_SlothRetconApprovedCanon')
+                :String(error?.message||error);
+            pendingIssues.push({type:'nexus',row:index+1,reason});
             console.warn('Skipping collection Nexus edit ' + (index + 1), error);
         }
     }

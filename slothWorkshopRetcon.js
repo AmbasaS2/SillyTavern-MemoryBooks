@@ -9,6 +9,8 @@ const need=(ok,message)=>{if(!ok)throw new Error(message);};
 const canonical=v=>Array.isArray(v)?v.map(canonical):record(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
 const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const markers=text=>String(text).match(/\{\{[^{}\r\n]*\}\}|^[ \t]*@@[^\r\n]*/gmu)||[];
+const validCanonFact=fact=>typeof fact==='string'&&!!fact.trim()&&fact.length<=320&&
+    !/[\r\n]/u.test(fact)&&!markers(fact).length;
 const headings=text=>Array.from(String(text).matchAll(/^[ \t]*(\*\*(?:Timeline|Scene|Result)\*\*|#{1,6}[ \t]+(?:Timeline|Scene|Result))(?=[ \t]*(?::|\r?$))/gimu),
     match=>match[1]);
 export const RETCON_MAX_INSTRUCTION=4000;
@@ -123,10 +125,10 @@ export function validateSlothRetcon(catalog,raw){
     if(raw.canon!=null){
         const row=changes.get(raw.canon?.id),fact=raw.canon?.fact;
         need(row?.entry.role==='nexus'&&row.entry.kind.split('+').includes('core')&&
-            typeof fact==='string'&&fact.trim()&&fact.length<=320&&!/[\r\n]/u.test(fact)&&!markers(fact).length,
-            'Invalid lasting canon statement.');
+            validCanonFact(fact),'Invalid lasting canon statement.');
         const sentence=fact.trim();
-        if(!row.after.includes(sentence))row.after=row.after.trimEnd()+'\n\n'+sentence;
+        if(!row.after.split(/\r?\n/u).some(line=>line.trim()===sentence))row.after=row.after.trimEnd()+'\n\n'+sentence;
+        row.canonFact=sentence;
         need(row.after.length<=Math.max(8000,row.entry.content.length*2),'Invalid revision body.');
     }
     for(const [a,b] of catalog.pairs){
@@ -166,7 +168,10 @@ export function stageSlothRetcon(states,catalog,changes,selectedIds){
         dest.comment=change.title;
         // Source ranges still identify the actual archived chat; this marker
         // distinguishes intentional fictional canon from source-faithful prose.
-        dest.STMB_slothRetcon={version:1};
+        const previousFact=old.STMB_slothRetcon?.canonFact;
+        const canonFact=change.canonFact??(validCanonFact(previousFact)&&
+            change.after.split(/\r?\n/u).some(line=>line.trim()===previousFact)?previousFact:undefined);
+        dest.STMB_slothRetcon={version:1,...(canonFact?{canonFact}:{})};
     }
     return [...staged.values()];
 }
@@ -194,7 +199,12 @@ export function stageSlothRetconRestore(backup,states,storyKey,ref){
             if(equal(next,old))continue;
             need(next&&next.STMB_slothRetcon?.version===1&&typeof next.content==='string'&&next.content.trim()&&equal(markers(next.content),markers(old.content)),'Invalid revision backup entry.');
             validateChange(e,next.content,next.comment);
-            after.entries[e.uid]={...old,content:next.content,comment:next.comment,STMB_slothRetcon:{version:1}};
+            const canonFact=next.STMB_slothRetcon.canonFact;
+            need(canonFact===undefined||(e.role==='nexus'&&e.kind.split('+').includes('core')&&
+                validCanonFact(canonFact)&&next.content.split(/\r?\n/u).some(line=>line.trim()===canonFact)),
+                'Invalid lasting canon statement in revision backup.');
+            after.entries[e.uid]={...old,content:next.content,comment:next.comment,
+                STMB_slothRetcon:{version:1,...(canonFact?{canonFact}:{})}};
             changed++;
         }
         need(changed&&equal(after,b.staged),'Backup contains changes outside the revision contract.');
