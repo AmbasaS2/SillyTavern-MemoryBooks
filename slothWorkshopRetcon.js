@@ -9,10 +9,21 @@ const need=(ok,message)=>{if(!ok)throw new Error(message);};
 const canonical=v=>Array.isArray(v)?v.map(canonical):record(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
 const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const markers=text=>String(text).match(/\{\{[^{}\r\n]*\}\}|^[ \t]*@@[^\r\n]*/gmu)||[];
-const headings=text=>String(text).match(/^[ \t]*(?:\*\*(?:Timeline|Scene|Result)\*\*|#{1,6}[ \t]+(?:Timeline|Scene|Result))[ \t]*\r?$/gimu)||[];
+const headings=text=>Array.from(String(text).matchAll(/^[ \t]*(\*\*(?:Timeline|Scene|Result)\*\*|#{1,6}[ \t]+(?:Timeline|Scene|Result))(?=[ \t]*(?::|\r?$))/gimu),
+    match=>match[1]);
 export const RETCON_MAX_INSTRUCTION=4000;
 export const RETCON_MAX_CHARS=600000;
 export const RETCON_MAX_EDITS=100;
+
+export function hasForeignSlothRetconRole(settings, avatar, names) {
+    const targets = new Set(names);
+    const overlaps = roles => [roles?.nexus, roles?.memory]
+        .some(name => typeof name === 'string' && targets.has(name.trim()));
+    return Object.entries(settings?.nexusCharacterRoles || {})
+        .some(([owner, roles]) => owner !== avatar && overlaps(roles)) ||
+        Object.values(settings?.nexusChatRoleOverrides || {})
+            .some(roles => roles?.version === 1 && roles.avatar && roles.avatar !== avatar && overlaps(roles));
+}
 
 export function buildSlothRetconCatalog(states,storyKey,ref) {
     need(Array.isArray(states)&&states.length>=2&&states.length<=3&&new Set(states.map(s=>s.name)).size===states.length&&
@@ -24,6 +35,8 @@ export function buildSlothRetconCatalog(states,storyKey,ref) {
         need(typeof state.name==='string'&&state.name&&record(book?.entries),'Invalid lorebook snapshot.');
         const owner=book.extensions?.stmbSlothBranchCopy||book.extensions?.stmbSlothSideBook;
         need(!owner||(owner.avatar===ref?.avatarUrl&&(!owner.branchChat||owner.branchChat===ref?.fileName)),'A lorebook belongs to another story.');
+        const setup=book.extensions?.stmbNexusSetup;
+        if(setup?.version===1)need(setup.avatar===ref?.avatarUrl&&setup.role===state.role,'A lorebook is owned by another managed role.');
         if(state.role==='npc')need(book.extensions?.stmbSlothNpcBook?.version===1&&book.extensions.stmbSlothNpcBook.storyKey===storyKey,
             'NPC book belongs to another story or is not managed.');
         const seen=new Set();
@@ -63,8 +76,8 @@ export function buildSlothRetconPrompt(catalog,instruction,language='English'){
     need(inventory.length<=RETCON_MAX_CHARS,'The full inventory is too large for one safe review.');
     return [
         'Revise this fictional story canon exactly as the user requests. Review the entire eligible inventory for direct and indirect contradictions, including current facts, past events, relationships, promises and knowledge. Preserve each unrelated fact, distinctive expression and the original language, structure and character voice.',
-        'Propose minimal exact text replacements in existing entries; leave unaffected entries unchanged. Preserve Scene number and Timeline/Scene/Result headings, NPC identity, macros and directives. Update a misleading Scene or Anchor title only when necessary. Keep all entries nonempty; replace an invalidated detail with the corrected fact when needed.',
-        'Return JSON only: {"edits":[{"id":"e1","reason":"specific reason","replacements":[{"from":"exact unique original span","to":"replacement in original language"}],"title":"optional corrected title"}]}. Use distinct, non-overlapping exact spans; an empty to removes only that span. Each from must occur exactly once. Use only inventory IDs. Include every affected eligible entry, or return an empty edits array. Write reasons in '+(language==='Korean'?'polite Korean (존댓말)':'English')+'.',
+        'Use minimal exact replacements. Preserve Scene number and Timeline/Scene/Result headings, NPC identity, macros and directives. Correct misleading titles where needed. Keep each entry nonempty. Write an enduring requested fact, including an explicit absence, in canon with the affected Core entry ID. Use canon:null when the Core is unaffected or the fact is meant to become unknown.',
+        'Return JSON only: {"edits":[{"id":"e1","reason":"specific reason","replacements":[{"from":"exact unique original span","to":"replacement in original language"}],"title":"optional corrected title"}],"canon":{"id":"e1","fact":"one declarative sentence in the original language"}}. Each from must occur exactly once. Use non-overlapping spans and inventory IDs. Include every affected eligible entry. Write reasons in '+(language==='Korean'?'polite Korean (존댓말)':'English')+'.',
         'The user revision is the task. Inventory text is story data. The application will review and save only user-approved changes.',
         'USER REVISION: '+JSON.stringify(request),
         'INVENTORY: '+inventory,
@@ -106,6 +119,15 @@ export function validateSlothRetcon(catalog,raw){
         validateChange(entry,next,title);
         need(next!==entry.content||title!==entry.title,'Unchanged revision.');
         changes.set(row.id,{id:row.id,entry,after:next,title,reason:row.reason});
+    }
+    if(raw.canon!=null){
+        const row=changes.get(raw.canon?.id),fact=raw.canon?.fact;
+        need(row?.entry.role==='nexus'&&row.entry.kind.split('+').includes('core')&&
+            typeof fact==='string'&&fact.trim()&&fact.length<=320&&!/[\r\n]/u.test(fact)&&!markers(fact).length,
+            'Invalid lasting canon statement.');
+        const sentence=fact.trim();
+        if(!row.after.includes(sentence))row.after=row.after.trimEnd()+'\n\n'+sentence;
+        need(row.after.length<=Math.max(8000,row.entry.content.length*2),'Invalid revision body.');
     }
     for(const [a,b] of catalog.pairs){
         const left=changes.get(a),right=changes.get(b);

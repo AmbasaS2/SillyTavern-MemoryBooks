@@ -26,7 +26,7 @@ import { escapeHtml } from '../../../utils.js';
 import { translate, getCurrentLocale } from '../../../i18n.js';
 import { wireSideDraftTranslation } from './slothSideDraftTranslation.js';
 import { createSlothWorkshopTranslationSession } from './slothWorkshopDraftTranslation.js';
-import { RETCON_MAX_INSTRUCTION, buildSlothRetconCatalog, stageSlothRetcon, makeSlothRetconBackup, stageSlothRetconRestore } from './slothWorkshopRetcon.js';
+import { RETCON_MAX_INSTRUCTION, hasForeignSlothRetconRole, buildSlothRetconCatalog, stageSlothRetcon, makeSlothRetconBackup, stageSlothRetconRestore } from './slothWorkshopRetcon.js';
 import { getCurrentStmbChatRef, getStmbChatKey, patchStmbMetadataForChatRef, setSlothCollectionProgress, withStmbWriteLane } from './stmbJobs.js';
 import { getSceneMarkers } from './sceneManager.js';
 import { waitForProgressChatSave } from './stmbProgress.js';
@@ -2141,13 +2141,14 @@ async function withSlothRetconScope(options,task){
         const npc=getSlothSideDestination(settings,SLOTH_NPC_RECORDS_ID,ref).book;
         const storyKey=slothSideStoryKey(ref,roles);
         const specs=[{role:'nexus',name:roles.nexus},{role:'memory',name:roles.memory},...(npc?[{role:'npc',name:npc}]:[])];
+        const names=specs.map(spec=>spec.name);
         const verifyOrigin=()=>{
             signal?.throwIfAborted();
             assertSlothBookRoles(ref,roles);assertSideRenameReady(ref);
             const live=extension_settings.STMemoryBooks;
             if(ref.type!=='character'||!ref.fileName||!storyKey||isSlothRoleSyncPending()||
                 getMemoryBooksMode(live,ref,key)!=='sloth'||getSlothSideDestination(live,SLOTH_NPC_RECORDS_ID,ref).book!==npc||
-                new Set(specs.map(s=>s.name)).size!==specs.length||getSlothSourceConflict(getSceneMarkers(),key)||
+                new Set(names).size!==specs.length||hasForeignSlothRetconRole(live,ref.avatarUrl,names)||getSlothSourceConflict(getSceneMarkers(),key)||
                 (npc&&(!canBindSlothNpcBook(live,ref,npc,usesSlothBranchBooks(live,ref,key)||hasSlothNpcChatBinding(live,ref,key))||
                     isReservedSlothBranchBook(live,key,npc,usesSlothBranchBooks(live,ref,key))||
                     !getActiveNexusRoleContext(live).linkedBooks.includes(npc))))throw retconError();
@@ -2157,7 +2158,8 @@ async function withSlothRetconScope(options,task){
             const disk=(await readNexusSetupSettings()).extensions;
             const pair=getNexusChatRoleOverride(disk?.nexusChatRoleOverrides,ref,key)||getCharacterNexusRoles(disk?.nexusCharacterRoles,ref.avatarUrl);
             if(pair.invalid||pair.nexus!==roles.nexus||pair.memory!==roles.memory||
-                getSlothSideDestination(disk,SLOTH_NPC_RECORDS_ID,ref).book!==npc)throw retconError();
+                getSlothSideDestination(disk,SLOTH_NPC_RECORDS_ID,ref).book!==npc||
+                hasForeignSlothRetconRole(disk,ref.avatarUrl,names))throw retconError();
             verifyOrigin();
         };
         const verifyRecovery=async()=>{

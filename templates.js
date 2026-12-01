@@ -449,8 +449,7 @@ export const settingsTemplate = Handlebars.compile(`
               <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-ai-heading">
                 <h4 id="stmb-workshop-ai-heading" data-i18n="STMemoryBooks_SlothWorkshopAI">Memory analysis</h4>
                 <div class="stmb-workshop-action-list"><button type="button" class="stmb-workshop-action" data-stmb-sloth-action="nexus-health-review"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothHealthReviewTitle">AI memory review and cleanup</span></button>
-                <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="retcon"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRetconTitle">Memory revision</span></button>
-                <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="retcon-restore"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRetconRestore">Restore revision backup</span></button></div>
+                <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="retcon"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRetconTitle">Memory revision</span></button></div>
               </section>
               <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-manual-heading">
                 <h4 id="stmb-workshop-manual-heading" data-i18n="STMemoryBooks_SlothWorkshopManual">Scene maintenance</h4>
@@ -476,6 +475,7 @@ export const settingsTemplate = Handlebars.compile(`
                 <div class="stmb-workshop-action-list">
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="recall-apply"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRecallApplyExisting">Change existing memory injection</span></button>
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="undo-latest"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothUndoLatest">Undo latest verified collection</span></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="retcon-restore"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRetconRestore">Restore revision backup</span></button>
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="legacy-coverage"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothLegacyCoverage">Register previously summarized ranges</span></button>
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="npc-migrate"><i class="fa-solid fa-address-book" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothNpcMigrateAction">Manage NPCs</span></button>
                 </div>

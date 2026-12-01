@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildSlothRetconCatalog,buildSlothRetconPrompt,validateSlothRetcon,stageSlothRetcon,makeSlothRetconBackup,stageSlothRetconRestore} from './slothWorkshopRetcon.js';
+import {hasForeignSlothRetconRole,buildSlothRetconCatalog,buildSlothRetconPrompt,validateSlothRetcon,stageSlothRetcon,makeSlothRetconBackup,stageSlothRetconRestore} from './slothWorkshopRetcon.js';
 const story='synthetic-story',ref={avatarUrl:'synthetic.png',fileName:'one'};
 function fixture(){
     return [{role:'nexus',name:'Nexus',original:{entries:{
@@ -41,6 +41,26 @@ test('invalid ids, ambiguous or overlapping spans, macros and scene identity fai
     }
     assert.deepEqual(validateSlothRetcon(c,{edits:[]}),[]);
 });
+test('inline scene headings and managed book ownership survive a revision',()=>{
+    const states=fixture();
+    states[1].original.entries[0].content=states[1].original.entries[0].content.replace('**Timeline**\nPast','**Timeline**: Past');
+    const scene=buildSlothRetconCatalog(states,story,ref);
+    assert.throws(()=>validateSlothRetcon(scene,{edits:[edit('e3','**Timeline**: ','')]}),/structure/);
+    assert.equal(validateSlothRetcon(scene,{edits:[edit('e3','Past','Last spring')]}).length,1);
+    states[0].original.extensions={stmbNexusSetup:{version:1,avatar:'different.png',role:'nexus'}};
+    assert.throws(()=>buildSlothRetconCatalog(states,story,ref),/owned by another/);
+    states[0].original.extensions.stmbNexusSetup.avatar=ref.avatarUrl;
+    assert.equal(buildSlothRetconCatalog(states,story,ref).entries.length,3);
+});
+test('an explicit new canon is part of the same reviewed Core change and never a detached write',()=>{
+    const states=fixture(),catalog=buildSlothRetconCatalog(states,story,ref);
+    const raw={edits:[edit('e1','They visited the coast.','')],canon:{id:'e1',fact:'They never visited the coast together.'}};
+    const changes=validateSlothRetcon(catalog,raw);
+    assert.equal(changes[0].after,'They share a studio.\n\nThey never visited the coast together.');
+    assert.throws(()=>validateSlothRetcon(catalog,{...raw,canon:{...raw.canon,id:'e2'}}),/canon/);
+    assert.throws(()=>validateSlothRetcon(catalog,{...raw,canon:{...raw.canon,fact:'{{user}}'}}),/canon/);
+    assert.equal(states[0].original.entries[0].content,'They share a studio. They visited the coast.');
+});
 test('shared exact NPC migration copies must be revised together',()=>{
     const states=fixture();
     states.push({role:'npc',name:'NPC',original:{extensions:{stmbSlothNpcBook:{version:1,storyKey:story}},entries:{0:{uid:0,comment:'Lee',content:'Lee lives near the coast.',STMB_slothNpcRecord:{version:1,storyKey:story,origin:{book:'Nexus',uid:1}}}}}});
@@ -61,4 +81,17 @@ test('only selected proposed entries change; backup rejects altered nonrevision 
     const current=[{...staged[0],original:staged[0].staged},states[1]];
     const invalid=structuredClone(backup);invalid.books[0].original.entries[2].content='tampered';
     assert.throws(()=>stageSlothRetconRestore(invalid,current,story,ref),/outside/);
+});
+
+test('revision protects a book assigned to another character while allowing the current story role',()=>{
+    const names=['Nexus','Memory'], avatar=ref.avatarUrl;
+    const settings={nexusCharacterRoles:{[avatar]:{nexus:names[0]}},nexusChatRoleOverrides:{}};
+    assert.equal(hasForeignSlothRetconRole(settings,avatar,names),false);
+    settings.nexusChatRoleOverrides.current={version:1,avatar,memory:names[1]};
+    assert.equal(hasForeignSlothRetconRole(settings,avatar,names),false);
+    settings.nexusChatRoleOverrides.foreign={version:1,avatar:'other.png',memory:names[1]};
+    assert.equal(hasForeignSlothRetconRole(settings,avatar,names),true);
+    delete settings.nexusChatRoleOverrides.foreign;
+    settings.nexusCharacterRoles['other.png']={nexus:names[0]};
+    assert.equal(hasForeignSlothRetconRole(settings,avatar,names),true);
 });

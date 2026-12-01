@@ -181,7 +181,7 @@ test('Memory Workshop groups existing actions without extra rendering and only L
     assert.doesNotMatch(block,/class="menu_button"/);
     assert.match(file('./index.js'),/replace\(oldMaintenance,newMaintenance,content\.querySelector\('#stmb-sloth-panel'\)\);/);
     assert.deepEqual([...block.matchAll(/data-stmb-sloth-action="([^"]+)"/g)].map(m=>m[1]),[
-        'nexus-health','nexus-health-review','retcon','retcon-restore','merge','split','compress','recall-apply','undo-latest','legacy-coverage','npc-migrate']);
+        'nexus-health','nexus-health-review','retcon','merge','split','compress','recall-apply','undo-latest','retcon-restore','legacy-coverage','npc-migrate']);
     assert.equal((block.match(/class="stmb-workshop-tools"/g)||[]).length,3);
     assert.doesNotMatch(block,/\bon(?:click|toggle)=|MutationObserver|ResizeObserver|setInterval|requestAnimationFrame/);
     const js=file('./index.js');

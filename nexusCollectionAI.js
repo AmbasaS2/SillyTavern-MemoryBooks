@@ -467,7 +467,8 @@ function slothNexusGuidance({nexus,plan,settings,initial,characterContext,partia
         if(roles.length&&!roles.some(role=>['core','continuity','lt'].includes(role)))return [];
         return [{uid:e.uid,title:e.comment,body:protectedEntry?'[protected; not included]':e.content,
             roles,legacyLayout,protected:protectedEntry,constant:e.constant,disabled:e.disable,
-            position:e.position,outletName:e.outletName}];
+            position:e.position,outletName:e.outletName,
+            ...(e.STMB_slothRetcon?.version===1?{userRevised:true}:{})}];
     });
     const source=JSON.stringify(entries);
     return [
@@ -495,6 +496,7 @@ function slothNexusGuidance({nexus,plan,settings,initial,characterContext,partia
             'Newer chat messages are outside this input. Only propose grounded durable edits. Do not create or modify Current Continuity or Present Handoff from this historical slice.',
         ] : []),
         'Current Nexus entries (exact UIDs):',source,
+        ...(entries.some(entry=>entry.userRevised)?['Entries marked userRevised state the intentional story canon. Update a revised fact only for an explicit new development; a retelling of the earlier version is not a change.']:[]),
         'New core and continuity titles are exactly "Core Memory" and "Current Continuity" without any subtitle. New Anchor entries use the title "Anchor - Subject" and the existing JSON kind lt. Existing LT and Anchor titles refer to the same role; reuse the matching UID without renaming old entries. Use append_section only for continuity; additional Anchor text uses append.',
         'Keep the complete JSON within the output budget. Patch existing entries with minimal spans. Keep the handoff and durable changes; omit redundant recaps and routine dialogue.',
     ].join('\n\n');

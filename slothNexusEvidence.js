@@ -88,6 +88,10 @@ export function assertSlothNexusEvidence(edit,nexus,source,policyVersion=1){
             throw new Error('Sensitive Nexus evidence does not match its cited original message.');
         if(policyVersion===4)citations.push(source.get(id));
     }
-    if(policyVersion===4&&String(edit?.kind??'').trim().toLowerCase()==='lt'&&hasDirectKnowledgeContradiction(edit,citations))
-        throw new Error('The cited source directly contradicts this Anchor knowledge claim. Correct the claim or evidence.');
+    if(policyVersion===4&&hasDirectKnowledgeContradiction(edit,citations)){
+        const kind=String(edit?.kind??'').trim().toLowerCase();
+        throw new Error(kind==='lt'
+            ?'The cited source directly contradicts this Anchor knowledge claim. Correct the claim or evidence.'
+            :'Sensitive Nexus evidence does not match its cited original message.');
+    }
 }
