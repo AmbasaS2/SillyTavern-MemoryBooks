@@ -2091,3 +2091,26 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 
 .popup.stmb-popup .stmb-workshop-translation-heading .checkbox_label { flex:1 1 0; min-width:0; margin:0; }
 .popup.stmb-popup .stmb-workshop-item-header > .stmb-workshop-translate-button { margin-inline-start:auto; }
+
+/* Retcon only: compact checkboxes, native disclosure and full-width preview.
+   No global handlers or size observers. Keep the translation button out of
+   the title so long book/Scene names can wrap naturally. */
+.popup.stmb-popup .stmb-retcon-review { gap:9px; }
+.popup.stmb-popup .stmb-retcon-selection { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.popup.stmb-popup .stmb-retcon-selection .checkbox_label { margin:0; }
+.popup.stmb-popup .stmb-retcon-list { display:grid; gap:7px; min-width:0; }
+.popup.stmb-popup .stmb-retcon-card { position:relative; border:1px solid var(--SmartThemeBorderColor); border-radius:7px; padding:8px 10px; min-width:0; }
+.popup.stmb-popup .stmb-retcon-card > input { position:absolute; inset-inline-start:10px; top:12px; width:16px; height:16px; margin:0; }
+.popup.stmb-popup .stmb-retcon-details { min-width:0; }
+.popup.stmb-popup .stmb-retcon-details > summary { display:flex; align-items:center; gap:8px; padding-inline-start:25px; min-height:30px; cursor:pointer; list-style:none; }
+.popup.stmb-popup .stmb-retcon-details > summary::-webkit-details-marker { display:none; }
+.popup.stmb-popup .stmb-retcon-title { display:grid; gap:2px; min-width:0; flex:1; overflow-wrap:anywhere; }
+.popup.stmb-popup .stmb-retcon-title small { font-size:.8em; opacity:.75; }
+.popup.stmb-popup .stmb-retcon-details > summary > i { flex:none; font-size:.8em; opacity:.7; }
+.popup.stmb-popup .stmb-retcon-details[open] > summary > i { transform:rotate(180deg); }
+.popup.stmb-popup .stmb-retcon-detail-body { display:grid; gap:5px; min-width:0; padding-block-start:6px; }
+.popup.stmb-popup .stmb-retcon-detail-body [data-stmb-workshop-translation-toolbar] { display:flex; justify-content:flex-end; min-width:0; }
+.popup.stmb-popup .stmb-retcon-detail-body :is(p,.stmb-retcon-title-change) { margin:0; overflow-wrap:anywhere; }
+.popup.stmb-popup .stmb-retcon-detail-body .stmb-workshop-translated-text:not(textarea) { background:transparent; border:0; padding:0; font:inherit; line-height:1.4; }
+.popup.stmb-popup .stmb-retcon-detail-body pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:32vh; overflow:auto; font:inherit; line-height:1.4; }
+.popup.stmb-popup .stmb-retcon-review [hidden] { display:none !important; }

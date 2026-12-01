@@ -25,7 +25,7 @@ const messageDigest=(hash,m)=>digest(hash,[m?.name,m?.mes,m?.is_user,m?.is_syste
 const rangeEnd=(ranges)=>Array.isArray(ranges)?Math.max(-1,...ranges.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isSafeInteger)).map(p=>p[1])):-1;
 const receiptBefore=r=>{if(!r)return null;const copy=structuredClone(r);delete copy.undoTransactionId;return copy;};
 
-function bookInverse(state,hash){
+export function bookInverse(state,hash){
     const {name,original,staged}=state;
     if(typeof name!=='string'||!name||!isBook(original)||!isBook(staged)||!same(header(original),header(staged)))throw Error('Unsupported undo book change.');
     const entries=[];
@@ -35,7 +35,7 @@ function bookInverse(state,hash){
     }
     return {name,before:digest(hash,original),after:digest(hash,staged),entries};
 }
-function invert(book,record,hash){
+export function invert(book,record,hash){
     if(!isBook(book)||digest(hash,book)!==record.after)throw Error('A lorebook changed after collection: '+record.name);
     const staged=structuredClone(book);
     for(const [key,exists,entry] of record.entries){
