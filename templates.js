@@ -1095,7 +1095,7 @@ export const advancedOptionsTemplate = Handlebars.compile(`
             <small data-i18n="STMemoryBooks_ChangeProfileDesc">Change the profile to use different base settings.</small>
             <select id="stmb-profile-select-advanced" class="text_pole">
                 {{#each profiles}}
-                <option value="{{@index}}" {{#if isDefault}}selected{{/if}}>{{name}}{{#if isDefault}} (Default){{/if}}</option>
+                <option value="{{@index}}" {{#if isSelected}}selected{{/if}}>{{name}}{{#if isDefault}} (Default){{/if}}</option>
                 {{/each}}
             </select>
         </label>

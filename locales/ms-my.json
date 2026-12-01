@@ -2301,5 +2301,7 @@
     "\"${0}\" is already enabled.": "\"${0}\" sudah aktif.",
     "\"${0}\" is already disabled.": "\"${0}\" sudah tidak aktif.",
     "Enabled \"${0}\".": "\"${0}\" diaktifkan.",
-    "Disabled \"${0}\".": "\"${0}\" dinyahaktifkan."
+    "Disabled \"${0}\".": "\"${0}\" dinyahaktifkan.",
+    "STMemoryBooks_Consolidation_DefaultPrompt": "Prom konsolidasi lalai",
+    "STMemoryBooks_Consolidation_DefaultPromptHelp": "Pilih konsolidasi tunggal atau berbilang sebagai prom awal untuk dialog konsolidasi akan datang. Anda boleh mengubahnya bagi setiap pelaksanaan."
 }

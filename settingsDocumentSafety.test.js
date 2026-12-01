@@ -271,3 +271,19 @@ test('context: explicit opening discovers a file created after a cached missing 
     h.files.set(h.fixture.name,JSON.stringify(contextDoc()));
     assert.equal((await h.list()).length,2);assert.equal(h.writes(),0);
 });
+
+test('summary: passive profile preview never creates or overwrites a prompt document', async()=>{
+    const f=fixtures[0], h=harness(f,null);
+    assert.equal(await h.api.getPrompt('summary',null,{readOnly:true}),'Built in summary');
+    assert.equal(h.writes(),0);
+    const count=h.calls.length;
+    assert.equal(await h.api.getPrompt('summary',null,{readOnly:true}),'Built in summary');
+    assert.equal(h.calls.length,count);
+    await h.list();assert.equal(h.writes(),1);
+    const existing=harness(f);
+    assert.equal(await existing.api.getPrompt('a',null,{readOnly:true}),'A original');
+    assert.equal(existing.writes(),0);
+    const invalid=harness(f,'{broken');
+    await assert.rejects(invalid.api.getPrompt('a',null,{readOnly:true}));
+    assert.equal(invalid.writes(),0);
+});
