@@ -11,18 +11,33 @@ import {createTokenLedger} from '../../ordering/jevMetrics.mjs';
 import {connectStloMetrics} from '../../info/stlo-metrics-link.mjs';
 
 test('actual Manager writer path and both reader implementations agree for Korean, Unicode and same-title books',async()=>{
-    assert.equal(readFileSync(new URL('../lore-manager-translations.js',import.meta.url),'utf8'),readFileSync(new URL('../../info/lore-manager-translations.js',import.meta.url),'utf8'));
     for(const book of ['일반 세계관','A Rose & A Rose','🦊狐🦊','A','B','é','é']){
         const path=translationBookPath(book);
         for(const api of [mb,wi]){
             assert.equal(api.managerTranslationBookPath(book),path);
-            const snapshot={format:TRANSLATION_STORE_FORMAT,book,revision:1,records:{},pairs:{}};
+            const key=book+'\u241f3';
+            const original={world:book,uid:3,comment:'Archive',content:'a'};
+            const snapshot={format:TRANSLATION_STORE_FORMAT,book,revision:1,records:{
+                [key]:{language:'Korean',sourceHash:'1r9wi7g_1',text:'Translated body',fields:{
+                    comment:{source:'Archive',text:'Translated title'},
+                }},
+            },pairs:{[key]:{translationLanguage:'Korean'}}};
             let calls=0;
             assert.deepEqual(await api.readManagerTranslationBook(book,async(url,options)=>{
                 calls++;assert.equal(url,path);assert.equal(options.cache,'no-store');
                 return {ok:true,json:async()=>snapshot};
             }),snapshot);
             assert.equal(calls,1);
+            assert.equal(api.managerTranslatedTitle(original,snapshot),'Translated title');
+            assert.equal(api.managerTranslatedBody(original,snapshot),'Translated body');
+            assert.equal(api.managerTranslatedTitle({...original,comment:'Edited'},snapshot),'');
+            assert.equal(api.managerTranslatedBody({...original,content:'b'},snapshot),null);
+            const otherLanguage={...snapshot,pairs:{[key]:{translationLanguage:'English'}}};
+            assert.equal(api.managerTranslatedTitle(original,otherLanguage),'');
+            assert.equal(api.managerTranslatedBody(original,otherLanguage),null);
+            assert.equal(await api.readManagerTranslationBook(book,async()=>({
+                ok:true,json:async()=>({...snapshot,book:book+' (different)'}),
+            })),null);
         }
     }
 });

@@ -111,6 +111,41 @@ test('unique verbatim closure inside an event repairs its wrong message ID',()=>
         [0,1,2],{originalMessages:[{id:0,mes:'Question'},{id:1,mes:'The exact answer.'},{id:2,mes:'Reaction'}]});
     assert.equal(p.events[0].closure.messageId,1);
 });
+test('a model-added quotation wrapper can be removed without editing the cited original',()=>{
+    const exact='The gate is closed.';
+    const raw={events:[{...event([0,1]),closure:{messageId:1,quote:'“'+exact+'”'}}]};
+    const originals=[{id:0,mes:'Mara pointed at the latch.'},{id:1,mes:'Ellis reported: '+exact}];
+    const p=normalizeSingleSlothPlan(raw,[0,1],{originalMessages:originals});
+    assert.deepEqual(p.events[0].closure,{messageId:1,quote:exact});
+    assert.equal(raw.events[0].closure.quote,'“'+exact+'”');
+});
+test('wrapper repair never guesses a speaker, a changed word, a short phrase or an ambiguous occurrence',()=>{
+    const exact='The gate is closed.';
+    const raw={events:[{...event([0,1]),closure:{messageId:1,quote:'“'+exact+'”'}}]};
+    for(const [id,quote,ending] of [[0,'“'+exact+'”',exact],[2,'“'+exact+'”',exact],
+        [1,'“The gate is open.”',exact],[1,'“closed”',exact],[1,'“'+exact+'”',exact+' '+exact],
+        [1,'“'+exact+'»',exact]]){
+        raw.events[0].closure={messageId:id,quote};
+        const p=normalizeSingleSlothPlan(raw,[0,1,2],{originalMessages:[
+            {id:0,mes:'Previous speaker proposes closing it.'},{id:1,mes:ending},{id:2,mes:'Unrelated reaction.'}]});
+        assert.equal(p.events.length,0);
+        assert.equal(p.issues.length,1);
+        assert.deepEqual(finalize(p).pendingRanges,[[0,2]]);
+    }
+});
+test('replaying a wrapper repair keeps the prior Scene frozen and later source pending',()=>{
+    const saved={...event([0,0],'Earlier'),id:'event-1',segments:[[0,0]],messageIds:[0],
+        closure:{messageId:0,quote:'They found the key.'},content:'Previous saved Scene.'};
+    const corrected={...event([1,1],'Later'),closure:{messageId:1,quote:'“They opened the gate.”'}};
+    const draft={events:[corrected,open([2,2])],edits:[]};
+    const messages=['They found the key.','They opened the gate.','They had yet to search inside.']
+        .map((mes,id)=>({id,mes}));
+    const p=normalizeSingleSlothPlan(joinSlothRecoveryScenes(draft,[saved]),[0,1,2],{originalMessages:messages});
+    const out=finalizeSingleSlothScenes(p,new Map([[saved.id,saved],['event-2',{...p.events[1],content:'New Scene.'}]]));
+    assert.deepEqual(out.scenes.map(s=>s.content),['Previous saved Scene.','New Scene.']);
+    assert.deepEqual(out.pendingRanges,[[2,2]]);
+    assert.equal(draft.events[0].closure.quote,'“They opened the gate.”');
+});
 test('partial replay requires the postcommit books and original source, not the reduced pending scope',()=>{
     const record={version:1,raw:'{"events":[],"edits":[]}',binding:{chatKey:'A',roles:{nexus:'N',memory:'M'},fingerprint:[30,'src']},
         partial:{version:1,sourceIds:[0,1,2,3],chunkIds:[0,1,2],books:[[10,'n'],[20,'m']],lockedScenes:[],committedEdits:[]}};

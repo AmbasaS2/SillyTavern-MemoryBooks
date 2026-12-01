@@ -20,6 +20,7 @@ import { groupSlothSourceWindows, slothSourceRanges, validateNexusEventPlan, inc
 import { validateSlothEventWindowEvidence, validateSlothNexusWindowEvidence } from './nexusEditEvidence.js';
 import { assertSlothNexusEvidence } from './slothNexusEvidence.js';
 import { buildSlothHealthReviewPrompt, validateSlothHealthReview } from './slothNexusHealthReview.js';
+import { buildSlothRetconPrompt, validateSlothRetcon } from './slothWorkshopRetcon.js';
 import { buildNexusSceneMergeCatalog, validateNexusSceneMergeCandidates } from './nexusSceneMergeProposals.js';
 import { validateSlothLegacyContinuityProposal } from './nexusLegacySemantic.js';
 import {validateNexusSceneSplitProposal} from './nexusSceneSplit.js';
@@ -138,7 +139,7 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
     return async (prompt,phase,parse=parseStrictJSON)=>{
         if(signal?.aborted)throw new Error('Collection cancelled.');
         let estimate=null;
-        const beforeRequest=['Single collection','Summary review','Nexus health review'].includes(phase)?async request=>{
+        const beforeRequest=(['Single collection','Summary review','Nexus health review'].includes(phase)||phase==='Memory revision')?async request=>{
             estimate=await preflightSingleSlothCollection(request,signal);
             verifyOrigin();
             return estimate;
@@ -156,7 +157,7 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
         const {text,full}=response;
         if(signal?.aborted)throw new Error('Collection cancelled.');
         if(full?.error)throw new Error(translate('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed'),{cause:full.error});
-        if(phase==='Side draft translation')assertProviderDidNotTruncate(full,text);
+        if(phase==='Side draft translation'||phase==='Memory revision')assertProviderDidNotTruncate(full,text);
         onUsage(full?.usage,phase,estimate);
         return parse(text,phase);
     };
@@ -466,7 +467,8 @@ function slothNexusGuidance({nexus,plan,settings,initial,characterContext,partia
         if(roles.length&&!roles.some(role=>['core','continuity','lt'].includes(role)))return [];
         return [{uid:e.uid,title:e.comment,body:protectedEntry?'[protected; not included]':e.content,
             roles,legacyLayout,protected:protectedEntry,constant:e.constant,disabled:e.disable,
-            position:e.position,outletName:e.outletName}];
+            position:e.position,outletName:e.outletName,
+            ...(e.STMB_slothRetcon?.version===1?{userRevised:true}:{})}];
     });
     const source=JSON.stringify(entries);
     return [
@@ -494,6 +496,7 @@ function slothNexusGuidance({nexus,plan,settings,initial,characterContext,partia
             'Newer chat messages are outside this input. Only propose grounded durable edits. Do not create or modify Current Continuity or Present Handoff from this historical slice.',
         ] : []),
         'Current Nexus entries (exact UIDs):',source,
+        ...(entries.some(entry=>entry.userRevised)?['Entries marked userRevised state intentional story canon. Keep the approved Core statement and record explicit new developments separately. A retelling of the earlier version does not change canon.']:[]),
         'New core and continuity titles are exactly "Core Memory" and "Current Continuity" without any subtitle. New Anchor entries use the title "Anchor - Subject" and the existing JSON kind lt. Existing LT and Anchor titles refer to the same role; reuse the matching UID without renaming old entries. Use append_section only for continuity; additional Anchor text uses append.',
         'Keep the complete JSON within the output budget. Patch existing entries with minimal spans. Keep the handoff and durable changes; omit redundant recaps and routine dialogue.',
     ].join('\n\n');
@@ -540,7 +543,10 @@ function readSlothNexusEdits(response, {messages,nexus,settings,initial,partialS
             edits.push(edit);acceptedRawEdits.push(edit);
         } catch (error) {
             pendingEdits.push(response.edits[index]);
-            pendingIssues.push({type:'nexus',row:index+1,reason:String(error?.message||error)});
+            const reason=error?.code==='STMB_SLOTH_WORKSHOP_CANON'
+                ?translate('To change a canon statement approved in the Workshop, review a new memory revision.','STMemoryBooks_SlothRetconApprovedCanon')
+                :String(error?.message||error);
+            pendingIssues.push({type:'nexus',row:index+1,reason});
             console.warn('Skipping collection Nexus edit ' + (index + 1), error);
         }
     }
@@ -988,6 +994,20 @@ export async function suggestSlothNexusHealthReview({catalog,profile,settings,si
     const raw=await ask(prompt,'Nexus health review');
     verifyOrigin();
     return validateSlothHealthReview(catalog,raw);
+}
+
+// Explicit story revision uses the Workshop connection and the same bounded
+// request preflight. It is independent of normal source-grounded collection.
+export async function suggestSlothRetcon({catalog,instruction,profile,settings,signal,verifyOrigin,language}){
+    let prompt;
+    try{prompt=buildSlothRetconPrompt(catalog,instruction,language);}
+    catch(cause){throw new Error(translate('The full memory inventory is too large or unavailable for a safe review. Nothing was changed.','STMemoryBooks_SlothRetconTooLarge'),{cause});}
+    verifyOrigin();
+    const ask=requester(profile,settings,signal,true,()=>{},verifyOrigin);
+    const raw=await ask(prompt,'Memory revision');
+    verifyOrigin();
+    try{return validateSlothRetcon(catalog,raw);}
+    catch(cause){throw new Error(translate('The proposed revision was invalid or incomplete. Nothing was changed.','STMemoryBooks_SlothRetconInvalid'),{cause});}
 }
 
 // Optional preview only; use the explicitly resolved translation connection.

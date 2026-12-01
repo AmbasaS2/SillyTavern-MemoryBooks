@@ -169,6 +169,18 @@ function sourceFor(row,sourceIds) {
     const ids=[...known].sort((a,b)=>a-b);
     return {ids,invalid:invalid||!ids.length,unknown:unknown||!ids.length};
 }
+
+function unwrapClosureQuote(quote, original) {
+    if (typeof original!=='string') return '';
+    const pairs={'"':'"','“':'”','‘':'’','「':'」','『':'』'};
+    const closer=pairs[quote[0]];
+    if (!closer||!quote.endsWith(closer)) return '';
+    const inner=quote.slice(1,-1).trim();
+    if (inner.length<8||Object.hasOwn(pairs,inner[0])||Object.values(pairs).includes(inner.at(-1))) return '';
+    const start=original.indexOf(inner);
+    return start>=0&&start===original.lastIndexOf(inner)?inner:'';
+}
+
 export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[]}={}) {
     if (!record(raw)||!Array.isArray(sourceIds)||!sourceIds.length||
         sourceIds.some((id,i)=>!Number.isSafeInteger(id)||id<0||(i&&id<=sourceIds[i-1]))) {
@@ -196,14 +208,21 @@ export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[]}={})
             continue;
         }
         const title=(text(row.title)||result).slice(0,180);
-        const closure=row.closure,quote=text(closure?.quote);
+        const closure=row.closure;
+        let quote=text(closure?.quote);
         let id=int(closure?.messageId);
         const matches=quote?range.ids.filter(sourceId=>typeof originals.get(sourceId)==='string'&&
             originals.get(sourceId).includes(quote)):[];
         // Correct only a uniquely identifiable verbatim quote within the event.
         if(!matches.includes(id)&&matches.length===1&&
             (quote.length>=8||quote===originals.get(matches[0]).trim())) id=matches[0];
-        const verified=matches.includes(id);
+        let verified=matches.includes(id);
+        if(!verified&&range.ids.includes(id)){
+            // A model may supply dialogue delimiters that are not in the
+            // source. Only accept the intact interior on its declared turn.
+            const verbatim=unwrapClosureQuote(quote,originals.get(id));
+            if(verbatim){quote=verbatim;verified=true;}
+        }
         // A supplied but contradictory closure is a local evidence failure,
         // not a reason to discard other scenes or consume this source range.
         // Old drafts with no closure remain compatible; the prompt encourages

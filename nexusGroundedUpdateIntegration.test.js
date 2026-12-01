@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {stageNexusEdits} from './nexusCollectionPolicy.js';
 import {commitSlothNexusMigration} from './nexusLegacyMigrationCommit.js';
+import {assertSlothNexusEvidence} from './slothNexusEvidence.js';
 
 const source=[
     {id:5,name:'A',mes:'I still cannot use my injured left arm.',is_user:false},
@@ -66,6 +67,31 @@ test('no-op and repeated append are blocked before any World Info write',()=>{
         text:'A has an injured left arm.',
     }],mk),/no change/);
     assert.deepEqual(original,nexus());
+});
+
+test('knowledge deltas cannot reverse an exact cited fact, and verified repeat updates keep existing roles',()=>{
+    const original=nexus();
+    original.entries[4]={uid:4,comment:'Core Rules',content:'Unrelated protected instructions.',disable:true,position:7};
+    const fact='Mara does not know the dock code.';
+    const source=new Map([[9,fact],[10,'Mara knows the dock code.']]);
+    const knowledge={kind:'continuity',action:'append_section',uid:2,section:'Knowledge Boundaries',
+        text:fact,evidence:[{messageId:9,quote:fact}]};
+    const falseKnowledge={...knowledge,text:'Mara knows the dock code.'};
+    for(const edit of [falseKnowledge,{...falseKnowledge,kind:'core',uid:1,action:'append'}]){
+        assert.throws(()=>assertSlothNexusEvidence(edit,original,source,4),/Sensitive Nexus evidence/);
+    }
+    assert.doesNotThrow(()=>assertSlothNexusEvidence(falseKnowledge,original,source,3),'legacy evidence contract');
+    assertSlothNexusEvidence(knowledge,original,source,4);
+    const first=stageNexusEdits(original,[knowledge],mk).staged;
+    assert.throws(()=>stageNexusEdits(first,[knowledge],mk),/already exists/);
+    const update={kind:'continuity',action:'replace_exact',uid:2,find:fact,
+        text:'Mara knows the dock code.',evidence:[{messageId:10,quote:'Mara knows the dock code.'}]};
+    assertSlothNexusEvidence(update,first,source,4);
+    const later=stageNexusEdits(first,[update],mk).staged;
+    assert.ok(later.entries[2].content.includes(update.text));
+    assert.ok(!later.entries[2].content.includes(fact));
+    for(const uid of [1,3,4])assert.deepEqual(later.entries[uid],original.entries[uid]);
+    assert.deepEqual(later.stlo,original.stlo);
 });
 test('Nexus-only collection stages the changed book and leaves Memory and Hide alone',()=>{
     const code=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');

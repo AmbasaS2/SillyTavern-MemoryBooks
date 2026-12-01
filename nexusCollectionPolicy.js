@@ -466,7 +466,15 @@ export function stageNexusEdits(original, edits, createEntry, {detailRecallMode=
             {action,section:op.section,legacyHeadings:legacyLayout});
         if (coreBoundary >= 0) requireThat(legacyContinuitySectionStart(after) < 0,
             'A Core update cannot introduce a current-state section.');
-        entry.content=after+remainder+footer;
+        const nextContent=after+remainder+footer;
+        const canon=entry.STMB_slothRetcon?.version===1?entry.STMB_slothRetcon.canonFact:undefined;
+        if(typeof canon==='string'&&canon&&originalText.split(/\r?\n/u).some(line=>line.trim()===canon)&&
+            !nextContent.split(/\r?\n/u).some(line=>line.trim()===canon)){
+            const error=new Error('Collection cannot replace a canon statement approved in the Workshop.');
+            error.code='STMB_SLOTH_WORKSHOP_CANON';
+            throw error;
+        }
+        entry.content=nextContent;
         requireThat(entry.content!==originalText,'Nexus edit made no change; refusing a no-op save.');
         changes.push({action,kind,title,uid,before:originalText,after:entry.content});
     }

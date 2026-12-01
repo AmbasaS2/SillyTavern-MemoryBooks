@@ -155,6 +155,7 @@ export function stageNexusSceneMerge(memory, {
     };
     surviving.comment = String(sequence).padStart(3, '0') + ' - ' + title.trim();
     surviving.content = content;
+    if(plan.sourceEntries.some(entry=>entry.STMB_slothRetcon?.version===1))surviving.STMB_slothRetcon={version:1};
     surviving.key = [...new Set([...plan.sourceEntries.flatMap(entry =>
         Array.isArray(entry.key) ? entry.key : []), ...keywords]
         .map(x => String(x || '').trim()).filter(Boolean))].slice(0, 64);

@@ -176,12 +176,12 @@ test('Memory Workshop groups existing actions without extra rendering and only L
     const block=panel.slice(start,panel.indexOf('</details>',start));
     assert.match(block,/<summary><i class="fa-solid fa-wrench"[^>]*><\/i><span data-i18n="STMemoryBooks_SlothManageBooks">Memory Workshop<\/span><\/summary>/);
     assert.ok(start>panel.indexOf('<details id="stmb-sloth-advanced"'));
-    assert.equal((block.match(/class="stmb-workshop-action"/g)||[]).length,8);
+    assert.equal((block.match(/class="stmb-workshop-action"/g)||[]).length,10);
     assert.equal((block.match(/class="stmb-workshop-overview"/g)||[]).length,1);
     assert.doesNotMatch(block,/class="menu_button"/);
     assert.match(file('./index.js'),/replace\(oldMaintenance,newMaintenance,content\.querySelector\('#stmb-sloth-panel'\)\);/);
     assert.deepEqual([...block.matchAll(/data-stmb-sloth-action="([^"]+)"/g)].map(m=>m[1]),[
-        'nexus-health','nexus-health-review','merge','split','compress','recall-apply','undo-latest','legacy-coverage','npc-migrate']);
+        'nexus-health','nexus-health-review','retcon','merge','split','compress','recall-apply','undo-latest','retcon-restore','legacy-coverage','npc-migrate']);
     assert.equal((block.match(/class="stmb-workshop-tools"/g)||[]).length,3);
     assert.doesNotMatch(block,/\bon(?:click|toggle)=|MutationObserver|ResizeObserver|setInterval|requestAnimationFrame/);
     const js=file('./index.js');
@@ -196,7 +196,7 @@ test('Memory Workshop groups existing actions without extra rendering and only L
     assert.match(css,/\.stmb-workshop-overview \{[\s\S]*?width: 100%/);
     for(const code of ['de-de','es-es','fr-fr','id-id','ja-jp','ko-kr','ms-my','pt-br','ru-ru','zh-cn','zh-tw']){
         const data=JSON.parse(file('./locales/'+code+'.json'));
-        for(const key of ['SlothManageBooks','SlothHealthReviewTitle','SlothWorkshopAI','SlothWorkshopManual','SlothWorkshopExisting','SlothLegacyCoverage'])
+        for(const key of ['SlothManageBooks','SlothHealthReviewTitle','SlothWorkshopAI','SlothWorkshopManual','SlothWorkshopExisting','SlothLegacyCoverage','SlothRetconTitle','SlothRetconRestore'])
             assert.ok(data['STMemoryBooks_'+key],code+': '+key);
         assert.notEqual(data.STMemoryBooks_SlothManageBooks,data.STMemoryBooks_SlothHealthReviewTitle);
     }

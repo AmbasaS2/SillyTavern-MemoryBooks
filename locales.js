@@ -126,8 +126,30 @@ export async function loadLocaleJson(lang) {
  * English (default) locale data
  */
 export const localeData_en = {
+    'STMemoryBooks_SlothRetconChanged': "The memory scope or saved books changed. Start a new review.",
+    'STMemoryBooks_SlothRetconTitle': "Memory revision",
+    'STMemoryBooks_SlothRetconScope': "Describe an intentional change to the story. The selected Workshop AI reviews active managed Nexus, Memory and linked NPC records. Protected, disabled and special records are excluded. Chats are not sent or edited. Shared books affect other chats; visible original dialogue can contradict the revision.",
+    'STMemoryBooks_SlothRetconInstruction': "Desired story change",
+    'STMemoryBooks_SlothRetconEmpty': "No eligible memories to review.",
+    'STMemoryBooks_SlothRetconNone': "No revisions were proposed. No memories were changed.",
+    'STMemoryBooks_SlothRetconExcluded': "Excluded records (unchanged)",
+    'STMemoryBooks_SlothRetconReview': "Review all proposed changes. Unselected, excluded and other books may still contradict the revision. Keywords and activation settings stay unchanged.",
+    'STMemoryBooks_SlothRetconReviewed': "Eligible records reviewed:",
+    'STMemoryBooks_SlothRetconSelection': "The selected changes conflict or are invalid. Review the linked records together.",
+    'STMemoryBooks_SlothRetconBackupHelp': "Download the original and revised book snapshots before applying. The restore action requires the exact revised books. Keep the backup private.",
+    'STMemoryBooks_SlothRetconApply': "Download backup and apply revisions",
+    'STMemoryBooks_SlothRetconSaved': "The reviewed memory revisions were saved.",
+    'STMemoryBooks_SlothRetconRestore': "Restore revision backup",
+    'STMemoryBooks_SlothRetconRestoreHelp': "Choose a private revision backup for this story. Restoration is available only when the affected books still match the saved revision exactly. No AI is called.",
+    'STMemoryBooks_SlothRetconRestoreInvalid': "The backup is invalid, too large, belongs to another story, or no longer matches the saved books.",
+    'STMemoryBooks_SlothRetconRestoreConfirm': "Restore the original snapshots of these books?",
+    'STMemoryBooks_SlothRetconRestored': "The original memory books were restored.",
+    'STMemoryBooks_SlothRetconTooLarge': "The full memory inventory is too large or unavailable for a safe review. Nothing was changed.",
+    'STMemoryBooks_SlothRetconApprovedCanon': 'To change a canon statement approved in the Workshop, review a new memory revision.',
+    'STMemoryBooks_SlothRetconInvalid': "The proposed revision was invalid or incomplete. Nothing was changed.",
+
     'STMemoryBooks_SlothReviewAI': 'Summary review AI',
-    'STMemoryBooks_SlothSideTranslationAI': 'Side Prompt translation AI',
+    'STMemoryBooks_SlothSideTranslationAI': 'Draft translation AI',
     'STMemoryBooks_SlothOperationError': 'The Memory Books operation could not be completed. See the browser console for details.',
     'STMemoryBooks_Progress_ChatBusy': 'The chat is busy or changed. Wait for the save to finish and try again.',
 

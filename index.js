@@ -81,7 +81,7 @@ import {
   moveNexusChatRoleOverrides, removeNexusChatRoleOverrides,
 } from './nexusChatRoleOverrides.js';
 import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCollector, runNexusSceneMerge, runNexusSceneSplit,
-  runNexusSidePromptFollowup, runSlothSceneCompression, queueSlothSideRename, retrySlothSideRenames, applySlothNexusRecallSettings, reviewSlothLegacyCoverage, showSlothNexusHealth, runSlothNexusHealthReview,
+  runNexusSidePromptFollowup, runSlothSceneCompression, queueSlothSideRename, retrySlothSideRenames, applySlothNexusRecallSettings, reviewSlothLegacyCoverage, showSlothNexusHealth, runSlothNexusHealthReview, runSlothRetcon, runSlothRetconRestore,
   beginSlothLorebookRename, observeSlothLorebookSave, finishSlothLorebookRename, finishPendingSlothLorebookRenames, hasPendingSlothLorebookRenames,
   hasPendingSlothSideRename, SLOTH_RENAME_RETRIED_EVENT,
   getSlothAutomaticProgress, invalidateSlothAutomaticProgress, isSlothOperationBusy, hasSlothPaidDraft,
@@ -12313,6 +12313,11 @@ async function runSlothSettingsAction(button, popupElement, settings) {
         cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel'),
         cancelled:translate('Memory analysis canceled.','STMemoryBooks_SlothHealthReviewCancelled'),
       }),
+    'retcon': () => runCancellableSlothButton(button, controls => runSlothRetcon({...maintenanceProfile,...controls}),{
+      cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel'),
+      cancelled:translate('Memory analysis canceled.','STMemoryBooks_SlothHealthReviewCancelled'),
+    }),
+    'retcon-restore': () => runSlothRetconRestore(),
     'collection-stats': () => showSlothCollectionStats(),
     'legacy-coverage': () => reviewSlothLegacyCoverage(),
     'npc-migrate': () => migrateSlothNpcBook(maintenanceProfile),
@@ -12328,7 +12333,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   // A native child popup can cause a settings rerender. Never use a disabled
   // sibling (or an old NodeList) as the operation lock.
   slothSettingsActionActive=true;
-  const cancellable=['collect','nexus-health-review'].includes(action);
+  const cancellable=['collect','nexus-health-review','retcon'].includes(action);
   if(!cancellable)button.disabled=true;
   try {
     const result = await actions[action]();
