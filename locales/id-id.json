@@ -2301,5 +2301,7 @@
     "\"${0}\" is already enabled.": "\"${0}\" sudah aktif.",
     "\"${0}\" is already disabled.": "\"${0}\" sudah nonaktif.",
     "Enabled \"${0}\".": "\"${0}\" diaktifkan.",
-    "Disabled \"${0}\".": "\"${0}\" dinonaktifkan."
+    "Disabled \"${0}\".": "\"${0}\" dinonaktifkan.",
+    "STMemoryBooks_Consolidation_DefaultPrompt": "Prompt konsolidasi default",
+    "STMemoryBooks_Consolidation_DefaultPromptHelp": "Pilih konsolidasi tunggal atau multi sebagai prompt awal untuk dialog konsolidasi berikutnya. Anda dapat mengubahnya setiap kali dijalankan."
 }

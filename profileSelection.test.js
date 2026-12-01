@@ -177,6 +177,7 @@ test('main selector remembers only user changes and can clear its preference wit
         clampInt: (v, min, max) => Math.min(max, Math.max(min, v)),
         readIntInput: (el, fallback) => Number.isNaN(parseInt(el.value)) ? fallback : parseInt(el.value),
         popupElement: { querySelector: () => null },
+        updateOriginalProfileSummary: async () => {},
     });
     const event = (value, isTrusted) => ({ isTrusted, target: { value, matches: () => true } });
     await onChange(event('0', false));
@@ -188,4 +189,66 @@ test('main selector remembers only user changes and can clear its preference wit
     assert.equal(getChatProfileSelection(settings, state.markers), 'inherit');
     assert.equal(saves, 2);
     assert.equal(settings.defaultProfile, 1);
+});
+
+test('Original profile selector refreshes only the open Original controls and never lets a stale prompt win', async () => {
+    const { settings, state, deps } = connectionHarness();
+    const source = readFileSync(new URL('./index.js', import.meta.url), 'utf8');
+    const start = source.indexOf('async function updateOriginalProfileSummary(');
+    const end = source.indexOf('function syncSlothProfileSelectors(', start);
+    let tab = 'sloth', chatKey = 'chat-A', promptCalls = 0;
+    const nodes = new Map(['api','model','temp','title','prompt'].map(id => ['#stmb-summary-' + id, {textContent: ''}]));
+    const pending = [];
+    const select = {value:'inherit', options: new Map(), querySelector() {return this.options.get('missing');},
+        append(option) {this.options.set(option.value, option); option.remove = () => {this.options.delete(option.value); if(this.value===option.value)this.value='inherit';};}};
+    nodes.set('#stmb-profile-select', select);
+    const popup = {
+        dlg: {open:false,dataset:{stmbOriginalLoaded:'true'},querySelector:key=>nodes.get(key)},
+        content: {querySelector:()=>({dataset:{stmbWorkspaceTab:tab}})},
+    };
+    const sync = vm.runInNewContext('(function(){'+source.slice(start,end)+';return syncOriginalProfileSelector;})()', {
+        ...deps, getChatProfileSelection, resolveProfileIndex, getStmbChatKey:()=>chatKey, translate: value=>value,
+        getDefaultProfileTitleFormat:()=> 'title', Option: class {constructor(text,value){this.text=text;this.value=value;}},
+        getEffectivePromptAsync: (profile,target,options) => {
+            assert.equal(options.readOnly,true);promptCalls++;
+            return new Promise(resolve=>pending.push({resolve,model:profile.connection.model}));
+        },
+    });
+    sync(popup,settings);assert.equal(promptCalls,0);
+    popup.dlg.open=true;
+    sync(popup,settings);assert.equal(promptCalls,0);
+    tab='original';
+    sync(popup,settings);assert.equal(select.value,'2');assert.equal(nodes.get('#stmb-summary-model').textContent,'chat');
+    chatKey='chat-B';state.markers={[CHAT_PROFILE_KEY]:'current'};
+    sync(popup,settings);assert.equal(select.value,'0');assert.equal(promptCalls,2);
+    pending[1].resolve('B');await new Promise(setImmediate);
+    pending[0].resolve('stale A');await new Promise(setImmediate);
+    assert.equal(nodes.get('#stmb-summary-prompt').textContent,'B');
+    sync(popup,settings);assert.equal(promptCalls,2);
+    chatKey='chat-C';state.markers={[CHAT_PROFILE_KEY]:'deleted'};
+    sync(popup,settings);assert.equal(select.value,'missing');assert.ok(select.options.has('missing'));
+    pending[2].resolve('fallback');await new Promise(setImmediate);
+    chatKey='chat-D';state.markers={};sync(popup,settings);
+    assert.equal(select.value,'inherit');assert.equal(select.options.has('missing'),false);
+    pending[3].resolve('global');await new Promise(setImmediate);
+    assert.equal(nodes.get('#stmb-summary-prompt').textContent,'global');
+    assert.equal(settings.defaultProfile,1);
+});
+
+test('all Original consolidation writes receive a captured profile, including manual JSON recovery', () => {
+    const source = readFileSync(new URL('./index.js', import.meta.url), 'utf8');
+    const calls = [...source.matchAll(/commitSummaryEntries\(\{\s*profileOrConnection: ([^\n]+),/g)];
+    assert.equal(calls.length,7);
+    assert.equal(calls.filter(x=>x[1]==='payload.profileSettings || null').length,2);
+    assert.equal(calls.filter(x=>x[1]==='consolidationProfile').length,4);
+    assert.equal(calls.filter(x=>x[1]==='context.profileSettings || null').length,1);
+    assert.equal([...source.matchAll(/lastFailedArcContext = \{\s*profileSettings: consolidationProfile,/g)].length,2);
+});
+
+test('Original advanced popup chooses the selected profile rather than global default', () => {
+    const source = readFileSync(new URL('./confirmationPopup.js', import.meta.url), 'utf8');
+    const template = readFileSync(new URL('./templates.js', import.meta.url), 'utf8');
+    assert.match(source,/resolveProfileIndex\(settings, getSceneMarkers\(\), \{ profileIndex: selectedProfileIndex \}\)/);
+    assert.match(source,/isSelected: profile === selectedProfile/);
+    assert.match(template,/<select id="stmb-profile-select-advanced"[^>]*>\s*\{\{#each profiles\}\}\s*<option value="\{\{@index\}\}" \{\{#if isSelected\}\}selected/);
 });

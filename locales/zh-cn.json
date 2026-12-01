@@ -2301,5 +2301,7 @@
     "\"${0}\" is already enabled.": "“${0}”已启用。",
     "\"${0}\" is already disabled.": "“${0}”已停用。",
     "Enabled \"${0}\".": "已启用“${0}”。",
-    "Disabled \"${0}\".": "已停用“${0}”。"
+    "Disabled \"${0}\".": "已停用“${0}”。",
+    "STMemoryBooks_Consolidation_DefaultPrompt": "默认整合提示",
+    "STMemoryBooks_Consolidation_DefaultPromptHelp": "选择单次或多次整合作为今后整合对话框的初始提示。每次运行时都可以更改。"
 }

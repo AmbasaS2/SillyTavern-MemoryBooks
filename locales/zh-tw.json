@@ -2301,5 +2301,7 @@
     "\"${0}\" is already enabled.": "「${0}」已啟用。",
     "\"${0}\" is already disabled.": "「${0}」已停用。",
     "Enabled \"${0}\".": "已啟用「${0}」。",
-    "Disabled \"${0}\".": "已停用「${0}」。"
+    "Disabled \"${0}\".": "已停用「${0}」。",
+    "STMemoryBooks_Consolidation_DefaultPrompt": "預設整合提示",
+    "STMemoryBooks_Consolidation_DefaultPromptHelp": "選擇單次或多次整合作為日後整合對話框的初始提示。每次執行時都可以變更。"
 }

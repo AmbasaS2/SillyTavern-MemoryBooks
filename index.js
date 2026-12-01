@@ -376,7 +376,7 @@ const consolidationPromptViewSort = createViewSort();
 /**
  * Async effective prompt that respects Summary Prompt Manager overrides
  */
-async function getEffectivePromptAsync(profile, targetKind = "") {
+async function getEffectivePromptAsync(profile, targetKind = "", { readOnly = false } = {}) {
   try {
     const normalizedTarget = String(targetKind || profile?.stmbPromptTarget || "").trim().toLowerCase();
     if (profile?.useGroupSpecificPrompts && normalizedTarget) {
@@ -384,20 +384,20 @@ async function getEffectivePromptAsync(profile, targetKind = "") {
         if (typeof profile.groupPrompt === "string" && profile.groupPrompt.trim()) {
           return profile.groupPrompt;
         }
-        return await SummaryPromptManager.getPrompt(profile.groupPreset || "group");
+        return await SummaryPromptManager.getPrompt(profile.groupPreset || "group", null, { readOnly });
       }
       if (normalizedTarget === "character" || normalizedTarget === "char") {
         if (typeof profile.characterPrompt === "string" && profile.characterPrompt.trim()) {
           return profile.characterPrompt;
         }
-        return await SummaryPromptManager.getPrompt(profile.characterPreset || "char");
+        return await SummaryPromptManager.getPrompt(profile.characterPreset || "char", null, { readOnly });
       }
     }
     if (profile?.prompt && String(profile.prompt).trim()) {
       return profile.prompt;
     }
     if (profile?.preset) {
-      return await SummaryPromptManager.getPrompt(profile.preset);
+      return await SummaryPromptManager.getPrompt(profile.preset, null, { readOnly });
     }
   } catch (e) {
     console.warn('🦥 STMemoryBooks', 
@@ -1705,7 +1705,11 @@ async function handleChatChanged(chatId) {
   queueDeletedMessageRollbackUnhideRecovery(getStmbChatKey(), getMemoryRollbackChatId());
   void refreshMemoryTierMacroCache();
   void maybePromptContextSettingForChatOpen();
-  if(currentPopupInstance?.dlg.open)syncSlothProfileSelectors(currentPopupInstance,initializeSettings());
+  if (currentPopupInstance?.dlg.open) {
+    const settings = initializeSettings();
+    syncSlothProfileSelectors(currentPopupInstance, settings);
+    syncOriginalProfileSelector(currentPopupInstance, settings);
+  }
 
   scheduleSceneButtonRefresh(true);
   setTimeout(() => {
@@ -7164,6 +7168,7 @@ async function executeQueuedConsolidationJob(job, jobContext) {
                   collectSummaryMemberIds(candidates),
                 );
                 result = await commitSummaryEntries({
+                  profileOrConnection: payload.profileSettings || null,
                   consolidationRunId,
                   chatRef: job.chatRef,
                   onCheckpoint: id => jobContext.patch({ payload: {
@@ -7233,6 +7238,7 @@ async function executeQueuedConsolidationJob(job, jobContext) {
     }
     verifyConsolidationSourceFingerprints(freshLorebook, payload.sourceFingerprints || {});
     const result = await commitSummaryEntries({
+      profileOrConnection: payload.profileSettings || null,
       consolidationRunId: job.id,
       chatRef: job.chatRef,
       onCheckpoint: id => jobContext.patch({ payload: {
@@ -9149,7 +9155,7 @@ async function showArcPromptManagerPopup() {
     content += "</div>";
 
     content += '<div class="world_entry_form_control">';
-    content += `<label for="stmb-apm-default"><strong>${escapeHtml(translate("Set Default", "STMemoryBooks_ArcPromptManager_SetDefault"))}:</strong> `;
+    content += `<label for="stmb-apm-default"><strong>${escapeHtml(translate("Default consolidation prompt", "STMemoryBooks_Consolidation_DefaultPrompt"))}:</strong> `;
     content += '<select id="stmb-apm-default" class="text_pole">';
     for (const p of presets.filter(
       (preset) => !preset.regenerationOnly && !preset.groupChatOnly,
@@ -9160,6 +9166,7 @@ async function showArcPromptManagerPopup() {
       content += `<option value="${escapeHtml(key)}"${selected}>${escapeHtml(name)}</option>`;
     }
     content += "</select></label></div>";
+    content += '<details><summary aria-label="' + escapeHtml(translate("Default consolidation prompt", "STMemoryBooks_Consolidation_DefaultPrompt")) + '"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></summary><p class="opacity50p">' + escapeHtml(translate("Choose Single or Multi to set the initial prompt for future consolidation dialogs. You can change it for each run.", "STMemoryBooks_Consolidation_DefaultPromptHelp")) + '</p></details>';
 
     const overrideKey = settings.moduleSettings?.[CONSOLIDATION_PROFILE_KEY] || "";
     content += '<div class="world_entry_form_control">';
@@ -10922,6 +10929,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
             }
             verifyConsolidationSourceFingerprints(freshLorebook, workItem.sourceFingerprints || {});
             result = await commitSummaryEntries({
+              profileOrConnection: consolidationProfile,
               lorebookName: workItem.lorebookName,
               lorebookData: freshLorebook,
               summaryCandidates: itemCandidates,
@@ -11010,6 +11018,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
                   collectSummaryMemberIds(candidates),
                 );
                 result = await commitSummaryEntries({
+                  profileOrConnection: consolidationProfile,
                   consolidationRunId,
                   lorebookName: workItem.lorebookName,
                   lorebookData: freshLorebook,
@@ -11071,6 +11080,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
       } catch (e2) {}
       lastFailedArcError = e;
       lastFailedArcContext = {
+        profileSettings: consolidationProfile,
         lorebookName,
         lorebookData,
         selectedEntries: primarySelectedEntries,
@@ -11129,6 +11139,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
       };
       lastFailedArcError = syntheticError;
       lastFailedArcContext = {
+        profileSettings: consolidationProfile,
         lorebookName,
         lorebookData,
         selectedEntries: primarySelectedEntries,
@@ -11203,6 +11214,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
                 collectSummaryMemberIds(candidates),
               );
               result = await commitSummaryEntries({
+                profileOrConnection: consolidationProfile,
                 consolidationRunId,
                 lorebookName,
                 lorebookData: freshLorebook,
@@ -11263,6 +11275,7 @@ async function showSummaryConsolidationPopup(popupOptions = {}) {
 
     try {
       const res2 = await withStmbWriteLane({ type: "lorebook", name: lorebookName }, () => commitSummaryEntries({
+        profileOrConnection: consolidationProfile,
         lorebookName,
         lorebookData,
         summaryCandidates,
@@ -11953,6 +11966,86 @@ function mountSlothPromptLibraries(content,settings) {
 function getSlothProfileConfiguration(settings, maintenance=false) {
   return resolveSlothProfileChoice(settings,getSlothProfileChoice(settings,getSceneMarkers(),maintenance));
 }
+// Only update the existing Original profile summary; never rebuild the workspace.
+async function updateOriginalProfileSummary(popupElement, settings, selectedProfile) {
+  if (!selectedProfile) return;
+  const summaryApi = popupElement.querySelector("#stmb-summary-api");
+  const summaryModel = popupElement.querySelector("#stmb-summary-model");
+  const summaryTemp = popupElement.querySelector("#stmb-summary-temp");
+  const summaryTitle = popupElement.querySelector("#stmb-summary-title");
+  const summaryPrompt = popupElement.querySelector(
+    "#stmb-summary-prompt",
+  );
+
+  if (
+    selectedProfile.useDynamicSTSettings ||
+    selectedProfile?.connection?.api === "current_st"
+  ) {
+    // For dynamic/current_st profiles, show current ST settings
+    const currentApiInfo = getCurrentApiInfo();
+    const currentSettings = getUIModelSettings();
+
+    if (summaryApi)
+      summaryApi.textContent =
+        currentApiInfo.completionSource || "openai";
+    if (summaryModel)
+      summaryModel.textContent =
+        currentSettings.model ||
+        translate("Not Set", "STMemoryBooks_NotSet");
+    if (summaryTemp)
+      summaryTemp.textContent = Number(currentSettings.temperature ?? 0.7);
+  } else {
+    // For regular profiles, show stored settings
+    if (summaryApi)
+      summaryApi.textContent =
+        selectedProfile.connection?.api || "openai";
+    if (summaryModel)
+      summaryModel.textContent =
+        selectedProfile.connection?.model ||
+        translate("Not Set", "STMemoryBooks_NotSet");
+    if (summaryTemp)
+      summaryTemp.textContent =
+        selectedProfile.connection?.temperature !== undefined
+          ? selectedProfile.connection.temperature
+          : "0.7";
+  }
+  // Title format is profile-specific
+  if (summaryTitle)
+    summaryTitle.textContent =
+      selectedProfile.titleFormat || getDefaultProfileTitleFormat(settings);
+  if (summaryPrompt) {
+    const originChatKey = getStmbChatKey();
+    const request = {};
+    summaryPrompt.stmbProfileRequest = request;
+    const prompt = await getEffectivePromptAsync(selectedProfile, "", { readOnly: true });
+    if (summaryPrompt.stmbProfileRequest !== request) return;
+    if (popupElement.open && getStmbChatKey() === originChatKey
+        && popupElement.querySelector("#stmb-summary-prompt") === summaryPrompt) {
+      delete summaryPrompt.stmbProfileRequest;
+      summaryPrompt.textContent = prompt;
+    }
+  }
+}
+function syncOriginalProfileSelector(popup, settings) {
+  if (!popup?.dlg?.open || !popup.dlg.dataset.stmbOriginalLoaded
+      || popup.content.querySelector('[data-stmb-workspace-tab][aria-selected="true"]')?.dataset.stmbWorkspaceTab !== 'original') return;
+  const select = popup.dlg.querySelector('#stmb-profile-select');
+  if (!select) return;
+  const markers = getSceneMarkers();
+  const value = getChatProfileSelection(settings, markers);
+  const summaryPrompt = popup.dlg.querySelector('#stmb-summary-prompt');
+  const previousValue = select.value;
+  const missing = select.querySelector('option[value="missing"]');
+  if (value === 'missing' && !missing) {
+    select.append(new Option(translate("Missing profile — using the default", "STMemoryBooks_Profile_MissingFallback"), 'missing'));
+  } else if (value !== 'missing' && missing) {
+    missing.remove();
+  }
+  if (previousValue === value && select.value === value && !summaryPrompt?.stmbProfileRequest) return;
+  select.value = value;
+  void updateOriginalProfileSummary(popup.dlg, settings, settings.profiles[resolveProfileIndex(settings, markers)]);
+}
+
 function syncSlothProfileSelectors(popup,settings) {
   if(!popup?.dlg?.open)return;
   const markers=getSceneMarkers();
@@ -12780,6 +12873,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       }
     }
     selectMemoryBooksWorkspaceTab(popupElement,name,focus);
+    if (name === 'original') syncOriginalProfileSelector(popupInstance, initializeSettings());
     popupInstance.content.scrollTop = 0;
     if (name !== 'original' || originalSettingsPrepared) return;
     originalSettingsPrepared = true;
@@ -13593,56 +13687,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
         saveMetadataForCurrentContext();
       }
       const newIndex = clampInt(readIntInput(e.target, getChatProfileIndex(settings)), 0, settings.profiles.length - 1);
-      if (newIndex >= 0 && newIndex < settings.profiles.length) {
-        const selectedProfile = settings.profiles[newIndex];
-        const summaryApi = popupElement.querySelector("#stmb-summary-api");
-        const summaryModel = popupElement.querySelector("#stmb-summary-model");
-        const summaryTemp = popupElement.querySelector("#stmb-summary-temp");
-        const summaryTitle = popupElement.querySelector("#stmb-summary-title");
-        const summaryPrompt = popupElement.querySelector(
-          "#stmb-summary-prompt",
-        );
-
-        if (
-          selectedProfile.useDynamicSTSettings ||
-          selectedProfile?.connection?.api === "current_st"
-        ) {
-          // For dynamic/current_st profiles, show current ST settings
-          const currentApiInfo = getCurrentApiInfo();
-          const currentSettings = getUIModelSettings();
-
-          if (summaryApi)
-            summaryApi.textContent =
-              currentApiInfo.completionSource || "openai";
-          if (summaryModel)
-            summaryModel.textContent =
-              currentSettings.model ||
-              translate("Not Set", "STMemoryBooks_NotSet");
-          if (summaryTemp)
-            summaryTemp.textContent = Number(currentSettings.temperature ?? 0.7);
-        } else {
-          // For regular profiles, show stored settings
-          if (summaryApi)
-            summaryApi.textContent =
-              selectedProfile.connection?.api || "openai";
-          if (summaryModel)
-            summaryModel.textContent =
-              selectedProfile.connection?.model ||
-              translate("Not Set", "STMemoryBooks_NotSet");
-          if (summaryTemp)
-            summaryTemp.textContent =
-              selectedProfile.connection?.temperature !== undefined
-                ? selectedProfile.connection.temperature
-                : "0.7";
-        }
-        // Title format is profile-specific
-        if (summaryTitle)
-          summaryTitle.textContent =
-            selectedProfile.titleFormat || getDefaultProfileTitleFormat(settings);
-        if (summaryPrompt)
-          summaryPrompt.textContent =
-            await getEffectivePromptAsync(selectedProfile);
-      }
+      await updateOriginalProfileSummary(popupElement, settings, settings.profiles[newIndex]);
       return;
     }
 
@@ -16132,6 +16177,7 @@ async function applyManualFixedSummaryJson(correctedRaw) {
     const targetTier = clampInt(Number(context?.targetTier ?? 1), 1, 6);
     const targetLabel = getSummaryTierLabel(targetTier);
     const res = await withStmbWriteLane({ type: "lorebook", name: context.lorebookName }, () => commitSummaryEntries({
+      profileOrConnection: context.profileSettings || null,
       lorebookName: context.lorebookName,
       lorebookData: context.lorebookData,
       summaryCandidates,

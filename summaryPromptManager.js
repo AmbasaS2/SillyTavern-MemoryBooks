@@ -250,10 +250,10 @@ export async function listPresets(settings = null) {
  * @param {string} key - Preset key
  * @returns {Promise<string>} Prompt text
  */
-export async function getPrompt(key, settings = null) {
-    const data = await loadOverrides(settings);
+export async function getPrompt(key, settings = null, { readOnly = false } = {}) {
+    const data = readOnly ? await documentStore.load({ readOnly: true, allowMissing: true }) : await loadOverrides(settings);
 
-    if (data.overrides[key]) {
+    if (data?.overrides[key]) {
         const p = data.overrides[key].prompt;
         if (typeof p === 'string' && p.trim()) {
             return p;

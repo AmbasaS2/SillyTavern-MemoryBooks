@@ -389,11 +389,11 @@ export async function generateKeywordsForSummary(summary, conn, options = {}) {
 }
 
 /** Resolves optional summary keywords before a durable consolidation intent is recorded. */
-export async function prepareSummaryCandidateKeywords(candidate, targetTier) {
+export async function prepareSummaryCandidateKeywords(candidate, targetTier, profileOrConnection = null) {
   const prepared = structuredClone(candidate);
   if (!Array.isArray(prepared.keywords) || prepared.keywords.length === 0) {
     try {
-      prepared.keywords = await generateKeywordsForSummary(prepared.summary, resolveConnection(null), { targetTier });
+      prepared.keywords = await generateKeywordsForSummary(prepared.summary, resolveConnection(profileOrConnection), { targetTier });
     } catch (error) {
       if (isStmbStopError(error)) throw error;
       console.warn('STMB ArcAnalysis: keyword generation failed:', error);
@@ -1343,6 +1343,7 @@ export async function commitSummaryEntries({
   orderValue = 100,
   reverseStart = 9999,
   skipKeywordGeneration = false,
+  profileOrConnection = null,
 }) {
   const parentTask = createStmbInFlightTask("ArcAnalysis:commit");
   const runEpoch = parentTask.epoch;
@@ -1397,7 +1398,7 @@ export async function commitSummaryEntries({
       let keywords = Array.isArray(summary.keywords) ? summary.keywords : [];
       if (keywords.length === 0 && !skipKeywordGeneration) {
         try {
-          const conn = resolveConnection(null);
+          const conn = resolveConnection(profileOrConnection);
           const task = createStmbInFlightTask(`ArcAnalysis:keywords:${summaryNumber}`);
           try {
             keywords = await generateKeywordsForSummary(content, conn, {
@@ -1524,11 +1525,13 @@ export async function commitArcs({
   orderMode = "auto",
   orderValue = 100,
   reverseStart = 9999,
+  profileOrConnection = null,
 }) {
   const result = await commitSummaryEntries({
     lorebookName,
     lorebookData,
     summaryCandidates: arcCandidates,
+    profileOrConnection,
     targetTier: 1,
     disableOriginals,
     orderMode,

@@ -2301,5 +2301,7 @@
     "\"${0}\" is already enabled.": "「${0}」はすでに有効です。",
     "\"${0}\" is already disabled.": "「${0}」はすでに無効です。",
     "Enabled \"${0}\".": "「${0}」を有効化しました。",
-    "Disabled \"${0}\".": "「${0}」を無効化しました。"
+    "Disabled \"${0}\".": "「${0}」を無効化しました。",
+    "STMemoryBooks_Consolidation_DefaultPrompt": "デフォルトの統合プロンプト",
+    "STMemoryBooks_Consolidation_DefaultPromptHelp": "単一統合または複数統合を選ぶと、今後の統合ダイアログの初期プロンプトになります。実行ごとに変更できます。"
 }

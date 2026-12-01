@@ -2300,5 +2300,7 @@
     "\"${0}\" is already enabled.": "\"${0}\" já está ativado.",
     "\"${0}\" is already disabled.": "\"${0}\" já está desativado.",
     "Enabled \"${0}\".": "\"${0}\" ativado.",
-    "Disabled \"${0}\".": "\"${0}\" desativado."
+    "Disabled \"${0}\".": "\"${0}\" desativado.",
+    "STMemoryBooks_Consolidation_DefaultPrompt": "Prompt de consolidação padrão",
+    "STMemoryBooks_Consolidation_DefaultPromptHelp": "Escolha consolidação única ou múltipla como prompt inicial das próximas janelas de consolidação. Você pode alterá-lo a cada execução."
 }
