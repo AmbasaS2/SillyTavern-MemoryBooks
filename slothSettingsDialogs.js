@@ -174,11 +174,15 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
         select.replaceChildren(...choices.map(record=>new Option(record.name,record.id)));
         select.value=current.id;
     };
+    let rendered=false;
     const render=()=>{
         renderChoices();
         const draft=drafts.get(current.id)||current;
         editor.value=draft.text;
-        editor.scrollTop=0;
+        // A new textarea starts at the top; touching scrollTop forces layout.
+        // Preserve the existing reset on subsequent preset changes.
+        if(rendered)editor.scrollTop=0;
+        rendered=true;
         editor.readOnly=readOnly();
         if(response) {
             response.value=draft.responseFormat||'';
