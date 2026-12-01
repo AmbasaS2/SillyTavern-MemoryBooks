@@ -22,8 +22,8 @@ function displayTitle(title){
 }
 function renderChange(change){
     const mode=change.constant?tr('Constant','Always-on'):change.vectorized?tr('Vector','Vector'):tr('Keyword','Keyword');
-    return '<section class="stmb-workshop-full-entry"><h4>'+html(displayTitle(change.title))+' <small>'+html(mode)+'</small></h4>'+
-        '<span class="stmb-workshop-muted">'+html(tr('Before','Before'))+'</span><div class="stmb-workshop-full-text" data-stmb-workshop-translate>'+html(change.before??tr('NewEntry','New memory'))+'</div>'+
+    return '<section class="stmb-workshop-full-entry" data-stmb-workshop-translation-group><h4>'+html(displayTitle(change.title))+' <small>'+html(mode)+'</small></h4>'+
+        '<span class="stmb-workshop-muted">'+html(tr('Before','Before'))+'</span><div class="stmb-workshop-full-text"'+(change.before==null?'':' data-stmb-workshop-translate')+'>'+html(change.before??tr('NewEntry','New memory'))+'</div>'+
         '<span class="stmb-workshop-muted">'+html(tr('After','After'))+'</span><div class="stmb-workshop-full-text" data-stmb-workshop-translate>'+html(change.after)+'</div>'+
         (change.keywords.length?'<small class="stmb-workshop-muted">'+html(tr('Keywords','Keywords'))+': '+html(change.keywords.join(', '))+'</small>':'')+'</section>';
 }
@@ -47,7 +47,7 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
             change?.type==='dedupe'?'<div class="stmb-workshop-muted">'+html(titleOf(change.uid))+' · '+html(tr('DedupeOne','Remove one identical paragraph'))+'</div>':'';
         const details='<details class="stmb-workshop-evidence"><summary>'+html(tr('Reason','Details'))+'</summary><p data-stmb-workshop-translate>'+html(finding.reason)+'</p>'+
             finding.refs.map(ref=>'<div class="stmb-workshop-reference"><small>'+html(titleOf(ref.uid))+'</small><div class="stmb-workshop-quote" data-stmb-workshop-translate>'+html(ref.quote)+'</div></div>').join('')+'</details>';
-        return '<article class="stmb-workshop-item'+(change?'':' stmb-workshop-advice')+'">'+
+        return '<article class="stmb-workshop-item'+(change?'':' stmb-workshop-advice')+'" data-stmb-workshop-translation-group>'+
             '<div class="stmb-workshop-item-header">'+(change?'<input type="checkbox" data-health-review-include="'+i+'" aria-label="'+html(title)+'">':'<i class="fa-solid fa-circle-info" aria-hidden="true"></i>')+
             '<strong>'+html(title)+'</strong>'+(!change?'<small class="stmb-workshop-muted">'+html(tr('Advice','Review only'))+'</small>':'')+'</div>'+
             (change?'<div class="stmb-workshop-quote" data-stmb-workshop-translate>'+html(change.paragraph)+'</div>'+direction:

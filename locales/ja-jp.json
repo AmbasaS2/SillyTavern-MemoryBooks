@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_SlothDraftTranslationTooLarge": "翻訳量が選択したモデルまたは最大応答長の上限を超えています。より大きなコンテキストの下書き翻訳AIを選ぶか、最大応答長を増やしてください。",
+    "STMemoryBooks_SlothDraftTranslationInvalid": "翻訳応答が不完全か無効です。原文は変更されていません。",
     "STMemoryBooks_SlothRetconExample": "二人きりで旅行したことが一度もない設定にしたい！",
     "STMemoryBooks_SlothRetconBooks": "分析対象のロアブック",
     "STMemoryBooks_SlothRetconSafety": "元のチャットは AI に送信せず、編集もしません。承認した記憶のみ変更します。共有ブックの変更は他のチャットにも反映されます。",

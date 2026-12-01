@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_SlothDraftTranslationTooLarge": "Die Übersetzung überschreitet das Limit des Modells oder der maximalen Antwortlänge. Wählen Sie eine Übersetzungs-KI mit größerem Kontext oder erhöhen Sie die maximale Antwortlänge.",
+    "STMemoryBooks_SlothDraftTranslationInvalid": "Die Übersetzungsantwort ist unvollständig oder ungültig. Der Originaltext bleibt unverändert.",
     "STMemoryBooks_SlothRetconExample": "Die beiden sollen noch nie allein zusammen verreist sein!",
     "STMemoryBooks_SlothRetconBooks": "Zu analysierende Bücher",
     "STMemoryBooks_SlothRetconSafety": "Der ursprüngliche Chat wird weder an die KI gesendet noch bearbeitet. Nur genehmigte Erinnerungen ändern sich. Gemeinsame Bücher betreffen auch andere Chats.",

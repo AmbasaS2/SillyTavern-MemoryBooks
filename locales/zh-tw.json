@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_SlothDraftTranslationTooLarge": "翻譯內容超出所選模型或最大回應長度的限制。請選擇支援更大上下文的草稿翻譯 AI，或增加最大回應長度。",
+    "STMemoryBooks_SlothDraftTranslationInvalid": "翻譯回應不完整或格式無效。原文未變更。",
     "STMemoryBooks_SlothRetconExample": "我想改成兩人從未單獨旅行過！",
     "STMemoryBooks_SlothRetconBooks": "待分析的世界書",
     "STMemoryBooks_SlothRetconSafety": "原始聊天不會傳送給 AI，也不會被編輯。僅修改您核准的記憶。共享世界書的修改也會影響其他聊天。",

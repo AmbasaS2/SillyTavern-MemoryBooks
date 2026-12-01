@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_SlothDraftTranslationTooLarge": "La traduction dépasse la limite du modèle ou de la longueur maximale de réponse. Choisissez une IA de traduction avec un contexte plus grand ou augmentez la longueur maximale de réponse.",
+    "STMemoryBooks_SlothDraftTranslationInvalid": "La réponse de traduction est incomplète ou invalide. Le texte original reste inchangé.",
     "STMemoryBooks_SlothRetconExample": "Je veux que ces deux personnes n’aient jamais voyagé seules ensemble !",
     "STMemoryBooks_SlothRetconBooks": "Livres à analyser",
     "STMemoryBooks_SlothRetconSafety": "La conversation originale n’est ni envoyée à l’IA ni modifiée. Seuls les souvenirs approuvés changent. Les livres partagés affectent aussi les autres conversations.",

@@ -126,6 +126,8 @@ export async function loadLocaleJson(lang) {
  * English (default) locale data
  */
 export const localeData_en = {
+    'STMemoryBooks_SlothDraftTranslationTooLarge': 'The translation exceeds the selected model or response limit. Choose a larger-context translation AI or increase Max Response Length.',
+    'STMemoryBooks_SlothDraftTranslationInvalid': 'The translation response is incomplete or invalid. The original text is unchanged.',
     'STMemoryBooks_SlothRetconExample': "Make it so the two of them have never traveled alone together!",
     'STMemoryBooks_SlothRetconBooks': "Lorebooks to analyze",
     'STMemoryBooks_SlothRetconSafety': "The original chat is neither sent to AI nor edited. Only approved memories are changed. Shared books also affect other chats.",

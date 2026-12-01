@@ -1,5 +1,9 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-12-01 — .52 Grouped Workshop draft translation and English analysis reasons
+
+Group each revision, finding, affected-entry comparison, merge pair, split part, compression comparison and NPC proposal under one translation/original toggle. Numbered JSON maps complete texts back to the original fields; only explicit clicks request translations, already-known exact source/locale pairs are reused within the operation, and preflight capacity refusals may split groups before sending. A single oversized field fails with guidance rather than truncation; paid failures are not automatically retried. Keep analysis reasons in English, memory prose in its existing language, and preview translation in the ST UI language. Side Prompt single-draft behavior, source fields, writes and collection/Jev prompts are unchanged. Bounded in-memory cache, popup-local controls, cancellation/stale-origin checks, no observers/polling/global listeners/persistent translations. Rollback .51 `fb4242c`.
+
 ## 2026-12-01 — .51 Compact Memory Workshop dialogs and controls
 
 Keep Sloth dialogs within 420px for brief confirmations, 500–540px for forms and normal reviews, and 680px for long comparisons, with viewport-safe limits overriding native wide minimums. Preserve the existing compact overview, stats and collection dialogs and Original workspace. Memory revision uses a plain-language request, labelled book roles, an example placeholder, and concise consent; restore has an explicit file chooser, filename and disabled confirmation until selection. Workshop recall shares the existing icon/color definitions and stages only an explicitly selected non-keep value. Draft translation buttons align with their captions without changing the source or save path. New listeners are popup-local; no extra model requests, observers, polling, global events, or background reads. Rollback: .50 `aee4c4b`.
