@@ -127,7 +127,9 @@ export function createSlothWorkshopTranslationSession({labels,request,onError,si
             const caption=group.querySelector(':scope > .checkbox_label,:scope > h3,:scope > h4,:scope > strong');
             const header=group.querySelector(':scope > .stmb-workshop-item-header');
             const summary=group.tagName==='DETAILS'?group.querySelector(':scope > summary'):null;
-            if(header)header.append(button);
+            const toolbar=group.querySelector(':scope > .stmb-retcon-detail-body > [data-stmb-workshop-translation-toolbar]');
+            if(toolbar)toolbar.append(button);
+            else if(header)header.append(button);
             else if(caption){
                 const heading=doc.createElement('div');heading.className='stmb-workshop-translation-heading';
                 caption.before(heading);heading.append(caption,button);

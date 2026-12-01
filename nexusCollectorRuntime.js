@@ -27,7 +27,8 @@ import { translate, getCurrentLocale } from '../../../i18n.js';
 import { wireSideDraftTranslation } from './slothSideDraftTranslation.js';
 import { createSlothWorkshopTranslationSession, createSlothWorkshopTranslationCache } from './slothWorkshopDraftTranslation.js';
 import { SLOTH_RECALL_CHOICES, renderWorkshopRecallField, wireWorkshopRecallPicker, wireWorkshopBackupPicker } from './slothWorkshopUi.js';
-import { RETCON_MAX_INSTRUCTION, hasForeignSlothRetconRole, buildSlothRetconCatalog, stageSlothRetcon, makeSlothRetconBackup, stageSlothRetconRestore } from './slothWorkshopRetcon.js';
+import { RETCON_MAX_INSTRUCTION, hasForeignSlothRetconRole, buildSlothRetconCatalog, stageSlothRetcon, stageSlothRetconRestore } from './slothWorkshopRetcon.js';
+import { slothRetconUndoKey, makeSlothRetconUndo, stageSlothRetconUndo } from './slothRetconUndo.js';
 import { getCurrentStmbChatRef, getStmbChatKey, patchStmbMetadataForChatRef, setSlothCollectionProgress, withStmbWriteLane } from './stmbJobs.js';
 import { getSceneMarkers } from './sceneManager.js';
 import { waitForProgressChatSave } from './stmbProgress.js';
@@ -2215,14 +2216,47 @@ async function withSlothRetconScope(options,task){
     }finally{collectorBusy=false;}
 }
 
-function downloadSlothRetconBackup(states,storyKey){
-    const blob=new Blob([stringify(makeSlothRetconBackup(states,storyKey))],{type:'application/json;charset=utf-8'});
-    if(blob.size>32*1024*1024)throw new Error(retconLabel('RestoreInvalid','The backup is invalid, too large, belongs to another story, or no longer matches the saved books.'));
-    const url=URL.createObjectURL(blob),anchor=document.createElement('a');
-    anchor.href=url;anchor.download='Sloth_Memory_Revision_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
-    document.body.appendChild(anchor);
-    try{anchor.click();}
-    finally{anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+// Persist one bounded inverse in the existing user-file recovery store.
+// No download, dialog, extra background task or accumulation of snapshots.
+async function commitSlothRetconWithUndo(states,staged,storyKey,ref,commit,verifyOrigin){
+    let history;
+    try{history=makeSlothRetconUndo(states,staged,storyKey,sha256);}
+    catch(cause){throw new Error(retconLabel('HistoryError','Could not save the memory revision undo record. No memories were changed.'),{cause});}
+    const key=slothRetconUndoKey(storyKey);
+    return recoveryLane(key,async()=>{
+        let previous,saved;
+        try{
+            previous=await slothRecoveryStore.read(key);
+            verifyOrigin();
+            // A previous interrupted revision with recognizable partial writes
+            // must be restored before a new operation replaces its inverse.
+            if(previous.record){
+                let old;
+                try{old=JSON.parse(previous.record.raw);}catch{}
+                if(old?.storyKey===storyKey&&Array.isArray(old.books)&&old.books.length>1){
+                    let pending;
+                    try{pending=stageSlothRetconUndo(old,states,storyKey,ref,sha256);}catch{}
+                    if(pending?.length&&pending.length<old.books.length)
+                        throw Object.assign(Error('Finish the previous memory revision restore.'),{code:'STMB_RETCON_PENDING'});
+                }
+            }
+            saved=await slothRecoveryStore.replace(key,{version:1,binding:{chatKey:key},raw:stringify(history),receivedAt:Date.now()},previous.revision);
+        }catch(cause){
+            throw new Error(retconLabel(cause?.code==='STMB_RETCON_PENDING'?'UndoPending':'HistoryError',
+                cause?.code==='STMB_RETCON_PENDING'?'Undo the interrupted memory revision first.':'Could not save the memory revision undo record. No memories were changed.'),{cause});
+        }
+        try{
+            await commit(states,staged);
+        }catch(error){
+            // The existing commit path verified compensation or reported a
+            // partial failure. Keep the inverse only for a partial failure.
+            if(!error?.partialRecovery){
+                try{await slothRecoveryStore.replace(key,previous.record,saved.revision);}
+                catch(restoreError){console.warn('Sloth revision undo record could not be restored.',restoreError);}
+            }
+            throw error;
+        }
+    });
 }
 
 export async function runSlothRetcon(options={}){
@@ -2233,10 +2267,10 @@ export async function runSlothRetcon(options={}){
         const bookRows=specs.map(spec=>'<div class="stmb-workshop-book-row"><span><i class="fa-solid '+roleIcons[spec.role]+'" aria-hidden="true"></i> '+roleLabels[spec.role]+'</span><small>'+html(spec.name)+'</small></div>').join('');
         const input=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-compact"><header class="stmb-workshop-heading"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><h3>'+html(title)+'</h3></header>'+
             '<p>'+html(tr('Scope','AI finds related saved memories and suggests changes to match your request.'))+'</p>'+
-            '<label class="stmb-sloth-edit"><strong>'+html(tr('Instruction','Which memories would you like to change?'))+'</strong><textarea class="text_pole" rows="5" maxlength="'+RETCON_MAX_INSTRUCTION+'" data-retcon-instruction placeholder="'+html(tr('Example','Make it so the two of them have never traveled alone together!'))+'"></textarea></label>'+
+            '<label class="stmb-sloth-edit"><strong>'+html(tr('Instruction','How would you like to revise the memories?'))+'</strong><textarea class="text_pole" rows="5" maxlength="'+RETCON_MAX_INSTRUCTION+'" data-retcon-instruction placeholder="'+html(tr('Example','Example: Make it so the two of them have never traveled alone together!'))+'"></textarea></label>'+
             '<section class="stmb-workshop-books"><h4>'+html(tr('Books','Lorebooks to analyze'))+'</h4>'+bookRows+'</section>'+
-            '<p class="stmb-workshop-note">'+html(tr('Safety','The original chat is neither sent to AI nor edited. Only approved memories are changed. Shared books also affect other chats.'))+'</p>'+
-            '<details class="stmb-workshop-more"><summary><i class="fa-solid fa-circle-info" aria-hidden="true"></i> '+html(tr('Details','Details'))+'</summary><p>'+html(tr('ScopeDetails','The selected Workshop AI receives active managed Nexus, Memory and linked NPC records. Protected, disabled and special records are excluded. Original dialogue and other books may contradict the revised memory.'))+'</p></details></div>',
+            '<p class="stmb-workshop-note">'+html(tr('Safety','The original chat stays unchanged.'))+'</p>'+
+            '<details class="stmb-workshop-more"><summary><i class="fa-solid fa-circle-info" aria-hidden="true"></i> '+html(tr('Details','Details'))+'</summary><p>'+html(tr('ScopeDetails','The Workshop AI receives active managed Nexus, Memory and linked NPC records, not the chat. Protected, disabled and special records are excluded.'))+'</p></details></div>',
             POPUP_TYPE.CONFIRM,'',{wide:false,allowVerticalScrolling:true,okButton:tr('Analyze','Analyze memories'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
         const field=input.dlg.querySelector('[data-retcon-instruction]'),ok=input.dlg.querySelector('.popup-button-ok');
         const valid=()=>!!field.value.trim()&&field.value.trim().length<=RETCON_MAX_INSTRUCTION;
@@ -2252,46 +2286,69 @@ export async function runSlothRetcon(options={}){
         if(!changes.length){toastr.info(tr('None','No revisions were proposed. No memories were changed.'),'STMemoryBooks');return {saved:false};}
         const excluded=catalog.excluded.length?'<details><summary>'+html(tr('Excluded','Excluded records (unchanged)'))+' · '+catalog.excluded.length+'</summary><ul>'+
             catalog.excluded.slice(0,100).map(e=>'<li>'+html(e.book+' / '+e.title)+'</li>').join('')+(catalog.excluded.length>100?'<li>…</li>':'')+'</ul></details>':'';
-        const rows=changes.map((change,i)=>'<section class="stmb-sloth-side-draft" data-stmb-workshop-translation-group><label class="checkbox_label"><input type="checkbox" data-retcon-select="'+i+'" checked><strong>'+
-            html(change.entry.book+' / '+change.entry.title)+'</strong></label>'+
-            (change.title!==change.entry.title?'<p>'+html(change.entry.title+' → '+change.title)+'</p>':'')+
+        const rows=changes.map((change,i)=>'<section class="stmb-retcon-card"><input type="checkbox" data-retcon-select="'+i+'" checked aria-label="'+html(change.entry.title)+'">'+
+            '<details class="stmb-retcon-details" data-stmb-workshop-translation-group'+(i===0?' open':'')+'><summary><span class="stmb-retcon-title"><strong>'+
+            html(change.entry.title)+'</strong><small>'+html(change.entry.book)+'</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>'+
+            '<div class="stmb-retcon-detail-body"><div data-stmb-workshop-translation-toolbar></div>'+
+            (change.title!==change.entry.title?'<p class="stmb-retcon-title-change">'+html(change.entry.title+' → '+change.title)+'</p>':'')+
             '<span class="stmb-workshop-muted">'+html(healthReviewLabel('Reason','Details'))+'</span><p class="stmb-workshop-reason" data-stmb-workshop-translate>'+html(change.reason)+'</p><div class="stmb-sloth-comparison has-before">'+
             '<div><strong>'+html(t('Before','STMemoryBooks_Regeneration_Before'))+'</strong><pre data-stmb-workshop-translate>'+html(change.entry.content)+'</pre></div>'+
-            '<div><strong>'+html(t('After','STMemoryBooks_Regeneration_After'))+'</strong><pre data-stmb-workshop-translate>'+html(change.after)+'</pre></div></div></section>').join('');
-        const review=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-sloth-long-review"><h3>'+html(title)+'</h3><p>'+
-            html(tr('Review','Review the suggestions and select the memories to change. Other records may still contain conflicting information. Keywords and activation settings stay unchanged.'))+
-            '</p><p>'+html(tr('Reviewed','Eligible records reviewed:'))+' '+catalog.entries.length+'</p>'+excluded+rows+'</div>',
-            POPUP_TYPE.CONFIRM,'',{wide:true,large:true,allowVerticalScrolling:true,okButton:t('Review changes','STMemoryBooks_SlothWorkshopReview'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
-        const selected=()=>[...review.dlg.querySelectorAll('[data-retcon-select]:checked')].map(e=>changes[Number(e.dataset.retconSelect)].id);
-        const refreshSelection=()=>setSidePromptConfirmationAvailable(review.dlg.querySelector('.popup-button-ok'),selected().length>0);
-        review.dlg.addEventListener('change',refreshSelection);refreshSelection();
-        if(await showWorkshopPopup(review,{ref,verifyOrigin,signal})!==POPUP_RESULT.AFFIRMATIVE||!selected().length)return {saved:false};
+            '<div><strong>'+html(t('After','STMemoryBooks_Regeneration_After'))+'</strong><pre data-stmb-workshop-translate>'+html(change.after)+'</pre></div></div></div></details></section>').join('');
+        const countLabel=count=>tr('Proposed','{{count}} proposed changes').replace('{{count}}',String(count));
+        const applyLabel=count=>tr('ApplySelected','Revise {{count}} selected memories').replace('{{count}}',String(count));
+        const review=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-sloth-long-review stmb-retcon-review"><h3>'+html(title)+'</h3><p>'+
+            html(tr('Review','Review the suggestions and select the memories to change.'))+'</p>'+
+            '<div class="stmb-retcon-selection"><strong>'+html(countLabel(changes.length))+'</strong><label class="checkbox_label"><input type="checkbox" data-retcon-all checked>'+html(t('Select All','STMemoryBooks_SelectAll'))+'</label></div>'+
+            '<small class="stmb-workshop-note">'+html(tr('Reviewed','Memories reviewed:'))+' '+catalog.entries.length+'</small>'+
+            '<p class="stmb-workshop-note" data-retcon-partial hidden>'+html(tr('Partial','Unselected memories may retain the previous story.'))+'</p>'+
+            '<p class="stmb-workshop-note" data-retcon-linked hidden>'+html(tr('Selection','The selected changes conflict or are invalid. Review the linked records together.'))+'</p>'+
+            '<div class="stmb-retcon-list">'+rows+'</div>'+excluded+'</div>',
+            POPUP_TYPE.CONFIRM,'',{wide:true,large:true,allowVerticalScrolling:true,okButton:applyLabel(changes.length),cancelButton:t('Cancel','STMemoryBooks_Cancel'),
+                onClosing:({result})=>result!==POPUP_RESULT.AFFIRMATIVE||canApply()}));
+        const checks=[...review.dlg.querySelectorAll('[data-retcon-select]')];
+        const all=review.dlg.querySelector('[data-retcon-all]');
+        const partial=review.dlg.querySelector('[data-retcon-partial]');
+        const linked=review.dlg.querySelector('[data-retcon-linked]');
+        const apply=review.dlg.querySelector('.popup-button-ok');
+        const selected=()=>checks.filter(check=>check.checked).map(check=>changes[Number(check.dataset.retconSelect)].id);
+        const byId=new Map(changes.map(change=>[change.id,change]));
+        const paired=ids=>catalog.pairs.some(([a,b])=>{
+            const left=byId.get(a),right=byId.get(b);
+            return ids.has(a)!==ids.has(b)&&((ids.has(a)&&left&&left.after!==left.entry.content)||(ids.has(b)&&right&&right.after!==right.entry.content));
+        });
+        const canApply=()=>{const ids=new Set(selected());return ids.size>0&&!paired(ids);};
+        const refreshSelection=()=>{
+            const ids=new Set(selected()),count=ids.size,conflict=paired(ids);
+            all.checked=count===changes.length;
+            all.indeterminate=count>0&&count<changes.length;
+            partial.hidden=count===0||count===changes.length;
+            linked.hidden=!conflict;
+            setSidePromptConfirmationAvailable(apply,count>0&&!conflict);
+            if(apply)apply.textContent=applyLabel(count);
+        };
+        review.dlg.addEventListener('change',event=>{
+            if(event.target===all){for(const check of checks)check.checked=all.checked;}
+            else if(!event.target.matches?.('[data-retcon-select]'))return;
+            refreshSelection();
+        });
+        refreshSelection();
+        if(await showWorkshopPopup(review,{ref,verifyOrigin,signal})!==POPUP_RESULT.AFFIRMATIVE||!canApply())return {saved:false};
         const selectedIds=selected();
         let staged;
         try{staged=stageSlothRetcon(states,catalog,changes,selectedIds);}
         catch(error){throw new Error(tr('Selection','The selected changes conflict or are invalid. Review the linked records together.'),{cause:error});}
         await verifySnapshots(states);
-        let downloaded=false;
-        const final=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-sloth-confirm-review"><h3>'+html(title)+'</h3><p>'+
-            html(tr('BackupHelp','A backup of the original and revised books will be downloaded before applying. Keep this private file if you want to undo the revision.'))+'</p><p class="stmb-workshop-note">'+html(tr('Safety','The original chat is neither sent to AI nor edited. Only approved memories are changed. Shared books also affect other chats.'))+'</p><ul>'+
-            staged.map(s=>'<li>'+html(s.name)+'</li>').join('')+'</ul></div>',POPUP_TYPE.TEXT,'',{
-            wide:true,allowVerticalScrolling:true,okButton:false,cancelButton:t('Cancel','STMemoryBooks_Cancel'),
-            customButtons:[{text:tr('Apply','Download backup and apply revisions'),result:POPUP_RESULT.CUSTOM1,classes:['menu_button'],
-                action:()=>{downloadSlothRetconBackup(staged,storyKey);downloaded=true;}}]}));
-        if(await showCollectionPopup(final,signal)!==POPUP_RESULT.CUSTOM1||!downloaded)return {saved:false};
-        await commit(states,staged);
+        await commitSlothRetconWithUndo(states,staged,storyKey,ref,commit,verifyOrigin);
         toastr.success(tr('Saved','The reviewed memory revisions were saved.'),'STMemoryBooks');
         return {saved:true,changed:selectedIds.length};
     });
 }
 
-export async function runSlothRetconRestore(){
-    return withSlothRetconScope({},async({storyKey,ref,loadScope,commit})=>{
-        const tr=retconLabel;
+async function restoreLegacySlothRetcon({storyKey,ref,loadScope,commit,tr}){
         const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-compact"><header class="stmb-workshop-heading"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><h3>'+html(tr('Restore','Undo memory revision'))+'</h3></header><p>'+
-            html(tr('RestoreHelp','Use the backup downloaded before a memory revision to restore the previous memories. No AI is called.'))+'</p>'+
+            html(tr('NoneToUndo','There is no recent memory revision to undo.'))+'</p><details class="stmb-workshop-more"><summary>'+html(tr('LegacyBackup','Restore a backup from an earlier version'))+'</summary>'+
             '<div class="stmb-workshop-file"><i class="fa-solid fa-file-code" aria-hidden="true"></i><span data-retcon-backup-status role="status"></span><button type="button" class="menu_button" data-retcon-backup-pick><i class="fa-solid fa-folder-open" aria-hidden="true"></i> '+html(tr('ChooseBackup','Choose backup file'))+'</button>'+
-            '<input type="file" accept=".json,application/json" data-retcon-backup hidden></div><small class="stmb-workshop-note">'+html(tr('RestoreLimit','If the affected books have changed since the revision, restoration is blocked to protect newer memories.'))+'</small></div>',POPUP_TYPE.CONFIRM,'',{
+            '<input type="file" accept=".json,application/json" data-retcon-backup hidden></div><small class="stmb-workshop-note">'+html(tr('RestoreLimit','If the affected books have changed since the revision, restoration is blocked to protect newer memories.'))+'</small></details></div>',POPUP_TYPE.CONFIRM,'',{
             wide:false,allowVerticalScrolling:true,okButton:tr('ReviewRestore','Review restoration'),cancelButton:t('Cancel','STMemoryBooks_Cancel'),
             onClosing:({result})=>result!==POPUP_RESULT.AFFIRMATIVE||!!backupInput.files?.[0]}));
         const backupInput=wireWorkshopBackupPicker(popup.dlg,available=>setSidePromptConfirmationAvailable(popup.dlg.querySelector('.popup-button-ok'),available),tr('NoBackup','No backup file selected.'));
@@ -2310,9 +2367,41 @@ export async function runSlothRetconRestore(){
         await commit(states,staged);
         toastr.success(tr('Restored','The original memory books were restored.'),'STMemoryBooks');
         return {saved:true};
-    });
+
 }
 
+export async function runSlothRetconRestore(){
+    return withSlothRetconScope({},async({storyKey,ref,loadScope,commit,verifyOrigin})=>{
+        const tr=retconLabel,key=slothRetconUndoKey(storyKey);
+        return recoveryLane(key,async()=>{
+            const current=await slothRecoveryStore.read(key);
+            verifyOrigin();
+            if(!current.record)return restoreLegacySlothRetcon({storyKey,ref,loadScope,commit,tr});
+            const states=await loadScope();
+            let staged;
+            try{staged=stageSlothRetconUndo(JSON.parse(current.record.raw),states,storyKey,ref,sha256);}
+            catch(cause){throw new Error(tr('UndoInvalid','The memories have changed since the revision. It cannot be undone safely.'),{cause});}
+            if(!staged.length){
+                // A completed inverse or an interrupted apply that never wrote
+                // a book must not be replayed. Remove only the matching record.
+                await slothRecoveryStore.replace(key,null,current.revision);
+                toastr.info(tr('NoneToUndo','There is no recent memory revision to undo.'),'STMemoryBooks');
+                return {saved:false};
+            }
+            const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-sloth-confirm-review"><h3>'+html(tr('Restore','Undo memory revision'))+'</h3><p>'+
+                html(tr('UndoConfirm','Undo the latest memory revision?'))+'</p><ul>'+staged.map(s=>'<li>'+html(s.name)+'</li>').join('')+'</ul></div>',POPUP_TYPE.CONFIRM,'',{
+                wide:false,allowVerticalScrolling:true,okButton:tr('Restore','Undo memory revision'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
+            if(await showCollectionPopup(popup)!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
+            verifyOrigin();
+            if((await slothRecoveryStore.read(key)).revision!==current.revision)throw retconError();
+            await commit(states,staged);
+            try{await slothRecoveryStore.replace(key,null,current.revision);}
+            catch(error){console.warn('Sloth revision undo completed; record cleanup deferred.',error);}
+            toastr.success(tr('Restored','The original memory books were restored.'),'STMemoryBooks');
+            return {saved:true};
+        });
+    });
+}
 
 /** Explicit AI health review. Inspecting the ordinary health snapshot never calls AI. */
 export async function runSlothNexusHealthReview({profileIndex,stConnectionProfileId,signal,onSaveStart}={}){
