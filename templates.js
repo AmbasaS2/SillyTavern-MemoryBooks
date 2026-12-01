@@ -313,7 +313,7 @@ export const settingsTemplate = Handlebars.compile(`
             </label>
             {{/if}}
             <label for="stmb-sloth-side-translation-profile" class="stmb-sloth-select-row">
-              <span data-i18n="STMemoryBooks_SlothSideTranslationAI">Side Prompt translation AI</span>
+              <span data-i18n="STMemoryBooks_SlothSideTranslationAI">Draft translation AI</span>
               <select id="stmb-sloth-side-translation-profile" class="text_pole">
                 <option value="inherit" {{#if slothTranslationInherit}}selected{{/if}} data-i18n="STMemoryBooks_SlothMaintenanceInherit">Use collection AI</option>
                 {{#if slothTranslationMissing}}
@@ -448,7 +448,9 @@ export const settingsTemplate = Handlebars.compile(`
               <button type="button" class="stmb-workshop-overview" data-stmb-sloth-action="nexus-health"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i><span><strong data-i18n="STMemoryBooks_SlothHealthTitle">Memory overview</strong><small data-i18n="STMemoryBooks_SlothWorkshopOverviewHelp">Entries · tokens · injection</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
               <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-ai-heading">
                 <h4 id="stmb-workshop-ai-heading" data-i18n="STMemoryBooks_SlothWorkshopAI">Memory analysis</h4>
-                <div class="stmb-workshop-action-list"><button type="button" class="stmb-workshop-action" data-stmb-sloth-action="nexus-health-review"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothHealthReviewTitle">AI memory review and cleanup</span></button></div>
+                <div class="stmb-workshop-action-list"><button type="button" class="stmb-workshop-action" data-stmb-sloth-action="nexus-health-review"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothHealthReviewTitle">AI memory review and cleanup</span></button>
+                <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="retcon"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRetconTitle">Memory revision</span></button>
+                <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="retcon-restore"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRetconRestore">Restore revision backup</span></button></div>
               </section>
               <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-manual-heading">
                 <h4 id="stmb-workshop-manual-heading" data-i18n="STMemoryBooks_SlothWorkshopManual">Scene maintenance</h4>

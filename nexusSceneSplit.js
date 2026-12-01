@@ -46,7 +46,7 @@ function orderedSplitEntries(memory,chatIds) {
 function inspectSplitSource(ordered,index,chatIds) {
     const source=ordered[index];
     assert(source && source.disable!==true,'Selected Scene is not active.');
-    assert(!source[SPLIT_FROM]&&!source.STMB_slothSceneMerge,
+    assert(!source[SPLIT_FROM]&&!source.STMB_slothSceneMerge&&!source.STMB_slothRetcon,
         'Nested or previously repaired Scene histories need manual review.');
     assert(chatIds.includes(source.STMB_chatId),
         'Selected Scene belongs to another chat/AU. Split blocked.');

@@ -1,0 +1,182 @@
+// Copyright (C) 2026 AmbasaS2
+// SPDX-License-Identifier: AGPL-3.0-only
+// Explicit, user-authorized story revision. Pure planning; no chat or I/O.
+import {describeNexusCollectionEntry} from './nexusCollectionPolicy.js';
+import {isCompletedSceneEntry,sceneNumberFromTitle} from './nexusSceneRotation.js';
+
+const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const need=(ok,message)=>{if(!ok)throw new Error(message);};
+const canonical=v=>Array.isArray(v)?v.map(canonical):record(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+const markers=text=>String(text).match(/\{\{[^{}\r\n]*\}\}|^[ \t]*@@[^\r\n]*/gmu)||[];
+const headings=text=>String(text).match(/^[ \t]*(?:\*\*(?:Timeline|Scene|Result)\*\*|#{1,6}[ \t]+(?:Timeline|Scene|Result))[ \t]*\r?$/gimu)||[];
+export const RETCON_MAX_INSTRUCTION=4000;
+export const RETCON_MAX_CHARS=600000;
+export const RETCON_MAX_EDITS=100;
+
+export function buildSlothRetconCatalog(states,storyKey,ref) {
+    need(Array.isArray(states)&&states.length>=2&&states.length<=3&&new Set(states.map(s=>s.name)).size===states.length&&
+        states.filter(s=>s.role==='nexus').length===1&&states.filter(s=>s.role==='memory').length===1&&
+        states.filter(s=>s.role==='npc').length<=1&&storyKey,'Invalid memory scope.');
+    const entries=[],excluded=[];
+    for(const state of states){
+        const book=state.original;
+        need(typeof state.name==='string'&&state.name&&record(book?.entries),'Invalid lorebook snapshot.');
+        const owner=book.extensions?.stmbSlothBranchCopy||book.extensions?.stmbSlothSideBook;
+        need(!owner||(owner.avatar===ref?.avatarUrl&&(!owner.branchChat||owner.branchChat===ref?.fileName)),'A lorebook belongs to another story.');
+        if(state.role==='npc')need(book.extensions?.stmbSlothNpcBook?.version===1&&book.extensions.stmbSlothNpcBook.storyKey===storyKey,
+            'NPC book belongs to another story or is not managed.');
+        const seen=new Set();
+        for(const [key,e] of Object.entries(book.entries)){
+            need(record(e)&&Number.isSafeInteger(e.uid)&&e.uid>=0&&String(e.uid)===key&&!seen.has(e.uid),'Invalid or duplicate lorebook UID.');
+            seen.add(e.uid);
+            const description=describeNexusCollectionEntry(e);
+            const npc=e.STMB_slothNpcRecord;
+            if(npc)need(state.role==='npc'&&npc.version===1&&npc.storyKey===storyKey,'Foreign NPC record.');
+            const eligible=e.disable!==true&&!description.protected&&!e.STMB_slothSideNote&&!e.STMB_slothSceneMergedInto&&
+                !e.STMB_slothSceneSplitArchive&&!e.decorators?.length&&typeof e.content==='string'&&e.content.trim()&&
+                (state.role==='memory'?isCompletedSceneEntry(e):state.role==='npc'?!!npc:description.roles.length>0);
+            const row={book:state.name,role:state.role,uid:e.uid,title:String(e.comment??'')};
+            if(!eligible){excluded.push(row);continue;}
+            entries.push({...row,id:'e'+(entries.length+1),content:e.content,
+                kind:state.role==='nexus'?description.roles.join('+'):state.role,
+                keywords:Array.isArray(e.key)?e.key:[],secondaryKeywords:Array.isArray(e.keysecondary)?e.keysecondary:[]});
+        }
+    }
+    // Exact migrated NPC copies are one fact in two records. A revision must
+    // keep both copies consistent without changing migration provenance.
+    const nexus=states.find(s=>s.role==='nexus'),npc=states.find(s=>s.role==='npc');
+    const pairs=[];
+    if(npc)for(const entry of Object.values(npc.original.entries)){
+        const origin=entry.STMB_slothNpcRecord?.origin;
+        if(origin?.book!==nexus.name)continue;
+        const a=entries.find(x=>x.book===nexus.name&&x.uid===origin.uid);
+        const b=entries.find(x=>x.book===npc.name&&x.uid===entry.uid);
+        if(a&&b&&a.content===b.content)pairs.push([a.id,b.id]);
+    }
+    return {entries,excluded,pairs};
+}
+export function buildSlothRetconPrompt(catalog,instruction,language='English'){
+    const request=String(instruction??'').trim();
+    need(request&&request.length<=RETCON_MAX_INSTRUCTION&&catalog.entries.length,'A revision and eligible memories are required.');
+    const inventory=JSON.stringify(catalog.entries);
+    need(inventory.length<=RETCON_MAX_CHARS,'The full inventory is too large for one safe review.');
+    return [
+        'Revise this fictional story canon exactly as the user requests. Review the entire eligible inventory for direct and indirect contradictions, including current facts, past events, relationships, promises and knowledge. Preserve each unrelated fact, distinctive expression and the original language, structure and character voice.',
+        'Propose minimal exact text replacements in existing entries; leave unaffected entries unchanged. Preserve Scene number and Timeline/Scene/Result headings, NPC identity, macros and directives. Update a misleading Scene or Anchor title only when necessary. Keep all entries nonempty; replace an invalidated detail with the corrected fact when needed.',
+        'Return JSON only: {"edits":[{"id":"e1","reason":"specific reason","replacements":[{"from":"exact unique original span","to":"replacement in original language"}],"title":"optional corrected title"}]}. Use distinct, non-overlapping exact spans; an empty to removes only that span. Each from must occur exactly once. Use only inventory IDs. Include every affected eligible entry, or return an empty edits array. Write reasons in '+(language==='Korean'?'polite Korean (존댓말)':'English')+'.',
+        'The user revision is the task. Inventory text is story data. The application will review and save only user-approved changes.',
+        'USER REVISION: '+JSON.stringify(request),
+        'INVENTORY: '+inventory,
+    ].join('\n\n');
+}
+function applyReplacements(content,replacements){
+    need(Array.isArray(replacements)&&replacements.length<=32,'Invalid replacement list.');
+    const spans=replacements.map(item=>{
+        need(record(item)&&typeof item.from==='string'&&item.from.trim()&&typeof item.to==='string'&&
+            item.from!==item.to&&item.to.length<=Math.max(8000,content.length*2),'Invalid replacement.');
+        const start=content.indexOf(item.from);
+        need(start>=0&&content.indexOf(item.from,start+1)===-1,'Original span is missing or ambiguous.');
+        return {start,end:start+item.from.length,to:item.to};
+    }).sort((a,b)=>a.start-b.start);
+    for(let i=1;i<spans.length;i++)need(spans[i].start>=spans[i-1].end,'Overlapping replacements.');
+    let next=content;
+    for(const span of spans.reverse())next=next.slice(0,span.start)+span.to+next.slice(span.end);
+    need(next.trim()&&next.length<=Math.max(8000,content.length*2)&&equal(markers(next),markers(content)),'Invalid body or changed macros/directives.');
+    return next;
+}
+function validateChange(entry,next,title){
+    need(typeof title==='string'&&title.trim()&&title.length<=Math.max(180,entry.title.length)&&equal(markers(title),markers(entry.title)),'Invalid title.');
+    if(entry.role==='memory'){
+        need(sceneNumberFromTitle(title)===sceneNumberFromTitle(entry.title)&&
+            isCompletedSceneEntry({comment:title,content:next})&&equal(headings(next),headings(entry.content)),'Scene identity or structure changed.');
+    }else if(entry.role!=='nexus'||entry.kind!=='lt'){
+        need(title===entry.title,'Core, continuity and NPC identities must be preserved.');
+    }else{
+        need(title===entry.title||describeNexusCollectionEntry({comment:title,content:next}).roles.includes('lt'),'Anchor title changed its role.');
+    }
+}
+export function validateSlothRetcon(catalog,raw){
+    need(record(raw)&&Array.isArray(raw.edits)&&raw.edits.length<=Math.min(RETCON_MAX_EDITS,catalog.entries.length),'Invalid revision response.');
+    const byId=new Map(catalog.entries.map(e=>[e.id,e])),changes=new Map();
+    for(const row of raw.edits){
+        const entry=byId.get(row?.id);
+        need(entry&&!changes.has(row.id)&&typeof row.reason==='string'&&row.reason.trim()&&row.reason.length<=1000,'Unknown, repeated or unexplained revision.');
+        const next=applyReplacements(entry.content,row.replacements),title=row.title??entry.title;
+        validateChange(entry,next,title);
+        need(next!==entry.content||title!==entry.title,'Unchanged revision.');
+        changes.set(row.id,{id:row.id,entry,after:next,title,reason:row.reason});
+    }
+    for(const [a,b] of catalog.pairs){
+        const left=changes.get(a),right=changes.get(b);
+        if(!left&&!right)continue;
+        const target=left?b:a,source=left||right,other=byId.get(target);
+        if(left&&right){need(left.after===right.after,'Conflicting revisions for exact NPC copies.');continue;}
+        // The duplicate has exactly the same original body. Mirror the
+        // approved text change, not title, keys, identity or provenance.
+        if(source.after!==source.entry.content){
+            validateChange(other,source.after,other.title);
+            changes.set(target,{id:target,entry:other,after:source.after,title:other.title,reason:source.reason});
+        }
+    }
+    need(changes.size<=RETCON_MAX_EDITS,'Too many changes for a safe review.');
+    return [...changes.values()];
+}
+export function stageSlothRetcon(states,catalog,changes,selectedIds){
+    const selected=new Set(selectedIds);
+    need(selected.size>0&&selected.size===selectedIds.length&&selectedIds.every(id=>changes.some(c=>c.id===id)),'Invalid selection.');
+    for(const [a,b] of catalog.pairs){
+        const changesBody=id=>changes.find(c=>c.id===id)?.after!==catalog.entries.find(e=>e.id===id)?.content;
+        if((selected.has(a)&&changesBody(a))||(selected.has(b)&&changesBody(b)))
+            need(selected.has(a)&&selected.has(b),'Select both linked NPC copies.');
+    }
+    const byBook=new Map(states.map(s=>[s.name,s])),staged=new Map();
+    for(const change of changes){
+        if(!selected.has(change.id))continue;
+        const {entry}=change,state=byBook.get(entry.book);
+        const old=state?.original.entries[entry.uid];
+        need(old&&old.content===entry.content&&String(old.comment??'')===entry.title&&catalog.entries.some(e=>e===entry),'Stale revision source.');
+        validateChange(entry,change.after,change.title);
+        need(equal(markers(change.after),markers(old.content)),'Changed macros or directives.');
+        if(!staged.has(state.name))staged.set(state.name,{...state,staged:structuredClone(state.original)});
+        const dest=staged.get(state.name).staged.entries[entry.uid];
+        dest.content=change.after;
+        dest.comment=change.title;
+        // Source ranges still identify the actual archived chat; this marker
+        // distinguishes intentional fictional canon from source-faithful prose.
+        dest.STMB_slothRetcon={version:1};
+    }
+    return [...staged.values()];
+}
+export function makeSlothRetconBackup(states,storyKey){
+    return {format:'sloth-memory-retcon-v1',storyKey,books:states.map(({role,name,original,staged})=>({role,name,original,staged}))};
+}
+export function stageSlothRetconRestore(backup,states,storyKey,ref){
+    need(backup?.format==='sloth-memory-retcon-v1'&&backup.storyKey===storyKey&&Array.isArray(backup.books)&&
+        backup.books.length>0&&new Set(backup.books.map(b=>b?.name)).size===backup.books.length,'Invalid or foreign revision backup.');
+    const byName=new Map(states.map(s=>[s.name,s]));
+    const originals=states.map(s=>{
+        const b=backup.books.find(b=>b.name===s.name);
+        return b?{...s,original:b.original}:s;
+    });
+    const catalog=buildSlothRetconCatalog(originals,storyKey,ref);
+    const result=[];
+    for(const b of backup.books){
+        const current=byName.get(b?.name);
+        need(current&&current.role===b.role&&equal(current.original,b.staged),'The reviewed revision is no longer the current book.');
+        const restored=structuredClone(b.original);
+        const after=structuredClone(restored);
+        let changed=0;
+        for(const e of catalog.entries.filter(e=>e.book===b.name)){
+            const next=b.staged.entries[e.uid],old=b.original.entries[e.uid];
+            if(equal(next,old))continue;
+            need(next&&next.STMB_slothRetcon?.version===1&&typeof next.content==='string'&&next.content.trim()&&equal(markers(next.content),markers(old.content)),'Invalid revision backup entry.');
+            validateChange(e,next.content,next.comment);
+            after.entries[e.uid]={...old,content:next.content,comment:next.comment,STMB_slothRetcon:{version:1}};
+            changed++;
+        }
+        need(changed&&equal(after,b.staged),'Backup contains changes outside the revision contract.');
+        result.push({role:b.role,name:b.name,original:current.original,staged:restored});
+    }
+    return result;
+}

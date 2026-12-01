@@ -20,6 +20,7 @@ import { groupSlothSourceWindows, slothSourceRanges, validateNexusEventPlan, inc
 import { validateSlothEventWindowEvidence, validateSlothNexusWindowEvidence } from './nexusEditEvidence.js';
 import { assertSlothNexusEvidence } from './slothNexusEvidence.js';
 import { buildSlothHealthReviewPrompt, validateSlothHealthReview } from './slothNexusHealthReview.js';
+import { buildSlothRetconPrompt, validateSlothRetcon } from './slothWorkshopRetcon.js';
 import { buildNexusSceneMergeCatalog, validateNexusSceneMergeCandidates } from './nexusSceneMergeProposals.js';
 import { validateSlothLegacyContinuityProposal } from './nexusLegacySemantic.js';
 import {validateNexusSceneSplitProposal} from './nexusSceneSplit.js';
@@ -138,7 +139,7 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
     return async (prompt,phase,parse=parseStrictJSON)=>{
         if(signal?.aborted)throw new Error('Collection cancelled.');
         let estimate=null;
-        const beforeRequest=['Single collection','Summary review','Nexus health review'].includes(phase)?async request=>{
+        const beforeRequest=(['Single collection','Summary review','Nexus health review'].includes(phase)||phase==='Memory revision')?async request=>{
             estimate=await preflightSingleSlothCollection(request,signal);
             verifyOrigin();
             return estimate;
@@ -156,7 +157,7 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
         const {text,full}=response;
         if(signal?.aborted)throw new Error('Collection cancelled.');
         if(full?.error)throw new Error(translate('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed'),{cause:full.error});
-        if(phase==='Side draft translation')assertProviderDidNotTruncate(full,text);
+        if(phase==='Side draft translation'||phase==='Memory revision')assertProviderDidNotTruncate(full,text);
         onUsage(full?.usage,phase,estimate);
         return parse(text,phase);
     };
@@ -988,6 +989,20 @@ export async function suggestSlothNexusHealthReview({catalog,profile,settings,si
     const raw=await ask(prompt,'Nexus health review');
     verifyOrigin();
     return validateSlothHealthReview(catalog,raw);
+}
+
+// Explicit story revision uses the Workshop connection and the same bounded
+// request preflight. It is independent of normal source-grounded collection.
+export async function suggestSlothRetcon({catalog,instruction,profile,settings,signal,verifyOrigin,language}){
+    let prompt;
+    try{prompt=buildSlothRetconPrompt(catalog,instruction,language);}
+    catch(cause){throw new Error(translate('The full memory inventory is too large or unavailable for a safe review. Nothing was changed.','STMemoryBooks_SlothRetconTooLarge'),{cause});}
+    verifyOrigin();
+    const ask=requester(profile,settings,signal,true,()=>{},verifyOrigin);
+    const raw=await ask(prompt,'Memory revision');
+    verifyOrigin();
+    try{return validateSlothRetcon(catalog,raw);}
+    catch(cause){throw new Error(translate('The proposed revision was invalid or incomplete. Nothing was changed.','STMemoryBooks_SlothRetconInvalid'),{cause});}
 }
 
 // Optional preview only; use the explicitly resolved translation connection.

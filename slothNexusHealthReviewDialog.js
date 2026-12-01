@@ -23,8 +23,8 @@ function displayTitle(title){
 function renderChange(change){
     const mode=change.constant?tr('Constant','Always-on'):change.vectorized?tr('Vector','Vector'):tr('Keyword','Keyword');
     return '<section class="stmb-workshop-full-entry"><h4>'+html(displayTitle(change.title))+' <small>'+html(mode)+'</small></h4>'+
-        '<span class="stmb-workshop-muted">'+html(tr('Before','Before'))+'</span><div class="stmb-workshop-full-text">'+html(change.before??tr('NewEntry','New memory'))+'</div>'+
-        '<span class="stmb-workshop-muted">'+html(tr('After','After'))+'</span><div class="stmb-workshop-full-text">'+html(change.after)+'</div>'+
+        '<span class="stmb-workshop-muted">'+html(tr('Before','Before'))+'</span><div class="stmb-workshop-full-text" data-stmb-workshop-translate>'+html(change.before??tr('NewEntry','New memory'))+'</div>'+
+        '<span class="stmb-workshop-muted">'+html(tr('After','After'))+'</span><div class="stmb-workshop-full-text" data-stmb-workshop-translate>'+html(change.after)+'</div>'+
         (change.keywords.length?'<small class="stmb-workshop-muted">'+html(tr('Keywords','Keywords'))+': '+html(change.keywords.join(', '))+'</small>':'')+'</section>';
 }
 export async function showSlothHealthReviewFindings({review,catalog,original,moduleSettings,showPopup}){
@@ -45,12 +45,12 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
         const title=change?.type==='dedupe'?tr('DedupeAction','Remove duplicate'):kindLabel(finding.kind);
         const direction=change?.type==='move'?'<div class="stmb-workshop-route"><span>'+html(titleOf(change.sourceUid))+'</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i><span>'+html(change.targetUid!==undefined?titleOf(change.targetUid):displayTitle(change.newTitle))+'</span></div>':
             change?.type==='dedupe'?'<div class="stmb-workshop-muted">'+html(titleOf(change.uid))+' · '+html(tr('DedupeOne','Remove one identical paragraph'))+'</div>':'';
-        const details='<details class="stmb-workshop-evidence"><summary>'+html(tr('Reason','Details'))+'</summary><p>'+html(finding.reason)+'</p>'+
-            finding.refs.map(ref=>'<div class="stmb-workshop-reference"><small>'+html(titleOf(ref.uid))+'</small><div class="stmb-workshop-quote">'+html(ref.quote)+'</div></div>').join('')+'</details>';
+        const details='<details class="stmb-workshop-evidence"><summary>'+html(tr('Reason','Details'))+'</summary><p data-stmb-workshop-translate>'+html(finding.reason)+'</p>'+
+            finding.refs.map(ref=>'<div class="stmb-workshop-reference"><small>'+html(titleOf(ref.uid))+'</small><div class="stmb-workshop-quote" data-stmb-workshop-translate>'+html(ref.quote)+'</div></div>').join('')+'</details>';
         return '<article class="stmb-workshop-item'+(change?'':' stmb-workshop-advice')+'">'+
             '<div class="stmb-workshop-item-header">'+(change?'<input type="checkbox" data-health-review-include="'+i+'" aria-label="'+html(title)+'">':'<i class="fa-solid fa-circle-info" aria-hidden="true"></i>')+
             '<strong>'+html(title)+'</strong>'+(!change?'<small class="stmb-workshop-muted">'+html(tr('Advice','Review only'))+'</small>':'')+'</div>'+
-            (change?'<div class="stmb-workshop-quote">'+html(change.paragraph)+'</div>'+direction:
+            (change?'<div class="stmb-workshop-quote" data-stmb-workshop-translate>'+html(change.paragraph)+'</div>'+direction:
                 '<p class="stmb-workshop-muted">'+html(finding.changeUnavailable?tr('Unavailable','Manual review required.'):tr('AdviceDetail','Review the content manually.'))+'</p>')+
             details+'</article>';
     }
@@ -90,6 +90,7 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
                 (moves?'<label class="checkbox_label stmb-workshop-confirm"><input type="checkbox" data-health-core-ack><span>'+
                     html(tr('CoreAck','I understand moved memories may not be recalled on every turn.'))+'</span></label>':'');
             if(!moves)approved=prepared;
+            popup.stmbWorkshopTranslationMount?.(plan);
             const ack=plan.querySelector('[data-health-core-ack]');
             ack?.addEventListener('change',()=>{confirmed=ack.checked;approved=confirmed?prepared:null;enabled();});
             enabled();return true;

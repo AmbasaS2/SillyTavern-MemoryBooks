@@ -2018,3 +2018,8 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 .popup.stmb-popup :is(.stmb-npc-workshop,.stmb-sloth-side-draft) pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:32vh;overflow:auto;font:inherit;line-height:1.4;}
 .popup.stmb-popup .stmb-npc-workshop .stmb-sloth-edit {gap:2px;margin:0;}
 .popup.stmb-popup .stmb-npc-workshop .stmb-sloth-edit :is(select,input) {min-height:28px;width:100%;box-sizing:border-box;margin:0;}
+
+/* On-demand, popup-local Workshop translations. */
+.popup.stmb-popup .stmb-workshop-translate-button { width:auto; min-width:max-content; white-space:nowrap; writing-mode:horizontal-tb; font-size:.85em; padding:2px 6px; margin:2px 0; }
+.popup.stmb-popup .stmb-workshop-translated-text { white-space:pre-wrap; overflow-wrap:anywhere; max-height:40dvh; overflow:auto; }
+.popup.stmb-popup [data-stmb-workshop-translate][hidden],.popup.stmb-popup .stmb-workshop-translated-text[hidden] { display:none !important; }
