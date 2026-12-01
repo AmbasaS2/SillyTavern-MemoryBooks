@@ -1,5 +1,9 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-12-01 — .51 Compact Memory Workshop dialogs and controls
+
+Keep Sloth dialogs within 420px for brief confirmations, 500–540px for forms and normal reviews, and 680px for long comparisons, with viewport-safe limits overriding native wide minimums. Preserve the existing compact overview, stats and collection dialogs and Original workspace. Memory revision uses a plain-language request, labelled book roles, an example placeholder, and concise consent; restore has an explicit file chooser, filename and disabled confirmation until selection. Workshop recall shares the existing icon/color definitions and stages only an explicitly selected non-keep value. Draft translation buttons align with their captions without changing the source or save path. New listeners are popup-local; no extra model requests, observers, polling, global events, or background reads. Rollback: .50 `aee4c4b`.
+
 ## 2026-12-01 — .48 Protect Original clip review from stale writes
 
 Manual Clip, compaction, Topical Clip, Combine Clips and Memory Assistance compare against the server before applying edits and verify the stored result. Topical Clip preserves unrelated entries and retains the separate-create option when an update target changed. Combine Clips preserves newer source edits and only disables the selected sources in a confirmed save. Memory Assistance preserves the pending report when a suggestion or report changed. There are no background checks. Rollback baseline: .47 `a0858c98192f7b10bb6fbb69affca146fca62a19`.
