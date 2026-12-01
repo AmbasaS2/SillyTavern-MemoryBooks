@@ -3,7 +3,7 @@ Copyright (C) 2024–2026 Aiko Hanasaki
 SPDX-License-Identifier: AGPL-3.0-only
 -->
 
-# 📕 Sloth's Memory Books
+# 📕 Memory Books (Sloth)
 
 Based on [Memory Books by Aiko Hanasaki](https://github.com/aikohanasaki/SillyTavern-MemoryBooks). Save the scenes you love instead of repeatedly compressing your entire history.
 
@@ -258,9 +258,9 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 
 <a id="-메모리북"></a>
 
-# 📕 게으름뱅이의 메모리북
+# 📕 게으름뱅이 메모리북
 
-> **게으름뱅이의 메모리북 설치하기**
+> **게으름뱅이 메모리북 설치하기**
 >
 > [GitHub 다운로드](https://github.com/AmbasaS2/SillyTavern-MemoryBooks)
 >
@@ -616,17 +616,17 @@ UID·책 역할·중복·섹션·원문 범위·동시 수정·저장 확인 및
 
 ## 🧩 함께 쓰면 좋은 확장
 
-> [게으름뱅이를 위한 로어북 예산 관리기 (Lorebook Ordering for Sloths)](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering) 🔮
+> [게으름뱅이 로어북 예산 관리기 (Lorebook Ordering (Sloth))](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering) 🔮
 >
 > **메모리북과 어떤 호환?**  
 메모리북은 기억을 저장하고 STLO는 저장된 기억의 호출·예산을 관리합니다. Jev를 쓰면 오래된 기억을 지금 장면에 맞춰 골라 줄 수도 있어요.
 
-> [게으름뱅이가 읽는 월드인포인포 (WorldInfo Info of Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
+> [게으름뱅이 월드인포인포 (WorldInfo Info (Sloth))](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
 >
 > **메모리북과 어떤 호환?**  
 저장한 기억이 이번 RP에 진짜 들어갔는지 책 버튼으로 확인합니다. 토큰과 확인된 제외 이유는 로어 인사이트!
 
-> [로어북 매니저: 게으름뱅이 (Sloth the Lorebook Manager)](https://github.com/AmbasaS2/lore-manager)
+> [게으름뱅이 로어북 매니저 (Lorebook Manager (Sloth))](https://github.com/AmbasaS2/lore-manager)
 >
 > **메모리북과 어떤 호환?**  
 Nexus는 카드파일·인물록, Memory는 타임라인·연속 기록장·페이지 넘김으로 예쁘게 읽어 보세요. 기억 현황에서도 호환 저장 번역을 읽을 수 있습니다.
