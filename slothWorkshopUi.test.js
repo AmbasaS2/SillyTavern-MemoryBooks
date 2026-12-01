@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {SLOTH_RECALL_CHOICES,renderWorkshopRecallField,wireWorkshopBackupPicker,wireWorkshopRecallPicker} from './slothWorkshopUi.js';
+const read=f=>readFileSync(new URL(f,import.meta.url),'utf8');
+test('Workshop recall offers the shared icon choices and only the allowed modes',()=>{
+    const field=renderWorkshopRecallField('older','Older Scenes',['preserve','vector','keyword'],s=>s,s=>s);
+    assert.deepEqual([...field.matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),['preserve','keyword','vector']);
+    assert.match(field,/fa-solid fa-minus/);assert.match(field,/fa-solid fa-link/);
+    assert.doesNotMatch(field,/data-mode="constant"|data-mode="disabled"/);
+    assert.deepEqual(SLOTH_RECALL_CHOICES.map(x=>x[0]),['constant','keyword','vector','disabled']);
+});
+test('backup chooser is explicit; file selection only enables review and never performs I/O',()=>{
+    const events={},file={files:[],addEventListener:(k,f)=>events[k]=f,click(){this.opened=true;}};
+    const button={addEventListener:(k,f)=>events[k]=f},status={textContent:''},states=[];
+    const root={querySelector:s=>({'[data-retcon-backup]':file,'[data-retcon-backup-pick]':button,'[data-retcon-backup-status]':status})[s]};
+    assert.equal(wireWorkshopBackupPicker(root,v=>states.push(v),'Empty'),file);
+    assert.equal(status.textContent,'Empty');assert.deepEqual(states,[false]);
+    events.click();assert.equal(file.opened,true);assert.deepEqual(states,[false]);
+    file.files=[{name:'<backup>.json'}];events.change();
+    assert.equal(status.textContent,'<backup>.json');assert.deepEqual(states,[false,true]);
+    file.files=[];events.change();assert.deepEqual(states,[false,true,false]);
+});
+test('retcon example is a placeholder, UI controls stay local and all locales contain their labels',()=>{
+    const runtime=read('./nexusCollectorRuntime.js'),helper=read('./slothWorkshopUi.js'),style=read('./style.css');
+    const keys=['Example','Books','Safety','Details','ScopeDetails','Analyze','ChooseBackup','RestoreLimit','ReviewRestore','NoBackup'];
+    for(const locale of ['de-de','es-es','fr-fr','id-id','ja-jp','ko-kr','ms-my','pt-br','ru-ru','zh-cn','zh-tw']){
+        const loc=JSON.parse(read('./locales/'+locale+'.json'));
+        for(const key of keys)assert.ok(loc['STMemoryBooks_SlothRetcon'+key],locale+': '+key);
+        assert.ok(loc.STMemoryBooks_SlothWorkshopRecallLocked);
+    }
+    const ko=JSON.parse(read('./locales/ko-kr.json'));
+    assert.equal(ko.STMemoryBooks_SlothRetconExample,'단둘이 한번도 여행한 적 없는 걸로 조작할래!');
+    assert.match(runtime,/data-retcon-instruction placeholder=/);
+    assert.match(runtime,/if\(await showCollectionPopup\(popup\)!==POPUP_RESULT.AFFIRMATIVE\|\|!picker.hasChanges\(\)\)return \{saved:false\}/);
+    assert.match(style,/width: min\(var\(--stmb-dialog-width,540px\),calc\(100vw - 24px\)\) !important/);
+    assert.doesNotMatch(helper,/MutationObserver|ResizeObserver|setInterval|setTimeout|fetch\(|saveWorldInfo|requestAnimationFrame/);
+});

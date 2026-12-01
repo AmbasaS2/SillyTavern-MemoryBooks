@@ -15,7 +15,14 @@ export function createSlothWorkshopTranslationSession({labels,request,onError,si
             const read=()=>editable?source.value:source.textContent;
             const button=doc.createElement('button');
             button.type='button';button.className='menu_button whitespacenowrap stmb-sloth-side-translate stmb-workshop-translate-button';
-            source.before(button);
+            const draft=editable&&source.parentElement?.matches('.stmb-sloth-side-draft')?source.parentElement:null;
+            const caption=draft?.querySelector(':scope > .checkbox_label')||source.previousElementSibling;
+            if(caption?.matches('strong,h4,.stmb-workshop-muted,.checkbox_label')||
+                (caption?.tagName==='P'&&source.closest('.stmb-sloth-comparison'))){
+                const heading=doc.createElement('div');
+                heading.className='stmb-workshop-translation-heading';
+                caption.before(heading);heading.append(caption,button);
+            }else source.before(button);
             let translation=null,cachedSource=null,cachedText='',showing=false,pending=false;
             const view=show=>{
                 showing=show;source.hidden=show;

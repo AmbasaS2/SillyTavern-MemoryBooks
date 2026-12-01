@@ -127,7 +127,8 @@ test('injection settings use a closed drawer, compact wrapping columns and icon 
 
 test('recall popover uses an intrinsic horizontal row under its trigger',()=>{
     const js=file('./index.js'),css=file('./style.css');
-    const choices=js.slice(js.indexOf('function buildSlothRecallSections('),js.indexOf('const field = (kind,title',js.indexOf('function buildSlothRecallSections(')));
+    const choices=file('./slothWorkshopUi.js').split('const preserve=')[0];
+    assert.match(js,/const choices = SLOTH_RECALL_CHOICES;/);
     assert.deepEqual([...choices.matchAll(/\['(constant|keyword|vector|disabled)'/g)].map(m=>m[1]),['constant','keyword','vector','disabled']);
     const position=js.slice(js.indexOf('function positionSlothRecallPicker('),js.indexOf('function showSlothIconPicker('));
     assert.match(position,/const width=menu\.getBoundingClientRect\(\)\.width/);

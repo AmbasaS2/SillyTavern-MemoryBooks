@@ -1,6 +1,7 @@
 // Copyright (C) 2024–2026 Aiko Hanasaki
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { SLOTH_RECALL_CHOICES } from './slothWorkshopUi.js';
 import { getMemoryBooksMode, setMemoryBooksMode, legacyRotationEnabled, moveMemoryBooksMode, removeMemoryBooksMode } from './memoryBooksMode.js';
 import { MEMORY_REMINDER_DEFAULTS, normalizeReminderInterval, createMemoryReminderController, createSlothReminderController } from './memoryReminders.js';
 
@@ -11358,12 +11359,7 @@ function initializeSettingsPopupSelect2(popupInstance = currentPopupInstance) {
 
 function buildSlothRecallSections(moduleSettings) {
   const modes = getNexusRecallModes(moduleSettings);
-  const choices = [
-    ['constant','Always on','STMemoryBooks_SlothRecallConstant','fa-solid fa-circle'],
-    ['keyword','Keywords','STMemoryBooks_SlothRecallKeywords','fa-solid fa-circle'],
-    ['vector','Vector','STMemoryBooks_NexusRecallVector','fa-solid fa-link'],
-    ['disabled','No injection','STMemoryBooks_SlothRecallDisabled','fa-solid fa-ban'],
-  ];
+  const choices = SLOTH_RECALL_CHOICES;
   const field = (kind,title,labelKey,mode,allowed,id,locked=false,isNexus=false) => {
     const options = choices.filter(([value])=>allowed.includes(value)).map(([value,label,key,icon])=>
       ({value,label,key,icon,selected:value===mode}));

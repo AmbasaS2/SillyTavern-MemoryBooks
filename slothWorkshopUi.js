@@ -1,0 +1,73 @@
+// Copyright (C) 2026 AmbasaS2
+// SPDX-License-Identifier: AGPL-3.0-only
+// Workshop-only presentation. No server or AI dependencies.
+export const SLOTH_RECALL_CHOICES = [
+    ['constant','Always on','STMemoryBooks_SlothRecallConstant','fa-solid fa-circle'],
+    ['keyword','Keywords','STMemoryBooks_SlothRecallKeywords','fa-solid fa-circle'],
+    ['vector','Vector','STMemoryBooks_NexusRecallVector','fa-solid fa-link'],
+    ['disabled','No injection','STMemoryBooks_SlothRecallDisabled','fa-solid fa-ban'],
+];
+const preserve=['preserve','Keep unchanged','STMemoryBooks_SlothWorkshopKeep','fa-solid fa-minus'];
+const allChoices=[preserve,...SLOTH_RECALL_CHOICES];
+
+/** Native disclosure, compact icons and labels, and a form-local select.
+ * Opening the Workshop must never run the settings-page persistence handler.
+ */
+export function renderWorkshopRecallField(kind,label,allowed,t,html){
+    const options=allChoices.filter(([mode])=>allowed.includes(mode));
+    const keep=t(preserve[1],preserve[2]);
+    const field='stmb-workshop-recall-'+kind;
+    return '<div class="stmb-workshop-recall-row"><span id="'+html(field)+'-label" class="stmb-sloth-recall-label">'+html(label)+'</span>'+
+        '<div class="stmb-workshop-recall-value"><select hidden aria-labelledby="'+html(field)+'-label" data-recall-kind="'+html(kind)+'">'+
+        options.map(([value,source,key])=>'<option value="'+html(value)+'">'+html(t(source,key))+'</option>').join('')+
+        '</select><details name="stmb-workshop-recall" class="stmb-workshop-recall-picker">'+
+        '<summary aria-labelledby="'+html(field)+'-label '+html(field)+'-mode"><span class="stmb-sloth-recall-icon" data-mode="preserve"><i class="fa-solid fa-minus" aria-hidden="true"></i></span>'+
+        '<span id="'+html(field)+'-mode" data-workshop-recall-label>'+html(keep)+'</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>'+
+        '<div class="stmb-workshop-recall-options" role="group" aria-labelledby="'+html(field)+'-label">'+options.map(([value,source,key,icon])=>
+            '<button type="button" data-workshop-recall-choice="'+html(value)+'" data-mode="'+html(value)+'" aria-pressed="'+String(value==='preserve')+'">'+
+            '<span class="stmb-sloth-recall-icon" data-mode="'+html(value)+'"><i class="'+html(icon)+'" aria-hidden="true"></i></span><span>'+html(t(source,key))+'</span></button>').join('')+
+        '</div></details></div></div>';
+}
+
+export function wireWorkshopRecallPicker(root, setAvailable){
+    const fields=[...root.querySelectorAll('[data-recall-kind]')];
+    const refresh=()=>setAvailable(fields.some(select=>select.value!=='preserve'));
+    root.addEventListener('click',event=>{
+        const option=event.target.closest?.('[data-workshop-recall-choice]');
+        if(!option||!root.contains(option))return;
+        const control=option.closest('.stmb-workshop-recall-value');
+        const select=control.querySelector('[data-recall-kind]');
+        const value=option.dataset.workshopRecallChoice;
+        if(!Array.from(select.options).some(item=>item.value===value))return;
+        select.value=value;
+        const details=control.querySelector('details'),summary=details.querySelector('summary');
+        summary.querySelector('.stmb-sloth-recall-icon').dataset.mode=value;
+        summary.querySelector('.stmb-sloth-recall-icon i').className=option.querySelector('.stmb-sloth-recall-icon i').className;
+        summary.querySelector('[data-workshop-recall-label]').textContent=select.selectedOptions[0].textContent;
+        for(const item of details.querySelectorAll('[data-workshop-recall-choice]'))
+            item.setAttribute('aria-pressed',String(item===option));
+        details.open=false;
+        summary.focus({preventScroll:true});
+        refresh();
+    });
+    refresh();
+    return {hasChanges:()=>fields.some(select=>select.value!=='preserve')};
+}
+
+/** Host themes sometimes hide file inputs. Only a visible button opens the
+ * chooser. The actual File remains the sole source for the restore workflow.
+ */
+export function wireWorkshopBackupPicker(root,setAvailable,emptyLabel){
+    const input=root.querySelector('[data-retcon-backup]');
+    const button=root.querySelector('[data-retcon-backup-pick]');
+    const status=root.querySelector('[data-retcon-backup-status]');
+    const refresh=()=>{
+        const file=input.files?.[0];
+        status.textContent=file?.name||emptyLabel;
+        setAvailable(!!file);
+    };
+    button.addEventListener('click',()=>input.click());
+    input.addEventListener('change',refresh);
+    refresh();
+    return input;
+}
