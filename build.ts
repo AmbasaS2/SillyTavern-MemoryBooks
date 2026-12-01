@@ -1,6 +1,8 @@
 // Copyright (C) 2024–2026 Aiko Hanasaki
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { precompileSettingsTemplate } from './bin/precompile-settings-template.js';
+
 const COPYRIGHT_BANNER = `/*
  * Copyright (C) 2024–2026 Aiko Hanasaki
  * SPDX-License-Identifier: AGPL-3.0-only
@@ -22,6 +24,15 @@ const result = await Bun.build({
   // Plugin to mark all parent directory imports as external
   // This ensures SillyTavern imports aren't bundled
   plugins: [
+    {
+      name: 'precompile-settings-template',
+      setup(build) {
+        build.onLoad({ filter: /[\\/]templates\.js$/ }, async ({ path }) => ({
+          contents: precompileSettingsTemplate(await Bun.file(path).text()),
+          loader: 'js',
+        }));
+      },
+    },
     {
       name: 'externalize-sillytavern-imports',
       setup(build) {

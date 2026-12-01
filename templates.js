@@ -4,7 +4,7 @@
 import { Handlebars } from '../../../../lib.js';
 
 /**
- * Main settings template
+ * Main settings template. The build precompiles this literal in place.
  */
 export const settingsTemplate = Handlebars.compile(`
     <div class="stmb-workspace">
