@@ -11957,10 +11957,24 @@ function syncGroupSettingsControls(popupElement) {
 }
 
 function mountSlothPromptLibraries(content,settings) {
-  const summary=content.querySelector('[data-stmb-prompt-library-slot="summary"]');
-  if(summary&&!summary.firstElementChild) mountSlothCollectionPrompts(summary,settings);
-  const side=content.querySelector('[data-stmb-prompt-library-slot="side"]');
-  if(side&&!side.firstElementChild) mountSlothSidePromptSettings(side,settings);
+  // Closed drawers do not need editors, option lists or their layout work.
+  // Bind only to their own native toggle, once per freshly rendered drawer.
+  for (const [name, mount] of [
+    ['summary', mountSlothCollectionPrompts],
+    ['side', mountSlothSidePromptSettings],
+  ]) {
+    const slot=content.querySelector('[data-stmb-prompt-library-slot="'+name+'"]');
+    if (!slot || slot.firstElementChild) continue;
+    const drawer=slot.closest('details');
+    const mountWhenOpen=()=>{
+      if (drawer && !drawer.open) return;
+      drawer?.removeEventListener('toggle',mountWhenOpen);
+      if (!content.contains(slot) || slot.firstElementChild) return;
+      mount(slot,settings);
+    };
+    if (drawer && !drawer.open) drawer.addEventListener('toggle',mountWhenOpen);
+    else mountWhenOpen();
+  }
 }
 
 function getSlothProfileConfiguration(settings, maintenance=false) {
@@ -14339,7 +14353,8 @@ async function refreshPopupContent({loadOriginal=false} = {}) {
 
     // Update the popup content directly
     const originalActions = [...content.querySelectorAll('.stmb-original-action')];
-    const promptLibraries = Array.from(content.querySelectorAll('[data-stmb-prompt-library-slot]'));
+    // Preserve mounted editors and unsaved drafts; unmounted placeholders belong to the old drawers.
+    const promptLibraries = Array.from(content.querySelectorAll('[data-stmb-prompt-library-slot]')).filter(slot=>slot.firstElementChild);
     const drawers = [...content.querySelectorAll('details[id]')].map(drawer => [drawer.id, drawer.open]);
     const focusedId = content.contains(document.activeElement) ? document.activeElement.id : '';
     const scrollTop = content.scrollTop;
@@ -14352,7 +14367,6 @@ async function refreshPopupContent({loadOriginal=false} = {}) {
     for (const promptLibrary of promptLibraries) {
       content.querySelector(`[data-stmb-prompt-library-slot="${promptLibrary.dataset.stmbPromptLibrarySlot}"]`)?.replaceWith(promptLibrary);
     }
-    mountSlothPromptLibraries(content,settings);
     mountSlothCollectionFooter(popup);
     rememberSlothRoleUi(popup,slothData);
     syncMemoryBooksModeUi(popup.dlg, settings);
@@ -14362,6 +14376,7 @@ async function refreshPopupContent({loadOriginal=false} = {}) {
       const drawer = content.querySelector('#' + CSS.escape(id));
       if (drawer) drawer.open = open;
     }
+    mountSlothPromptLibraries(content,settings);
     content.scrollTop = scrollTop;
     if (focusedId) content.querySelector('#' + CSS.escape(focusedId))?.focus({ preventScroll: true });
 
