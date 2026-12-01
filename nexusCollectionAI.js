@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Sloth collector LLM calls; no data writes.
 import { requestCompletion, assertProviderDidNotTruncate } from './stmemory.js';
-import { buildSideDraftTranslationPrompt } from './slothSideDraftTranslation.js';
+import { buildSideDraftTranslationPrompt, buildWorkshopDraftTranslationPrompt } from './slothSideDraftTranslation.js';
+import { estimateWorkshopTranslationOutput, requestSlothWorkshopTranslationParts, validateSlothWorkshopTranslations } from './slothWorkshopDraftTranslation.js';
 import { getCurrentApiInfo, getUIModelSettings, normalizeCompletionSource,
     resolveEffectiveConnectionFromProfile } from './utils.js';
 import { oai_settings, model_list } from '../../../openai.js';
@@ -136,11 +137,16 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
         const { nanogpt_provider, nanogpt_payg_override, reasoning_effort } = oai_settings;
         Object.assign(extra, { nanogpt_provider, nanogpt_payg_override, reasoning_effort });
     }
-    return async (prompt,phase,parse=parseStrictJSON)=>{
+    return async (prompt,phase,parse=parseStrictJSON,translationSources=null)=>{
         if(signal?.aborted)throw new Error('Collection cancelled.');
         let estimate=null;
-        const beforeRequest=(['Single collection','Summary review','Nexus health review'].includes(phase)||phase==='Memory revision')?async request=>{
+        const beforeRequest=(['Single collection','Summary review','Nexus health review'].includes(phase)||phase==='Memory revision'||phase==='Workshop draft translation')?async request=>{
             estimate=await preflightSingleSlothCollection(request,signal);
+            if(translationSources){
+                const output=estimate.output;
+                if(output>0&&estimateWorkshopTranslationOutput(translationSources)>output)
+                    throw Object.assign(new Error('Translation exceeds the selected response length.'),{code:'STMB_SLOTH_TRANSLATION_OUTPUT_BUDGET'});
+            }
             verifyOrigin();
             return estimate;
         }:null;
@@ -157,7 +163,7 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
         const {text,full}=response;
         if(signal?.aborted)throw new Error('Collection cancelled.');
         if(full?.error)throw new Error(translate('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed'),{cause:full.error});
-        if(phase==='Side draft translation'||phase==='Memory revision')assertProviderDidNotTruncate(full,text);
+        if(phase==='Side draft translation'||phase==='Memory revision'||phase==='Workshop draft translation')assertProviderDidNotTruncate(full,text);
         onUsage(full?.usage,phase,estimate);
         return parse(text,phase);
     };
@@ -845,7 +851,7 @@ export async function suggestSlothSceneMerges({memory,chatIds,profile,settings,s
         'STRICT JSON {"candidates":[{"uids":[EARLIER_UID,LATER_UID],',
         '"reason":"specific shared cause and confirmed resolution",',
         '"evidence":["fact directly supported by first saved Scene","fact directly supported by second saved Scene"]}]}.',
-        'Only use exact UID numbers and text in these source records. Do not propose edits or perform saves.',
+        'Only use exact UID numbers and text in these source records. Write the reason in English. Do not propose edits or perform saves.',
         'Current chat Scene catalog:',JSON.stringify(catalog),
     ].join('\n\n');
     return validateNexusSceneMergeCandidates(memory,catalog,await ask(prompt,'Existing Scene merge candidates'));
@@ -976,7 +982,7 @@ export async function suggestSlothSceneSplit({
         '"result":"one observed completed outcome","segments":[[first,last],...],',
         '"evidence":[{"messageId":NUMBER,"quote":"exact 8-400 char quote from',
         'one original message of THIS incident"}]}]}.',
-        'Each incident needs a concrete direct quote; not a paraphrase or an invented ending.',
+        'Write reasons in English. Each incident needs a concrete direct quote; not a paraphrase or an invented ending.',
         'All ranges must use only these exact source message IDs: '+JSON.stringify(plan.sourceIds),
         'Existing Scene title:',plan.sourceTitle,
         'Full previous Scene body (context, not independent proof):',plan.sourceContent,
@@ -988,8 +994,8 @@ export async function suggestSlothSceneSplit({
 }
 
 // User-triggered maintenance only, not part of collection statistics.
-export async function suggestSlothNexusHealthReview({catalog,profile,settings,signal,verifyOrigin,language}){
-    const prompt=buildSlothHealthReviewPrompt(catalog,language);
+export async function suggestSlothNexusHealthReview({catalog,profile,settings,signal,verifyOrigin}){
+    const prompt=buildSlothHealthReviewPrompt(catalog);
     const ask=requester(profile,settings,signal,true,()=>{},verifyOrigin);
     const raw=await ask(prompt,'Nexus health review');
     verifyOrigin();
@@ -998,9 +1004,9 @@ export async function suggestSlothNexusHealthReview({catalog,profile,settings,si
 
 // Explicit story revision uses the Workshop connection and the same bounded
 // request preflight. It is independent of normal source-grounded collection.
-export async function suggestSlothRetcon({catalog,instruction,profile,settings,signal,verifyOrigin,language}){
+export async function suggestSlothRetcon({catalog,instruction,profile,settings,signal,verifyOrigin}){
     let prompt;
-    try{prompt=buildSlothRetconPrompt(catalog,instruction,language);}
+    try{prompt=buildSlothRetconPrompt(catalog,instruction);}
     catch(cause){throw new Error(translate('The full memory inventory is too large or unavailable for a safe review. Nothing was changed.','STMemoryBooks_SlothRetconTooLarge'),{cause});}
     verifyOrigin();
     const ask=requester(profile,settings,signal,true,()=>{},verifyOrigin);
@@ -1020,4 +1026,18 @@ export async function translateSlothSideDraft({source,locale,profile,settings,si
     verifyOrigin();
     if(!text)throw new Error('Empty Side Prompt translation.');
     return text;
+}
+
+
+// Explicit grouped preview. Capacity rejection can split fields before sending;
+// a paid failed response is never retried automatically.
+export async function translateSlothWorkshopDrafts({sources,locale,profile,settings,signal,verifyOrigin=()=>{},onTranslated}){
+    verifyOrigin();
+    const ask=requester(profile,settings,signal,true,()=>{},verifyOrigin);
+    return requestSlothWorkshopTranslationParts(sources,async parts=>{
+        verifyOrigin();
+        const raw=await ask(buildWorkshopDraftTranslationPrompt(parts,locale),'Workshop draft translation',parseStrictJSON,parts);
+        signal?.throwIfAborted();verifyOrigin();
+        return validateSlothWorkshopTranslations(raw,parts.length);
+    },signal,onTranslated);
 }

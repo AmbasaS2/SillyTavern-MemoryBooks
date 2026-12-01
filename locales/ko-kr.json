@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_SlothDraftTranslationTooLarge": "번역 분량이 선택한 모델 또는 최대 응답 길이의 한도를 초과합니다. 더 큰 컨텍스트를 지원하는 초안 번역 AI를 선택하거나 최대 응답 길이를 늘려 주세요.",
+    "STMemoryBooks_SlothDraftTranslationInvalid": "번역 응답이 불완전하거나 형식이 올바르지 않습니다. 원문은 변경되지 않았습니다.",
     "STMemoryBooks_SlothRetconExample": "단둘이 한번도 여행한 적 없는 걸로 조작할래!",
     "STMemoryBooks_SlothRetconBooks": "분석 대상 로어북",
     "STMemoryBooks_SlothRetconSafety": "채팅 원문은 AI에 보내거나 수정하지 않습니다. 승인한 기억만 수정하며, 공유 로어북의 변경은 다른 채팅에도 반영됩니다.",

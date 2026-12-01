@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_SlothDraftTranslationTooLarge": "Terjemahan melebihi had model atau panjang respons maksimum. Pilih AI terjemahan draf dengan konteks lebih besar atau tingkatkan panjang respons maksimum.",
+    "STMemoryBooks_SlothDraftTranslationInvalid": "Respons terjemahan tidak lengkap atau tidak sah. Teks asal tidak berubah.",
     "STMemoryBooks_SlothRetconExample": "Saya mahu mereka berdua tidak pernah melancong berdua sahaja!",
     "STMemoryBooks_SlothRetconBooks": "Buku untuk dianalisis",
     "STMemoryBooks_SlothRetconSafety": "Sembang asal tidak dihantar kepada AI atau disunting. Hanya memori yang diluluskan diubah. Buku kongsi turut menjejaskan sembang lain.",

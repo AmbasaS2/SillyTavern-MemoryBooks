@@ -1897,7 +1897,7 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 .popup.stmb-popup .stmb-workshop-metrics strong{font-size:1.45em;line-height:1.15;font-variant-numeric:tabular-nums}
 .popup.stmb-popup .stmb-workshop-list{display:flex;flex-direction:column;gap:0;min-width:0}
 .popup.stmb-popup .stmb-workshop-item{padding:12px 0;border-top:1px solid var(--stmb-workshop-divider);display:flex;flex-direction:column;gap:7px;min-width:0}
-.popup.stmb-popup .stmb-workshop-item-header{display:flex;align-items:center;gap:9px;min-width:0}
+.popup.stmb-popup .stmb-workshop-item-header{display:flex;flex-wrap:wrap;align-items:center;gap:9px;min-width:0}
 .popup.stmb-popup .stmb-workshop-item-header>input,.popup.stmb-popup .stmb-workshop-confirm>input{flex:none;width:16px;height:16px;margin:0}
 .popup.stmb-popup .stmb-workshop-item-header strong{font-size:.94em;font-weight:600}
 .popup.stmb-popup .stmb-workshop-item-header>small{margin-inline-start:auto}
@@ -2090,3 +2090,4 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 .popup.stmb-popup .stmb-workshop-recall-value > select[hidden] { display:none !important; }
 
 .popup.stmb-popup .stmb-workshop-translation-heading .checkbox_label { flex:1 1 0; min-width:0; margin:0; }
+.popup.stmb-popup .stmb-workshop-item-header > .stmb-workshop-translate-button { margin-inline-start:auto; }

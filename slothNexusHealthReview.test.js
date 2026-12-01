@@ -23,7 +23,7 @@ test('on-demand catalog includes only eligible Nexus data and leaves input untou
     const book=mk(),before=JSON.stringify(book),c=buildSlothHealthCatalog(book);
     assert.deepEqual(c.entries.map(e=>e.uid),[1,2,3]);assert.equal(c.excluded,3);
     const p=buildSlothHealthReviewPrompt(c,'Korean');
-    assert.match(p,/Write reasons in Korean/);assert.match(p,/Only Mara knows the code/);
+    assert.match(p,/Write reasons in English/);assert.match(p,/Only Mara knows the code/);
     assert.doesNotMatch(p,/PROTECTED_SECRET|DISABLED_SECRET|ARCHIVE_SECRET/);
     assert.equal(JSON.stringify(book),before);
     assert.throws(()=>buildSlothHealthCatalog({entries:{...book.entries,other:{...book.entries[1]}}}),/duplicate UIDs/);

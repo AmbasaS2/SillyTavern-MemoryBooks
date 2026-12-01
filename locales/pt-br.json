@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_SlothDraftTranslationTooLarge": "A tradução excede o limite do modelo ou do tamanho máximo da resposta. Escolha uma IA de tradução com contexto maior ou aumente o tamanho máximo da resposta.",
+    "STMemoryBooks_SlothDraftTranslationInvalid": "A resposta de tradução está incompleta ou inválida. O texto original não foi alterado.",
     "STMemoryBooks_SlothRetconExample": "Quero que os dois nunca tenham viajado sozinhos juntos!",
     "STMemoryBooks_SlothRetconBooks": "Livros a analisar",
     "STMemoryBooks_SlothRetconSafety": "O chat original não é enviado à IA nem editado. Apenas memórias aprovadas são alteradas. Livros compartilhados também afetam outros chats.",
