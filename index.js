@@ -3,7 +3,7 @@
 
 import { SLOTH_RECALL_CHOICES } from './slothWorkshopUi.js';
 import { popupDiagnosticsEnabled, capturePopupDiagnosticPointer, beginPopupDiagnostic, displayPopupDiagnostic } from './popupDiagnostics.js';
-import { getMemoryBooksMode, setMemoryBooksMode, legacyRotationEnabled, moveMemoryBooksMode, removeMemoryBooksMode } from './memoryBooksMode.js';
+import { getMemoryBooksMode, getMemoryBooksWorkspaceMode, setMemoryBooksMode, legacyRotationEnabled, moveMemoryBooksMode, removeMemoryBooksMode } from './memoryBooksMode.js';
 import { MEMORY_REMINDER_DEFAULTS, normalizeReminderInterval, createMemoryReminderController, createSlothReminderController } from './memoryReminders.js';
 
 import {
@@ -11400,7 +11400,7 @@ function buildSlothTemplateData(settings) {
   const slothRoleMemory = getCurrentNexusRoleResolution('memory', settings);
   const slothRoleNexus = getCurrentNexusRoleResolution('nexus', settings);
   const slothChatRef = getCurrentStmbChatRef();
-  const slothModeActive = getMemoryBooksMode(settings, slothChatRef, getStmbChatKey(slothChatRef)) === 'sloth';
+  const slothModeActive = getMemoryBooksWorkspaceMode(settings, slothChatRef) === 'sloth';
   const slothChatOverrideAvailable = !!sloth.character &&
     slothChatRef?.type === 'character' &&
     slothChatRef.avatarUrl === sloth.character.avatar &&
@@ -12754,7 +12754,7 @@ async function refreshSlothRoleControls({forceRoles=false} = {}) {
 // accessible in the original tab while the selected mode controls operations.
 function syncMemoryBooksModeUi(root, settings = extension_settings.STMemoryBooks) {
   const ref = getCurrentStmbChatRef();
-  const mode = getMemoryBooksMode(settings, ref, getStmbChatKey(ref));
+  const mode = getMemoryBooksWorkspaceMode(settings, ref);
   const select = root.querySelector('#stmb-memorybooks-mode');
   if (select) { select.value = mode; select.disabled = ref?.type !== 'character' || !ref.avatarUrl; }
   const notice = root.querySelector('#stmb-sloth-mode-inactive');

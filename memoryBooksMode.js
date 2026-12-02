@@ -12,6 +12,11 @@ export function explicitMemoryBooksMode(settings, ref) {
 export function getMemoryBooksMode(settings, ref) {
     return avatarOf(ref) ? explicitMemoryBooksMode(settings, ref) || 'sloth' : 'original';
 }
+// The home screen has no active character. Default the workspace view to Sloth
+// without changing the execution mode or persisted per-character settings.
+export function getMemoryBooksWorkspaceMode(settings, ref) {
+    return !ref || (ref.type === 'character' && !avatarOf(ref)) ? 'sloth' : getMemoryBooksMode(settings, ref);
+}
 export function setMemoryBooksMode(settings, ref, mode) {
     const avatar = avatarOf(ref);
     if (!avatar || !valid(mode)) return false;
