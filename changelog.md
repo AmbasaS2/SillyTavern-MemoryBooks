@@ -7,6 +7,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.5.0-ambasa.64 — compact mini menu
+- Reduce the mini menu to 208px maximum width, 12px regular-weight labels and 32px minimum rows; remove descriptions and chevrons, and distinguish the Memory Books header from Collect memories. Preserve progress, cancel, availability, keyboard and viewport handling.
+
 ## v9.5.0-ambasa.63 (December 2, 2026) — reviewed R4 restoration
 - Restore the compact Sloth workspace, dedicated Memory Workshop with Back navigation, collection preflight/progress/results, and inline Side Prompt workflows. Retain the established R07 writing defaults and existing persistence protections.
 - Verified 965 automated regressions, four-extension contract checks, isolated responsive layouts, and an actual SillyTavern 1.19.1 host with synthetic model responses: initial book creation, subsequent collection, source range preservation, Hide, and undo. Production Android/theme, live model quality, and long-running performance remain unverified.

@@ -12250,7 +12250,7 @@ let activeSlothMiniOperation=null;
 let activeSlothAutomaticOperation=null;
 let cancelScheduledSlothAuto=()=>false;
 const SLOTH_MINI_LABELS={
-  menu:['Memory Books menu','STMemoryBooks_SlothMiniMenu'],
+  menu:['Memory Books','STMemoryBooks_SlothMiniMenu'],
   collect:['Collect memories','STMemoryBooks_SlothCollectionTitle'],
   partial:['Collect a range','STMemoryBooks_SlothMiniPartial'],
   side:['Side Prompts','STMemoryBooks_SlothMiniSide'],

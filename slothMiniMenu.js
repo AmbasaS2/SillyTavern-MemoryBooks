@@ -26,7 +26,7 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,readUncollec
         const rightEdge=leftEdge+(vp?.width??document.documentElement.clientWidth);
         const bottomEdge=topEdge+(vp?.height??document.documentElement.clientHeight);
         const anchor=trigger.getBoundingClientRect(), margin=6, gap=5;
-        panel.style.width=Math.max(0,Math.min(320,rightEdge-leftEdge-2*margin))+'px';
+        panel.style.width=Math.max(0,Math.min(208,rightEdge-leftEdge-2*margin))+'px';
         const above=anchor.top-topEdge-gap-margin,below=bottomEdge-anchor.bottom-gap-margin;
         const placeAbove=above>=Math.min(panel.scrollHeight,240)||above>=below;
         panel.style.maxHeight=Math.max(36,placeAbove?above:below)+'px';
@@ -95,8 +95,8 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,readUncollec
         panel=create('div','stmb-mini-menu');panel.id='stmb-sloth-mini-menu';panel.hidden=true;
         panel.setAttribute('role','dialog');panel.setAttribute('aria-label',text('menu'));
         const title=create('div','stmb-mini-top');
-        const titleLabel=create('strong','stmb-mini-title');
-        titleLabel.append(icon('book'),create('span','',text('collect')));
+        const titleLabel=create('span','stmb-mini-title');
+        titleLabel.append(icon('book'),create('span','',text('menu')));
         summary=create('small','stmb-mini-summary');summary.hidden=true;
         title.append(titleLabel,summary);
         panel.append(title);
@@ -111,9 +111,8 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,readUncollec
         header.append(first,bar);panel.append(header);
         buttons=items.map(([action,glyph])=>{
             const button=create('button','stmb-mini-action');button.type='button';button.dataset.action=action;
-            const caption=create('span','stmb-mini-caption');
-            caption.append(create('strong','',text(action)),create('small','',text(action+'-hint')));
-            button.append(icon(glyph),caption,icon('chevron-right'));
+            const caption=create('span','stmb-mini-caption',text(action));
+            button.append(icon(glyph),caption);
             button.addEventListener('click',()=>{close();void onAction(action);});panel.append(button);return button;
         });
         footer=create('div','stmb-mini-boundary');footer.hidden=true;panel.append(footer);document.body.append(panel);
