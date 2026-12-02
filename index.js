@@ -12985,10 +12985,34 @@ function syncMemoryBooksModeUi(root, settings = extension_settings.STMemoryBooks
   if (notice) notice.hidden = workspaceMode === 'sloth';
   const fields = root.querySelector('#stmb-sloth-panel');
   if (fields) fields.dataset.modeActive = String(workspaceMode === 'sloth');
+  if (root.hasAttribute('data-stmb-workshop-view') &&
+      (workspaceMode !== 'sloth' || !root.querySelector('#stmb-manage-memories'))) {
+    setSlothWorkshopView(root, false, false);
+  }
   const legacy = root.querySelector('#stmb-legacy-rotation-settings');
   if (legacy) legacy.hidden = mode !== 'sloth';
   const consolidate = root.querySelector('.stmb-original-consolidate');
   if (consolidate) consolidate.hidden = mode === 'sloth';
+}
+
+// The workshop is a view of the existing settings DOM, not a second popup.
+function setSlothWorkshopView(root, open, focus = true) {
+  const workshop = root.querySelector('#stmb-manage-memories');
+  const panel = root.querySelector('#stmb-sloth-panel');
+  const content = currentPopupInstance?.dlg === root ? currentPopupInstance.content : null;
+  if (open && (!workshop || !panel || panel.hidden || panel.dataset.modeActive !== 'true')) return;
+  const wasOpen = root.hasAttribute('data-stmb-workshop-view');
+  if (open && !wasOpen && content) root.stmbHomeScrollTop = content.scrollTop;
+  root.toggleAttribute('data-stmb-workshop-view', open);
+  if (workshop) workshop.open = open;
+  if (open && focus) {
+    if (content) content.scrollTop = 0;
+    workshop.querySelector('[data-stmb-workshop-back]')?.focus({preventScroll:true});
+  } else if (!open && wasOpen) {
+    if (content && focus) content.scrollTop = root.stmbHomeScrollTop ?? 0;
+    delete root.stmbHomeScrollTop;
+    if (focus) root.querySelector('#stmb-sloth-home-workshop:not([hidden])')?.focus({preventScroll:true});
+  }
 }
 
 /** Setup event listeners for settings popups using full event delegation. */
@@ -12999,6 +13023,7 @@ function selectMemoryBooksWorkspaceTab(root, name, focus = false) {
   // Sloth shares the host's standard dialog size with Lorebook Ordering.
   // The Original tab keeps the wide workspace its controls were designed for.
   const originalLayout = name === 'original';
+  if (originalLayout && root.hasAttribute('data-stmb-workshop-view')) setSlothWorkshopView(root, false, false);
   root.classList.toggle('wide_dialogue_popup', originalLayout);
   root.classList.toggle('large_dialogue_popup', originalLayout);
   for (const tab of tabs) {
@@ -13247,10 +13272,20 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       return;
     }
     const settings = initializeSettings();
+    if (e.target.closest?.('[data-stmb-workshop-back]')) {
+      setSlothWorkshopView(popupElement, false);
+      syncSlothAutomaticStatus();
+      return;
+    }
     const slothDrawer = e.target.closest?.('[data-stmb-sloth-drawer]');
     if (slothDrawer) {
       const destination = popupElement.querySelector('#'+CSS.escape(slothDrawer.dataset.stmbSlothDrawer));
       if (!destination) return;
+      if (destination.id === 'stmb-manage-memories') {
+        setSlothWorkshopView(popupElement, true);
+        syncSlothAutomaticStatus();
+        return;
+      }
       for (let drawer = destination.closest('details'); drawer; drawer = drawer.parentElement.closest('details')) drawer.open = true;
       (destination.querySelector(':scope > summary') ?? destination).focus();
       if (slothDrawer.hasAttribute('data-stmb-sloth-side-run')) {
@@ -14616,6 +14651,9 @@ async function refreshPopupContent({loadOriginal=false} = {}) {
     const activeTab = content.querySelector('[data-stmb-workspace-tab][aria-selected="true"]')?.dataset.stmbWorkspaceTab;
     const includeOriginal = loadOriginal || activeTab === 'original';
     const originChatKey = getStmbChatKey();
+    if (popup.stmbSlothChatKey !== originChatKey && popup.dlg.hasAttribute('data-stmb-workshop-view')) {
+      setSlothWorkshopView(popup.dlg, false, false);
+    }
     const templateData = includeOriginal ? await buildSettingsTemplateData() : buildSlothTemplateData(settings);
     if (popup !== currentPopupInstance || !popup.dlg.hasAttribute('open') || getStmbChatKey() !== originChatKey) return;
     const slothData = templateData;
@@ -14648,7 +14686,7 @@ async function refreshPopupContent({loadOriginal=false} = {}) {
     if (activeTab) selectMemoryBooksWorkspaceTab(popup.dlg, activeTab);
     for (const [id, open] of drawers) {
       const drawer = content.querySelector('#' + CSS.escape(id));
-      if (drawer) drawer.open = open;
+      if (drawer) drawer.open = id === 'stmb-manage-memories' && popup.dlg.hasAttribute('data-stmb-workshop-view') ? true : open;
     }
     mountSlothPromptLibraries(content,settings);
     content.scrollTop = scrollTop;
@@ -14666,8 +14704,6 @@ async function refreshPopupContent({loadOriginal=false} = {}) {
 
     const requiredClasses = [
       "stmb-popup",
-      "wide_dialogue_popup",
-      "large_dialogue_popup",
       "vertical_scrolling_dialogue_popup",
     ];
     currentPopupInstance.dlg.classList.add(...requiredClasses);

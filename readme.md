@@ -181,7 +181,7 @@ Existing person-specific Nexus entries can be copied without an AI request. Mixe
 
 ## 🧰 Memory Workshop — saved memories need attention?
 
-Open the **Memory Workshop** tab. The overview displays both linked books, the Scene count and the latest always-on Scenes. Open a stored Scene to read its body, or start **Analyze and organize memories** from the overview.
+On the Sloth home, select **Memory Workshop** next to Current memory. The overview displays both linked books, the Scene count and the latest always-on Scenes. Open a stored Scene to read its body, or start **Analyze and organize memories** from the overview.
 
 <img src="assets/readme/final/ko/ko-medium-ui-workshop-overview-v53-unified-440.svg" width="440" alt="memory workshop" />
 
@@ -408,7 +408,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 ## ② 기억 수집하기
 
-입력창 옆 메모리북 아이콘에서 <b>기억 수집</b>을 선택하거나 Sloth의 <b>기본</b> 탭에서 <b>기억 수집</b>을 누르세요.
+입력창 옆 메모리북 아이콘에서 <b>기억 수집</b>을 선택하거나 Sloth 기본 화면에서 <b>기억 수집</b>을 누르세요.
 
 또는 입력창에 명령어 입력!
 
@@ -541,7 +541,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 ## ④ 메모리북을 통해 저장한 로어북을 정리시키고 싶다면? 기억 정비소!
 
-설정 상단의 <b>기억 정비소</b> 탭을 엽니다. 기억 편집, Scene 정비, 로어북 관리, 기록 및 복구에서 작업을 선택할 수 있습니다.
+Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누르세요. 이전 화면으로 돌아가려면 뒤로 버튼을 누르세요. 기억 편집, Scene 정비, 로어북 관리, 기록 및 복구에서 작업을 선택할 수 있습니다.
 <img src="assets/readme/final/ko/ko-medium-ui-workshop-overview-v53-unified-440.svg" width="440" alt="기억 정비소 전체 메뉴" />
 
 <b>🔎 기억 개요</b>

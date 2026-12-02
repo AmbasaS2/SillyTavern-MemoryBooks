@@ -514,6 +514,10 @@ export const settingsTemplate = Handlebars.compile(`
           <details id="stmb-manage-memories" class="stmb-workspace-drawer stmb-sloth-maintenance">
             <summary><i class="fa-solid fa-wrench" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothManageBooks">Memory Workshop</span></summary>
             <div class="stmb-workshop-menu">
+              <div class="stmb-workshop-page-header">
+                <h2><i class="fa-solid fa-wrench" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_SlothManageBooks">Memory Workshop</span></h2>
+                <button type="button" class="stmb-sloth-home-link" data-stmb-workshop-back><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_GoBack">Back</span></button>
+              </div>
               <button type="button" class="stmb-workshop-overview" data-stmb-sloth-action="nexus-health">
                 <span class="stmb-workshop-overview-icon"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i></span>
                 <span class="stmb-workshop-overview-copy">

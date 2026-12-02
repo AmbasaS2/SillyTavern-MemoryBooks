@@ -75,7 +75,7 @@ test('Sloth exposes setup and settings without opening the original tab',()=>{
     const css=file('./style.css');
     assert.match(css,/\.popup\.stmb-popup \.stmb-sloth-review/);
     assert.match(css,/\.stmb-memorybooks-workspace:has\(#stmb-sloth-panel:not\(\[hidden\]\)\)\s*\{\s*height: fit-content !important/);
-    assert.match(css,/\.stmb-sloth-home button\[data-stmb-sloth-action="collect"\]\s*\{[\s\S]*?min-height: 48px/);
+    assert.match(css,/\.stmb-sloth-home button\[data-stmb-sloth-action="collect"\]\s*\{[\s\S]*?min-height: 44px/);
     assert.match(css,/\.stmb-sloth-advanced-fields \.stmb-sloth-select-row\s*\{[\s\S]+?grid-template-columns: minmax\(0, 1fr\)/);
     assert.match(css,/\.stmb-sloth-advanced-fields \.stmb-sloth-hide-setting\s*\{[\s\S]+?grid-template-columns: minmax\(0, 1fr\)/);
 });
@@ -445,4 +445,30 @@ test('actual profile change handler keeps global and chat-only settings independ
     assert.equal(metadataSaves,before);
     assert.equal(settings.moduleSettings.slothProfileKey,'b');
     assert.equal(saves,2);
+});
+
+test('R4 Workshop changes only the current settings view and restores home position',()=>{
+    const js=file('./index.js');
+    const code=js.slice(js.indexOf('function setSlothWorkshopView('),js.indexOf('/** Setup event listeners for settings popups',js.indexOf('function setSlothWorkshopView(')));
+    let flags=new Set(),backFocus=0,homeFocus=0;
+    const content={scrollTop:142};
+    const panel={hidden:false,dataset:{modeActive:'true'}};
+    const workshop={open:false,querySelector:()=>({focus:()=>backFocus++})};
+    const root={
+        hasAttribute:name=>flags.has(name),
+        toggleAttribute:(name,value)=>value?flags.add(name):flags.delete(name),
+        querySelector:selector=>selector==='#stmb-manage-memories'?workshop:selector==='#stmb-sloth-panel'?panel:{focus:()=>homeFocus++},
+    };
+    const setView=vm.runInNewContext(code+'\nsetSlothWorkshopView',{currentPopupInstance:{dlg:root,content}});
+    setView(root,true);
+    assert.ok(flags.has('data-stmb-workshop-view'));assert.equal(workshop.open,true);
+    assert.equal(content.scrollTop,0);assert.equal(backFocus,1);
+    content.scrollTop=58;
+    setView(root,true,false);
+    setView(root,false);
+    assert.equal(workshop.open,false);assert.equal(flags.size,0);
+    assert.equal(content.scrollTop,142);assert.equal(homeFocus,1);
+    panel.hidden=true;
+    setView(root,true);
+    assert.equal(flags.size,0);
 });

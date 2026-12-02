@@ -1054,7 +1054,7 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
     overflow-wrap: anywhere;
 }
 .popup.stmb-popup .stmb-sloth-home :is(h3,p,dl,dd) { margin: 0; }
-.popup.stmb-popup .stmb-sloth-home h3 { font-size: 1em; text-align: start; }
+.popup.stmb-popup .stmb-sloth-home h3 { font-size: 13px; text-align: start; }
 .popup.stmb-popup .stmb-sloth-home :is(.stmb-sloth-home-section-title,.stmb-sloth-home-reading,.stmb-sloth-home-meta,.stmb-sloth-home-history > div:not([hidden])) {
     display: flex;
     flex-wrap: wrap;
@@ -1065,7 +1065,7 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
     justify-content: space-between;
 }
 .popup.stmb-popup .stmb-sloth-home-reading strong {
-    font-size: 2.05em;
+    font-size: 30px;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
 }
@@ -1083,7 +1083,7 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 .popup.stmb-popup .stmb-sloth-home-link {
     border: 0;
     padding: 3px 0;
-    min-height: 36px;
+    min-height: 32px;
     background: transparent;
     color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor));
     font: inherit;
@@ -1117,7 +1117,7 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
     margin: 0 0 7px; padding-inline-start: 1.45em; line-height: 1.35;
 }
 .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-home .menu_button {
-    min-height: 44px;
+    min-height: 36px;
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -1134,7 +1134,7 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 }
 .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-home button[data-stmb-sloth-action="collect"] {
     grid-column: 1 / -1;
-    min-height: 48px;
+    min-height: 44px;
     padding-inline: 12px;
     background: color-mix(in srgb, var(--SmartThemeChatTintColor) 68%, var(--SmartThemeQuoteColor, var(--SmartThemeEmColor)) 32%);
     border-color: var(--SmartThemeQuoteColor, var(--SmartThemeBorderColor));
@@ -1663,6 +1663,24 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
     opacity: .7;
 }
 .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-maintenance[open] > summary::after { transform: rotate(90deg); }
+/* R4: reuse the settings DOM and existing click delegation, no observers or polling. */
+.popup.stmb-popup .stmb-workshop-page-header { display: none; }
+.popup.stmb-popup:not([data-stmb-workshop-view]):has(#stmb-sloth-home-workshop:not([hidden])) #stmb-manage-memories { display: none; }
+.popup.stmb-popup[data-stmb-workshop-view] .stmb-workspace > :is(.stmb-workspace-header,.stmb-mode-help,.stmb-workspace-tabs),
+.popup.stmb-popup[data-stmb-workshop-view] #stmb-sloth-panel > :not(#stmb-manage-memories),
+.popup.stmb-popup[data-stmb-workshop-view] #stmb-manage-memories > summary { display: none; }
+.popup.stmb-popup[data-stmb-workshop-view] #stmb-sloth-panel > #stmb-manage-memories {
+    margin: 0; padding: 0; background: transparent; border: 0; border-radius: 0;
+}
+.popup.stmb-popup[data-stmb-workshop-view] .stmb-workshop-page-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-block-end: 8px; border-bottom: 1px solid var(--stmb-workspace-rule);
+}
+.popup.stmb-popup[data-stmb-workshop-view] .stmb-workshop-page-header h2 { margin: 0; font-size: 16px; }
+@media (max-width: 500px) {
+    .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-home-actions .menu_button { min-height: 42px; }
+    .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-home button[data-stmb-sloth-action="collect"] { min-height: 44px; }
+}
 .popup.stmb-popup .stmb-workshop-menu {
     container-type: inline-size;
     display: grid;
@@ -1709,6 +1727,15 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 @media (min-width: 501px) {
     @container (min-width: 410px) {
         .popup.stmb-popup .stmb-workshop-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+        .popup.stmb-popup .stmb-sloth-maintenance .stmb-workshop-tools > h4 { font-size: 11px; padding: 10px 11px 5px; }
+        .popup.stmb-popup .stmb-workshop-action-list { padding: 0 5px 5px; }
+        .popup.stmb-popup .stmb-workshop-menu .stmb-workshop-action {
+            grid-template-columns: 18px minmax(0,1fr) 10px;
+            gap: 8px; padding: 8px 6px; min-height: 43px; font-size: 13px;
+        }
+        .popup.stmb-popup .stmb-workshop-menu .stmb-workshop-action > i:first-child { font-size: 13px; }
+        .popup.stmb-popup .stmb-workshop-menu .stmb-workshop-action + .stmb-workshop-action::before { inset-inline: 32px 6px; }
+        .popup.stmb-popup .stmb-workshop-menu .stmb-workshop-overview strong { font-size: 14px; }
     }
 }
 .popup.stmb-popup .stmb-sloth-maintenance .stmb-workshop-tools {
