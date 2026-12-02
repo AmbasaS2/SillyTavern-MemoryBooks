@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getMemoryBooksMode, setMemoryBooksMode, explicitMemoryBooksMode, legacyRotationEnabled, moveMemoryBooksMode, removeMemoryBooksMode } from './memoryBooksMode.js';
+import { getMemoryBooksMode, getMemoryBooksWorkspaceMode, setMemoryBooksMode, explicitMemoryBooksMode, legacyRotationEnabled, moveMemoryBooksMode, removeMemoryBooksMode } from './memoryBooksMode.js';
 
 const ref = (avatarUrl,fileName='one')=>({type:'character',avatarUrl,fileName});
 test('all solo characters default to Sloth; group and no character stay original', () => {
@@ -34,4 +34,20 @@ test('invalid choice and groups are rejected; character rename and delete are sc
     assert.equal(getMemoryBooksMode(settings,ref('A.png')),'sloth');
     assert.equal(removeMemoryBooksMode(settings,'New.png'),true);
     assert.equal(getMemoryBooksMode(settings,ref('New.png')),'sloth');
+});
+
+test('home workspace defaults to Sloth without changing execution or saved modes', () => {
+    const settings = {characterMemoryBooksModes:{'A.png':'original','B.png':'sloth'},moduleSettings:{nexusSceneRotationEnabled:true}};
+    const before = structuredClone(settings);
+    for (const home of [null, undefined, ref('',''), ref(' ','')]) {
+        assert.equal(getMemoryBooksWorkspaceMode(settings, home), 'sloth');
+        assert.equal(getMemoryBooksMode(settings, home), 'original');
+        assert.equal(legacyRotationEnabled(settings, home), false);
+        assert.equal(setMemoryBooksMode(settings, home, 'sloth'), false);
+    }
+    assert.equal(getMemoryBooksWorkspaceMode(settings, {type:'group',groupId:'g'}), 'original');
+    assert.equal(getMemoryBooksWorkspaceMode(settings, ref('A.png')), 'original');
+    assert.equal(getMemoryBooksWorkspaceMode(settings, ref('B.png')), 'sloth');
+    assert.equal(getMemoryBooksWorkspaceMode(settings, ref('New.png')), 'sloth');
+    assert.deepEqual(settings, before);
 });
