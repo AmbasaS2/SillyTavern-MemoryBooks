@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {SLOTH_NPC_RECORDS_ID,canBindSlothNpcBook,isSlothNpcBoundBook,getSlothNpcBookOptionsGuard} from './slothNpcRecords.js';
 
-const read=name=>readFileSync(new URL('./'+name,import.meta.url),'utf8');
+const read=name=>readFileSync(new URL('./'+name,import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const clone=value=>JSON.parse(JSON.stringify(value));
 const slice=(source,start,end)=>{
     const a=source.indexOf(start),b=source.indexOf(end,a+start.length);
@@ -177,7 +177,7 @@ test('context rows: deleting the last row and readding the same reference cannot
 
 function popupRefresh({original=false,changeChat=false}={}){
     let builds=0,key='A';
-    const popup={dlg:{hasAttribute:()=>true,dataset:{}},content:{querySelector:()=>({dataset:{stmbWorkspaceTab:original?'original':'sloth'}})}};
+    const popup={stmbSlothChatKey:'A',dlg:{hasAttribute:name=>name==='open',dataset:{}},content:{querySelector:()=>({dataset:{stmbWorkspaceTab:original?'original':'sloth'}})}};
     const buildSlothTemplateData=()=>{builds++;return {slothRoleActive:true};};
     const buildSettingsTemplateData=async()=>{const data=buildSlothTemplateData();if(changeChat)key='B';return {...data,showOriginalSettings:true};};
     const source=read('index.js');

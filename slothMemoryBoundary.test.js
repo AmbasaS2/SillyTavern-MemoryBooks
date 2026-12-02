@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {resolveSlothMemoryBoundary,createSlothBoundaryResolver} from './slothMemoryBoundary.js';
+import {resolveSlothMemoryBoundary,createSlothBoundaryResolver,summarizeSlothUncollectedMessages} from './slothMemoryBoundary.js';
 
 const roles={nexus:'N',memory:'M'}, chatKey='chat';
 const receipt=savedRanges=>({chatKey,books:roles,savedRanges});
@@ -83,9 +83,16 @@ test('collector and divider share exact same-chat stored coverage, not reference
     assert.deepEqual(resolver.resolve({...args,chatKey:'other',chatIds:['b']}),{id:0,after:false});
 });
 
+test('the home count and range exclude covered, empty and hidden messages after the collection start',()=>{
+    const messages = [{mes:'before'}, {mes:'next'}, {mes:'hidden',is_system:true}, {mes:'saved'},
+        {mes:'   '}, {mes:'gap'}, {mes:'last saved'}];
+    assert.deepEqual(summarizeSlothUncollectedMessages(messages,[[3,3],[6,6]],1), {count:2,first:1,last:5});
+    assert.deepEqual(summarizeSlothUncollectedMessages(messages,[[3,6]],3), {count:0,first:null,last:null});
+});
+
 test('actual Sloth context reuses read-only host cache across replies and notices replaced or invalidated books',()=>{
     const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
-    const contextSource=source.slice(source.indexOf('function getSlothCoverageContext(){'),source.indexOf('function getMemoryBoundaryTarget('));
+    const contextSource=source.slice(source.indexOf('function getSlothCoverageContext('),source.indexOf('function getMemoryBoundaryTarget('));
     let clones=0,reads=0;
     class HostCache extends Map {
         get(name){clones++;return structuredClone(super.get(name));}

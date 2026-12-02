@@ -6,7 +6,7 @@
     "js": "index.build.js",
     "css": "style.build.css",
     "author": "aikohanasaki",
-    "version": "9.5.0-ambasa.59",
+    "version": "9.5.0-ambasa.63",
     "license": "AGPL-3.0",
     "homePage": "https://github.com/AmbasaS2/SillyTavern-MemoryBooks",
     "auto_update": true,

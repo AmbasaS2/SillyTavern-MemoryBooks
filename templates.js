@@ -7,46 +7,7 @@ import { Handlebars } from '../../../../lib.js';
  * Main settings template. The build precompiles this literal in place.
  */
 export const settingsTemplate = Handlebars.compile(`
-    <div class="stmb-workspace">
-        <header class="stmb-workspace-header">
-          <h2 data-i18n="STMemoryBooks_Settings">📕 Memory Books (Sloth)</h2>
-          {{#if slothCharacterAvailable}}
-          <span class="stmb-current-character">{{slothCharacterName}}</span>
-          {{/if}}
-        </header>
-        <div class="stmb-mode-control">
-          <div class="stmb-sloth-help-row"><label for="stmb-memorybooks-mode" data-i18n="STMemoryBooks_ModeLabel">Usage mode (this character)</label><button type="button" id="stmb-mode-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-mode-help" aria-label="Usage mode (this character)" data-i18n="[aria-label]STMemoryBooks_ModeLabel"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></div>
-          <select id="stmb-memorybooks-mode" class="text_pole" {{#unless slothCharacterAvailable}}disabled{{/unless}}>
-            <option value="original" {{#unless slothModeActive}}selected{{/unless}} data-i18n="STMemoryBooks_OriginalTab">Original Memory Books</option>
-            <option value="sloth" {{#if slothModeActive}}selected{{/if}} {{#unless slothCharacterAvailable}}disabled{{/unless}}>For 게으름뱅이 🦥</option>
-          </select>
-        </div>
-        <small id="stmb-mode-help" class="stmb-mode-help stmb-sloth-help" data-i18n="STMemoryBooks_ModeHelp" hidden>Sloth is the default for individual characters. Tabs only change the settings view. Switching modes preserves saved settings and lorebooks; previously hidden messages stay hidden.</small>
-        <div class="stmb-workspace-tabs" role="tablist" aria-label="Memory Books (Sloth)" data-i18n="[aria-label]STMemoryBooks_Settings">
-          <button type="button" id="stmb-sloth-tab" role="tab" aria-selected="true" aria-controls="stmb-sloth-panel" data-stmb-workspace-tab="sloth">For 게으름뱅이 🦥</button>
-          <button type="button" id="stmb-original-tab" role="tab" aria-selected="false" aria-controls="stmb-original-panel" tabindex="-1" data-stmb-workspace-tab="original" data-i18n="STMemoryBooks_OriginalTab">Original Memory Books</button>
-        </div>
-        <section id="stmb-sloth-panel" class="stmb-tab-panel" role="tabpanel" aria-labelledby="stmb-sloth-tab" data-mode-active="{{#if slothModeActive}}true{{else}}false{{/if}}">
-        <p id="stmb-sloth-mode-inactive" {{#if slothModeActive}}hidden{{/if}} data-i18n="STMemoryBooks_ModeSlothRequired">Choose Sloth mode in Memory Books settings first.</p>
-        {{#unless isGroupChat}}
-        <details id="stmb-sloth-lorebooks" open class="stmb-sloth-roles stmb-box stmb-workspace-drawer" aria-labelledby="stmb-sloth-roles-title">
-          <summary id="stmb-sloth-roles-title">
-            <span data-i18n="STMemoryBooks_SlothRolesTitle">Lorebook setup</span>
-            {{#if slothCharacterAvailable}}{{#if slothLinkedBooksAvailable}}{{#unless slothRoleActive}}<button type="button" id="stmb-sloth-roles-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-roles-help" aria-label="Lorebook setup" data-i18n="[aria-label]STMemoryBooks_SlothRolesTitle"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>{{/unless}}{{else}}{{#if slothFirstSetup}}<button type="button" id="stmb-sloth-roles-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-roles-help" aria-label="Lorebook setup" data-i18n="[aria-label]STMemoryBooks_SlothRolesTitle"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>{{/if}}{{/if}}{{/if}}
-          </summary>
-          {{#if slothCharacterAvailable}}
-            {{#if slothLinkedBooksAvailable}}
-              {{#unless slothRoleActive}}
-                <small id="stmb-sloth-roles-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothRolesDescription" hidden>Choose the existing books to use for Nexus and Memory.</small>
-              {{/unless}}
-            {{else}}
-              {{#if slothFirstSetup}}
-              <small id="stmb-sloth-roles-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothNoBooksYet" hidden>Nexus and Memory will be created and linked when your first collection is saved.</small>
-              {{else}}
-              <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothNoLinkedBooks">No lorebooks are linked to this character in SillyTavern. Connect them in the character lorebook settings first.</p>
-              {{/if}}
-            {{/if}}
-            {{#if slothRoleChoicesAvailable}}
+    {{#*inline "slothRolePicker"}}
               <div class="stmb-sloth-role-grid">
                 <label for="stmb-sloth-role-nexus">
                   <strong data-i18n="STMemoryBooks_SlothNexusRole">Nexus · key facts and current state</strong>
@@ -83,6 +44,85 @@ export const settingsTemplate = Handlebars.compile(`
                   </select>
                 </label>
               </div>
+    {{/inline}}
+    <div class="stmb-workspace">
+        <header class="stmb-workspace-header">
+          <div class="stmb-workspace-brand">
+            <h2><i class="fa-solid fa-book" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_Settings">Memory Books (Sloth)</span></h2>
+            <div class="stmb-mode-control"><label for="stmb-memorybooks-mode" {{#if slothCharacterAvailable}}title="{{slothCharacterName}}"{{/if}} data-i18n="STMemoryBooks_ModeLabel">Usage mode (this character)</label><button type="button" id="stmb-mode-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-mode-help" aria-label="Usage mode (this character)" data-i18n="[aria-label]STMemoryBooks_ModeLabel"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></div>
+          </div>
+          <select id="stmb-memorybooks-mode" class="text_pole" aria-describedby="stmb-mode-help" {{#unless slothCharacterAvailable}}disabled{{/unless}}>
+            <option value="original" {{#unless slothModeActive}}selected{{/unless}} data-i18n="STMemoryBooks_OriginalTab">Original Memory Books</option>
+            <option value="sloth" {{#if slothModeActive}}selected{{/if}} {{#unless slothCharacterAvailable}}disabled{{/unless}}>For 게으름뱅이</option>
+          </select>
+        </header>
+        <small id="stmb-mode-help" class="stmb-mode-help stmb-sloth-help" data-i18n="STMemoryBooks_ModeHelp" hidden>Sloth is the default for individual characters. Tabs only change the settings view. Switching modes preserves saved settings and lorebooks; previously hidden messages stay hidden.</small>
+        <div class="stmb-workspace-tabs" role="tablist" aria-label="Memory Books (Sloth)" data-i18n="[aria-label]STMemoryBooks_Settings">
+          <button type="button" id="stmb-sloth-tab" role="tab" aria-selected="true" aria-controls="stmb-sloth-panel" data-stmb-workspace-tab="sloth">For 게으름뱅이</button>
+          <button type="button" id="stmb-original-tab" role="tab" aria-selected="false" aria-controls="stmb-original-panel" tabindex="-1" data-stmb-workspace-tab="original" data-i18n="STMemoryBooks_OriginalTab">Original Memory Books</button>
+        </div>
+        <section id="stmb-sloth-panel" class="stmb-tab-panel" role="tabpanel" aria-labelledby="stmb-sloth-tab" data-mode-active="{{#if slothModeActive}}true{{else}}false{{/if}}">
+        <p id="stmb-sloth-mode-inactive" {{#if slothModeActive}}hidden{{/if}} data-i18n="STMemoryBooks_ModeSlothRequired">Choose Sloth mode in Memory Books settings first.</p>
+        {{#unless isGroupChat}}
+        <section id="stmb-sloth-home" class="stmb-sloth-home" aria-labelledby="stmb-sloth-home-count-label">
+          <div id="stmb-sloth-home-notice" class="stmb-sloth-home-notice" hidden>
+            <p id="stmb-sloth-home-warning" role="status"></p>
+            <button type="button" class="menu_button" id="stmb-sloth-home-resolve" hidden></button>
+          </div>
+          <div class="stmb-sloth-home-card">
+            <div class="stmb-sloth-home-section-title"><h3 id="stmb-sloth-home-count-label" data-i18n="STMemoryBooks_SlothHomeUncollected">Uncollected messages</h3><span id="stmb-sloth-home-range"></span></div>
+            <div class="stmb-sloth-home-reading"><strong id="stmb-sloth-home-count">—</strong><span data-i18n="STMemoryBooks_SlothHomeCountUnit">messages</span></div>
+            <div class="stmb-sloth-home-meta"><span id="stmb-sloth-home-scope"></span><span id="stmb-sloth-home-auto"></span></div>
+            <div class="stmb-sloth-home-actions">
+              <button type="button" id="stmb-sloth-home-collect" class="menu_button" data-stmb-sloth-action="collect" data-i18n="STMemoryBooks_SlothCollectButton" disabled>Collect memories</button>
+              <button type="button" id="stmb-sloth-home-partial" class="menu_button" data-stmb-sloth-action="home-partial" data-i18n="STMemoryBooks_SlothMiniPartial" disabled>Collect a range</button>
+              <button type="button" class="menu_button" data-stmb-sloth-drawer="stmb-sloth-side-prompts" data-stmb-sloth-side-run data-i18n="STMemoryBooks_SlothMiniSide">Side Prompts</button>
+            </div>
+            <div data-stmb-collection-progress role="status" hidden></div>
+          </div>
+          <div class="stmb-sloth-home-card">
+            <div class="stmb-sloth-home-section-title">
+              <h3 data-i18n="STMemoryBooks_SlothHomeCurrent">Current memory</h3>
+              <button type="button" class="stmb-sloth-home-link" id="stmb-sloth-home-workshop" data-stmb-sloth-drawer="stmb-manage-memories" {{#unless slothRoleActive}}hidden{{/unless}}><i class="fa-solid fa-wrench" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_SlothManageBooks">Memory Workshop</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+            </div>
+            <dl class="stmb-sloth-home-facts">
+              <dt>Nexus</dt><dd id="stmb-sloth-home-nexus">{{slothNexusName}}</dd>
+              <dt>Memory</dt><dd id="stmb-sloth-home-memory">{{slothMemoryName}}</dd>
+              <dt data-i18n="STMemoryBooks_SlothHomeLastStored">Last saved message</dt><dd id="stmb-sloth-home-receipt"></dd>
+              <dt data-i18n="STMemoryBooks_SlothHomeProfile">Collection AI</dt><dd id="stmb-sloth-home-profile"></dd>
+            </dl>
+            <div class="stmb-sloth-home-history">
+              <div id="stmb-sloth-home-history-stats">
+                <span data-i18n="STMemoryBooks_SlothStatsTitle">Recent collection statistics</span>
+                <button type="button" class="stmb-sloth-home-link" data-stmb-sloth-action="collection-stats" data-i18n="STMemoryBooks_SlothHomeViewStats">View statistics</button>
+              </div>
+              <div id="stmb-sloth-home-history-result" hidden>
+                <span data-i18n="STMemoryBooks_SlothHomeRecentResult">Recent collection result</span>
+                <button type="button" class="stmb-sloth-home-link" data-stmb-sloth-action="recent-result" data-i18n="STMemoryBooks_SlothHomeViewResult">View result</button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <details id="stmb-sloth-lorebooks" class="stmb-sloth-roles stmb-box stmb-workspace-drawer" aria-labelledby="stmb-sloth-roles-title">
+          <summary id="stmb-sloth-roles-title">
+            <span data-i18n="STMemoryBooks_SlothRolesTitle">Lorebook setup</span>
+            {{#if slothCharacterAvailable}}{{#if slothLinkedBooksAvailable}}{{#unless slothRoleActive}}<button type="button" id="stmb-sloth-roles-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-roles-help" aria-label="Lorebook setup" data-i18n="[aria-label]STMemoryBooks_SlothRolesTitle"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>{{/unless}}{{else}}{{#if slothFirstSetup}}<button type="button" id="stmb-sloth-roles-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-roles-help" aria-label="Lorebook setup" data-i18n="[aria-label]STMemoryBooks_SlothRolesTitle"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>{{/if}}{{/if}}{{/if}}
+            <small id="stmb-sloth-lorebooks-summary" class="stmb-sloth-drawer-status"></small>
+          </summary>
+          {{#if slothCharacterAvailable}}
+            {{#if slothLinkedBooksAvailable}}
+              {{#unless slothRoleActive}}
+                <small id="stmb-sloth-roles-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothRolesDescription" hidden>Choose the existing books to use for Nexus and Memory.</small>
+              {{/unless}}
+            {{else}}
+              {{#if slothFirstSetup}}
+              <small id="stmb-sloth-roles-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothNoBooksYet" hidden>Nexus and Memory will be created and linked when your first collection is saved.</small>
+              {{else}}
+              <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothNoLinkedBooks">No lorebooks are linked to this character in SillyTavern. Connect them in the character lorebook settings first.</p>
+              {{/if}}
+            {{/if}}
+            {{#if slothRoleChoicesAvailable}}
+              {{#unless slothChatOverrideActive}}{{> slothRolePicker}}{{/unless}}
               {{#if slothSharedBook}}
               <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothSharedBook">This book is already assigned to another character. Choose a separate book for these memories.</p>
               {{/if}}
@@ -117,13 +157,13 @@ export const settingsTemplate = Handlebars.compile(`
                   <div class="stmb-sloth-recall-row">
                     <span id="{{id}}-label" class="stmb-sloth-recall-label" {{#if isNexus}}data-i18n="[title]{{labelKey}}" title="{{title}}"{{else}}data-i18n="{{labelKey}}"{{/if}}>{{title}}</span>
                     {{#if locked}}
-                    <span class="stmb-sloth-recall-icon stmb-sloth-recall-locked" data-mode="{{current.value}}" title="{{current.label}}" data-i18n="[title]{{current.key}}"><i class="{{current.icon}}" aria-hidden="true"></i><span class="stmb-sloth-recall-sr" data-i18n="{{current.key}}">{{current.label}}</span></span>
+                    <span class="stmb-sloth-recall-icon stmb-sloth-recall-locked" data-mode="{{current.value}}" title="{{current.label}}" data-i18n="[title]{{current.key}}"><i class="{{current.icon}}" aria-hidden="true"></i><span data-i18n="{{current.key}}">{{current.label}}</span></span>
                     {{else}}
                     <div class="stmb-sloth-recall-control">
                       <select id="{{id}}" class="stmb-sloth-recall-value" hidden {{#if isNexus}}data-stmb-nexus-recall-kind="{{kind}}"{{/if}}>
                         {{#each options}}<option value="{{value}}" data-recall-icon="{{icon}}" {{#if selected}}selected{{/if}} data-i18n="{{key}}">{{label}}</option>{{/each}}
                       </select>
-                      <button type="button" id="{{id}}-trigger" class="stmb-sloth-recall-icon" data-stmb-recall-trigger="{{id}}" data-mode="{{current.value}}" aria-expanded="false" aria-controls="{{id}}-popover" aria-labelledby="{{id}}-label {{id}}-mode" title="{{current.label}}" data-i18n="[title]{{current.key}}"><i class="{{current.icon}}" aria-hidden="true"></i><span id="{{id}}-mode" class="stmb-sloth-recall-sr" data-i18n="{{current.key}}">{{current.label}}</span></button>
+                      <button type="button" id="{{id}}-trigger" class="stmb-sloth-recall-icon" data-stmb-recall-trigger="{{id}}" data-mode="{{current.value}}" aria-expanded="false" aria-controls="{{id}}-popover" aria-labelledby="{{id}}-label {{id}}-mode" title="{{current.label}}" data-i18n="[title]{{current.key}}"><i class="{{current.icon}}" aria-hidden="true"></i><span id="{{id}}-mode" data-i18n="{{current.key}}">{{current.label}}</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
                       <div id="{{id}}-popover" class="stmb-sloth-icon-popover stmb-sloth-recall-popover" popover="auto" hidden role="group" aria-labelledby="{{id}}-label">
                         {{#each options}}<button type="button" class="stmb-sloth-recall-icon" data-stmb-recall-choice="{{value}}" data-mode="{{value}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}" title="{{label}}" aria-label="{{label}}" data-i18n="[title]{{key}};[aria-label]{{key}}"><i class="{{icon}}" aria-hidden="true"></i></button>{{/each}}
                       </div>
@@ -135,6 +175,9 @@ export const settingsTemplate = Handlebars.compile(`
                 {{/each}}
               </div>
               <small id="stmb-sloth-recall-note" class="stmb-sloth-help stmb-sloth-recall-note" data-i18n="STMemoryBooks_SlothRecallNewEntries" hidden>For new entries. Existing entry settings are preserved.</small>
+              {{#if slothRoleActive}}
+              <button type="button" class="stmb-sloth-home-link" data-stmb-sloth-action="recall-apply" data-i18n="STMemoryBooks_SlothRecallApplyExisting">Change existing memory injection</button>
+              {{/if}}
             </details>
           {{else}}
             <p data-i18n="STMemoryBooks_SlothSelectCharacter">Choose a character to configure its lorebooks.</p>
@@ -145,7 +188,7 @@ export const settingsTemplate = Handlebars.compile(`
         {{/unless}}
         {{#if slothCharacterAvailable}}
         <details id="stmb-sloth-collection-settings" class="stmb-workspace-panel stmb-workspace-drawer" aria-labelledby="stmb-sloth-settings-title">
-          <summary id="stmb-sloth-settings-title" data-i18n="STMemoryBooks_SlothCollectionSettings">Collection settings</summary>
+          <summary id="stmb-sloth-settings-title"><span data-i18n="STMemoryBooks_SlothCollectionSettings">Collection settings</span><small id="stmb-sloth-profile-summary" class="stmb-sloth-drawer-status"></small></summary>
         <div class="stmb-sloth-settings-fields">
         <label for="stmb-sloth-profile-select" class="stmb-sloth-select-row">
             <span data-i18n="STMemoryBooks_SlothAIModule">Memory collection AI</span>
@@ -167,24 +210,24 @@ export const settingsTemplate = Handlebars.compile(`
         </div>
         <hr class="stmb-sloth-settings-rule">
         <div data-stmb-prompt-library-slot="summary"></div>
-        <div class="stmb-management-action"><button type="button" class="menu_button" data-stmb-sloth-action="collection-stats" data-i18n="STMemoryBooks_SlothStatsTitle">Recent collection statistics</button></div>
+        <button type="button" class="stmb-sloth-home-link" data-stmb-sloth-action="collection-stats" data-i18n="STMemoryBooks_SlothStatsTitle">Recent collection statistics</button>
         </details>
         {{/if}}
         <details id="stmb-sloth-auto" class="stmb-workspace-panel stmb-workspace-drawer">
-          <summary><span data-i18n="STMemoryBooks_SlothAutoTitle">Automatic collection</span> <button type="button" id="stmb-sloth-auto-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-auto-help" aria-label="Automatic collection" data-i18n="[aria-label]STMemoryBooks_SlothAutoTitle"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></summary>
+          <summary><span data-i18n="STMemoryBooks_SlothAutoTitle">Automatic collection</span> <button type="button" id="stmb-sloth-auto-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-auto-help" aria-label="Automatic collection" data-i18n="[aria-label]STMemoryBooks_SlothAutoTitle"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button><small id="stmb-sloth-auto-summary" class="stmb-sloth-drawer-status"></small></summary>
           <div class="stmb-sloth-auto-fields">
             <label class="checkbox_label">
               <input id="stmb-sloth-auto-enabled" type="checkbox" {{#if slothAutoEnabled}}checked{{/if}}>
               <span data-i18n="STMemoryBooks_SlothAutoEnable">Collect memories automatically</span>
             </label>
-            <label class="stmb-sloth-select-row" for="stmb-sloth-auto-mode">
+            <label class="stmb-sloth-select-row" for="stmb-sloth-auto-mode" {{#unless slothAutoEnabled}}hidden{{/unless}}>
               <span data-i18n="STMemoryBooks_SlothAutoIntervalUnit">Interval unit</span>
               <select class="text_pole" id="stmb-sloth-auto-mode">
                 <option value="tokens" {{#if slothAutoUsesTokens}}selected{{/if}} data-i18n="STMemoryBooks_Tokens">Tokens</option>
                 <option value="messages" {{#unless slothAutoUsesTokens}}selected{{/unless}} data-i18n="STMemoryBooks_SlothAutoMessageUnit">Messages</option>
               </select>
             </label>
-            <label class="stmb-sloth-select-row" for="stmb-sloth-auto-interval">
+            <label class="stmb-sloth-select-row" for="stmb-sloth-auto-interval" {{#unless slothAutoEnabled}}hidden{{/unless}}>
               <span data-i18n="STMemoryBooks_SlothAutoInterval">Collect every</span>
               <input id="stmb-sloth-auto-interval" type="number" min="1" max="{{slothAutoIntervalMax}}" class="text_pole" value="{{slothAutoInterval}}">
             </label>
@@ -205,33 +248,37 @@ export const settingsTemplate = Handlebars.compile(`
           </summary>
           <small id="stmb-sloth-side-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothSidePromptHelp" hidden>Checked Side Prompts are linked only to the current character, not automatically to other characters. Choose a destination lorebook for each prompt.</small>
           <div data-stmb-prompt-library-slot="side"></div>
-          {{#if slothRoleActive}}
-          <hr class="stmb-sloth-settings-rule">
-          <div class="stmb-sloth-controls">
-            <button type="button" class="menu_button" data-stmb-sloth-action="followup" data-i18n="STMemoryBooks_SlothSidePromptAction">Run Side Prompts</button>
+          <div class="stmb-sloth-controls stmb-side-controls">
+            {{#if slothRoleActive}}
+            <button type="button" class="menu_button stmb-sloth-side-inline-confirm" data-stmb-sloth-action="followup" data-i18n="STMemoryBooks_SlothSidePromptAction">Run Side Prompts</button>
+            {{/if}}
           </div>
+          <div data-stmb-side-operation-slot></div>
+          {{#if slothRoleActive}}
+          <details id="stmb-sloth-npc-settings" class="stmb-side-card-options stmb-side-npc">
+            <summary><span data-i18n="STMemoryBooks_SlothNpcOptionalTitle">NPC management (optional)</span>
+              {{#if slothNpcName}}<small>{{slothNpcName}}</small>{{else}}<small data-i18n="STMemoryBooks_SlothNpcOptionalNone">Not used</small>{{/if}}
+            </summary>
+            <label for="stmb-sloth-role-npc" class="stmb-side-writing-field">
+              <span data-i18n="STMemoryBooks_SlothNpcRole">NPC lorebook</span>
+              <select id="stmb-sloth-role-npc" class="text_pole">
+                <option value="" data-i18n="STMemoryBooks_SlothNpcOptionalNone">Not used</option>
+                {{#if slothNpcMissingName}}<option selected disabled value="{{slothNpcMissingName}}">⚠ {{slothNpcMissingName}}</option>{{/if}}
+                {{#each slothNpcRoleOptions}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+              </select>
+            </label>
+            <button type="button" class="menu_button" data-stmb-sloth-action="npc-migrate">
+              <i class="fa-solid fa-address-book" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_SlothSideNpcOrganize">Organize NPCs / create lorebook</span>
+            </button>
+          </details>
           {{/if}}
         </details>
-        {{#if slothRoleActive}}
-        <details id="stmb-sloth-npc-settings" class="stmb-workspace-panel stmb-workspace-drawer">
-          <summary data-i18n="STMemoryBooks_SlothNpcOptionalTitle">NPC management (optional)</summary>
-          <div class="stmb-sloth-role-grid">
-                <label for="stmb-sloth-role-npc" class="stmb-sloth-npc-role">
-                  <strong data-i18n="STMemoryBooks_SlothNpcRole">NPC lorebook</strong>
-                  <select id="stmb-sloth-role-npc" class="text_pole">
-                    <option value="" data-i18n="STMemoryBooks_SlothNpcOptionalNone">Not used</option>
-                    {{#if slothNpcMissingName}}<option selected disabled value="{{slothNpcMissingName}}">⚠ {{slothNpcMissingName}}</option>{{/if}}
-                    {{#each slothNpcRoleOptions}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
-                  </select>
-                </label>
-          </div>
-          <small class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothNpcOptionalHelp">Nexus and Memory work without an NPC lorebook. Connect one only if wanted. To create or organize NPC records, use Memory Workshop.</small>
-        </details>
-        {{/if}}
         <details id="stmb-sloth-advanced" class="stmb-workspace-drawer">
           <summary data-i18n="STMemoryBooks_SlothAdvanced">Advanced settings</summary>
           <div class="stmb-sloth-advanced-fields">
-            <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedAI">AI settings</h4>
+            <details id="stmb-sloth-advanced-ai" class="stmb-workspace-drawer stmb-sloth-advanced-group">
+            <summary data-i18n="STMemoryBooks_SlothAdvancedAI">AI settings</summary>
+            <div class="stmb-sloth-advanced-group-fields">
             <div class="stmb-sloth-help-row">
               <label class="checkbox_label">
                 <input id="stmb-sloth-remember-profile" type="checkbox" aria-controls="stmb-sloth-chat-profile-row" aria-describedby="stmb-sloth-remember-profile-help" {{#if slothRememberProfile}}checked{{/if}}>
@@ -241,7 +288,7 @@ export const settingsTemplate = Handlebars.compile(`
             </div>
             <small id="stmb-sloth-remember-profile-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothRememberProfileHelp" hidden>When enabled, choose a collection AI below for this chat only. When disabled, this chat uses the default AI in Collection settings.</small>
             {{#if slothCharacterAvailable}}
-            <label id="stmb-sloth-chat-profile-row" for="stmb-sloth-chat-profile-select" class="stmb-sloth-select-row">
+            <label id="stmb-sloth-chat-profile-row" for="stmb-sloth-chat-profile-select" class="stmb-sloth-select-row" {{#unless slothRememberProfile}}hidden{{/unless}}>
               <span data-i18n="STMemoryBooks_SlothChatCollectionAI">Separate AI for this chat only</span>
               <select id="stmb-sloth-chat-profile-select" class="text_pole" {{#unless slothRememberProfile}}disabled{{/unless}}>
                 {{#if slothChatMissing}}
@@ -263,7 +310,7 @@ export const settingsTemplate = Handlebars.compile(`
               <button type="button" id="stmb-sloth-summary-review-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-summary-review-help" aria-label="Review and retry summaries" data-i18n="[aria-label]STMemoryBooks_SlothSummaryReview"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
             </div>
             <small id="stmb-sloth-summary-review-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothSummaryReviewHelp" hidden>Check for major omissions or distortions. Up to one extra request uses the selected review AI; reusing a retained response makes no extra request.</small>
-            <label for="stmb-sloth-review-profile" class="stmb-sloth-select-row">
+            <label for="stmb-sloth-review-profile" class="stmb-sloth-select-row" {{#unless slothSummaryReview}}hidden{{/unless}}>
               <span data-i18n="STMemoryBooks_SlothReviewAI">Summary review AI</span>
               <select id="stmb-sloth-review-profile" class="text_pole" {{#unless slothSummaryReview}}disabled{{/unless}}>
                 <option value="inherit" {{#if slothReviewInherit}}selected{{/if}} data-i18n="STMemoryBooks_SlothMaintenanceInherit">Use collection AI</option>
@@ -309,8 +356,104 @@ export const settingsTemplate = Handlebars.compile(`
                 {{/each}}
               </select>
             </label>
-            <hr class="stmb-sloth-settings-rule">
-            <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedReminders">Reminders</h4>
+            </div>
+            </details>
+            <details id="stmb-sloth-advanced-chat" class="stmb-workspace-drawer stmb-sloth-advanced-group">
+            <summary data-i18n="STMemoryBooks_SlothAdvancedChat">Chat and memory management</summary>
+            <div class="stmb-sloth-advanced-group-fields">
+            {{#if slothCharacterAvailable}}
+            <div class="stmb-sloth-help-row">
+            <label class="checkbox_label" for="stmb-sloth-auto-link-character-books">
+              <input id="stmb-sloth-auto-link-character-books" type="checkbox" aria-describedby="stmb-sloth-auto-link-help" {{#if slothAutoLinkCharacterBooks}}checked{{/if}}>
+              <span data-i18n="STMemoryBooks_SlothAutoLinkCharacterBooks">Automatically link character lorebooks</span>
+            </label>
+            <button type="button" id="stmb-sloth-auto-link-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-auto-link-help" aria-label="Automatically link character lorebooks" data-i18n="[aria-label]STMemoryBooks_SlothAutoLinkCharacterBooks"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+            </div>
+            <small id="stmb-sloth-auto-link-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothAutoLinkCharacterBooksHelp" hidden>Assigning or clearing Nexus and Memory also updates the character's auxiliary lorebooks.</small>
+            {{/if}}
+            <div class="stmb-sloth-help-row">
+              <label class="checkbox_label"><input id="stmb-sloth-auto-rollback" type="checkbox" {{#if slothAutoRollbackEnabled}}checked{{/if}}><span data-i18n="STMemoryBooks_SlothUndoEnabled">Automatic rollback after message deletion</span></label>
+              <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-undo-help" aria-label="Automatic rollback after message deletion" data-i18n="[aria-label]STMemoryBooks_SlothUndoEnabled"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+            </div>
+            <small id="stmb-sloth-undo-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothUndoHelp" hidden>Undo the latest verified collection and its Hide changes in Memory Workshop. This switch adds automatic rollback after verified deletion at the end of the chat.</small>
+            <div class="stmb-sloth-hide-setting">
+              <div class="stmb-sloth-help-row">
+                <label class="checkbox_label">
+                  <input id="stmb-sloth-hide-after" type="checkbox" {{#if slothHideAfter}}checked{{/if}}>
+                  <span data-i18n="STMemoryBooks_SlothHideAfter">Hide saved chat messages after collection</span>
+                </label>
+                <button id="stmb-sloth-hide-help-toggle" type="button" class="stmb-sloth-info"
+                  aria-expanded="false" aria-controls="stmb-sloth-hide-help" aria-label="How hiding works"
+                  data-i18n="[aria-label]STMemoryBooks_SlothHideHelpTitle">
+                  <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                </button>
+              </div>
+              <small id="stmb-sloth-hide-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothHideHelp" hidden>
+                When you choose to hide messages after collection, 0 hides everything saved in that run. 6 keeps the last six saved messages visible. Messages that were not saved stay visible.
+              </small>
+              <div class="stmb-sloth-select-row" id="stmb-sloth-hide-recent-row" {{#unless slothHideAfter}}hidden{{/unless}}>
+                <div class="stmb-sloth-help-row">
+                  <label for="stmb-sloth-hide-recent" data-i18n="STMemoryBooks_SlothHideRecent">Recent collected messages to keep visible</label>
+                  <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-hide-recent-help" aria-label="Recent collected messages to keep visible" data-i18n="[aria-label]STMemoryBooks_SlothHideRecent"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+                </div>
+                <input id="stmb-sloth-hide-recent" aria-describedby="stmb-sloth-hide-recent-help" type="number" min="0" max="9999" class="text_pole" value="{{slothHideRecent}}">
+                <small id="stmb-sloth-hide-recent-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothHideRecentHelp" hidden>When hiding after collection, exclude this many of the most recent saved messages from /hide. Zero hides all saved messages; uncollected messages remain visible.</small>
+              </div>
+            </div>
+            {{#if slothCharacterAvailable}}
+            <details id="stmb-sloth-chat-books" class="stmb-workspace-drawer stmb-sloth-chat-books">
+              <summary><span data-i18n="STMemoryBooks_SlothChatBooksSettings">Chat-specific books / branches</span></summary>
+              {{#if slothChatOverrideAvailable}}
+              <div class="stmb-sloth-home-card">
+              <h3 data-i18n="STMemoryBooks_SlothHomeCurrentChat">Current chat memory</h3>
+              <dl class="stmb-sloth-home-facts">
+                <dt data-i18n="STMemoryBooks_SlothHomeScope">Memory scope</dt><dd id="stmb-sloth-branch-scope"></dd>
+                <dt>Nexus</dt><dd id="stmb-sloth-branch-nexus">{{slothNexusName}}</dd>
+                <dt>Memory</dt><dd id="stmb-sloth-branch-memory">{{slothMemoryName}}</dd>
+              </dl>
+              </div>
+              <div class="stmb-sloth-help-row">
+                <label class="checkbox_label stmb-sloth-chat-override" for="stmb-sloth-chat-override">
+                  <input id="stmb-sloth-chat-override" type="checkbox" aria-describedby="stmb-sloth-chat-override-help" {{#if slothChatOverrideActive}}checked{{/if}}>
+                  <span data-i18n="STMemoryBooks_SlothChatOverride">Choose books for this chat only</span>
+                </label>
+                <button type="button" id="stmb-sloth-chat-override-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-chat-override-help" aria-label="Choose books for this chat only" data-i18n="[aria-label]STMemoryBooks_SlothChatOverride"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+              </div>
+              <small id="stmb-sloth-chat-override-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothChatOverrideHelp" hidden>Other chats still use the character's default books.</small>
+              {{#if slothChatOverrideActive}}{{#if slothRoleChoicesAvailable}}{{> slothRolePicker}}{{/if}}{{/if}}
+              {{/if}}
+              {{#if slothChatOverrideInvalid}}
+              <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothChatOverrideInvalid">This chat override is invalid. Turn it off, or choose two different connected lorebooks.</p>
+              {{/if}}
+              {{#if slothBranch}}
+              <hr class="stmb-sloth-settings-rule">
+              <div class="stmb-sloth-help-row">
+                <h3 id="stmb-sloth-branch-label" data-i18n="STMemoryBooks_SlothBranchSettings">Branch chat lorebooks</h3>
+                <button type="button" id="stmb-sloth-branch-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-branch-help" aria-label="Branch lorebook help" data-i18n="[aria-label]STMemoryBooks_SlothBranchSettings"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+              </div>
+              <small id="stmb-sloth-branch-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothBranchOptionsHelp" hidden>By default the chat uses its linked lorebooks. Select an option to make separate books for this branch. Copying requires the parent's last saved message; an earlier branch can start with empty books. Already hidden messages stay hidden.</small>
+              {{#unless slothBranchIndependent}}<p class="stmb-sloth-branch-intro" data-i18n="STMemoryBooks_SlothBranchShared">By default, a branch uses the lorebooks connected to the parent chat or character.</p>{{/unless}}
+              {{#if slothBranchIndependent}}
+                <p class="stmb-sloth-branch-status"><span data-i18n="STMemoryBooks_SlothBranchIndependent">Using independent branch books</span>{{#if slothBranchCopied}}: <span data-i18n="STMemoryBooks_SlothBranchCopy">Copy parent lorebooks</span>{{/if}}{{#if slothBranchEmpty}}: <span data-i18n="STMemoryBooks_SlothBranchEmpty">Start with empty lorebooks</span>{{/if}}</p>
+              {{else}}
+                <div class="stmb-sloth-branch-options" role="radiogroup" aria-labelledby="stmb-sloth-branch-label">
+                  <label class="checkbox_label"><input type="radio" name="stmb-sloth-branch-choice" value="copy"><span><span data-i18n="STMemoryBooks_SlothBranchCopy">Copy parent lorebooks</span><small data-i18n="STMemoryBooks_SlothBranchCopyContext">At the last saved point of the parent chat</small></span></label>
+                  <label class="checkbox_label"><input type="radio" name="stmb-sloth-branch-choice" value="empty"><span><span data-i18n="STMemoryBooks_SlothBranchEmpty">Start with empty lorebooks</span><small data-i18n="STMemoryBooks_SlothBranchEmptyContext">For an earlier branch or a fresh start</small></span></label>
+                </div>
+                {{#if slothBranchPending}}<small class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothBranchFinishPending">Finish the pending lorebook copy before choosing a different option.</small>{{/if}}
+              {{/if}}
+              {{/if}}
+            </details>
+            <div class="stmb-sloth-controls">
+              <button type="button" class="stmb-sloth-home-link" data-stmb-sloth-action="boundary-set" data-i18n="STMemoryBooks_SlothMiniSetBoundary">Set collection start</button>
+              <button type="button" class="stmb-sloth-home-link" id="stmb-sloth-advanced-clear-boundary" data-stmb-sloth-action="boundary-clear" data-i18n="STMemoryBooks_SlothMiniClearBoundary" hidden>Clear collection start</button>
+            </div>
+            {{/if}}
+            </div>
+            </details>
+            <details id="stmb-sloth-advanced-mini" class="stmb-workspace-drawer stmb-sloth-advanced-group">
+            <summary data-i18n="STMemoryBooks_SlothAdvancedRemindersMenu">Reminders / mini menu</summary>
+            <div class="stmb-sloth-advanced-group-fields">
             <div class="stmb-sloth-help-row">
               <label class="checkbox_label">
                 <input id="stmb-sloth-memory-reminders" type="checkbox" aria-controls="stmb-sloth-reminder-interval-row" {{#if slothMemoryReminders}}checked{{/if}}>
@@ -323,8 +466,6 @@ export const settingsTemplate = Handlebars.compile(`
               <span data-i18n="STMemoryBooks_SlothReminderInterval">Reminder interval (messages)</span>
               <input id="stmb-sloth-memory-reminder-interval" class="text_pole" type="number" min="1" step="1" value="{{slothMemoryReminderInterval}}">
             </label>
-            <hr class="stmb-sloth-settings-rule">
-            <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedMiniMenu">Mini menu</h4>
             <label class="checkbox_label">
               <input id="stmb-sloth-composer-enabled" type="checkbox" aria-controls="stmb-sloth-mini-options" {{#if slothComposerEnabled}}checked{{/if}}>
               <span data-i18n="STMemoryBooks_SlothComposerToggle">Show mini menu in the input bar</span>
@@ -351,7 +492,7 @@ export const settingsTemplate = Handlebars.compile(`
                 aria-expanded="false" aria-controls="stmb-sloth-icon-popover" title="{{slothComposerIcon.title}}">
                 <i class="{{slothComposerIcon.className}}" aria-hidden="true"></i>
               </button>
-              <div id="stmb-sloth-icon-popover" class="stmb-sloth-icon-popover" popover="auto" hidden
+              <div id="stmb-sloth-icon-popover" class="stmb-sloth-icon-inline" hidden
                 role="group" aria-labelledby="stmb-sloth-composer-icon-label">
                 <div class="stmb-sloth-icon-options">
                   {{#each slothComposerIcons}}
@@ -364,80 +505,8 @@ export const settingsTemplate = Handlebars.compile(`
               </div>
             </div>
             </div>
-            <hr class="stmb-sloth-settings-rule">
-            <h4 class="stmb-sloth-advanced-heading" data-i18n="STMemoryBooks_SlothAdvancedChat">Chat and memory management</h4>
-            {{#if slothCharacterAvailable}}
-            <div class="stmb-sloth-help-row">
-            <label class="checkbox_label" for="stmb-sloth-auto-link-character-books">
-              <input id="stmb-sloth-auto-link-character-books" type="checkbox" aria-describedby="stmb-sloth-auto-link-help" {{#if slothAutoLinkCharacterBooks}}checked{{/if}}>
-              <span data-i18n="STMemoryBooks_SlothAutoLinkCharacterBooks">Automatically link character lorebooks</span>
-            </label>
-            <button type="button" id="stmb-sloth-auto-link-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-auto-link-help" aria-label="Automatically link character lorebooks" data-i18n="[aria-label]STMemoryBooks_SlothAutoLinkCharacterBooks"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
             </div>
-            <small id="stmb-sloth-auto-link-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothAutoLinkCharacterBooksHelp" hidden>Assigning or clearing Nexus and Memory also updates the character's auxiliary lorebooks.</small>
-            <details id="stmb-sloth-chat-books" class="stmb-workspace-drawer stmb-sloth-chat-books">
-              <summary><span data-i18n="STMemoryBooks_SlothChatBooksSettings">Chat-specific books / branches</span></summary>
-              {{#if slothChatOverrideAvailable}}
-              <div class="stmb-sloth-help-row">
-                <label class="checkbox_label stmb-sloth-chat-override" for="stmb-sloth-chat-override">
-                  <input id="stmb-sloth-chat-override" type="checkbox" aria-describedby="stmb-sloth-chat-override-help" {{#if slothChatOverrideActive}}checked{{/if}}>
-                  <span data-i18n="STMemoryBooks_SlothChatOverride">Choose books for this chat only</span>
-                </label>
-                <button type="button" id="stmb-sloth-chat-override-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-chat-override-help" aria-label="Choose books for this chat only" data-i18n="[aria-label]STMemoryBooks_SlothChatOverride"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
-              </div>
-              <small id="stmb-sloth-chat-override-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothChatOverrideHelp" hidden>Other chats still use the character's default books.</small>
-              {{/if}}
-              {{#if slothChatOverrideInvalid}}
-              <p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothChatOverrideInvalid">This chat override is invalid. Turn it off, or choose two different connected lorebooks.</p>
-              {{/if}}
-              {{#if slothBranch}}
-              <hr class="stmb-sloth-settings-rule">
-              <div class="stmb-sloth-help-row">
-                <strong id="stmb-sloth-branch-label" data-i18n="STMemoryBooks_SlothBranchSettings">Branch chat lorebooks</strong>
-                <button type="button" id="stmb-sloth-branch-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-branch-help" aria-label="Branch lorebook help" data-i18n="[aria-label]STMemoryBooks_SlothBranchSettings"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
-              </div>
-              <small id="stmb-sloth-branch-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothBranchOptionsHelp" hidden>By default the chat uses its linked lorebooks. Select an option to make separate books for this branch. Copying requires the parent's last saved message; an earlier branch can start with empty books. Already hidden messages stay hidden.</small>
-              {{#if slothBranchIndependent}}
-                <p class="stmb-sloth-branch-status"><span data-i18n="STMemoryBooks_SlothBranchIndependent">Using independent branch books</span>{{#if slothBranchCopied}}: <span data-i18n="STMemoryBooks_SlothBranchCopy">Copy parent lorebooks</span>{{/if}}{{#if slothBranchEmpty}}: <span data-i18n="STMemoryBooks_SlothBranchEmpty">Start with empty lorebooks</span>{{/if}}</p>
-              {{else}}
-                <div class="stmb-sloth-branch-options" role="radiogroup" aria-labelledby="stmb-sloth-branch-label">
-                  <label class="checkbox_label"><input type="radio" name="stmb-sloth-branch-choice" value="copy"><span data-i18n="STMemoryBooks_SlothBranchCopy">Copy parent lorebooks</span></label>
-                  <label class="checkbox_label"><input type="radio" name="stmb-sloth-branch-choice" value="empty"><span data-i18n="STMemoryBooks_SlothBranchEmpty">Start with empty lorebooks</span></label>
-                </div>
-                {{#if slothBranchPending}}<small class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothBranchFinishPending">Finish the pending lorebook copy before choosing a different option.</small>{{/if}}
-              {{/if}}
-              {{/if}}
             </details>
-            {{/if}}
-            <div class="stmb-sloth-help-row">
-              <label class="checkbox_label"><input id="stmb-sloth-auto-rollback" type="checkbox" {{#if slothAutoRollbackEnabled}}checked{{/if}}><span data-i18n="STMemoryBooks_SlothUndoEnabled">Automatic rollback after message deletion</span></label>
-              <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-undo-help" aria-label="Automatic rollback after message deletion" data-i18n="[aria-label]STMemoryBooks_SlothUndoEnabled"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
-            </div>
-            <small id="stmb-sloth-undo-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothUndoHelp" hidden>Undo the latest verified collection and its Hide changes in Memory Workshop. This switch adds automatic rollback after verified deletion at the end of the chat.</small>
-            <div class="stmb-sloth-hide-setting">
-              <div class="stmb-sloth-help-row">
-                <label class="checkbox_label">
-                  <input id="stmb-sloth-hide-after" type="checkbox" {{#if slothHideAfter}}checked{{/if}}>
-                  <span data-i18n="STMemoryBooks_SlothHideAfter">Hide saved chat messages after collection</span>
-                </label>
-                <button id="stmb-sloth-hide-help-toggle" type="button" class="stmb-sloth-info"
-                  aria-expanded="false" aria-controls="stmb-sloth-hide-help" aria-label="How hiding works"
-                  data-i18n="[aria-label]STMemoryBooks_SlothHideHelpTitle">
-                  <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                </button>
-              </div>
-              <small id="stmb-sloth-hide-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothHideHelp" hidden>
-                When you choose to hide messages after collection, 0 hides everything saved in that run. 6 keeps the last six saved messages visible. Messages that were not saved stay visible.
-              </small>
-              <div class="stmb-sloth-select-row">
-                <div class="stmb-sloth-help-row">
-                  <label for="stmb-sloth-hide-recent" data-i18n="STMemoryBooks_SlothHideRecent">Recent collected messages to keep visible</label>
-                  <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-hide-recent-help" aria-label="Recent collected messages to keep visible" data-i18n="[aria-label]STMemoryBooks_SlothHideRecent"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
-                </div>
-                <input id="stmb-sloth-hide-recent" aria-describedby="stmb-sloth-hide-recent-help" type="number" min="0" max="9999" class="text_pole" value="{{slothHideRecent}}">
-                <small id="stmb-sloth-hide-recent-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothHideRecentHelp" hidden>When hiding after collection, exclude this many of the most recent saved messages from /hide. Zero hides all saved messages; uncollected messages remain visible.</small>
-              </div>
-            </div>
           </div>
         </details>
 
@@ -445,58 +514,60 @@ export const settingsTemplate = Handlebars.compile(`
           <details id="stmb-manage-memories" class="stmb-workspace-drawer stmb-sloth-maintenance">
             <summary><i class="fa-solid fa-wrench" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothManageBooks">Memory Workshop</span></summary>
             <div class="stmb-workshop-menu">
-              <button type="button" class="stmb-workshop-overview" data-stmb-sloth-action="nexus-health"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i><span><strong data-i18n="STMemoryBooks_SlothHealthTitle">Memory overview</strong><small data-i18n="STMemoryBooks_SlothWorkshopOverviewHelp">Entries · tokens · injection</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+              <div class="stmb-workshop-page-header">
+                <h2><i class="fa-solid fa-wrench" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_SlothManageBooks">Memory Workshop</span></h2>
+                <button type="button" class="stmb-sloth-home-link" data-stmb-workshop-back><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_GoBack">Back</span></button>
+              </div>
+              <button type="button" class="stmb-workshop-overview" data-stmb-sloth-action="nexus-health">
+                <span class="stmb-workshop-overview-icon"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i></span>
+                <span class="stmb-workshop-overview-copy">
+                  <strong data-i18n="STMemoryBooks_SlothHealthTitle">Memory overview</strong>
+                  <small id="stmb-sloth-workshop-books">{{slothNexusName}} + {{slothMemoryName}}</small>
+                  <small id="stmb-sloth-workshop-scene-summary" hidden></small>
+                </span>
+                <i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i>
+              </button>
+              <div class="stmb-sloth-warning stmb-workshop-recovery" id="stmb-sloth-workshop-recovery" hidden>
+                <p><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_SlothWorkshopRecoverHelp">A collection needs recovery. Finish it before editing the affected memories.</span></p>
+                <button type="button" class="stmb-workshop-action stmb-workshop-recover-action" data-stmb-sloth-recovery><i class="fa-solid fa-life-ring" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopRecover">Recover collection</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+              </div>
+              <p id="stmb-sloth-workshop-conflict" class="stmb-sloth-warning" {{#unless slothSourceConflict}}hidden{{/unless}} data-i18n="STMemoryBooks_SlothSourceConflict">Review invalid source ranges in Memory Workshop before continuing.</p>
+              <p id="stmb-sloth-workshop-undo" class="stmb-sloth-warning" {{#unless slothUndoPending}}hidden{{/unless}} data-i18n="STMemoryBooks_SlothUndoPending">Finish the interrupted undo in Memory Workshop first.</p>
+              <div class="stmb-workshop-grid">
               <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-ai-heading">
-                <h4 id="stmb-workshop-ai-heading" data-i18n="STMemoryBooks_SlothWorkshopAI">Memory analysis</h4>
-                <div class="stmb-workshop-action-list"><button type="button" class="stmb-workshop-action" data-stmb-sloth-action="nexus-health-review"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothHealthReviewTitle">AI memory review and cleanup</span></button>
-                <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="retcon"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRetconTitle">Memory revision</span></button></div>
+                <h4 id="stmb-workshop-ai-heading" data-i18n="STMemoryBooks_SlothWorkshopEditing">Memory editing</h4>
+                <div class="stmb-workshop-action-list">
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="nexus-health-review"><i class="fa-solid fa-broom" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopCleanup">Analyze and clean up</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="retcon"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRetconTitle">Memory revision</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                </div>
               </section>
               <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-manual-heading">
                 <h4 id="stmb-workshop-manual-heading" data-i18n="STMemoryBooks_SlothWorkshopManual">Scene maintenance</h4>
                 <div class="stmb-workshop-action-list">
-                <div class="stmb-workshop-tool">
-                  <div class="stmb-workshop-action-line"><button type="button" class="stmb-workshop-action" data-stmb-sloth-action="merge"><i class="fa-solid fa-code-merge" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothMergeButton">Review existing Scene merges</span></button> <button type="button" id="stmb-sloth-merge-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-merge-help" aria-label="Review existing Scene merges" data-i18n="[aria-label]STMemoryBooks_SlothMergeButton"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></div>
-                  <small id="stmb-sloth-merge-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothMergeHelp" hidden>Existing complete Scenes can be reviewed for causal overlaps. You choose a pair, check the combined text, and back up Memory before any change. Nothing merges automatically.</small>
-                </div>
-                <div class="stmb-workshop-tool">
-                  <div class="stmb-workshop-action-line"><button type="button" class="stmb-workshop-action" data-stmb-sloth-action="split"><i class="fa-solid fa-code-branch" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothSplitButton">Review splitting a Scene</span></button> <button type="button" id="stmb-sloth-split-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-split-help" aria-label="Review splitting a Scene" data-i18n="[aria-label]STMemoryBooks_SlothSplitButton"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></div>
-                  <small id="stmb-sloth-split-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothSplitHelp" hidden>Review completed Scenes with visible original messages and verifiable order. Each source message is accounted for and the original is kept in the archive.</small>
-                </div>
-                <div class="stmb-workshop-tool">
-                  <div class="stmb-workshop-action-line"><button type="button" class="stmb-workshop-action" data-stmb-sloth-action="compress"><i class="fa-solid fa-compress" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothCompress">Shorten an event</span></button> <button type="button" id="stmb-sloth-compress-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-compress-help" aria-label="Shorten an event" data-i18n="[aria-label]STMemoryBooks_SlothCompress"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></div>
-                  <small id="stmb-sloth-compress-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothCompressHelp" hidden>Choose what to keep and review the shorter memory.</small>
-                </div>
+                <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="merge"><i class="fa-solid fa-code-merge" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothMergeButton">Merge Scenes</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="split"><i class="fa-solid fa-code-branch" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothSplitButton">Split a Scene</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="compress"><i class="fa-solid fa-compress" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothCompress">Shorten an event</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
                 </div>
               </section>
               <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-existing-heading">
-                <h4 id="stmb-workshop-existing-heading" data-i18n="STMemoryBooks_SlothWorkshopExisting">Memory management</h4>
-                {{#if slothSourceConflict}}<p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothSourceConflict">Review invalid source ranges in Memory Workshop before continuing.</p>{{/if}}
-                {{#if slothUndoPending}}<p class="stmb-sloth-warning" data-i18n="STMemoryBooks_SlothUndoPending">Finish the interrupted undo in Memory Workshop first.</p>{{/if}}
+                <h4 id="stmb-workshop-existing-heading" data-i18n="STMemoryBooks_SlothWorkshopLorebooks">Lorebook management</h4>
                 <div class="stmb-workshop-action-list">
-                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="recall-apply"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRecallApplyExisting">Change existing memory injection</span></button>
-                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="undo-latest"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothUndoLatest">Undo latest verified collection</span></button>
-                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="retcon-restore"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRetconRestore">Undo memory revision</span></button>
-                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="legacy-coverage"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothLegacyCoverage">Register previously summarized ranges</span></button>
-                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="npc-migrate"><i class="fa-solid fa-address-book" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothNpcMigrateAction">Manage NPCs</span></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="recall-apply"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopRecall">Change memory injection</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="legacy-coverage"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopRegister">Register summary ranges</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="npc-migrate"><i class="fa-solid fa-users" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopNpc">Organize NPCs</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
                 </div>
               </section>
+              <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-history-heading">
+                <h4 id="stmb-workshop-history-heading" data-i18n="STMemoryBooks_SlothWorkshopHistory">History and recovery</h4>
+                <div class="stmb-workshop-action-list">
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="undo-latest"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopUndo">Undo collection</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="retcon-restore"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopUndoRevision">Undo revision</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="collection-stats"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopStats">Collection statistics</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                </div>
+              </section>
+              </div>
             </div>
           </details>
-        {{/if}}
-
-        {{#if slothCanCollect}}
-        <div id="stmb-sloth-collection-footer" class="stmb-collection-footer">
-            <div id="stmb-sloth-manual-help" class="stmb-sloth-help" hidden>
-            <p data-i18n="STMemoryBooks_SlothManualHelp">The AI finds events to summarize in messages you have not collected yet.</p>
-            <ol class="stmb-collection-steps">
-              <li data-i18n="STMemoryBooks_SlothCollectStepRange">Check the collection range and number of memories.</li>
-              <li data-i18n="STMemoryBooks_SlothCollectStepHide">Choose whether to hide the saved messages.</li>
-              <li data-i18n="STMemoryBooks_SlothCollectStepSave">Confirm to start writing and saving the summaries.</li>
-            </ol>
-            </div>
-            <button type="button" class="menu_button" data-stmb-sloth-action="collect" data-i18n="STMemoryBooks_SlothCollectButton">Collect memories</button>
-            <button type="button" id="stmb-sloth-manual-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-manual-help" aria-label="Collect memories" data-i18n="[aria-label]STMemoryBooks_SlothCollectionTitle"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
-        </div>
         {{/if}}
         </section>
         <section id="stmb-original-panel" class="stmb-tab-panel stmb-original-panel" role="tabpanel" aria-labelledby="stmb-original-tab" hidden>

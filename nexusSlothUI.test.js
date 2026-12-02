@@ -11,10 +11,10 @@ test('Sloth role selectors are character-only and offer Nexus plus Memory', () =
     const source=file('./templates.js');
     const start=source.indexOf('id="stmb-sloth-roles-title"');
     assert.ok(start>0);
-    const end=source.indexOf('id="stmb-sloth-role-memory"',start);
-    assert.ok(end>start);
-    assert.match(source.slice(start-60,end+400), /stmb-sloth-role-nexus/);
-    assert.match(source.slice(start-60,end+400), /stmb-sloth-role-memory/);
+    const picker=source.slice(source.indexOf('{{#*inline "slothRolePicker"}}'),source.indexOf('{{/inline}}'));
+    assert.match(picker, /id="stmb-sloth-role-nexus"/);
+    assert.match(picker, /id="stmb-sloth-role-memory"/);
+    assert.match(source.slice(start), /{{#unless slothChatOverrideActive}}{{> slothRolePicker}}{{\/unless}}/);
     assert.ok(source.lastIndexOf('{{#unless isGroupChat}}',start)>0);
     assert.doesNotMatch(source, /stmb-linked-books/);
     assert.match(source, /STMemoryBooks_SlothRolesDescription/);
@@ -54,26 +54,28 @@ test('Sloth exposes setup and settings without opening the original tab',()=>{
     for(const slot of ['summary','side']) assert.ok(sloth.includes('data-stmb-prompt-library-slot="'+slot+'"'));
     const advanced=sloth.slice(sloth.indexOf('id="stmb-sloth-advanced"'));
     assert.doesNotMatch(advanced,/\/sloth-collect|new-profile|edit-profile|side-prompt-advanced/);
-    assert.match(advanced,/stmb-sloth-composer-enabled[\s\S]+stmb-sloth-composer-size[\s\S]+stmb-sloth-icon-popover[\s\S]+stmb-sloth-settings-rule[\s\S]+stmb-sloth-hide-recent/);
-    assert.match(sloth,/id="stmb-sloth-advanced"[\s\S]+id="stmb-sloth-collection-footer"[\s\S]+data-stmb-sloth-action="collect"/);
+    assert.match(advanced,/stmb-sloth-advanced-ai[\s\S]+stmb-sloth-advanced-chat[\s\S]+stmb-sloth-hide-recent[\s\S]+stmb-sloth-chat-books[\s\S]+stmb-sloth-advanced-mini[\s\S]+stmb-sloth-composer-enabled[\s\S]+stmb-sloth-icon-inline/);
+    assert.match(sloth,/id="stmb-sloth-home"[\s\S]+data-stmb-sloth-action="collect"[\s\S]+id="stmb-sloth-advanced"/);
     assert.match(advanced,/stmb-sloth-composer-enabled[\s\S]+stmb-sloth-composer-position[\s\S]+stmb-sloth-composer-size[\s\S]+stmb-sloth-icon-trigger/);
-    assert.match(sloth,/<details id="stmb-sloth-lorebooks" open /);
+    assert.match(sloth,/<details id="stmb-sloth-lorebooks" class=/);
+    assert.match(sloth,/class="fa-solid fa-book"/);
     assert.doesNotMatch(sloth,/<details id="stmb-sloth-collection-settings"[^>]*\bopen\b/);
     for (const id of ['stmb-sloth-auto','stmb-sloth-side-prompts','stmb-manage-memories','stmb-sloth-advanced']) {
         assert.match(sloth,new RegExp('<details id="'+id+'" class='));
     }
-    assert.match(source,/function mountSlothCollectionFooter[\s\S]+?controls\.prepend\(footer\)/);
-    assert.match(source,/footer\.hidden = name !== 'sloth'/);
-    assert.match(source,/\.popup-controls > #stmb-sloth-collection-footer'\)\?\.remove\(\)/);
+    assert.match(source,/function syncSlothHomeStatus[\s\S]+?summarizeSlothUncollectedMessages\(/);
+    assert.match(source,/panel\.hidden \|\| panel\.dataset\.modeActive !== 'true'/);
+    assert.doesNotMatch(source,/mountSlothCollectionFooter/);
     assert.doesNotMatch(sloth,/option value="jev"/);
     assert.match(sloth,/id="stmb-sloth-linked-books-only"/);
     assert.match(source,/slothLinkedBooksOnly \? \[\] : sloth\.worldNames\.filter/);
     assert.match(html,/data-stmb-sloth-action="collect" data-i18n="STMemoryBooks_SlothCollectButton"/);
-    assert.match(html,/STMemoryBooks_SlothManualHelp/);
+    assert.match(sloth,/id="stmb-sloth-home-notice"[\s\S]+id="stmb-sloth-home-range"[\s\S]+id="stmb-sloth-home-count"[\s\S]+id="stmb-sloth-home-scope"[\s\S]+data-stmb-sloth-action="collect"/);
+    assert.doesNotMatch(sloth,/stmb-sloth-manual-help|stmb-sloth-mini-preview/);
     const css=file('./style.css');
     assert.match(css,/\.popup\.stmb-popup \.stmb-sloth-review/);
     assert.match(css,/\.stmb-memorybooks-workspace:has\(#stmb-sloth-panel:not\(\[hidden\]\)\)\s*\{\s*height: fit-content !important/);
-    assert.match(css,/\.popup-controls:has\(> \.stmb-collection-footer:not\(\[hidden\]\)\)\s*\{\s*align-self: stretch;/);
+    assert.match(css,/\.stmb-sloth-home button\[data-stmb-sloth-action="collect"\]\s*\{[\s\S]*?min-height: 44px/);
     assert.match(css,/\.stmb-sloth-advanced-fields \.stmb-sloth-select-row\s*\{[\s\S]+?grid-template-columns: minmax\(0, 1fr\)/);
     assert.match(css,/\.stmb-sloth-advanced-fields \.stmb-sloth-hide-setting\s*\{[\s\S]+?grid-template-columns: minmax\(0, 1fr\)/);
 });
@@ -81,7 +83,8 @@ test('Sloth exposes setup and settings without opening the original tab',()=>{
 test('Side Prompt has one always-visible preset selector and independent disclosure',()=>{
     const dialogs=file('./slothSettingsDialogs.js');
     assert.match(dialogs,/heading\.prepend\(card\.checkbox,selection\.querySelector\('select'\)\)/);
-    assert.match(dialogs,/body\.prepend\(tools\);\s*tools\.append\(\.\.\.selection\.children\);\s*selection\.remove\(\)/);
+    assert.match(dialogs,/selection\.replaceWith\(tools\)/);
+    assert.match(dialogs,/body\.before\(target\.querySelector\('\.stmb-side-card-options'\)\)/);
     assert.match(dialogs,/body\.hidden=!expanded;\s*toggle\.setAttribute\('aria-expanded',String\(expanded\)\)/);
     assert.doesNotMatch(dialogs,/stmb-side-card-toggle span/);
     assert.match(dialogs,/stmb-side-card-toggle'\)\.setAttribute\('aria-label'/);
@@ -112,7 +115,7 @@ test('AU chat-only lorebook switch is opt-in and routed separately from characte
     }
 });
 
-test('injection settings use a closed drawer, compact wrapping columns and icon choices',()=>{
+test('injection settings use a closed drawer with single-column labels and icon choices',()=>{
     const html=file('./templates.js'),css=file('./style.css'),js=file('./index.js');
     assert.match(html,/<details id="stmb-sloth-injection-settings" class=/);
     assert.doesNotMatch(html,/<details id="stmb-sloth-injection-settings"[^>]*\bopen\b/);
@@ -120,7 +123,7 @@ test('injection settings use a closed drawer, compact wrapping columns and icon 
     assert.match(html,/class="stmb-sloth-recall-value" hidden/);
     assert.match(html,/data-stmb-recall-trigger/);
     assert.match(html,/data-stmb-recall-choice/);
-    assert.match(css,/repeat\(auto-fit, minmax\(min\(100%, 11\.5em\), 1fr\)\)/);
+    assert.match(css,/\.stmb-sloth-recall-columns \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
     assert.match(js,/syncSlothRecallPicker\(e.target\)/);
     assert.doesNotMatch(js,/SlothNPCOff/);
 });
@@ -169,40 +172,46 @@ test('recall row fits two or four options, stays centered when possible, and cla
     assert.equal(menu.style.top,'33px');
 });
 
-test('Memory Workshop groups existing actions without extra rendering and only Lorebook setup starts open',()=>{
+test('Memory Workshop groups existing actions and all settings drawers start closed',()=>{
     const source=file('./templates.js');
     const panel=source.slice(source.indexOf('id="stmb-sloth-panel"'),source.indexOf('id="stmb-original-panel" class='));
-    assert.deepEqual([...panel.matchAll(/<details id="([^"]+)"[^>]*\sopen(?:\s|>)/g)].map(m=>m[1]),['stmb-sloth-lorebooks']);
+    assert.deepEqual([...panel.matchAll(/<details id="([^"]+)"[^>]*\sopen(?:\s|>)/g)].map(m=>m[1]),[]);
     const start=panel.indexOf('<details id="stmb-manage-memories"');
     const block=panel.slice(start,panel.indexOf('</details>',start));
     assert.match(block,/<summary><i class="fa-solid fa-wrench"[^>]*><\/i><span data-i18n="STMemoryBooks_SlothManageBooks">Memory Workshop<\/span><\/summary>/);
     assert.ok(start>panel.indexOf('<details id="stmb-sloth-advanced"'));
-    assert.equal((block.match(/class="stmb-workshop-action"/g)||[]).length,10);
+    assert.equal((block.match(/class="stmb-workshop-action"/g)||[]).length,11);
     assert.equal((block.match(/class="stmb-workshop-overview"/g)||[]).length,1);
-    assert.doesNotMatch(block,/class="menu_button"/);
+    assert.match(block,/id="stmb-sloth-workshop-recovery" hidden/);
     assert.match(file('./index.js'),/replace\(oldMaintenance,newMaintenance,content\.querySelector\('#stmb-sloth-panel'\)\);/);
     assert.deepEqual([...block.matchAll(/data-stmb-sloth-action="([^"]+)"/g)].map(m=>m[1]),[
-        'nexus-health','nexus-health-review','retcon','merge','split','compress','recall-apply','undo-latest','retcon-restore','legacy-coverage','npc-migrate']);
-    assert.equal((block.match(/class="stmb-workshop-tools"/g)||[]).length,3);
+        'nexus-health','nexus-health-review','retcon','merge','split','compress','recall-apply','legacy-coverage','npc-migrate','undo-latest','retcon-restore','collection-stats']);
+    assert.equal((block.match(/class="stmb-workshop-tools"/g)||[]).length,4);
     assert.doesNotMatch(block,/\bon(?:click|toggle)=|MutationObserver|ResizeObserver|setInterval|requestAnimationFrame/);
     const js=file('./index.js');
-    const dispatcher=js.slice(js.indexOf('async function runSlothSettingsAction('),js.indexOf('function mountSlothCollectionFooter('));
-    assert.match(dispatcher,/'nexus-health': \(\) => showSlothNexusHealth\(\)/);
+    const dispatcher=js.slice(js.indexOf('async function runSlothSettingsAction('),js.indexOf('let slothStatusRefreshTimer'));
+    assert.match(dispatcher,/'nexus-health': async \(\) => \{\s+if \(await showSlothNexusHealth\(\)==='analyze'\) return actions\['nexus-health-review'\]\(\)/);
     assert.match(dispatcher,/'nexus-health-review': \(\) => runCancellableSlothButton/);
     assert.match(dispatcher,/'legacy-coverage': \(\) => reviewSlothLegacyCoverage\(\)/);
     assert.doesNotMatch(dispatcher,/MutationObserver|ResizeObserver|setInterval|requestAnimationFrame/);
     const css=file('./style.css');
     assert.match(css,/#stmb-sloth-panel \.stmb-workspace-drawer > summary \{[\s\S]*?display: flex;[\s\S]*?min-block-size: 24px/);
-    assert.match(css,/\.stmb-workshop-action \{[\s\S]*?width: fit-content;[\s\S]*?background: transparent/);
+    assert.match(css,/\.stmb-workshop-action \{[\s\S]*?width: 100%;[\s\S]*?min-height: 48px;[\s\S]*?background: transparent/);
+    assert.match(css,/@container \(min-width: 410px\) \{[\s\S]+?repeat\(2,minmax\(0,1fr\)\)/);
     assert.match(css,/\.stmb-workshop-overview \{[\s\S]*?width: 100%/);
     for(const code of ['de-de','es-es','fr-fr','id-id','ja-jp','ko-kr','ms-my','pt-br','ru-ru','zh-cn','zh-tw']){
         const data=JSON.parse(file('./locales/'+code+'.json'));
-        for(const key of ['SlothManageBooks','SlothHealthReviewTitle','SlothWorkshopAI','SlothWorkshopManual','SlothWorkshopExisting','SlothLegacyCoverage','SlothRetconTitle','SlothRetconRestore'])
+        for(const key of ['SlothManageBooks','SlothHealthReviewTitle','SlothWorkshopEditing','SlothWorkshopManual','SlothWorkshopLorebooks','SlothWorkshopHistory','SlothLegacyCoverage','SlothRetconTitle','SlothRetconRestore'])
             assert.ok(data['STMemoryBooks_'+key],code+': '+key);
         assert.notEqual(data.STMemoryBooks_SlothManageBooks,data.STMemoryBooks_SlothHealthReviewTitle);
     }
     const ko=JSON.parse(file('./locales/ko-kr.json'));
     assert.equal(ko.STMemoryBooks_SlothManageBooks,'기억 정비소');
+    assert.equal(ko.STMemoryBooks_SlothHealthTitle,'기억 개요');
+    assert.equal(ko.STMemoryBooks_SlothWorkshopManual,'Scene 정비');
+    assert.equal(ko.STMemoryBooks_SlothMergeButton,'Scene 병합');
+    assert.equal(ko.STMemoryBooks_SlothSplitButton,'Scene 분할');
+    assert.equal(ko.STMemoryBooks_SlothCompress,'사건 줄이기');
     assert.equal(ko.STMemoryBooks_SlothHealthReviewTitle,'AI 기억 분석 및 정리');
     assert.equal(ko.STMemoryBooks_SlothLegacyCoverage,'기존 요약 범위 등록');
 });
@@ -212,11 +221,12 @@ test('branch options are optional, collapsed and mutually exclusive; the regular
     const html=file('./templates.js');
     const start=html.indexOf('<details id="stmb-sloth-chat-books"');
     const panel=html.slice(start,html.indexOf('</details>',start));
-    assert.ok(start>html.indexOf('STMemoryBooks_SlothAdvancedChat')&&start<html.indexOf('id="stmb-sloth-auto-rollback"'));
+    assert.ok(start>html.indexOf('id="stmb-sloth-hide-recent"')&&start<html.indexOf('id="stmb-sloth-advanced-mini"'));
     assert.equal((html.match(/id="stmb-sloth-chat-books"/g)||[]).length,1);
     assert.doesNotMatch(panel.split('>')[0],/\bopen\b/);
     assert.ok(panel.indexOf('id="stmb-sloth-chat-override"')<panel.indexOf('{{#if slothBranch}}'));
     assert.doesNotMatch(panel,/id="stmb-sloth-chat-override"[^>]+disabled/);
+    assert.match(panel,/{{#if slothChatOverrideActive}}{{#if slothRoleChoicesAvailable}}{{> slothRolePicker}}/);
     assert.match(panel,/aria-controls="stmb-sloth-branch-help"/);
     assert.match(panel,/id="stmb-sloth-branch-help"[^>]+hidden/);
     assert.equal((panel.match(/type="radio" name="stmb-sloth-branch-choice"/g)||[]).length,2);
@@ -226,12 +236,11 @@ test('branch options are optional, collapsed and mutually exclusive; the regular
     assert.match(source,/await prepareSlothBranch\(\{copy:e.target.value==='copy'\}\)/);
     assert.match(source,/replace\(oldChatBooks,newChatBooks,oldChatBooks.parentElement\)/);
 });
-test('advanced settings group AI, reminders, mini menu and chat management without reordering related controls apart',()=>{
+test('advanced settings group AI, chat management and reminders with the mini menu',()=>{
     const html=file('./templates.js');const p=html.slice(html.indexOf('id="stmb-sloth-advanced"'),html.indexOf('id="stmb-manage-memories"'));
-    const order=['SlothAdvancedAI','stmb-sloth-remember-profile','stmb-sloth-chat-profile-select','stmb-sloth-summary-review','stmb-sloth-review-profile','stmb-sloth-side-translation-profile','stmb-sloth-maintenance-profile','SlothAdvancedReminders','stmb-sloth-memory-reminders','stmb-sloth-memory-reminder-interval','SlothAdvancedMiniMenu','stmb-sloth-composer-enabled','stmb-sloth-composer-size','SlothAdvancedChat','stmb-sloth-auto-link-character-books','stmb-sloth-chat-books','stmb-sloth-auto-rollback','stmb-sloth-hide-after','stmb-sloth-hide-recent'];
+    const order=['SlothAdvancedAI','stmb-sloth-remember-profile','stmb-sloth-chat-profile-select','stmb-sloth-summary-review','stmb-sloth-review-profile','stmb-sloth-side-translation-profile','stmb-sloth-maintenance-profile','SlothAdvancedChat','stmb-sloth-auto-link-character-books','stmb-sloth-auto-rollback','stmb-sloth-hide-after','stmb-sloth-hide-recent','stmb-sloth-chat-books','SlothAdvancedRemindersMenu','stmb-sloth-memory-reminders','stmb-sloth-memory-reminder-interval','stmb-sloth-composer-enabled','stmb-sloth-composer-size'];
     let last=-1;for(const x of order){const next=p.indexOf(x);assert.ok(next>last,x);last=next;}
-    const topLevel = p.replace(/<details id="stmb-sloth-chat-books"[\s\S]*?<\/details>/, '');
-    assert.equal((topLevel.match(/class="stmb-sloth-settings-rule"/g)||[]).length,3);
+    assert.equal((p.match(/class="stmb-workspace-drawer stmb-sloth-advanced-group"/g)||[]).length,3);
     assert.match(p,/Works even when automatic collection is off/);
     assert.match(p,/Undo the latest verified collection and its Hide changes in Memory Workshop/);
 });
@@ -260,7 +269,7 @@ test('Scene merge asks for consent before AI analysis',()=>{
 test('Workshop cancel or error releases only its own lock, not unrelated disabled controls',async()=>{
     const js=file('./index.js');
     const start=js.indexOf('let slothSettingsActionActive=false;');
-    const end=js.indexOf('// Keep the Sloth action',start);
+    const end=js.indexOf('// Mutation tracking',start);
     assert.ok(start>=0&&end>start);
     const block=js.slice(start,end);
     const other={disabled:true,dataset:{stmbSlothAction:'nexus-health'}};
@@ -297,8 +306,8 @@ test('NPC management is optional and outside the two required role selectors',()
     const block=html.slice(start,html.indexOf('</details>',start));
     assert.match(block,/stmb-sloth-role-npc/);
     assert.match(block,/SlothNpcOptionalNone/);
-    assert.match(block,/SlothNpcOptionalHelp/);
-    assert.match(file('./index.js'),/replace\(oldNpc,newNpc,/);
+    assert.match(block,/data-stmb-sloth-action="npc-migrate"/);
+    assert.match(file('./index.js'),/replace\(oldNpc,newNpc,content\.querySelector\('#stmb-sloth-side-prompts'\)\)/);
 });
 test('NPC Workshop opens its first read-only popup before server validation',()=>{
     const js=file('./nexusCollectorRuntime.js');
@@ -324,7 +333,8 @@ test('Korean mini-menu labels are compact; picker button contains just the selec
 test('Sloth Side Prompt settings omit the built-in restore toolbar',()=>{
     const js=file('./slothSettingsDialogs.js');
     assert.doesNotMatch(js,/restoreBuiltInSidePromptWriting|SlothRestoreBuiltins/);
-    assert.match(js,/target\.append\(list,add,legacy\)/);
+    assert.match(js,/target\.append\(list,legacy\)/);
+    assert.match(js,/querySelector\('\.stmb-side-controls'\)\.prepend\(add\)/);
 });
 
 test('summary review model selector is independent and disabled when optional review is off',()=>{
@@ -355,7 +365,8 @@ test('advanced opt-in settings keep their values and wrap the two mini-menu fiel
     assert.match(source,/if\(options\)options.hidden=!e.target.checked/);
     assert.match(source,/if\(row\)row.hidden=!e.target.checked/);
     assert.match(css,/\.stmb-sloth-mini-fields \{[^}]*flex-wrap:wrap/);
-    assert.match(css,/\.stmb-sloth-mini-options > \.stmb-sloth-icon-field \{[^}]*display:flex/);
+    assert.match(css,/\.stmb-sloth-mini-options > \.stmb-sloth-icon-field \{[^}]*display:\s*flex/);
+    assert.match(html,/id="stmb-sloth-icon-popover" class="stmb-sloth-icon-inline" hidden/);
 });
 test('Side Prompt translation AI is a separate advanced selector',()=>{
     const html=file('./templates.js'),source=file('./index.js'),runtime=file('./nexusCollectorRuntime.js');
@@ -368,7 +379,7 @@ test('Side Prompt translation AI is a separate advanced selector',()=>{
     assert.match(runtime,/profile:translationProfile/);
 });
 
-test('default collection AI stays in Collection and chat AI stays visible but disabled when unchecked in Advanced',()=>{
+test('default collection AI stays in Collection and chat AI is disclosed only when enabled',()=>{
     const h=file('./templates.js'),source=file('./index.js'),css=file('./style.css');
     const collection=h.indexOf('id="stmb-sloth-collection-settings"'),advanced=h.indexOf('id="stmb-sloth-advanced"');
     const remember=h.indexOf('id="stmb-sloth-remember-profile"'),profile=h.indexOf('id="stmb-sloth-profile-select"');
@@ -379,12 +390,11 @@ test('default collection AI stays in Collection and chat AI stays visible but di
     assert.equal(JSON.parse(file('./locales/ko-kr.json')).STMemoryBooks_SlothChatCollectionAI,'이 채팅에만 사용할 별도 AI');
     for(const id of ['stmb-sloth-profile-select','stmb-sloth-chat-profile-select'])
         assert.equal(h.split('id="'+id+'"').length-1,1);
-    assert.doesNotMatch(h,/id="stmb-sloth-chat-profile-row"[^>]+hidden/);
+    assert.match(h,/id="stmb-sloth-chat-profile-row"[^>]+\{\{#unless slothRememberProfile\}\}hidden/);
     assert.match(h,/id="stmb-sloth-chat-profile-select"[^>]+\{\{#unless slothRememberProfile\}\}disabled\{\{\/unless\}\}/);
     assert.doesNotMatch(css,/#stmb-sloth-chat-profile-row\[hidden\]/);
     assert.match(h.slice(chat,h.indexOf('</select>',chat)),/slothChatMissing[\s\S]+isChatProfile[\s\S]+chatSelected/);
-    assert.doesNotMatch(source,/chatRow\.hidden/);
-    assert.match(source,/if\(id==='stmb-sloth-chat-profile-select'\)select\.disabled=!markers\.slothChatProfile/);
+    assert.match(source,/if\(id==='stmb-sloth-chat-profile-select'\)\{\s*const hidden=!markers\.slothChatProfile;\s*select\.disabled=hidden;/);
     assert.match(source,/'stmb-sloth-profile-select':defaultValue/);
     assert.match(source,/'stmb-sloth-chat-profile-select':chatValue/);
 });
@@ -406,12 +416,13 @@ test('actual profile change handler keeps global and chat-only settings independ
         settings,currentPopupInstance,popupElement:dlg,getSceneMarkers:()=>markers,getStmbChatKey:()=>'test',getCurrentStmbChatRef:()=>({}),getMemoryBooksMode:()=>'sloth',
         parseSlothProfileChoice,getSlothProfileChoice,getSlothProfileOptionValue,setGlobalSlothProfileChoice,
         structuredClone,saveSettings:async()=>{saves++;},saveMetadataForCurrentContext:()=>{metadataSaves++;},translate:s=>s,
+        syncSlothAutomaticStatus:()=>{},
     });
     const apply=(id,value,checked)=>api({target:{id,value,checked,matches:()=>true}});
     const value=id=>nodes.get(id).value;
     const visible=()=>!nodes.get('stmb-sloth-chat-profile-row').hidden;
     await apply('stmb-sloth-profile-select','0');
-    assert.equal(visible(),true);
+    assert.equal(visible(),false);
     assert.equal(nodes.get('stmb-sloth-chat-profile-select').disabled,true);
     await apply('stmb-sloth-remember-profile','',true);
     assert.equal(visible(),true);
@@ -426,7 +437,7 @@ test('actual profile change handler keeps global and chat-only settings independ
     assert.equal(getSlothProfileChoice(settings,markers).id,'chat');
     assert.equal(value('stmb-sloth-chat-profile-select'),'st:chat');
     await apply('stmb-sloth-remember-profile','',false);
-    assert.equal(visible(),true);
+    assert.equal(visible(),false);
     assert.equal(getSlothProfileChoice(settings,markers).key,'b');
     assert.equal(nodes.get('stmb-sloth-chat-profile-select').disabled,true);
     const before=metadataSaves;
@@ -434,4 +445,30 @@ test('actual profile change handler keeps global and chat-only settings independ
     assert.equal(metadataSaves,before);
     assert.equal(settings.moduleSettings.slothProfileKey,'b');
     assert.equal(saves,2);
+});
+
+test('R4 Workshop changes only the current settings view and restores home position',()=>{
+    const js=file('./index.js');
+    const code=js.slice(js.indexOf('function setSlothWorkshopView('),js.indexOf('/** Setup event listeners for settings popups',js.indexOf('function setSlothWorkshopView(')));
+    let flags=new Set(),backFocus=0,homeFocus=0;
+    const content={scrollTop:142};
+    const panel={hidden:false,dataset:{modeActive:'true'}};
+    const workshop={open:false,querySelector:()=>({focus:()=>backFocus++})};
+    const root={
+        hasAttribute:name=>flags.has(name),
+        toggleAttribute:(name,value)=>value?flags.add(name):flags.delete(name),
+        querySelector:selector=>selector==='#stmb-manage-memories'?workshop:selector==='#stmb-sloth-panel'?panel:{focus:()=>homeFocus++},
+    };
+    const setView=vm.runInNewContext(code+'\nsetSlothWorkshopView',{currentPopupInstance:{dlg:root,content}});
+    setView(root,true);
+    assert.ok(flags.has('data-stmb-workshop-view'));assert.equal(workshop.open,true);
+    assert.equal(content.scrollTop,0);assert.equal(backFocus,1);
+    content.scrollTop=58;
+    setView(root,true,false);
+    setView(root,false);
+    assert.equal(workshop.open,false);assert.equal(flags.size,0);
+    assert.equal(content.scrollTop,142);assert.equal(homeFocus,1);
+    panel.hidden=true;
+    setView(root,true);
+    assert.equal(flags.size,0);
 });

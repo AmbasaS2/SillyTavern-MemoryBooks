@@ -111,6 +111,19 @@ test('unique verbatim closure inside an event repairs its wrong message ID',()=>
         [0,1,2],{originalMessages:[{id:0,mes:'Question'},{id:1,mes:'The exact answer.'},{id:2,mes:'Reaction'}]});
     assert.equal(p.events[0].closure.messageId,1);
 });
+
+test('a cited closure accepts typographic quotes and whitespace, retaining the exact source text',()=>{
+    const original='Mina said, “I’ll keep it.”\n\nThe gate shut.';
+    const row={...event([0,1]),closure:{messageId:1,quote:'"I\'ll keep it." The gate shut.'}};
+    const messages=[{id:0,mes:'The air grew cold.'},{id:1,mes:original}];
+    const accepted=normalizeSingleSlothPlan({events:[row]},[0,1],{originalMessages:messages});
+    assert.deepEqual(accepted.events[0].closure,{messageId:1,quote:'“I’ll keep it.”\n\nThe gate shut.'});
+    for(const quote of ['"I won\'t keep it." The gate shut.','"I\'ll keep it." The gate opened.']) {
+        const rejected=normalizeSingleSlothPlan({events:[{...row,closure:{messageId:1,quote}}]},[0,1],{originalMessages:messages});
+        assert.equal(rejected.events.length,0);
+        assert.equal(rejected.issues.length,1);
+    }
+});
 test('a model-added quotation wrapper can be removed without editing the cited original',()=>{
     const exact='The gate is closed.';
     const raw={events:[{...event([0,1]),closure:{messageId:1,quote:'“'+exact+'”'}}]};
