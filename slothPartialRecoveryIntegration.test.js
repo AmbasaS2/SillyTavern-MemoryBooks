@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import { isSlothRoleSyncPending } from './nexusAuxLinks.js';
 import { getInheritedSlothUndoOrigin,hasLocalSlothUndoPending } from './slothUndoJournal.js';
 import {stageMemoryScenes,stageNexusEdits,getSlothHideRanges,normalizeSlothVisibleTail,
-    fingerprintSlothChat,fingerprintSlothReviewedRanges,slothSourceRanges} from './nexusCollectionPolicy.js';
+    fingerprintSlothChat,fingerprintSlothReviewedRanges} from './nexusCollectionPolicy.js';
 import {isCompletedSceneEntry,sceneNumberFromTitle} from './nexusSceneRotation.js';
 import {readSlothBookCoverage,mergeSlothCoverageRanges} from './slothMemoryBoundary.js';
 import {getSlothSourceConflict} from './slothSourceIntegrity.js';
@@ -32,8 +32,7 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
     timeline:'Unknown',scene:'The letter was delivered.',result:'The letter arrived.',keywords:['letter']});
 
 function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
-    failUpload=false,failRead=false,legacyDraft=false,importantLt=false,cancelRange=false,hideAfter=true,keepRecent=0,
-    oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,cancelAfterRetention=null}={}) {
+    failUpload=false,failRead=false,legacyDraft=false,importantLt=false,cancelRange=false,hideAfter=true,keepRecent=0}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
     const chat=Array.from({length:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
@@ -45,7 +44,7 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
         2:{uid:2,comment:'LT 02 | The letter',content:'The letter was expected.'}}},M:{entries:{}}};
     let markers={},calls=0,dialogs=0;
     const confirmedRanges=[];
-    const logs=[],stats=[],prompts=[],results=[];
+    const logs=[],stats=[];
     const good={kind:'lt',action:'append',uid:1,text:'The gate was closed.'};
     const bad=importantLt?{kind:'lt',action:'replace_exact',uid:2,find:'The letter was expected.',text:'The letter was promised.',risk:'ordinary'}:{kind:'lt',action:'append',uid:99,text:'The letter arrived.'};
     const response={events:[row([0,1]),...(brokenScene?[row([2,99],'The second letter')]:openTail?[{complete:false,segments:[2,3],reason:'Unfinished'}]:[])],edits:[good,bad]};
@@ -67,11 +66,9 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
         ...recovery,stageNexusEdits,assertSlothNexusEvidence,validateSlothSceneResponse,isCompletedSceneEntry,sceneNumberFromTitle,
         DEFAULT_SLOTH_COLLECTION_PROMPTS:{plan:'Plan'},getActiveSlothSummaryPreset:()=>({text:'Summary'}),
         SCENE_KEYWORD_GUIDANCE:'Keywords',compact:JSON.stringify,slothNexusGuidance:({nexus})=>JSON.stringify(nexus),
-        requester:(_p,_s,_sig,_single,_usage,_verify,onRequestMetric)=>async(prompt,phase,parse)=>{
-            prompts.push(prompt);
+        requester:(_p,_s,_sig,_single,_usage,_verify,onRequestMetric)=>async(_prompt,phase,parse)=>{
             onRequestMetric?.(makeSlothRequestMetric({phase:'collection',model:'mock-model',full:{usage:{prompt_tokens:123,completion_tokens:20}},durationMs:50}));
             calls++;if(editOnResponse)diskChat.at(-1).mes='External edit during model request.';
-            if(failModel)throw new Error('Synthetic provider HTTP 503');
             return parse(JSON.stringify(response),phase);
         },
         getTokenCountAsync:async()=>123,console:{warn(){}},
@@ -86,7 +83,6 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
     ].join('\n'),{
         ...recovery,createSlothRecoveryStore,selectSlothRecoveryRecord,sha256,structuredClone:clone,chat,stableHashString,stringify:JSON.stringify,collectorBusy:false,isSlothRoleSyncPending,
         getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,
-        getActiveSlothSummaryPreset:()=>({text:'Summary'}), recentSlothCollectionResult:null,
         createSlothCollectionRun,addSlothRequestMetric,recordSlothCollectionRun:run=>stats.push(clone(run)),
         getSceneMarkers:()=>markers,getStmbChatKey:()=>key,getCurrentStmbChatRef:()=>ref,
         extension_settings:{STMemoryBooks:{moduleSettings:{slothHideAfter:hideAfter,slothHideRecent:keepRecent,slothAutoEnabled:true,slothAutoMode:'messages',slothAutoMessages:1}}},
@@ -106,7 +102,6 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
                 if(failUpload)return {ok:false,status:503};
                 const {name,data}=JSON.parse(options.body);
                 files.set(name,Buffer.from(data,'base64').toString('utf8'));fileWrites++;
-                if(name===fileName)cancelAfterRetention?.abort();
                 return {ok:true,status:200};
             }
             assert.equal(url,'/api/chats/get');
@@ -116,21 +111,9 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
             const next=await patch(markers);
             markers=clone(next);diskMarkers=clone(next);diskChat=clone(chat);metadataWrites++;
         },
-        confirmSlothSourceRange:async(messages,_signal,options)=>{
-            if(options.loadRange)({messages}=await options.loadRange());
+        confirmSlothSourceRange:async messages=>{
             confirmedRanges.push(Array.from(messages,message=>message.id));
-            if(cancelRange)return null;
-            if(options.interactiveRange){
-                const [a,b]=selectedRange;
-                const preview=messages.filter(message=>message.id>=a&&message.id<=b);
-                return {...await options.prepareRange(selectedRange,preview),oneTimeRequest};
-            }
-            return {oneTimeRequest};
-        },
-        slothSourceRanges,formatSlothException:error=>error.message,
-        showSlothCollectionResult:async result=>{
-            if(failResultDialog)throw new Error('Synthetic result dialog failure');
-            results.push(clone(result));
+            return !cancelRange;
         },
         choosePaidSlothDraft:async(record,_binding,_signal,options)=>{
             dialogs++;
@@ -163,40 +146,10 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
         setSlothCollectionProgress:()=>{},t:s=>s,toastr:{info:s=>logs.push(s),warning:s=>logs.push(s),success:s=>logs.push(s)},console:{warn(){}},
     });
     const session=makeRun();
-    return {chat,books,logs,stats,confirmedRanges,prompts,results,run:(options={})=>makeRun()(options),runAutomatic:()=>makeRun()({automaticChatKey:key}),runSameSession:()=>session({}),allowUpload:()=>{failUpload=false;},
+    return {chat,books,logs,stats,confirmedRanges,run:()=>makeRun()({}),runAutomatic:()=>makeRun()({automaticChatKey:key}),runSameSession:()=>session({}),allowUpload:()=>{failUpload=false;},
         get diskChat(){return diskChat;},get metadataWrites(){return metadataWrites;},get recoveryRecord(){return recoveryRecord();},
         get fileWrites(){return fileWrites;},get bookWrites(){return bookWrites;},get markers(){return markers;},get calls(){return calls;},get dialogs(){return dialogs;}};
 }
-
-test('cancelled collection keeps the response without offering recovery through its aborted controller',async()=>{
-    const controller=new AbortController();
-    const h=harness({cancelAfterRetention:controller});
-    const result=await h.run({presentResult:true,signal:controller.signal});
-    assert.equal(result.saved,false);
-    assert.equal(h.calls,1);
-    assert.equal(h.results[0].status,'cancelled');
-    assert.equal(h.results[0].recovery,true);
-    assert.equal(h.results[0].recoveryActionAvailable,false);
-});
-
-test('interactive collection reports a failure once and keeps the original error as a fallback',async()=>{
-    const interactive=harness({failModel:true});
-    const result=await interactive.run({presentResult:true});
-    assert.equal(result.saved,false);
-    assert.equal(result.result.status,'failed');
-    assert.equal(interactive.results.length,1);
-    assert.match(interactive.results[0].message,/HTTP 503/);
-    assert.equal(interactive.calls,1);
-    assert.equal(interactive.bookWrites,0);
-    assert.equal(interactive.metadataWrites,0);
-
-    const direct=harness({failModel:true});
-    await assert.rejects(direct.run(),/HTTP 503/);
-    assert.equal(direct.results.length,0);
-
-    const failedDialog=harness({failModel:true,failResultDialog:true});
-    await assert.rejects(failedDialog.run({presentResult:true}),/HTTP 503/);
-});
 
 test('partial commit then reload recovers only pending Nexus edit even with zero visible source and no new request',async()=>{
     const h=harness();
@@ -371,35 +324,6 @@ test('cancelling manual source confirmation performs no AI request or writes',as
     assert.equal(h.fileWrites,0);
     assert.equal(h.metadataWrites,0);
     assert.equal(h.bookWrites,0);
-});
-
-test('range focus uses one request and the completion displays verified data and the open tail',async()=>{
-    const h=harness({openTail:true,oneTimeRequest:'Keep the letter and its seal.', selectedRange:[0,3]});
-    const result=await h.run({interactiveRange:true,presentResult:true});
-    assert.equal(result.saved,true);
-    assert.equal(h.calls,1);
-    assert.match(h.prompts[0],/One-time collection focus.*Keep the letter and its seal\./);
-    assert.doesNotMatch(h.recoveryRecord.originalRaw,/Keep the letter and its seal\./);
-    assert.deepEqual(h.confirmedRanges,[[0,1,2,3]]);
-    const [displayed]=h.results;
-    assert.equal(displayed.status,'partial');
-    assert.equal(displayed.recovery,true);
-    assert.equal(displayed.hiddenMessages,2);
-    assert.deepEqual(displayed.savedRanges,[[0,1]]);
-    assert.deepEqual(displayed.remainingRanges,[[2,3]]);
-    assert.equal(displayed.remainingCount,2);
-    assert.equal(displayed.scenes[0].comment,'001 - The letter');
-    assert.match(displayed.scenes[0].content,/The letter was delivered\./);
-    assert.equal(displayed.nexusChanges[0].title,'LT 01 | The gate');
-});
-
-test('blank focus preserves the base prompt and subsequent automatic requests have no focus',async()=>{
-    const normal=harness(),blank=harness({oneTimeRequest:'\n  '});
-    await normal.run();await blank.run();
-    assert.deepEqual(blank.prompts,normal.prompts);
-    const auto=harness({oneTimeRequest:'Keep the private joke.'});
-    await auto.runAutomatic();
-    assert.doesNotMatch(auto.prompts[0],/One-time collection focus|Keep the private joke/);
 });
 
 test('automatic collection uses the same verified Hide ranges and recent-message tail as manual collection',async()=>{

@@ -40,7 +40,7 @@ test('health button uses a read-only popup and scoped layout',()=>{
     assert.match(fn,/loadServerWorld/);assert.match(fn,/inspectSlothNexusHealth/);assert.match(fn,/verify\(\)/);
     assert.doesNotMatch(fn,/saveWorldInfo|requester\(|requestCompletion|stageNexusEdits|hideChatMessageRange|patchVerifiedSlothMetadata/);
     assert.match(read('./templates.js'),/data-stmb-sloth-action="nexus-health"/);
-    assert.match(read('./index.js'),/'nexus-health': async \(\) => \{\s+if \(await showSlothNexusHealth\(\)==='analyze'\) return actions\['nexus-health-review'\]\(\)/);
+    assert.match(read('./index.js'),/'nexus-health': \(\) => showSlothNexusHealth\(\)/);
     assert.match(read('./style.css'),/\.popup\.stmb-popup \.stmb-health-stats\{/);
 });
 

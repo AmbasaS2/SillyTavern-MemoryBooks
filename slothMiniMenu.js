@@ -12,9 +12,9 @@ export function parseSlothMiniStart(raw,length,allowEnd=false) {
     return Number.isSafeInteger(start)&&start>=0&&length>0&&(start<length||(allowEnd&&start===length))?start:null;
 }
 // No polling while the menu is closed or idle.
-export function createSlothMiniMenu({labels,readStatus,readBoundary,readUncollected,isBusy,onAction,onCancel}) {
+export function createSlothMiniMenu({labels,readStatus,readBoundary,isBusy,onAction,onCancel}) {
     const items=[['collect','book-open'],['partial','arrows-left-right'],['side','rotate'],['boundary-set','bookmark'],['boundary-clear','eraser']];
-    let trigger=null, panel=null, summary=null, header=null, stage=null, elapsed=null, cancel=null, bar=null, footer=null, buttons=[], timer=null;
+    let trigger=null, panel=null, header=null, stage=null, elapsed=null, cancel=null, bar=null, footer=null, buttons=[], timer=null;
     let open=false, frame=null, clockStartedAt=null, viewport=null, alignment='left';
     const text=(key)=>labels(key);
     const create=(tag,className,content)=>{const node=document.createElement(tag);if(className)node.className=className;if(content!==undefined)node.textContent=content;return node;};
@@ -26,7 +26,7 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,readUncollec
         const rightEdge=leftEdge+(vp?.width??document.documentElement.clientWidth);
         const bottomEdge=topEdge+(vp?.height??document.documentElement.clientHeight);
         const anchor=trigger.getBoundingClientRect(), margin=6, gap=5;
-        panel.style.width=Math.max(0,Math.min(320,rightEdge-leftEdge-2*margin))+'px';
+        panel.style.width=Math.max(0,Math.min(170,rightEdge-leftEdge-2*margin))+'px';
         const above=anchor.top-topEdge-gap-margin,below=bottomEdge-anchor.bottom-gap-margin;
         const placeAbove=above>=Math.min(panel.scrollHeight,240)||above>=below;
         panel.style.maxHeight=Math.max(36,placeAbove?above:below)+'px';
@@ -94,12 +94,6 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,readUncollec
         if(panel?.isConnected)return;
         panel=create('div','stmb-mini-menu');panel.id='stmb-sloth-mini-menu';panel.hidden=true;
         panel.setAttribute('role','dialog');panel.setAttribute('aria-label',text('menu'));
-        const title=create('div','stmb-mini-top');
-        const titleLabel=create('strong','stmb-mini-title');
-        titleLabel.append(icon('book'),create('span','',text('collect')));
-        summary=create('small','stmb-mini-summary');summary.hidden=true;
-        title.append(titleLabel,summary);
-        panel.append(title);
         header=create('div','stmb-mini-status');header.hidden=true;
         const first=create('div','stmb-mini-status-line');
         stage=create('strong','stmb-mini-stage');stage.setAttribute('role','status');stage.setAttribute('aria-live','polite');
@@ -109,11 +103,10 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,readUncollec
         first.append(stage,elapsed,cancel);
         bar=create('progress','stmb-mini-progress');bar.max=1;bar.setAttribute('aria-label',text('progress'));
         header.append(first,bar);panel.append(header);
-        buttons=items.map(([action,glyph])=>{
+        buttons=items.map(([action,glyph],i)=>{
+            if(i===3)panel.append(create('div','stmb-mini-separator'));
             const button=create('button','stmb-mini-action');button.type='button';button.dataset.action=action;
-            const caption=create('span','stmb-mini-caption');
-            caption.append(create('strong','',text(action)),create('small','',text(action+'-hint')));
-            button.append(icon(glyph),caption,icon('chevron-right'));
+            button.append(icon(glyph),create('span','',text(action)));
             button.addEventListener('click',()=>{close();void onAction(action);});panel.append(button);return button;
         });
         footer=create('div','stmb-mini-boundary');footer.hidden=true;panel.append(footer);document.body.append(panel);
@@ -159,11 +152,7 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,readUncollec
     }
     function toggle(event){
         if(open){close({focus:true});return;}
-        makePanel();
-        const count=readUncollected?.();
-        summary.hidden=count===null||count===undefined;
-        if(!summary.hidden)summary.textContent=text('uncollected').replace('{{count}}',count.toLocaleString());
-        open=true;panel.hidden=false;trigger.setAttribute('aria-expanded','true');listen();refresh();
+        makePanel();open=true;panel.hidden=false;trigger.setAttribute('aria-expanded','true');listen();refresh();
         if(frame!==null){window.cancelAnimationFrame(frame);frame=null;}position();
         if(event?.detail===0)buttons.find(button=>!button.disabled)?.focus();
     }

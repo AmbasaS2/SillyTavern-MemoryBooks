@@ -55,117 +55,91 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
     const automaticBook=()=>t('Create lorebook [{{book}}]','SlothSideAutoBook').replace('{{book}}',()=>destination.automaticName());
     const entryLabel=t('Entry to continue','SlothSideEntryTarget');
     const automaticEntry=t('Find matching entry automatically','SlothSideAutoEntry');
-    const copyButton=icon('copy','fa-file-circle-plus',t('Save as new prompt','SlothPromptSaveAs'));
-    const editButtons=card?copyButton:icon('save','fa-floppy-disk',t('Save','Save'))+
-        icon('rename','fa-pen',t('Rename prompt','SlothPromptRename'))+copyButton;
+    const editButtons = icon('save','fa-floppy-disk',t('Save','Save')) +
+        icon('rename','fa-pen',t('Rename prompt','SlothPromptRename')) +
+        icon('copy','fa-file-circle-plus',t('Save as new prompt','SlothPromptSaveAs'));
     target.classList.add('stmb-prompt-library');
     target.innerHTML=DOMPurify.sanitize(`
-        <header class="stmb-prompt-heading">${card?`<button type="button" class="menu_button stmb-side-card-toggle" aria-expanded="true" aria-controls="${id('body')}"><i class="fa-solid fa-pen" aria-hidden="true"></i> ${html(t('Edit','Edit'))}</button>`:`<label for="${id('choice')}">${html(heading)}</label>`}<div class="stmb-prompt-tools">
+        <header class="stmb-prompt-heading">${card?`<button type="button" class="stmb-side-card-toggle" aria-expanded="true" aria-controls="${id('body')}"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>`:`<label for="${id('choice')}">${html(heading)}</label>`}<div class="stmb-prompt-tools">
             ${icon('expand','fa-expand',t('View full prompt','SlothPromptExpand'))}
             ${icon('export','fa-file-export',t('Export prompt','SlothPromptExport'))}
             ${icon('import','fa-file-import',t('Import prompt','SlothPromptImport'))}
             ${icon('delete','fa-trash',t('Delete prompt','SlothPromptDelete'))}
         </div></header>
-        ${card?`<small class="stmb-side-card-summary"></small><div class="stmb-side-card-body" id="${id('body')}">
-          <label class="stmb-side-writing-field" for="${id('name')}">${html(t('Name','Name'))}
-            <input type="text" id="${id('name')}" class="text_pole" maxlength="80"></label>`:''}
+        ${card?`<div class="stmb-side-card-body" id="${id('body')}">`:''}
         <div class="stmb-prompt-selection">
             <select id="${id('choice')}" class="text_pole" aria-label="${html(title)}"></select>
             ${editButtons}
         </div>
-        ${card?`<label class="stmb-side-writing-field" for="${id('text')}">${html(t('Writing instructions','SlothSideInstructions'))}`:''}
-        <textarea id="${id('text')}" class="text_pole" rows="5" spellcheck="false"${card?'':` aria-label="${html(title)}"`}></textarea>${card?'</label>':''}
+        <textarea id="${id('text')}" class="text_pole" rows="5" spellcheck="false" aria-label="${html(title)}"></textarea>
         ${isSummary?'':`<details class="stmb-prompt-format"><summary>${html(t('Response format (optional)','SlothSideFormat'))}</summary>
           <textarea id="${id('format')}" class="text_pole" rows="3" aria-label="${html(t('Response format (optional)','SlothSideFormat'))}"></textarea></details>`}
-        ${card?`<small class="stmb-prompt-status" id="${id('status')}" role="status" aria-live="polite"></small>
-          <div class="stmb-sloth-side-inline-actions">
-            <button type="button" class="menu_button" data-prompt-action="cancel">${html(t('Cancel','Cancel'))}</button>
-            <button type="button" class="menu_button stmb-sloth-side-inline-confirm" data-prompt-action="save">${html(t('Save','Save'))}</button>
-          </div></div>
-          <details id="${id('settings')}" class="stmb-side-card-options">
-            <summary>${html(t('Save and run settings','SlothSideSlotSettings'))}</summary>
-            <div class="stmb-side-card-settings">`:''}
-        ${destination?`<div class="stmb-sloth-destination-field">
-          <span class="stmb-sloth-help-row"><label for="${id('book')}">${html(bookLabel)}</label>
-          <button type="button" class="stmb-sloth-info" id="${id('destination-help-toggle')}" aria-expanded="false" aria-controls="${id('destination-help')}" aria-label="${html(bookLabel)}" hidden><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></span>
-          <select id="${id('book')}" class="text_pole" aria-describedby="${id('destination-help')}"></select></div>`:''}
-        ${recall?`<label class="stmb-sloth-inline-field" for="${id('recall')}">${html(t('Injection mode','SlothSideInjection'))}
+        ${card?'<div class="stmb-side-card-settings">':''}
+        ${recall?`<label class="stmb-sloth-inline-field" for="${id('recall')}">${html(t('Side Prompt recall','SlothSideRecall'))}
           <select id="${id('recall')}" class="text_pole">
             <option value="disabled">${html(t('Do not inject','SlothRecallDisabled'))}</option>
             <option value="constant">${html(t('Always include','SlothRecallConstant'))}</option>
             <option value="vector">${html(t('Vector','NexusRecallVector'))}</option>
             <option value="keyword">${html(t('Keywords','SlothRecallKeywords'))}</option>
           </select></label>`:''}
+        ${destination?`<div class="stmb-sloth-destination-field">
+          <span class="stmb-sloth-help-row"><label for="${id('book')}">${html(bookLabel)}</label>
+          <button type="button" class="stmb-sloth-info" id="${id('destination-help-toggle')}" aria-expanded="false" aria-controls="${id('destination-help')}" aria-label="${html(bookLabel)}" hidden><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></span>
+          <select id="${id('book')}" class="text_pole" aria-describedby="${id('destination-help')}"></select></div>`:''}
         ${card?'</div>':''}
         ${destination?`<button type="button" class="menu_button stmb-sloth-side-target" id="${id('entry')}" hidden></button>
           <small class="stmb-sloth-help" id="${id('destination-help')}" hidden></small>`:''}
-        ${card?'</details>':`<small class="stmb-prompt-status" id="${id('status')}" role="status" aria-live="polite"></small>`}
-        <input type="file" id="${id('file')}" accept=".json,application/json" hidden>`);
-    let setEditorOpen;
+        <small class="stmb-prompt-status" id="${id('status')}" role="status" aria-live="polite"></small>
+        <input type="file" id="${id('file')}" accept=".json,application/json" hidden>
+        ${card?'</div>':''}`);
     if(card) {
         const heading=target.querySelector('.stmb-prompt-heading');
         const toggle=heading.querySelector('.stmb-side-card-toggle');
         const tools=heading.querySelector('.stmb-prompt-tools');
         const body=target.querySelector('.stmb-side-card-body');
+        // The selected preset is the only visible card title, even when collapsed.
+        // Reuse the original controls so preset selection, drafts and actions keep their handlers.
         const selection=target.querySelector('.stmb-prompt-selection');
         heading.prepend(card.checkbox,selection.querySelector('select'));
         heading.append(card.removeSlot);
+        body.prepend(tools);
         tools.append(...selection.children);
-        selection.replaceWith(tools);
-        body.before(target.querySelector('.stmb-side-card-options'));
-        setEditorOpen=(expanded, focus=true)=>{
-            if(expanded)card.openEditor();
+        selection.remove();
+        const setOpen=expanded=>{
             body.hidden=!expanded;
             toggle.setAttribute('aria-expanded',String(expanded));
-            if(focus)(expanded?body.querySelector('input'):toggle).focus({preventScroll:true});
         };
-        toggle.addEventListener('click',()=>setEditorOpen(body.hidden));
-        setEditorOpen(card.open,false);
+        toggle.addEventListener('click',()=>setOpen(body.hidden));
+        setOpen(card.open);
     }
     const find=field=>target.querySelector('#'+id(field));
     const button=action=>target.querySelector(`[data-prompt-action="${action}"]`);
     const select=find('choice'), editor=find('text'), response=find('format'), file=find('file');
-    const nameInput=find('name'), summary=target.querySelector('.stmb-side-card-summary');
     const recallSelect=find('recall');
     const bookSelect=find('book'), entryButton=find('entry');
     const empty={id:'',name:t('Choose a prompt','SlothSideChoosePreset'),text:'',responseFormat:''};
     let current=records.find(record=>record.id===appliedId)||(card?empty:records[0]);
     let busy=false;
-    let nameValid=true;
     const drafts=new Map();
-    const value=()=>({...current,name:nameInput?.value.trim()??current.name,text:editor.value,responseFormat:response?.value||''});
+    const value=()=>({...current,text:editor.value,responseFormat:response?.value||''});
     const readOnly=()=>current.builtin===true;
-    const dirty=()=>editor.value!==current.text||(response?.value||'')!==(current.responseFormat||'')||
-        Boolean(nameInput&&nameInput.value.trim()!==(current.id?current.name:''));
-    const validSideName=name=>!card||(current.id&&current.name===name)||validName(name,current.id);
+    const dirty=()=>editor.value!==current.text||(response?.value||'')!==(current.responseFormat||'');
     const setStatus=(message='')=>{find('status').textContent=message;};
-    const refreshSummary=()=>{
-        if(!summary)return;
-        const tracker=card.tracker(current.id);
-        summary.textContent=current.id?[
-            bookSelect.value?bookSelect.selectedOptions[0]?.textContent:t('Not used','SlothNpcOptionalNone'),
-            recallSelect.selectedOptions[0]?.textContent,
-            tracker>0?t('Tracker every {{count}} messages','SlothSideSlotTracker').replace('{{count}}',String(tracker)):'',
-        ].filter(Boolean).join(' · '):'';
-    };
-    const sync=(checkName=false)=>{
-        if(checkName)nameValid=validSideName(nameInput?.value.trim());
+    const sync=()=>{
         select.disabled=busy;
-        if(nameInput)nameInput.disabled=busy;
         if(recallSelect)recallSelect.disabled=busy||!current.id;
         if(bookSelect) {
             bookSelect.disabled=busy||!current.id||!destination.enabled;
             entryButton.disabled=bookSelect.disabled;
         }
-        button('save').disabled=busy||!editor.value.trim()||!nameValid||!(dirty()||(isSummary&&current.id!==appliedId));
+        button('save').disabled=busy||!editor.value.trim()||!(dirty()||(isSummary&&current.id!==appliedId));
         button('copy').disabled=busy||!editor.value.trim()||Boolean(card&&!current.id);
-        if(!card)button('rename').disabled=busy||!current.id||readOnly();
-        if(card)button('cancel').disabled=busy;
+        button('rename').disabled=busy||!current.id||readOnly();
         button('delete').disabled=busy||readOnly()||!current.id;
         button('export').disabled=busy||!current.id||dirty();
         button('import').disabled=busy;
         button('expand').disabled=busy||!editor.value.trim();
-        setStatus(nameInput?.value.trim()&&!nameValid?warning:dirty()?t('Unsaved edits','SlothPromptUnsaved'):
+        setStatus(dirty()?t('Unsaved edits','SlothPromptUnsaved'):
             (isSummary&&current.id===appliedId?t('Currently applied','SlothPromptActive'):''));
     };
     const renderDestination=()=>{
@@ -194,7 +168,6 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
             info.setAttribute('aria-expanded','false');
         }
         info.hidden=!helpText;
-        refreshSummary();
     };
     const renderChoices=()=>{
         const choices=card?[empty,...card.choices()]:records;
@@ -203,14 +176,9 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
     };
     let rendered=false;
     const render=()=>{
-        closeName();
         renderChoices();
         const draft=drafts.get(current.id)||current;
         editor.value=draft.text;
-        if(nameInput){
-            nameInput.value=draft===empty?'':draft.name;
-            nameInput.readOnly=readOnly();
-        }
         // A new textarea starts at the top; touching scrollTop forces layout.
         // Preserve the existing reset on subsequent preset changes.
         if(rendered)editor.scrollTop=0;
@@ -224,7 +192,7 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
             recallSelect.value=recall.get(current.id);
         }
         renderDestination();
-        sync(true);
+        sync();
     };
     const run=async task=>{
         if(busy)return;
@@ -259,79 +227,17 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
         render();
         await card?.changed(current);
     };
-    let inlineName;
-    const closeName=()=>{inlineName?.remove();inlineName=null;};
-    const namePrompt=(title,initial,existingId,apply)=>{
-        if(busy)return;
-        if(!card) {
-            void run(async()=>{
-                const name=await askPresetName(title,initial);
-                if(name===null)return;
-                if(!validName(name,existingId)) {toastr.warning(warning,'STMemoryBooks');return;}
-                await apply(name);
-            });
-            return;
-        }
-        closeName();
-        const region=document.createElement('div');
-        region.className='stmb-side-name-editor';
-        const label=document.createElement('label');
-        label.textContent=title;
-        const nameInput=document.createElement('input');
-        nameInput.type='text';
-        nameInput.className='text_pole';
-        nameInput.maxLength=80;
-        nameInput.title=warning;
-        nameInput.value=initial;
-        label.append(nameInput);
-        const cancel=document.createElement('button');
-        const confirm=document.createElement('button');
-        for(const control of [cancel,confirm]){
-            control.type='button';control.className='menu_button';
-        }
-        cancel.textContent=t('Cancel','Cancel');
-        cancel.addEventListener('click',closeName);
-        confirm.textContent=t('Save','Save');
-        const update=()=>{confirm.disabled=busy||!validName(nameInput.value.trim(),existingId);};
-        nameInput.addEventListener('input',update);
-        confirm.addEventListener('click',()=>void run(async()=>{
-            const name=nameInput.value.trim();
-            if(!validName(name,existingId))return;
-            nameInput.disabled=true;
-            confirm.disabled=true;
-            try {
-                await apply(name);
-                if(inlineName===region)closeName();
-            } finally {
-                nameInput.disabled=false;
-                confirm.disabled=false;
-            }
-        }));
-        nameInput.addEventListener('keydown',event=>{
-            if(event.key!=='Enter'||event.isComposing)return;
-            event.preventDefault();
-            confirm.click();
-        });
-        const actions=document.createElement('div');
-        actions.className='stmb-sloth-side-inline-actions';
-        actions.append(cancel,confirm);
-        region.append(label,actions);
-        inlineName=region;
-        (editor.closest('.stmb-side-writing-field')||editor).before(region);
-        update();
-        nameInput.focus();
-        if(initial)nameInput.select();
-    };
-    const saveAs=()=>namePrompt(t('Save as new prompt','SlothPromptSaveAs'),'','',async name=>{
-        const draft=value();
+    const saveAs=async draft=>{
+        const name=await askPresetName(t('Save as new prompt','SlothPromptSaveAs'));
+        if(name===null)return;
+        if(!validName(name,'')) {toastr.warning(warning,'STMemoryBooks');return;}
         await saveRecord({...draft,id:'',name,recallMode:recall?.get(draft.id),
             ...(isSummary&&isR07SummaryPreset(draft)?{writingMode:'r07'}:{})});
         drafts.delete('');
-    });
+    };
     if(card)select.addEventListener('focus',renderChoices);
     select.addEventListener('change',()=>{
         if(busy){select.value=current.id;return;}
-        closeName();
         const next=(card?.choices()||records).find(record=>record.id===select.value)||empty;
         void run(async()=>{
             if(dirty())drafts.set(current.id,value());
@@ -340,15 +246,8 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
             await card?.changed(current);
         });
     });
-    for(const input of [editor,response])input?.addEventListener('input',()=>sync());
-    nameInput?.addEventListener('input',()=>sync(true));
-    recallSelect?.addEventListener('change',()=>void run(async()=>{
-        try { await recall.set(current.id,recallSelect.value); }
-        finally {
-            recallSelect.value=recall.get(current.id);
-            refreshSummary();
-        }
-    }));
+    for(const input of [editor,response])input?.addEventListener('input',sync);
+    recallSelect?.addEventListener('change',()=>void run(()=>recall.set(current.id,recallSelect.value)));
     bookSelect?.addEventListener('focus',()=>{if(!busy&&current.id===SLOTH_NPC_RECORDS_ID)renderDestination();});
     bookSelect?.addEventListener('change',()=>void run(async()=>{
         try { await destination.setBook(current.id,bookSelect.value); }
@@ -371,22 +270,12 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
         await destination.setEntry(current.id,book,picked);
         renderDestination();
     }));
-    button('save').addEventListener('click',()=>void run(async()=>{
-        const draft=value();
-        if(!validSideName(draft.name)){sync(true);return;}
-        await saveRecord(draft);
-        if(card){
-            if(!draft.id)drafts.delete('');
-            setEditorOpen(false);
-        }
-    }));
-    button('cancel')?.addEventListener('click',()=>{
-        drafts.delete(current.id);
-        render();
-        setEditorOpen(false);
-    });
-    button('copy').addEventListener('click',saveAs);
-    button('rename')?.addEventListener('click',()=>namePrompt(t('Rename prompt','SlothPromptRename'),current.name,current.id,async name=>{
+    button('save').addEventListener('click',()=>void run(()=>current.id?saveRecord(value()):saveAs(value())));
+    button('copy').addEventListener('click',()=>void run(()=>saveAs(value())));
+    button('rename').addEventListener('click',()=>void run(async()=>{
+        const name=await askPresetName(t('Rename prompt','SlothPromptRename'),current.name);
+        if(name===null)return;
+        if(!validName(name,current.id)){toastr.warning(warning,'STMemoryBooks');return;}
         const previous=value();
         await saveRecord({...current,name},false);
         editor.value=previous.text;
@@ -455,7 +344,7 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
             recallMode:!isSummary?normalizeSlothSideRecall(data.recallMode):undefined});
     }));
     render();
-    return {refreshSummary, closeEditor:()=>setEditorOpen?.(false,false), refreshBuiltins:()=>{
+    return {refreshBuiltins:()=>{
         if(card&&current.builtin&&!dirty()){
             const latest=card.names().find(record=>record.id===current.id);
             if(latest){current=latest;render();return;}
@@ -572,7 +461,7 @@ export function mountSlothSidePromptSettings(target,settings) {
     const addIcon=document.createElement('i');
     addIcon.className='fa-solid fa-plus';
     addIcon.setAttribute('aria-hidden','true');
-    add.append(addIcon,document.createTextNode(t('Custom prompt','SlothSideCustom')));
+    add.append(addIcon,document.createTextNode(t('Add Side Prompt','SlothSideAdd')));
     const publish=document.createElement('button');publish.type='button';publish.className='menu_button';
     publish.textContent=t('Migrate legacy custom prompts','SlothShareCustomPrompts');
     const legacy=document.createElement('details');
@@ -613,8 +502,7 @@ export function mountSlothSidePromptSettings(target,settings) {
             toastr.success(t('Custom prompts shared. Reopen the settings to refresh the list.','SlothShareCustomDone'),'STMemoryBooks');
         }catch(error){reportSettingsError(error);}finally{publish.disabled=false;}
     });
-    target.append(list,legacy);
-    target.parentElement.querySelector('.stmb-side-controls').prepend(add);
+    target.append(list,add,legacy);
     const rows=[];
     let sequence=0;
     const persistSlots=async()=>{
@@ -652,7 +540,7 @@ export function mountSlothSidePromptSettings(target,settings) {
         const refresh=()=>{
             const label=t('Use this prompt for this character','SlothSideLink');
             const name=row.record?.name||t('Choose a prompt','SlothSideChoosePreset');
-            wrapper.querySelector('.stmb-side-card-toggle').setAttribute('aria-label',t('Edit','Edit')+' · '+name);
+            wrapper.querySelector('.stmb-side-card-toggle').setAttribute('aria-label',t('Side Prompt','Compaction_TypeSidePrompt')+' · '+name);
             checkbox.title=label;
             checkbox.setAttribute('aria-label',label+' · '+name);
             checkbox.dataset.stmbSidePresetId=row.record?.id||'';
@@ -684,8 +572,6 @@ export function mountSlothSidePromptSettings(target,settings) {
             records:getRecords(),appliedId:row.record?.id,format:'sloth-side-prompt',destination,recall,save,remove,
             card:{
                 number,names:getRecords,checkbox,removeSlot,open,
-                tracker:id=>getSlothTrackerInterval(settings,id,ref),
-                openEditor:()=>rows.forEach(other=>{if(other!==row)other.library?.closeEditor();}),
                 choices:()=>getRecords().filter(record=>!rows.some(other=>other!==row&&other.record?.id===record.id)),
                 added:async next=>{addCard(next,true);await persistSlots();},
                 changed:async next=>{
@@ -720,15 +606,11 @@ export function mountSlothSidePromptSettings(target,settings) {
                 toastr.success(t('Tracker checkpoint reset.','SlothTrackerResetDone'),'STMemoryBooks');
             }catch(error){reportSettingsError(error);}
         });
-        const trackerHelp=document.createElement('small');
-        trackerHelp.className='stmb-side-hint';
-        trackerHelp.textContent=t('Collection coverage and Hide stay unchanged.','SlothSideRunScope');
-        wrapper.querySelector('.stmb-side-card-options').append(trackerRow,trackerHelp,reset);
+        wrapper.querySelector('.stmb-side-card-body').append(trackerRow,reset);
         row.refreshTracker=()=>{
             tracker.disabled=!enabled||!row.record?.id||!isSlothSideLinked(settings,row.record.id,ref);
             tracker.value=String(getSlothTrackerInterval(settings,row.record?.id,ref));
             reset.disabled=tracker.disabled;
-            row.library.refreshSummary();
         };
         tracker.addEventListener('change',async()=>{
             try{verifyChat();if(!row.record?.id||tracker.disabled)return;
@@ -741,6 +623,7 @@ export function mountSlothSidePromptSettings(target,settings) {
             finally{row.refreshTracker();}
         });
         refresh();
+        row.refreshTracker();
         refreshRemoveButtons();
         return wrapper;
     }
@@ -758,7 +641,7 @@ export function mountSlothSidePromptSettings(target,settings) {
         add.disabled=true;
         try {
             if(enabled)verifyChat();
-            addCard(null,true).querySelector('.stmb-side-card-body input').focus();
+            addCard(null,true).querySelector('select').focus();
             await persistSlots();
         } catch(error) {reportSettingsError(error);}
         finally {add.disabled=false;}

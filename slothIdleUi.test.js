@@ -66,8 +66,7 @@ test('message snapshots remain synchronous, while visible Sloth status redraw is
     const ref={type:'character',avatarUrl:'A.png',fileName:'one'};
     const settings={characterMemoryBooksModes:{'A.png':'sloth'}};
     let invalidations=0,redraws=0,snapshots=[],timers=[];
-    const panel={hidden:false};
-    const popup={dlg:{open:false},content:{querySelector:()=>panel}};
+    const popup={dlg:{open:false}};
     const change=vm.runInNewContext(cut('function isOriginalMemoryBooksChat(','function checkMemoryReminders(')+
         cut('let slothStatusRefreshTimer = null;','function syncSlothAutomaticStatus() {')+'\nrecordMemoryBooksMessageChange',{
         getMemoryBooksMode,extension_settings:{STMemoryBooks:settings},getCurrentStmbChatRef:()=>ref,getStmbChatKey:()=>'one',
@@ -79,11 +78,9 @@ test('message snapshots remain synchronous, while visible Sloth status redraw is
     change(1);change(2);assert.equal(timers.length,0);assert.equal(invalidations,2);
     popup.dlg.open=true;change(3);change(4);assert.equal(timers.length,1);assert.equal(invalidations,4);
     timers.shift()();assert.equal(redraws,1);
-    panel.hidden=true;change(5);
-    assert.equal(invalidations,5);assert.equal(timers.length,0);
-    settings.characterMemoryBooksModes['A.png']='original';change(6);
-    assert.equal(invalidations,5);assert.equal(timers.length,0);
-    assert.deepEqual(snapshots,[1,2,3,4,5,6]);
+    settings.characterMemoryBooksModes['A.png']='original';change(5);
+    assert.equal(invalidations,4);assert.equal(timers.length,0);
+    assert.deepEqual(snapshots,[1,2,3,4,5]);
 });
 test('memory tier macro counters preserve all categories in one entry traversal',()=>{
     const src=readFileSync(new URL('./memoryTierMacros.js',import.meta.url),'utf8');

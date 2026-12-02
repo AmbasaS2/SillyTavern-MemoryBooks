@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Selective literal evidence checks. A matching quote is not proof of semantic truth.
 import {touchesContinuityKnowledge} from './nexusContinuitySections.js';
-import {findSlothSourceQuote} from './slothSourceQuote.js';
 
 // v1/v2: replay their historical contracts. v3: experiment with independent,
 // conservative signals for LT changes. This is not semantic entailment.
@@ -85,10 +84,9 @@ export function assertSlothNexusEvidence(edit,nexus,source,policyVersion=1){
         const rawId=item?.messageId;
         const id=typeof rawId==='number'||typeof rawId==='string'&&/^\d+$/u.test(rawId)?Number(rawId):NaN;
         const quote=typeof item?.quote==='string'?item.quote.trim():'';
-        const original=source.get(id);
-        if(!Number.isSafeInteger(id)||id<0||!quote||quote.length>240||!findSlothSourceQuote(original,quote))
+        if(!Number.isSafeInteger(id)||id<0||!quote||quote.length>240||!source.get(id)?.includes(quote))
             throw new Error('Sensitive Nexus evidence does not match its cited original message.');
-        if(policyVersion===4)citations.push(original);
+        if(policyVersion===4)citations.push(source.get(id));
     }
     if(policyVersion===4&&hasDirectKnowledgeContradiction(edit,citations)){
         const kind=String(edit?.kind??'').trim().toLowerCase();

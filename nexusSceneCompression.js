@@ -16,7 +16,7 @@ export function getCompressibleScene(entry) {
     return { before:parts[1], scene:parts[2].trim(), after:parts[3] };
 }
 
-export function getSlothCompressionInstructions(scene, amount, focus, details='') {
+export function getSlothCompressionInstructions(scene, amount, focus) {
     if (!SLOTH_COMPRESSION_AMOUNTS.includes(amount) || focus.some(key => !Object.hasOwn(SLOTH_COMPRESSION_FOCUS, key))) {
         throw new Error('Invalid Sloth compression choices.');
     }
@@ -26,7 +26,6 @@ export function getSlothCompressionInstructions(scene, amount, focus, details=''
     const voiceCues = focus.includes('voice') ? [...new Set(spoken.slice(0,-1))]
         .filter(cue=>cue.length>=12 && cue.length<=Math.min(72,Math.floor(target*0.25)) && /[\p{L}\p{N}]/u.test(cue) && cue!==spoken.at(-1)) : [];
     const words = Math.floor(scene.trim().split(/\s+/u).length * amount / 100);
-    const priority = String(details).trim().slice(0,500);
     const length = `Length target: ${target} characters. Your revised scene must be under ${Math.floor(target * 1.15)} characters` +
         (words >= 35 ? ` (about ${words} words for this source)` : '') + '.';
     const instructions = [
@@ -38,7 +37,6 @@ export function getSlothCompressionInstructions(scene, amount, focus, details=''
         'If the source distinguishes an unused permission, a chooser-owned decision, and a promise, preserve all three in one short sentence. Name who still lacks important knowledge when that matters, and explicitly name the speaker of the final utterance. For care distinguish supplied from applied and pending from complete. Cut decoration before losing such contrasts, even in the shortest draft.',
         'When space is tight, name the kind of secondary detail in a short clause instead of narrating it in full. Use connected past-tense prose. Do not copy the source, combine independent choices, or introduce facts.',
         ...focus.map(key => SLOTH_COMPRESSION_FOCUS[key]),
-        ...(priority ? ['User-selected details to retain when present in this Scene: '+JSON.stringify(priority)] : []),
         ...(voiceCues.length ? ['Keep at least one of these short, verbatim non-final cues in the compressed Scene: '+JSON.stringify(voiceCues)] : []),
         'Fit selected details into the length rather than adding more paragraphs. Write a memory, not a retelling.',
         'Compression example (different story): "Vera alone told Bo the seal was missing. He agreed to search by dawn and could use the ferry, but kept his choice and had boarded nothing. Vera let go of his cuff before he stopped at the locked gate. She asked whom he would tell. He did not answer."',

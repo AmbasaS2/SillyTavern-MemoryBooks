@@ -1,26 +1,6 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 // Workshop-only presentation. No server or AI dependencies.
-import {isCompletedSceneEntry, sceneNumberFromTitle} from './nexusSceneRotation.js';
-import {SPLIT_ARCHIVE} from './nexusSceneSplitArchives.js';
-
-/** Count completed Scenes without the originals retained for recovery. */
-export function readSlothWorkshopScenes(book){
-    if(!book?.entries)return null;
-    let total=0;
-    const alwaysOn=[];
-    for(const entry of Object.values(book.entries)){
-        if(!entry || entry[SPLIT_ARCHIVE] || entry.STMB_slothSceneMergedInto || !isCompletedSceneEntry(entry))continue;
-        total++;
-        if(entry.constant===true && !entry.disable)alwaysOn.push(entry);
-    }
-    return {total,alwaysOn};
-}
-
-export function recentSlothWorkshopScenes(scenes){
-    return [...scenes.alwaysOn].sort((a,b)=>sceneNumberFromTitle(b.comment)-sceneNumberFromTitle(a.comment)).slice(0,3);
-}
-
 export const SLOTH_RECALL_CHOICES = [
     ['constant','Always on','STMemoryBooks_SlothRecallConstant','fa-solid fa-circle'],
     ['keyword','Keywords','STMemoryBooks_SlothRecallKeywords','fa-solid fa-circle'],

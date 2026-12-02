@@ -32,14 +32,10 @@ function fixture(t){
     globalThis.document=doc;globalThis.window=win;
     globalThis.setInterval=fn=>{const id=++seq;timers.set(id,fn);return id;};globalThis.clearInterval=id=>timers.delete(id);
     t.after(()=>{for(const [key,value] of Object.entries(previous)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}});
-    let status=null,reads=0,boundaries=0,busyReads=0,summaryReads=0;
-    const menu=createSlothMiniMenu({labels:k=>k==='uncollected'?'Uncollected {{count}}':k,
-        readStatus:()=>{reads++;return status;},readBoundary:()=>{boundaries++;return null;},
-        readUncollected:()=>{summaryReads++;return 7;},isBusy:()=>{busyReads++;return false;},onAction(){},onCancel(){}});
+    let status=null,reads=0,boundaries=0,busyReads=0;
+    const menu=createSlothMiniMenu({labels:k=>k,readStatus:()=>{reads++;return status;},readBoundary:()=>{boundaries++;return null;},isBusy:()=>{busyReads++;return false;},onAction(){},onCancel(){}});
     const trigger=new Element('button');menu.attach(trigger);
-    return {doc,win,vp,body,frames,timers,menu,trigger,setStatus:v=>{status=v;menu.refresh();},
-        counts:()=>[reads,boundaries,busyReads],summaryReads:()=>summaryReads,
-        flush:()=>{for(const [id,fn] of [...frames]){frames.delete(id);fn();}}};
+    return {doc,win,vp,body,frames,timers,menu,trigger,setStatus:v=>{status=v;menu.refresh();},counts:()=>[reads,boundaries,busyReads],flush:()=>{for(const [id,fn] of [...frames]){frames.delete(id);fn();}}};
 }
 test('range and start validation keep message indices within the chat',()=>{
     assert.deepEqual(parseSlothMiniRange('120-145',146),[120,145]);
@@ -104,19 +100,16 @@ test('scroll and viewport resize coalesce per frame, close cancels queued layout
     assert.equal(f.frames.size,0);
 });
 
-test('mini menu fits smaller viewports and reads the uncollected count only on opening',t=>{
+test('compact menu caps width at 170px and fits smaller viewports',t=>{
     const f=fixture(t);
-    assert.equal(f.summaryReads(),0);
     f.trigger.emit('click');
     const panel=f.body.find('stmb-mini-menu');
-    assert.equal(panel.style.width,'320px');
-    assert.equal(f.body.find('stmb-mini-summary').textContent,'Uncollected 7');
+    assert.equal(panel.style.width,'170px');
     f.vp.width=148;
     f.vp.emit('resize');
     f.flush();
     assert.equal(panel.style.width,'136px');
     f.menu.close();
-    assert.equal(f.summaryReads(),1);
     assert.equal(f.timers.size,0);
     assert.equal(f.frames.size,0);
 });
@@ -133,30 +126,29 @@ test('mini menu aligns with the composer icon edge on either toolbar',t=>{
     f.trigger.getBoundingClientRect=()=>({left:396,right:420,top:400,bottom:424,width:24,height:24});
     f.menu.attach(f.trigger,'right');
     f.trigger.emit('click');
-    assert.equal(panel.style.left,'100px');
+    assert.equal(panel.style.left,'250px');
     assert.equal(panel.style.top,'295px');
     f.menu.close();
 });
 test('edge alignment clamps only when necessary and follows changed toolbar without extra idle frames',t=>{
     const f=fixture(t);
-    f.vp.width=700;
-    f.trigger.getBoundingClientRect=()=>({left:340,right:364,top:400,bottom:424,width:24,height:24});
+    f.trigger.getBoundingClientRect=()=>({left:220,right:244,top:400,bottom:424,width:24,height:24});
     f.trigger.emit('click');
     const panel=f.body.find('stmb-mini-menu');
-    assert.equal(panel.style.left,'340px');
+    assert.equal(panel.style.left,'220px');
     f.menu.attach(f.trigger,'left');
     assert.equal(f.frames.size,0);
     f.menu.attach(f.trigger,'right');
     assert.equal(f.frames.size,1);
     f.flush();
-    assert.equal(panel.style.left,'44px');
+    assert.equal(panel.style.left,'74px');
     f.trigger.getBoundingClientRect=()=>({left:10,right:34,top:400,bottom:424,width:24,height:24});
     f.win.emit('resize');f.flush();
     assert.equal(panel.style.left,'6px');
     f.menu.attach(f.trigger,'left');
-    f.trigger.getBoundingClientRect=()=>({left:680,right:704,top:400,bottom:424,width:24,height:24});
+    f.trigger.getBoundingClientRect=()=>({left:480,right:504,top:400,bottom:424,width:24,height:24});
     f.flush();
-    assert.equal(panel.style.left,'374px');
+    assert.equal(panel.style.left,'324px');
     f.menu.close();
     assert.equal(f.frames.size,0);
     assert.equal(f.timers.size,0);

@@ -31,7 +31,6 @@ function fixture({automatic=false,failReceipt=false,cancel=false,hide=false,fail
     const check=()=>{if(snapshot(storedChat)!==snapshot(chat)||snapshot(persisted)!==snapshot(markers))throw conflict();};
     const env={structuredClone,Map,Set,console,collectorBusy:false,isSlothRoleSyncPending:()=>false,
         getCurrentStmbChatRef:()=>ref,getStmbChatKey:()=>chatKey,extension_settings:{STMemoryBooks:{moduleSettings:{slothAutoRollbackEnabled:true}}},
-        recentSlothCollectionResult:{chatKey},getSlothRecentCollectionResult:()=>true,
         getMemoryBooksMode:()=> 'sloth',getSceneMarkers:()=>markers,chat,getNexusRoleResolutionForChatRef:role=>({name:roles[role]}),
         assertSlothBookRoles(){},assertSideRenameReady(){},refreshSlothPaidDraft:async()=>false,isSlothRecoveryUnavailable:()=>false,
         readUndoHistory:async()=>({journal:clone(journal)}),writeUndoHistory:async(handle,next)=>{events.push('journal:'+next.phase);journal=clone(next);handle.journal=clone(next);},
