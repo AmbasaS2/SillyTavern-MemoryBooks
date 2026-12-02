@@ -3,7 +3,7 @@
 
 import { SLOTH_RECALL_CHOICES } from './slothWorkshopUi.js';
 import { popupDiagnosticsEnabled, capturePopupDiagnosticPointer, beginPopupDiagnostic, displayPopupDiagnostic } from './popupDiagnostics.js';
-import { getMemoryBooksMode, setMemoryBooksMode, legacyRotationEnabled, moveMemoryBooksMode, removeMemoryBooksMode } from './memoryBooksMode.js';
+import { getMemoryBooksMode, getMemoryBooksWorkspaceMode, setMemoryBooksMode, legacyRotationEnabled, moveMemoryBooksMode, removeMemoryBooksMode } from './memoryBooksMode.js';
 import { MEMORY_REMINDER_DEFAULTS, normalizeReminderInterval, createMemoryReminderController, createSlothReminderController } from './memoryReminders.js';
 
 import {
@@ -11400,7 +11400,7 @@ function buildSlothTemplateData(settings) {
   const slothRoleMemory = getCurrentNexusRoleResolution('memory', settings);
   const slothRoleNexus = getCurrentNexusRoleResolution('nexus', settings);
   const slothChatRef = getCurrentStmbChatRef();
-  const slothModeActive = getMemoryBooksMode(settings, slothChatRef, getStmbChatKey(slothChatRef)) === 'sloth';
+  const slothModeActive = getMemoryBooksWorkspaceMode(settings, slothChatRef) === 'sloth';
   const slothChatOverrideAvailable = !!sloth.character &&
     slothChatRef?.type === 'character' &&
     slothChatRef.avatarUrl === sloth.character.avatar &&
@@ -12695,7 +12695,9 @@ async function refreshSlothRoleControls({forceRoles=false} = {}) {
   const scrollTop = content.scrollTop;
   const oldRoles = content.querySelector('#stmb-sloth-lorebooks');
   const newRoles = fragment.content.querySelector('#stmb-sloth-lorebooks');
-  if (!oldRoles || !newRoles) return refreshPopupContent();
+  const oldChatBooks = content.querySelector('#stmb-sloth-chat-books');
+  const newChatBooks = fragment.content.querySelector('#stmb-sloth-chat-books');
+  if (!oldRoles || !newRoles || !!oldChatBooks !== !!newChatBooks) return refreshPopupContent();
   const replace = (oldNode,newNode,parent,before=null) => {
     if (oldNode && newNode) {
       if (oldNode.tagName === 'DETAILS') newNode.open = oldNode.open;
@@ -12716,6 +12718,7 @@ async function refreshSlothRoleControls({forceRoles=false} = {}) {
     if (newNode) applyLocale(newNode);
   };
   replace(oldRoles,newRoles,oldRoles.parentElement);
+  if (oldChatBooks) replace(oldChatBooks,newChatBooks,oldChatBooks.parentElement);
   const autoLink=content.querySelector('#stmb-sloth-auto-link-character-books');
   if(autoLink)autoLink.checked=data.slothAutoLinkCharacterBooks;
   const sideControls = '#stmb-sloth-side-prompts > .stmb-sloth-controls';
@@ -12754,13 +12757,14 @@ async function refreshSlothRoleControls({forceRoles=false} = {}) {
 // accessible in the original tab while the selected mode controls operations.
 function syncMemoryBooksModeUi(root, settings = extension_settings.STMemoryBooks) {
   const ref = getCurrentStmbChatRef();
-  const mode = getMemoryBooksMode(settings, ref, getStmbChatKey(ref));
+  const mode = getMemoryBooksMode(settings, ref);
+  const workspaceMode = getMemoryBooksWorkspaceMode(settings, ref);
   const select = root.querySelector('#stmb-memorybooks-mode');
-  if (select) { select.value = mode; select.disabled = ref?.type !== 'character' || !ref.avatarUrl; }
+  if (select) { select.value = workspaceMode; select.disabled = ref?.type !== 'character' || !ref.avatarUrl; }
   const notice = root.querySelector('#stmb-sloth-mode-inactive');
-  if (notice) notice.hidden = mode === 'sloth';
+  if (notice) notice.hidden = workspaceMode === 'sloth';
   const fields = root.querySelector('#stmb-sloth-panel');
-  if (fields) fields.dataset.modeActive = String(mode === 'sloth');
+  if (fields) fields.dataset.modeActive = String(workspaceMode === 'sloth');
   const legacy = root.querySelector('#stmb-legacy-rotation-settings');
   if (legacy) legacy.hidden = mode !== 'sloth';
   const consolidate = root.querySelector('.stmb-original-consolidate');
