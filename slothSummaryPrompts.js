@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { SLOTH_DEFAULT_SUMMARY_PROMPT } from './nexusSlothScenePrompt.js';
-import { SLOTH_R07_DISPLAY_TEXT, SLOTH_R07_LEGACY_DISPLAY_TEXT } from './slothR07Prompt.js';
+import { SLOTH_R07_DISPLAY_TEXT, SLOTH_R07_PRE_R4_DISPLAY_TEXT, SLOTH_R07_LEGACY_DISPLAY_TEXT } from './slothR07Prompt.js';
 
 export const SLOTH_BUILTIN_PROMPT_ID = 'builtin';
 
 export function isR07SummaryPreset(preset) {
     if (preset?.id === SLOTH_BUILTIN_PROMPT_ID || preset?.writingMode === 'r07') return true;
     const text = typeof preset?.text === 'string' ? preset.text.trim() : '';
-    return [SLOTH_R07_DISPLAY_TEXT, SLOTH_R07_LEGACY_DISPLAY_TEXT]
+    return [SLOTH_R07_DISPLAY_TEXT, SLOTH_R07_PRE_R4_DISPLAY_TEXT, SLOTH_R07_LEGACY_DISPLAY_TEXT]
         .some(original => text === original || text.startsWith(original + '\n\n'));
 }
 
@@ -30,7 +30,7 @@ export function getActiveSlothSummaryPreset(settings) {
     if (selected) {
         if (!isR07SummaryPreset(selected)) return selected;
         const writing = selected.text.trim();
-        const original = writing === SLOTH_R07_DISPLAY_TEXT || writing === SLOTH_R07_LEGACY_DISPLAY_TEXT;
+        const original = writing === SLOTH_R07_DISPLAY_TEXT || writing === SLOTH_R07_PRE_R4_DISPLAY_TEXT || writing === SLOTH_R07_LEGACY_DISPLAY_TEXT;
         return {...selected, text:original ? SLOTH_DEFAULT_SUMMARY_PROMPT : selected.text,
             usesR07Writing:true, r07WritingText:writing === SLOTH_R07_DISPLAY_TEXT ? null : writing};
     }

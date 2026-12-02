@@ -6,7 +6,7 @@ import {parseSlothMiniRange,parseSlothMiniStart} from './slothMiniMenu.js';
 import {resolveSlothMemoryBoundary} from './slothMemoryBoundary.js';
 import {hasLocalSlothUndoPending} from './slothUndoJournal.js';
 
-const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
+const source=readFileSync(new URL('./index.js',import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const slice=(a,b)=>{const start=source.indexOf(a),end=source.indexOf(b,start+a.length);assert.ok(start>=0&&end>start);return source.slice(start,end);};
 const clean=value=>JSON.parse(JSON.stringify(value));
 const tag=(strings,...args)=>strings.reduce((out,s,i)=>out+s+(i<args.length?args[i]:''),'');
@@ -25,7 +25,7 @@ test('original command names route to the current Sloth action, Original keeps i
     await api.handleCreateMemoryCommand();
     await api.handleSceneMemoryCommand({},'20–25');
     await api.handleNextMemoryCommand();
-    assert.deepEqual(clean(calls),[['partial','10-15',{direct:true}],['partial','20-25',{direct:true}],['collect']]);
+    assert.deepEqual(clean(calls),[['partial','10-15',{direct:true}],['partial','20-25',{direct:true}],['collect','',{direct:true}]]);
     original=true;calls.length=0;
     await api.handleCreateMemoryCommand();await api.handleSceneMemoryCommand({},'20-25');await api.handleNextMemoryCommand();
     assert.deepEqual(clean(calls),[['original'],['original-range',20,25]]);
@@ -89,7 +89,8 @@ function actionFixture(){
         getMemoryBooksMode:()=> 'sloth',isOriginalMemoryBooksChat:()=>false,extension_settings:{STMemoryBooks:{}},chat,getSceneMarkers:()=>({}),
         slothMiniBusy:()=>false,slothMiniMenu:{refresh(){}},activeSlothMiniOperation:null,AbortController,parseSlothMiniRange,parseSlothMiniStart,
         showSlothMiniInput:async()=>{popupCount++;return {confirmed:true,value:[20,25]};},
-        runSlothCollectionEntryPoint:async options=>{calls.push({range:options.range,batch:options.batch});return results.shift()??{saved:true,rangeCompleted:true};},
+        runSlothCollectionEntryPoint:async options=>{calls.push({range:options.range,batch:options.batch,interactiveRange:options.interactiveRange,
+            presentResult:options.presentResult});return results.shift()??{saved:true,rangeCompleted:true};},
         getNexusRoleResolutionForChatRef:role=>({state:'ready',name:role}),fingerprintSlothReviewedRanges:(_chat,ranges)=>JSON.stringify(ranges),
         setSlothCollectionBoundary:async value=>calls.push({start:value}),refreshSlothRoleControls:async()=>{},
         toastr:{...toast,error:v=>notices.push(v),success:v=>notices.push(v)},translate:s=>s,formatSlothException:e=>e?.message||String(e),__st_t_tag:tag};
@@ -98,9 +99,9 @@ function actionFixture(){
 }
 test('menu and canonical explicit range share one collection entry; no extra popup or call for explicit arguments',async()=>{
     const f=actionFixture();await f.run('partial');await f.run('partial','20-25',{direct:true});
-    assert.deepEqual(clean(f.calls),[{range:[20,25]},{range:[20,25]}]);assert.equal(f.popupCount(),1);
+    assert.deepEqual(clean(f.calls),[{interactiveRange:true,presentResult:true},{range:[20,25]}]);assert.equal(f.popupCount(),0);
     await f.run('boundary-set','100',{direct:true});await f.run('boundary-clear','',{direct:true});
-    assert.deepEqual(clean(f.calls.slice(-2)),[{start:100},{start:null}]);assert.equal(f.popupCount(),1);
+    assert.deepEqual(clean(f.calls.slice(-2)),[{start:100},{start:null}]);assert.equal(f.popupCount(),0);
     const before=f.calls.length;await f.run('partial','25-20',{direct:true});assert.equal(f.calls.length,before);
 });
 test('catch-up advances over verified/no-source chunks but stops before paying for a later chunk after a partial save',async()=>{

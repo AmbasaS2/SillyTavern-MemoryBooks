@@ -112,7 +112,7 @@ function host({consent=true,approve=true,pending=false,latePending=false,stale=f
         extension_settings:{STMemoryBooks:{moduleSettings:{},profiles:[{}]}},getCurrentStmbChatRef:()=>ref,
         getNexusRoleResolutionForChatRef:kind=>({name:kind}),getMemoryBooksMode:()=> 'sloth',getStmbChatKey:()=> 'a',
         assertSlothBookRoles:()=>{if(changeRole&&requests)throw Error('roles changed');},assertSideRenameReady:()=>{},
-        collectionProfile:()=>({}),getNexusRecallModes:()=>({lt:'vector'}),Popup:function(){},markStmbPopup:p=>p,
+        collectionProfile:()=>({}),renderWorkshopAI:()=>'',getNexusRecallModes:()=>({lt:'vector'}),Popup:function(){},markStmbPopup:p=>p,
         POPUP_TYPE:{CONFIRM:1},POPUP_RESULT:{AFFIRMATIVE:1},showCollectionPopup:async()=>consent?1:0,
         refreshSlothPaidDraft:async()=>{recoveryReads++;return pending||latePending&&recoveryReads>1?{}:null;},
         loadServerWorld:async()=>{reads++;return structuredClone(book);},assertReviewedCache:()=>{},

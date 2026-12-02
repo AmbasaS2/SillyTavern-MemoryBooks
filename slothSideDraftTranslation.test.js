@@ -10,13 +10,14 @@ function element(tag='textarea'){
         setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,fn){listeners[k]=fn;},
         fire(k){return listeners[k]?.();}};
 }
-function fixture(request=async source=>'KO '+source){
+function fixture(request=async source=>'KO '+source,toolbar=null){
     const label=element('label'),content=element();content.value='original';
     const row={ownerDocument:{createElement:element},querySelector:()=>label};
     const controller=new AbortController(),state={calls:0,errors:0};
-    wireSideDraftTranslation({row,content,signal:controller.signal,labels:{translate:'번역',original:'원문'},
+    wireSideDraftTranslation({row,content,toolbar,signal:controller.signal,labels:{translate:'번역',original:'원문'},
         request:(source,signal)=>{state.calls++;return request(source,signal);},onError:()=>state.errors++});
-    return {content,button:label.beforeNode.children[1],translated:content.afterNode,controller,state};
+    const button=toolbar?toolbar.children[0]:label.beforeNode.children[1];
+    return {content,button,translated:(toolbar||content).afterNode,controller,state};
 }
 test('English translation instructions target the UI language and preserve source as data',()=>{
     const prompt=buildSideDraftTranslationPrompt('## Original\n{{char}}','ko-kr');
@@ -45,6 +46,18 @@ test('duplicate clicks, late results, closing and failures leave the original un
     assert.equal(f.content.hidden,false);assert.equal(f.content.value,'edited');
     const error=fixture(async()=>{throw Error('provider failed')});await error.button.fire('click');
     assert.equal(error.state.errors,1);assert.equal(error.content.value,'original');assert.equal(error.translated.hidden,true);
+});
+test('the inline translation preview leaves the original visible and editable',async()=>{
+    const f=fixture(undefined,element('div'));
+    await f.button.fire('click');
+    assert.equal(f.translated.hidden,false);
+    assert.equal(f.translated.readOnly,true);
+    assert.equal(f.content.hidden,false);
+    assert.equal(f.content.value,'original');
+    f.content.value='edited while preview was open';
+    f.content.fire('input');
+    assert.equal(f.translated.hidden,true);
+    assert.equal(f.content.value,'edited while preview was open');
 });
 test('review returns the original text only; translation UI is scoped and horizontal',()=>{
     const runtime=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');

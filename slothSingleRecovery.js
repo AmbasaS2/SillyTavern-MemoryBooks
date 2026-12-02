@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Single-request collection only: preserve complete original rows; never invent
 // source IDs, missing narrative, or completed outcomes to satisfy a validator.
+import {findSlothSourceQuote} from './slothSourceQuote.js';
 
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const text = value => typeof value === 'string' ? value.trim() : '';
@@ -22,6 +23,7 @@ export function collectionRanges(ids) {
 // string/object is NOT manufactured; recover only wholly received JSON rows.
 function stripTrailingCommas(input) {
     let result='',quoted=false,escaped=false;
+    const trailing=/\s*[\]}]/uy;
     for (let i=0;i<input.length;i++) {
         const c=input[i];
         if (quoted) {
@@ -30,10 +32,19 @@ function stripTrailingCommas(input) {
             else if (c==='\\') escaped=true;
             else if (c==='"') quoted=false;
         } else if (c==='"') { quoted=true; result+=c; }
-        else if (c!==',' || !/^\s*[\]}]/u.test(input.slice(i+1))) result+=c;
+        else if (c===',') {
+            trailing.lastIndex=i+1;
+            if (!trailing.test(input)) result+=c;
+        } else result+=c;
     }
     return result;
 }
+
+function parseCollectionJson(input) {
+    try { return JSON.parse(input); }
+    catch { return JSON.parse(stripTrailingCommas(input)); }
+}
+
 function objectEnd(input,start) {
     const stack=[];
     let quoted=false,escaped=false;
@@ -63,7 +74,7 @@ function readRows(input,start) {
         if (input[i]!=='{') return {rows,end:-1,invalid};
         const end=objectEnd(input,i);
         if (end<0) return {rows,end:-1,invalid};
-        try { rows.push(JSON.parse(stripTrailingCommas(input.slice(i,end)))); }
+        try { rows.push(parseCollectionJson(input.slice(i,end))); }
         catch { invalid++; }
         i=end;
         while (/\s/u.test(input[i]??'')) i++;
@@ -81,7 +92,7 @@ export function parseSingleSlothCollectionDraft(raw,phase='Single collection') {
         const end=objectEnd(input,start);
         if (end>start) {
             try {
-                const parsed=JSON.parse(stripTrailingCommas(input.slice(start,end)));
+                const parsed=parseCollectionJson(input.slice(start,end));
                 if (record(parsed) && (Array.isArray(parsed.events)||Array.isArray(parsed.edits))) return parsed;
             } catch { /* keep complete original rows below */ }
         }
@@ -128,8 +139,18 @@ function readRange(value) {
     const id=int(value);
     return id===null?null:[id,id];
 }
-function sourceFor(row,sourceIds) {
-    const allowed=new Set(sourceIds),known=new Set();
+function startIndexFor(ids,min) {
+    let lo=0, hi=ids.length;
+    while (lo<hi) {
+        const mid=lo+Math.floor((hi-lo)/2);
+        if (ids[mid]<min) lo=mid+1;
+        else hi=mid;
+    }
+    return lo;
+}
+
+function sourceFor(row,sourceIds,allowed) {
+    const known=new Set();
     let invalid=false,unknown=false;
     const explicit=row?.messageIds;
     if (Array.isArray(explicit)&&row?.segments===undefined&&row?.ranges===undefined) {
@@ -160,9 +181,9 @@ function sourceFor(row,sourceIds) {
             if (a<sourceIds[0]||b>sourceIds.at(-1)) invalid=true;
             // Actual input IDs only: gaps from earlier saved memories are not
             // fictitious new messages, even for a single broad range.
-            const ids=sourceIds.filter(id=>id>=a&&id<=b);
-            if (!ids.length) invalid=true;
-            for (const id of ids) known.add(id);
+            const start=startIndexFor(sourceIds,a);
+            if (start===sourceIds.length||sourceIds[start]>b) invalid=true;
+            for (let i=start;i<sourceIds.length&&sourceIds[i]<=b;i++) known.add(sourceIds[i]);
         };
         for(const value of pairs) visit(value);
     }
@@ -187,6 +208,7 @@ export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[]}={})
         throw new Error('Invalid original collection source.');
     }
     const originals=new Map(originalMessages.map(m=>[m.id,m.mes]));
+    const allowed=new Set(sourceIds);
     const events=[],deferred=[];
     let uncertain=raw.recoveryUncertain===true || !Array.isArray(raw.events) ||
         (Object.hasOwn(raw,'deferred')&&!Array.isArray(raw.deferred));
@@ -198,7 +220,7 @@ export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[]}={})
             segments:collectionRanges(range.ids),messageIds:range.ids});
     };
     for (const [i,row] of (Array.isArray(raw.events)?raw.events:[]).entries()) {
-        const range=sourceFor(row,sourceIds);
+        const range=sourceFor(row,sourceIds,allowed);
         const complete=row?.complete===true||text(row?.complete).toLowerCase()==='true';
         const explicitlyOpen=row?.complete===false||text(row?.complete).toLowerCase()==='false';
         const result=text(row?.result);
@@ -209,25 +231,26 @@ export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[]}={})
         }
         const title=(text(row.title)||result).slice(0,180);
         const closure=row.closure;
-        let quote=text(closure?.quote);
+        const quote=text(closure?.quote);
         let id=int(closure?.messageId);
-        const matches=quote?range.ids.filter(sourceId=>typeof originals.get(sourceId)==='string'&&
-            originals.get(sourceId).includes(quote)):[];
-        // Correct only a uniquely identifiable verbatim quote within the event.
-        if(!matches.includes(id)&&matches.length===1&&
-            (quote.length>=8||quote===originals.get(matches[0]).trim())) id=matches[0];
-        let verified=matches.includes(id);
-        if(!verified&&range.ids.includes(id)){
-            // A model may supply dialogue delimiters that are not in the
-            // source. Only accept the intact interior on its declared turn.
-            const verbatim=unwrapClosureQuote(quote,originals.get(id));
-            if(verbatim){quote=verbatim;verified=true;}
+        const original=range.ids.includes(id)?originals.get(id):null;
+        let verbatim=quote&&findSlothSourceQuote(original,quote);
+        // Repair a wrong ID only for a unique literal occurrence. Typography
+        // normalization and extra delimiters apply only to the cited turn.
+        if(!verbatim&&quote){
+            const matches=range.ids.filter(sourceId=>{
+                const message=originals.get(sourceId);
+                return typeof message==='string'&&message.includes(quote);
+            });
+            if(matches.length===1&&(quote.length>=8||quote===originals.get(matches[0]).trim())) {
+                id=matches[0];verbatim=quote;
+            } else verbatim=unwrapClosureQuote(quote,original);
         }
         // A supplied but contradictory closure is a local evidence failure,
         // not a reason to discard other scenes or consume this source range.
         // Old drafts with no closure remain compatible; the prompt encourages
         // exact closures but a missing field alone does not erase paid prose.
-        if(closure!=null&&originals.size&&!verified){
+        if(closure!=null&&originals.size&&!verbatim){
             const reason='Closure quote does not match an original message inside this Scene range.';
             issues.push({type:'scene',row:i+1,reason,segments:collectionRanges(range.ids)});
             invalidScenes++;
@@ -236,11 +259,11 @@ export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[]}={})
         }
         events.push({id:'event-'+(i+1),title,reason:text(row.reason),result,segments:collectionRanges(range.ids),
             messageIds:range.ids,start:range.ids[0],end:range.ids.at(-1),
-            ...(verified?{closure:{messageId:id,quote}}:{}),
+            ...(verbatim?{closure:{messageId:id,quote:verbatim}}:{}),
             ...(row.closingExchange===true?{closingExchange:true}:{})});
     }
     for (const row of Array.isArray(raw.deferred)?raw.deferred:[]) {
-        const range=sourceFor(row,sourceIds);
+        const range=sourceFor(row,sourceIds,allowed);
         // Even a malformed range may contain real pending IDs; retain them.
         postpone(row,range,text(row?.reason)||'Unfinished or unclassified incident.',true);
     }

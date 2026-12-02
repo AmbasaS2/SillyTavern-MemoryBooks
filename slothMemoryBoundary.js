@@ -117,17 +117,25 @@ export function createSlothBoundaryResolver(fingerprint){
     return resolver;
 }
 
-// The count follows actual saved coverage, not the last message number.
-// No tokenizer, network call, or DOM read is needed.
-export function countSlothUncollectedMessages(messages,ranges,start=0){
-    let count=0,index=0;
+// Use the same eligibility predicate and covered ranges for the count and its
+// endpoints. No source copies, tokenizer, network call, or DOM read are needed.
+export function summarizeSlothUncollectedMessages(messages, ranges, start = 0) {
+    let count = 0, first = null, last = null, index = 0;
     for(let id=Math.max(0,start);id<messages.length;id++){
         while(index<ranges.length&&ranges[index][1]<id)index++;
         const range=ranges[index];
         if(range&&id>=range[0]){id=range[1];continue;}
         const entry=messages[id];
-        if(entry&&!entry.is_system&&typeof entry.mes==='string'&&entry.mes.trim())count++;
+        if (entry && !entry.is_system && typeof entry.mes === 'string' && entry.mes.trim()) {
+            count++;
+            first ??= id;
+            last = id;
+        }
     }
-    return count;
+    return {count,first,last};
+}
+
+export function countSlothUncollectedMessages(messages,ranges,start=0){
+    return summarizeSlothUncollectedMessages(messages,ranges,start).count;
 }
 
