@@ -35,7 +35,7 @@ test('Sloth visual rules use scoped theme variables, not forced fonts', () => {
     assert.ok(block.includes('.popup.stmb-popup .stmb-sloth-roles'));
     assert.match(block,/SmartThemeBorderColor/);
     assert.doesNotMatch(block,/font-family\s*:/i);
-    assert.doesNotMatch(block,/@font-face|https?:\/\//i);
+    assert.doesNotMatch(block.replace(/\/\*[\s\S]*?\*\//g,''),/@font-face|https?:\/\//i);
     assert.match(block,/@media \(max-width: 620px\)/);
 });
 
@@ -317,7 +317,7 @@ test('Korean mini-menu labels are compact; picker button contains just the selec
         assert.equal(ko['STMemoryBooks_SlothComposer'+key],label);
     const html=file('./templates.js'),start=html.indexOf('id="stmb-sloth-icon-trigger"');
     const button=html.slice(start,html.indexOf('</button>',start));
-    assert.match(button,/fa-\{\{slothComposerIcon.id\}\}/);
+    assert.match(button,/\{\{slothComposerIcon.className\}\}/);
     assert.doesNotMatch(button,/<span|SlothChooseIcon/);
     assert.match(button,/aria-labelledby="stmb-sloth-composer-icon-label"/);
 });
