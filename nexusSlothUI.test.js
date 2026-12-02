@@ -210,7 +210,10 @@ test('Memory Workshop groups existing actions without extra rendering and only L
 
 test('branch options are optional, collapsed and mutually exclusive; the regular override remains available',()=>{
     const html=file('./templates.js');
-    const panel=html.slice(html.indexOf('<details id="stmb-sloth-chat-books"'),html.indexOf('{{#if slothMissingCompanion}}'));
+    const start=html.indexOf('<details id="stmb-sloth-chat-books"');
+    const panel=html.slice(start,html.indexOf('</details>',start));
+    assert.ok(start>html.indexOf('STMemoryBooks_SlothAdvancedChat')&&start<html.indexOf('id="stmb-sloth-auto-rollback"'));
+    assert.equal((html.match(/id="stmb-sloth-chat-books"/g)||[]).length,1);
     assert.doesNotMatch(panel.split('>')[0],/\bopen\b/);
     assert.ok(panel.indexOf('id="stmb-sloth-chat-override"')<panel.indexOf('{{#if slothBranch}}'));
     assert.doesNotMatch(panel,/id="stmb-sloth-chat-override"[^>]+disabled/);
@@ -221,10 +224,11 @@ test('branch options are optional, collapsed and mutually exclusive; the regular
     const source=file('./index.js');
     assert.doesNotMatch(source,/SlothBranchChooseBooks|slothCopyOnBranch|useSlothLinkedBooks/);
     assert.match(source,/await prepareSlothBranch\(\{copy:e.target.value==='copy'\}\)/);
+    assert.match(source,/replace\(oldChatBooks,newChatBooks,oldChatBooks.parentElement\)/);
 });
 test('advanced settings group AI, reminders, mini menu and chat management without reordering related controls apart',()=>{
     const html=file('./templates.js');const p=html.slice(html.indexOf('id="stmb-sloth-advanced"'),html.indexOf('id="stmb-manage-memories"'));
-    const order=['SlothAdvancedAI','stmb-sloth-remember-profile','stmb-sloth-chat-profile-select','stmb-sloth-review-profile','stmb-sloth-side-translation-profile','stmb-sloth-maintenance-profile','SlothAdvancedReminders','stmb-sloth-memory-reminders','stmb-sloth-memory-reminder-interval','SlothAdvancedMiniMenu','stmb-sloth-composer-enabled','stmb-sloth-composer-size','SlothAdvancedChat','stmb-sloth-auto-link-character-books','stmb-sloth-auto-rollback','stmb-sloth-hide-after','stmb-sloth-hide-recent'];
+    const order=['SlothAdvancedAI','stmb-sloth-remember-profile','stmb-sloth-chat-profile-select','stmb-sloth-summary-review','stmb-sloth-review-profile','stmb-sloth-side-translation-profile','stmb-sloth-maintenance-profile','SlothAdvancedReminders','stmb-sloth-memory-reminders','stmb-sloth-memory-reminder-interval','SlothAdvancedMiniMenu','stmb-sloth-composer-enabled','stmb-sloth-composer-size','SlothAdvancedChat','stmb-sloth-auto-link-character-books','stmb-sloth-chat-books','stmb-sloth-auto-rollback','stmb-sloth-hide-after','stmb-sloth-hide-recent'];
     let last=-1;for(const x of order){const next=p.indexOf(x);assert.ok(next>last,x);last=next;}
     assert.equal((p.match(/class="stmb-sloth-settings-rule"/g)||[]).length,3);
     assert.match(p,/Works even when automatic collection is off/);
@@ -328,7 +332,8 @@ test('summary review model selector is independent and disabled when optional re
     const toggle=html.indexOf('id="stmb-sloth-summary-review"');
     const collection=html.indexOf('id="stmb-sloth-collection-settings"');
     const advanced=html.indexOf('id="stmb-sloth-advanced"');
-    assert.ok(collection<toggle&&toggle<advanced);
+    assert.ok(collection<advanced&&advanced<toggle&&toggle<start);
+    assert.equal((html.match(/id="stmb-sloth-summary-review"/g)||[]).length,1);
     assert.ok(advanced<start&&start<html.indexOf('id="stmb-sloth-side-translation-profile"'));
     assert.equal((html.match(/id="stmb-sloth-review-profile"/g)||[]).length,1);
     assert.match(html.slice(advanced,end),/\{\{#if slothCharacterAvailable\}\}[\s\S]+?id="stmb-sloth-review-profile"/);

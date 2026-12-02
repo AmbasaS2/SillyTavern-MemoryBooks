@@ -12716,6 +12716,10 @@ async function refreshSlothRoleControls({forceRoles=false} = {}) {
     if (newNode) applyLocale(newNode);
   };
   replace(oldRoles,newRoles,oldRoles.parentElement);
+  const oldChatBooks = content.querySelector('#stmb-sloth-chat-books');
+  const newChatBooks = fragment.content.querySelector('#stmb-sloth-chat-books');
+  if (!!oldChatBooks !== !!newChatBooks) return refreshPopupContent();
+  if (oldChatBooks) replace(oldChatBooks,newChatBooks,oldChatBooks.parentElement);
   const autoLink=content.querySelector('#stmb-sloth-auto-link-character-books');
   if(autoLink)autoLink.checked=data.slothAutoLinkCharacterBooks;
   const sideControls = '#stmb-sloth-side-prompts > .stmb-sloth-controls';

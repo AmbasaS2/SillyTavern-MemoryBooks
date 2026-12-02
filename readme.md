@@ -21,13 +21,13 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 **Side Prompt library and trackers:** Compatible Original prompts appear in the Sloth selector without adopting Original targets or triggers. Use Share existing custom prompts to publish your old custom definitions; the Original manager remains the editor for Original definitions. Summary contracts and prompts requiring custom command macros remain mode-specific. Set a linked Side Prompt's tracker interval to a positive number to review visible messages on completed replies even when automatic memory collection is off; 0 disables it. Trackers do not advance collection receipts or Hide messages.
 
-**Chat-specific books / branches:** A branch uses the character's linked books by default, just like any other chat. Chats using the same pair share memories. Expand this section under Lorebook setup to explicitly choose **Copy parent lorebooks** (only at an identical saved parent tip) or **Start with empty lorebooks** for separate memories. No automatic copying or prerequisite choice. Previously created independent books remain linked.
+**Chat-specific books / branches:** A branch uses the character's linked books by default, just like any other chat. Chats using the same pair share memories. Expand **Advanced settings → Chat and memory management → Chat-specific books / branches** to explicitly choose **Copy parent lorebooks** (only at an identical saved parent tip) or **Start with empty lorebooks** for separate memories. No automatic copying or prerequisite choice. Previously created independent books remain linked.
 
-**선택형 트래커 / 분기:** 사이드 프롬프트에서 기존 사용자 정의 프롬프트 공유 및 실행 주기(0=끄기)를 설정할 수 있습니다. 트래커는 별도 검토·저장 기록을 사용하며 메시지를 숨기지 않습니다. 분기 채팅은 별도 설정 없이 캐릭터의 연결된 로어북을 사용합니다. 기억을 분리하려면 **로어북 준비 → 채팅별 로어북 / 분기**에서 원본 로어북 복사(마지막 저장 시점) 또는 빈 로어북으로 시작을 선택하세요. 자동 복사나 강제 선택 절차는 없습니다.
+**선택형 트래커 / 분기:** 사이드 프롬프트에서 기존 사용자 정의 프롬프트 공유 및 실행 주기(0=끄기)를 설정할 수 있습니다. 트래커는 별도 검토·저장 기록을 사용하며 메시지를 숨기지 않습니다. 분기 채팅은 별도 설정 없이 캐릭터의 연결된 로어북을 사용합니다. 기억을 분리하려면 **고급 설정 → 채팅 및 기억 관리 → 채팅별 로어북 / 분기**에서 원본 로어북 복사(마지막 저장 시점) 또는 빈 로어북으로 시작을 선택하세요. 자동 복사나 강제 선택 절차는 없습니다.
 
-**Summary review AI (optional):** In Collection settings, enable Review and retry summaries. Select Summary review AI under Advanced settings → AI settings. Use collection AI inherits the current collection profile; selecting a different Memory Books or SillyTavern connection profile affects only the optional second review request. Disabled review and retained-response reuse do not trigger an extra request. A missing or failed review profile does not silently switch to another provider; original draft validation remains in place.
+**Summary review AI (optional):** Under Advanced settings → AI settings, enable Review and retry summaries and select Summary review AI. Use collection AI inherits the current collection profile; selecting a different Memory Books or SillyTavern connection profile affects only the optional second review request. Disabled review and retained-response reuse do not trigger an extra request. A missing or failed review profile does not silently switch to another provider; original draft validation remains in place.
 
-**요약 검증 AI (선택):** 수집 설정에서 요약 검증 및 재시도를 켜고, 고급 설정 → AI 설정에서 요약 검증 AI를 선택합니다. 수집 AI 사용이 기본값이며 메모리북 또는 실리태번 연결 프로필을 별도로 지정할 수 있습니다. 첫 수집 AI에는 영향을 주지 않습니다. 검증을 끄거나 보류 응답을 재사용하면 추가 요청을 하지 않습니다.
+**요약 검증 AI (선택):** 고급 설정 → AI 설정에서 요약 검증 및 재시도를 켜고, 바로 아래에서 요약 검증 AI를 선택합니다. 수집 AI 사용이 기본값이며 메모리북 또는 실리태번 연결 프로필을 별도로 지정할 수 있습니다. 첫 수집 AI에는 영향을 주지 않습니다. 검증을 끄거나 보류 응답을 재사용하면 추가 요청을 하지 않습니다.
 
 **Draft translation:** Side Prompt drafts and Memory Workshop review groups use View translation / View original. One Workshop button translates the related reason, evidence and before/after texts together in the current SillyTavern UI language. Exact translations can be reused during the same operation; oversized groups may be divided before sending. Advanced settings → Draft translation AI selects a separate profile or inherits collection AI. The preview is never saved. Reminder and mini-menu options appear only when enabled.
 
@@ -346,7 +346,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 - 책 이름은 자유! 책이 없다면 첫 수집 저장 때 만들 수 있습니다.
 - 한 권만 있다면 부족한 다른 한 권을 생성하세요.
-- 여러 AU라면 로어북 준비 → 채팅별 로어북 / 분기 → 이 채팅에만 로어북 따로 지정 <br />실리태번 분기 채팅도 기본적으로 캐릭터의 기존 로어북을 공유합니다. 기억을 따로 관리하고 싶다면 분기 채팅 로어북 설정에서 원본 로어북 복사 또는 빈 로어북으로 시작을 선택하세요. <br />원본 로어북 복사는 원본의 마지막 저장 시점과 일치하는 경우에만 가능해요. <br />자세한 조건은 ⓘ에서 확인하세요.
+- 여러 AU라면 고급 설정 → 채팅 및 기억 관리 → 채팅별 로어북 / 분기 → 이 채팅에만 로어북 따로 지정 <br />실리태번 분기 채팅도 기본적으로 캐릭터의 기존 로어북을 공유합니다. 기억을 따로 관리하고 싶다면 분기 채팅 로어북 설정에서 원본 로어북 복사 또는 빈 로어북으로 시작을 선택하세요. <br />원본 로어북 복사는 원본의 마지막 저장 시점과 일치하는 경우에만 가능해요. <br />자세한 조건은 ⓘ에서 확인하세요.
 
 <details>
 <summary><b>💡 이미 열심히 정리해 둔 로어북이 있다면?</b></summary>
@@ -367,7 +367,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 <details>
 <summary>✍️ 프롬프트와 요약 검증 (선택)</summary>
 
-- 요약 검증 및 재시도: 기본 꺼짐. 큰 누락이나 왜곡을 점검하며 AI 요청이 최대 한 번 더 발생할 수 있어요.
+- 요약 검증 및 재시도: 고급 설정 → AI 설정에서 켤 수 있으며 기본 꺼짐. 큰 누락이나 왜곡을 점검하며 AI 요청이 최대 한 번 더 발생할 수 있어요.
 - 요약 검증 AI: 고급 설정 → AI 설정에서 지정합니다. 수집 AI 사용이 기본값이며 별도 프로필을 지정할 수 있습니다. 검증 AI를 바꿔도 첫 수집 AI는 바뀌지 않아요. 보류 응답을 재사용할 때는 추가 검증 요청이 발생하지 않습니다.
 - 사용자 지정 프롬프트도 그대로 쓸 수 있습니다.
 - 프롬프트 라이브러리: 전체 보기 / 복제 / 수정 / 저장 / 이름 변경 / 호환 JSON 가져오기/내보내기.
