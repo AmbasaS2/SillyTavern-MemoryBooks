@@ -7,6 +7,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.5.0-ambasa.63 (December 2, 2026) — reviewed R4 restoration
+- Restore the compact Sloth workspace, dedicated Memory Workshop with Back navigation, collection preflight/progress/results, and inline Side Prompt workflows. Retain the established R07 writing defaults and existing persistence protections.
+- Verified 965 automated regressions, four-extension contract checks, isolated responsive layouts, and an actual SillyTavern 1.19.1 host with synthetic model responses: initial book creation, subsequent collection, source range preservation, Hide, and undo. Production Android/theme, live model quality, and long-running performance remain unverified.
+- Preserve the validated JS/CSS bundles and source map; rollback baseline is .59 at 8e9f2bf.
+
 ## v9.4.0-ambasa.40 (November 30, 2026) — visible optional chat AI selector
 - Always show the chat-specific collection AI selector in Advanced settings; disable it until the override is enabled. Keep the default collection AI in Collection settings and preserve separate profile choices.
 
