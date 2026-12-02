@@ -31,6 +31,7 @@ jobs:
           git rm -r rescue
           git rm .github/workflows/r4-reconstruct-reviewed.yml
           git add -A
+          git add -f index.build.js.map
           tree=$(git write-tree)
           echo "Verified candidate tree: $tree"
           test "$tree" = 58404792513fbdcc7be08dc76f74d385320b55e3
