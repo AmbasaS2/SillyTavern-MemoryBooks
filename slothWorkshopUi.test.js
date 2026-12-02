@@ -1,8 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {SLOTH_RECALL_CHOICES,renderWorkshopRecallField,wireWorkshopBackupPicker,wireWorkshopRecallPicker} from './slothWorkshopUi.js';
+import {SLOTH_RECALL_CHOICES,readSlothWorkshopScenes,recentSlothWorkshopScenes,renderWorkshopRecallField,wireWorkshopBackupPicker,wireWorkshopRecallPicker} from './slothWorkshopUi.js';
 const read=f=>readFileSync(new URL(f,import.meta.url),'utf8');
+test('Workshop counts saved Scenes and actual always-on flags without counting archived originals',()=>{
+    const scene=(number,fields={})=>({comment:'Scene '+number,content:'**Scene**\nA memory.\n**Result**\nIt ended.',...fields});
+    const entries={
+        1:scene(1,{constant:true,STMB_slothSceneMergedInto:{}}),
+        2:scene(2,{constant:true,STMB_slothSceneSplitArchive:{}}),
+        3:scene(3,{constant:true}),
+        4:scene(4,{constant:true,disable:true}),
+        5:scene(5,{constant:true}),
+        6:scene(6,{vectorized:true}),
+        7:scene(7,{constant:true,content:'Open event.'}),
+    };
+    const scenes=readSlothWorkshopScenes({entries});
+    assert.equal(scenes.total,4);
+    assert.deepEqual(recentSlothWorkshopScenes(scenes),[entries[5],entries[3]]);
+    assert.deepEqual(readSlothWorkshopScenes({entries:{}}),{total:0,alwaysOn:[]});
+    assert.equal(readSlothWorkshopScenes(null),null);
+});
+
 test('Workshop recall offers the shared icon choices and only the allowed modes',()=>{
     const field=renderWorkshopRecallField('older','Older Scenes',['preserve','vector','keyword'],s=>s,s=>s);
     assert.deepEqual([...field.matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),['preserve','keyword','vector']);

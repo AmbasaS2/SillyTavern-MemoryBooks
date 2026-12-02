@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { SLOTH_R07_OPENING, SLOTH_R07_CLOSING, SLOTH_R07_DISPLAY_TEXT, SLOTH_R07_LEGACY_DISPLAY_TEXT } from './slothR07Prompt.js';
+import { SLOTH_R07_OPENING, SLOTH_R07_CLOSING, SLOTH_R07_DISPLAY_TEXT, SLOTH_R07_PRE_R4_DISPLAY_TEXT, SLOTH_R07_LEGACY_DISPLAY_TEXT } from './slothR07Prompt.js';
 import { getActiveSlothSummaryPreset, getSlothSummaryPresets } from './slothSummaryPrompts.js';
 import {readFileSync} from 'node:fs';
 import {validateNexusEventPlan,stageNexusEdits,describeNexusCollectionEntry,getNexusRecallModes,stageNexusRecallSettings} from './nexusCollectionPolicy.js';
@@ -93,6 +93,13 @@ test('single collection sends the source once, reads active Nexus and only recen
     assert.doesNotMatch(calls.at(-1),/Write durable chronological Scene memories/);
     assert.match(calls.at(-1),/Reading section 1 of 4/);
     assert.equal(calls.at(-1).split('Extra custom guidance.').length,2);
+    copiedSettings.moduleSettings.slothSummaryPresets[0]={id:'copy',name:'R07 .59 copy',text:SLOTH_R07_PRE_R4_DISPLAY_TEXT};
+    preset=getActiveSlothSummaryPreset(copiedSettings);
+    await run({...opt,messages:fullSource});
+    assert.match(builtInRequest,/include that turn in both rows/);
+    assert.match(calls.at(-1),/Treat brief changes of activity as part of the same incident/);
+    assert.doesNotMatch(calls.at(-1),/include that turn in both rows/);
+    assert.match(calls.at(-1),/Reading section 1 of 4/);
     copiedSettings.moduleSettings.slothSummaryPresets[0]={id:'copy',name:'Legacy copy',text:SLOTH_R07_LEGACY_DISPLAY_TEXT};
     preset=getActiveSlothSummaryPreset(copiedSettings);
     assert.equal(preset.usesR07Writing,true);

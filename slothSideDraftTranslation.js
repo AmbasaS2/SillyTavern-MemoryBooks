@@ -44,27 +44,30 @@ export function buildWorkshopDraftTranslationPrompt(sources,locale){
     ].join('\n');
 }
 
-export function wireSideDraftTranslation({row,content,signal,labels,request,onError}) {
+export function wireSideDraftTranslation({row,content,toolbar,signal,labels,request,onError}) {
     const label=row.querySelector('.checkbox_label');
     if(!label)return;
     const doc=row.ownerDocument;
-    const heading=doc.createElement('div');
-    heading.className='stmb-sloth-side-draft-heading';
     const button=doc.createElement('button');
     button.type='button';
     button.className='menu_button whitespacenowrap stmb-sloth-side-translate';
-    label.before(heading);
-    heading.append(label,button);
+    if(toolbar)toolbar.append(button);
+    else {
+        const heading=doc.createElement('div');
+        heading.className='stmb-sloth-side-draft-heading';
+        label.before(heading);
+        heading.append(label,button);
+    }
     const translated=doc.createElement('textarea');
     translated.className='text_pole stmb-sloth-side-review stmb-sloth-side-translation';
     translated.rows=content.rows;
     translated.readOnly=true;
     translated.setAttribute('aria-label',labels.translate);
-    content.after(translated);
+    (toolbar||content).after(translated);
     let cachedSource=null,cachedText='',showing=false,pending=false;
     const view=value=>{
         showing=value;
-        content.hidden=value;
+        content.hidden=value&&!toolbar;
         translated.hidden=!value;
         button.textContent=value?labels.original:labels.translate;
         button.setAttribute('aria-pressed',String(value));

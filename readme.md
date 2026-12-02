@@ -116,7 +116,9 @@ Tap the collection icon → **Collect memories**, use **Collect memories** in se
 /nextmemory
 ```
 
-Confirm the source range and message count before starting manual collection. The AI identifies completed events and necessary Nexus changes. Validated results save directly, without a plan approval popup. Unfinished or unverified source remains available. Inspect stored content and edit it in World Info or Lorebook Manager.
+Open **Collect memories** from the Sloth home or the mini menu. Confirm the source range, count, destination, AI profile, summary prompt, and Hide policy. Use **One-time collection request** for details you want to retain in this collection. Leave it blank to use the usual instructions.
+
+The progress view shows source preparation, memory writing, and verified saving. You can cancel before saving starts. The result shows saved Scenes and Nexus changes, remaining messages, and the verified Hide outcome. Expand a Scene to read the stored text. Successful results save directly. Use the recovery action when a stored response is available.
 
 ### 🦥 Memory Books mini menu
 
@@ -128,7 +130,7 @@ Tap the collection icon next to the chat input to access these five actions with
 - **Collect a range:** enter a message range (e.g. 120-145) or use the marked scene. Already collected messages are skipped. `/scenememory 120-145`
 <img src="assets/readme/mobile/ui-sloth-mini-range.svg" width="440" alt="Confirm collection range and collect a range" />
 
-- **Side Prompts:** update only the configured side prompts. Choose a chat message range or a saved Scene → check prompts → review and approve drafts. `/sideprompt 120-145`
+- **Side Prompts:** select a chat range or saved Scene and the linked prompts to run. Review or edit the generated drafts, optionally view their translations, then save the selected drafts. The same workflow is available inside **Side Prompts** in settings, next to the editor and destination settings. `/sideprompt 120-145`
 
 <img src="assets/readme/mobile/ui-sloth-mini-side.svg" width="440" alt="Choose Side Prompts" />
 
@@ -179,7 +181,7 @@ Existing person-specific Nexus entries can be copied without an AI request. Mixe
 
 ## 🧰 Memory Workshop — saved memories need attention?
 
-Expand **Memory Workshop** below Advanced settings. No need to leave it open.
+Open the **Memory Workshop** tab. The overview displays both linked books, the Scene count and the latest always-on Scenes. Open a stored Scene to read its body, or start **Analyze and organize memories** from the overview.
 
 <img src="assets/readme/final/ko/ko-medium-ui-workshop-overview-v53-unified-440.svg" width="440" alt="memory workshop" />
 
@@ -406,7 +408,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 ## ② 기억 수집하기
 
-입력창의 수집 아이콘 → <b>기억 수집</b>을 선택하거나 설정 하단의 <b>기억 수집</b> 버튼을 누르세요.
+입력창 옆 메모리북 아이콘에서 <b>기억 수집</b>을 선택하거나 Sloth의 <b>기본</b> 탭에서 <b>기억 수집</b>을 누르세요.
 
 또는 입력창에 명령어 입력!
 
@@ -414,7 +416,9 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 /nextmemory
 ```
 
-<b>수집 범위와 메시지 수를 확인하면 알아서 수집합니다.</b>
+**기억 수집**에서 범위, 메시지 수, 대상 로어북, 수집 AI, 요약 프롬프트와 Hide 설정을 확인합니다. 이번에 남기고 싶은 내용이 있으면 **이번 수집 요청**에 입력합니다. 비워 두면 평소 요약 지침을 따릅니다.
+
+진행 화면에서 원문 준비, 기억 작성, 저장 및 결과 확인 단계를 볼 수 있습니다. 저장 시작 전에는 취소할 수 있습니다. 결과에서 저장된 Scene과 Nexus 변경, 남은 메시지, 실제 Hide 결과를 확인하고 Scene 제목을 펼쳐 저장된 전문을 읽을 수 있습니다. 보관된 응답이 있으면 결과 화면에서 복구로 들어갈 수 있습니다.
 
 완료 사건 → Memory에 저장
 
@@ -428,11 +432,11 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 <img src="assets/readme/final/ko/ko-medium-ui-sloth-mini-menu-440-blue.svg" width="440" alt="메모리북 미니 메뉴" />
 
 - <b>기억 수집:</b> 기억을 정리하고 싶을 때 수집 범위와 메시지 수를 확인하세요. <br />AI가 미수집 원문에서 완료된 사건을 찾아 저장하고 진행 중인 사건은 다음 수집을 위해 남겨 둡니다. 명령어는 <code>/nextmemory</code>
-- <b>부분 수집:</b> 특정 사건만 수집하고 싶다면 메시지 범위(예: 120-145)를 입력하거나 표시한 장면을 사용하세요. 이미 수집한 메시지는 제외합니다. 명령어는 <code>/scenememory 120-145</code>
+- <b>구간 수집:</b> 특정 사건만 수집하고 싶다면 메시지 범위(예: 120-145)를 입력하거나 표시한 장면을 사용하세요. 이미 수집한 메시지는 제외합니다. 명령어는 <code>/scenememory 120-145</code>
 
-<img src="assets/readme/final/ko/ko-medium-ui-sloth-mini-range-440-blue.svg" width="440" alt="기억 수집과 부분 수집" />
+<img src="assets/readme/final/ko/ko-medium-ui-sloth-mini-range-440-blue.svg" width="440" alt="기억 수집과 구간 수집" />
 
-- <b>사이드 프롬프트:</b> 일기나 명대사 등 설정해 둔 사이드 프롬프트만 따로 실행할 때 사용합니다. <br />채팅 메시지 범위 또는 저장된 Scene 선택 → 실행할 프롬프트 체크 → 초안 확인 및 승인! <br /><b>(번역문 보기 / 원문 보기로 초안도 번역해서 확인 가능합니다!)</b><br />명령어는 <code>/sideprompt 120-145</code>
+- <b>사이드 프롬프트:</b> 채팅 메시지 범위 또는 저장된 Scene을 선택해 연결한 프롬프트를 실행합니다. 초안을 확인하거나 편집하고, 필요하면 번역문을 펼쳐 본 뒤 선택한 초안을 저장합니다. 설정창의 **사이드 프롬프트**에서도 편집, 저장 대상 설정, 실행까지 할 수 있습니다. 명령어는 <code>/sideprompt 120-145</code>
 
 <img src="assets/readme/final/ko/ko-medium-ui-sloth-mini-side-440-blue.svg" width="440" alt="사이드 프롬프트 실행" />
 
@@ -537,12 +541,12 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 ## ④ 메모리북을 통해 저장한 로어북을 정리시키고 싶다면? 기억 정비소!
 
-고급 설정 아래 → <b>기억 정비소</b>
+설정 상단의 <b>기억 정비소</b> 탭을 엽니다. 기억 편집, Scene 정비, 로어북 관리, 기록 및 복구에서 작업을 선택할 수 있습니다.
 <img src="assets/readme/final/ko/ko-medium-ui-workshop-overview-v53-unified-440.svg" width="440" alt="기억 정비소 전체 메뉴" />
 
-<b>🔎 기억 현황 (정리 전 현상태 확인하기)</b>
+<b>🔎 기억 개요</b>
 
-<img src="assets/readme/final/ko/ko-medium-ui-memory-overview-440.svg" width="440" alt="기억 현황과 저장 번역" />
+<img src="assets/readme/final/ko/ko-medium-ui-memory-overview-440.svg" width="440" alt="기억 개요와 저장 번역" />
 
 저장된 기억의 크기와 상시 설정 토큰, 역할별 분량, 큰 항목과 동일 문단을 한눈에 확인하세요. <br />제목을 선택하면 현재 본문과 호환 확장의 저장 번역도 읽을 수 있습니다.
 
@@ -606,7 +610,7 @@ AI 기억 분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후
 
 - <b>나뉜 사건 합치기:</b> 이어지는 완료 사건을 한 기록으로
 - <b>한 기억을 사건별로 나누기:</b> 한 기록에 여러 사건이 섞였을 때
-- <b>사건 짧게 줄이기:</b> 유독 긴 사건을 골라 정리
+- <b>사건 줄이기:</b> 긴 Scene을 골라 줄인 뒤 원문과 비교합니다. 필요하면 초안을 편집하고 저장할 수 있습니다.
 
 필요한 사건만 선택 → 변경안 확인 → 승인
 

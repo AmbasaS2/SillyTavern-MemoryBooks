@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {SLOTH_NPC_RECORDS_ID,canBindSlothNpcBook,isSlothNpcBoundBook,getSlothNpcBookOptionsGuard} from './slothNpcRecords.js';
 
-const read=name=>readFileSync(new URL('./'+name,import.meta.url),'utf8');
+const read=name=>readFileSync(new URL('./'+name,import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const clone=value=>JSON.parse(JSON.stringify(value));
 const slice=(source,start,end)=>{
     const a=source.indexOf(start),b=source.indexOf(end,a+start.length);

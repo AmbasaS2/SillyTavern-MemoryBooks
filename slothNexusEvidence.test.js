@@ -32,6 +32,15 @@ test('evidence is selected by risk and structural scope, not all edits',()=>{
     assert.doesNotThrow(()=>assertSlothNexusEvidence({...core,evidence:[{messageId:4,quote:'agreed to be partners'}]},nexus,source));
     assert.throws(()=>assertSlothNexusEvidence({...core,evidence:[{messageId:5,quote:'agreed to be partners'}]},nexus,source),/does not match/);
 });
+
+test('typographic quote normalization stays confined to the cited original message',()=>{
+    const originals=new Map([[4,'“They’ll be partners.”\nMina agreed.'],[5,'Something else.']]);
+    const evidence=(messageId,quote)=>[{messageId,quote}];
+    const quote='"They\'ll be partners." Mina agreed.';
+    assert.doesNotThrow(()=>assertSlothNexusEvidence({...core,evidence:evidence(4,quote)},nexus,originals,4));
+    assert.throws(()=>assertSlothNexusEvidence({...core,evidence:evidence(5,quote)},nexus,originals,4),/does not match/);
+    assert.throws(()=>assertSlothNexusEvidence({...core,evidence:evidence(4,quote.replace('be partners','never be partners'))},nexus,originals,4),/does not match/);
+});
 test('new sensitive failures remain pending independently and legacy drafts retain their old contract',()=>{
     const text=readFileSync(new URL('./nexusCollectionAI.js',import.meta.url),'utf8');
     const section=(a,b)=>text.slice(text.indexOf(a),text.indexOf(b,text.indexOf(a)));
