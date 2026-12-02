@@ -1,0 +1,34 @@
+name: Build Memory Books home and Advanced settings distribution
+on:
+  push:
+    branches: [codex/stmb-home-advanced-layout]
+permissions:
+  contents: write
+jobs:
+  build:
+    if: github.repository == 'AmbasaS2/SillyTavern-MemoryBooks'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: git apply --check -- .github/workflows/build-home-advanced-once.patch
+      - run: git apply -- .github/workflows/build-home-advanced-once.patch
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: node --check index.build.js
+      - run: node --test
+      - name: Record build hashes
+        run: sha256sum index.build.js index.build.js.map
+      - name: Commit the complete JavaScript distribution
+        run: |
+          git add -- index.build.js index.build.js.map USER_GUIDE.md index.js manifest.json memoryBooksMode.js memoryBooksMode.test.js nexusSlothUI.test.js readme.md templates.js
+          git diff --cached --quiet && exit 1
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Build Memory Books UI bundle with complete source map'
+          git push origin HEAD:refs/heads/codex/stmb-home-advanced-layout
+
+
