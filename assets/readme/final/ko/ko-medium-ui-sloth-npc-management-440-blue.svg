@@ -11,7 +11,7 @@
 <text x="26" y="202" font-size="16" font-weight="650" fill="#24313b">기억 정비소</text>
 <rect x="26" y="212" width="428" height="28" rx="5" fill="#ffffff" stroke="#d6dfe5"/>
 <path d="M39 220h17v12H39z M43 223h5m-5 3h8m-8 3h8" stroke="#4c79a8" fill="none" stroke-width="1.4"/>
-<text x="66" y="231" font-size="14" font-weight="600" fill="#24313b">NPC 정리하기</text>
+<text x="66" y="231" font-size="14" font-weight="600" fill="#24313b">NPC 정리</text>
 <path d="M240 255v17m-6-6 6 6 6-6" stroke="#4c79a8" stroke-width="2" fill="none" stroke-linecap="round"/>
 <rect x="12" y="282" width="456" height="351" rx="10" fill="#ffffff" stroke="#d6dfe5"/>
 <text x="26" y="313" font-size="18" font-weight="650" fill="#24313b">NPC 정리하기</text><text x="450" y="313" text-anchor="end" font-size="22" fill="#63727e">×</text>

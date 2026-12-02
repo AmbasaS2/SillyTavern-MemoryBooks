@@ -96,7 +96,7 @@ Latest three eligible completed Scenes stay always-on; older managed Scenes rota
 <details>
 <summary>Collection and Hide</summary>
 
-Normal collection has no plan approval popup. Default one request per source chunk; optional review can add one. Validated results save; unfinished/unverified source stays. Retained responses may be safely reused. Hide is opt-in, only for verified saved ranges. The same Hide and recent-message settings apply to manual and automatic collection. Hide does not delete chat.
+Normal collection has no plan approval popup. The preflight offers a one-time request; progress shows preparation, writing and verified saving, and the result shows saved Scenes, Nexus changes, Hide and remaining messages. Default one request per source chunk; optional review can add one. Validated results save; unfinished/unverified source stays. Retained responses may be safely reused. Hide is opt-in, only for verified saved ranges. The same Hide and recent-message settings apply to manual and automatic collection. Hide does not delete chat.
 
 </details>
 
@@ -104,17 +104,21 @@ Normal collection has no plan approval popup. Default one request per source chu
 
 <img src="../assets/readme/final/en/ui-sloth-mini-menu.svg" width="440" alt="Memory Books mini menu" />
 
-- **Collect memories:** check the source range and message count, then start the normal collection.
-- **Partial collection:** collect a specific message range (such as 120–145) or marked Scene. Already collected messages are excluded.
+- **Collect memories:** confirm the range, count, destination, AI, summary prompt and Hide setting. Optionally enter a one-time request, then start collection.
+- **Collect a range:** collect a specific message range (such as 120–145) or marked Scene. Already collected messages are excluded.
 
-<img src="../assets/readme/final/en/ui-sloth-mini-range.svg" width="440" alt="Partial collection and source range" />
+<img src="../assets/readme/final/en/ui-sloth-mini-range.svg" width="440" alt="Collect a range and source range" />
 
-- **Side Prompts:** choose chat messages or a stored Scene, select the prompts, review and approve the drafts.
+<img src="../assets/readme/mobile/ui-collection-result-r4.svg" width="440" alt="Collection progress and result" />
+
+- **Side Prompts:** choose chat messages or a stored Scene, select prompts, then review, edit, optionally translate and save selected drafts. The settings section supports the same workflow inline.
 
 <img src="../assets/readme/final/en/ui-sloth-mini-side.svg" width="440" alt="Side Prompt selection" />
 
+<img src="../assets/readme/mobile/ui-side-inline-r4.svg" width="440" alt="Inline Side Prompt run and draft review" />
+
 - **Set collection start:** choose the message where future normal collection begins. Earlier messages are not marked collected or hidden.
-- **Clear collection boundary:** clears only the manually chosen start; existing memories and verified collection records remain intact.
+- **Clear collection start:** clears only the manually chosen start; existing memories and verified collection records remain intact.
 
 <img src="../assets/readme/final/en/ui-sloth-mini-boundary.svg" width="440" alt="Set or clear the collection start" />
 
@@ -127,24 +131,24 @@ Automatic collection is off by default. Set a token interval (default 50,000) or
 
 Hide is off by default; recent collected messages to keep visible defaults to 0. Manual and automatic collection use the same Hide settings. Only verified saved messages may be hidden. Uncollected messages remain visible, and hiding is not deletion.
 
-Commands: /nextmemory (collect), /scenememory 120-145 (partial collection), /sideprompt 120-145 (Side Prompts), /stmb-set-highest 119 (start at 120), /stmb-set-highest none (clear manual start). Registering previous summary coverage is a separate Workshop feature.
+Commands: /nextmemory (collect), /scenememory 120-145 (range collection), /sideprompt 120-145 (Side Prompts), /stmb-set-highest 119 (start at 120), /stmb-set-highest none (clear manual start). Registering previous summary coverage is a separate Workshop feature.
 
-Diary, NPC Directory, Memorable Quotes and custom Side Prompts can use their own destination and injection mode (No injection by default). Review, edit and approve drafts. Automatic memory collection does not run these follow-ups; individual Side Prompt trackers can run independently (0 disables them) without collecting Scenes or hiding chat. Connect an existing NPC book or use Memory Workshop → Manage NPCs to organize person-specific records. Normal collection does not create an NPC book; use the NPC records Side Prompt for later updates. Collection, optional review, Workshop and draft translation may use separate AI profiles. Draft translation follows the SillyTavern UI language and translates a proposal's related texts together.
+Diary, NPC Directory, Memorable Quotes and custom Side Prompts can use their own destination and injection mode (No injection by default). Review, edit and approve drafts. Automatic memory collection does not run these follow-ups; individual Side Prompt trackers can run independently (0 disables them) without collecting Scenes or hiding chat. Connect an existing NPC book or use Memory Workshop → Organize NPCs to organize person-specific records. Normal collection does not create an NPC book; use the NPC records Side Prompt for later updates. Collection, optional review, Workshop and draft translation may use separate AI profiles. Draft translation follows the SillyTavern UI language and translates a proposal's related texts together.
 
 </details>
 
 <details>
 <summary>Memory Workshop and undo</summary>
 
-Extensions → Memory Books → Memory Workshop below Advanced settings.
+Extensions → Memory Books → Current memory → Memory Workshop on the Sloth home. Use Back to return.
 
 - Memory overview: read-only stored sizes, always-on token estimates, role sizes and duplicate paragraphs.
-- AI memory review and cleanup: approve selected exact duplicate removal or Core-to-Anchor proposals. Moved Anchor memories may not be injected every turn.
+- Analyze and clean up: approve selected exact duplicate removal or Core-to-Anchor proposals. Moved Anchor memories may not be injected every turn.
 - Scene maintenance: merge, split or shorten selected events. Back up original memories and review the proposals; unverifiable source ranges may restrict the operation.
-- Change existing injection: select allowed recall modes by role and review the changes; the latest three completed Scenes remain always-on.
-- Undo latest collection: restore the last verified collection and eligible messages hidden by it. External edits or changed linkage may block undo. Automatic rollback after verified tail deletion is separate and off by default.
-- Undo memory revision: undo the latest revision for this story, without choosing a backup file. Later lorebook changes may block restoration.
-- Recent collection statistics (Collection settings): last 30 collections in this browser, including AI usage, cost, duration, saves and recovery. The two memory books are not an atomic save, so keep backups.
+- Change memory injection: select allowed recall modes by role and review the changes; the latest three completed Scenes remain always-on.
+- Undo collection: restore the last verified collection and eligible messages hidden by it. External edits or changed linkage may block undo. Automatic rollback after verified tail deletion is separate and off by default.
+- Undo revision: undo the latest revision for this story, without choosing a backup file. Later lorebook changes may block restoration.
+- Collection statistics (also on the home and in Collection settings): last 30 collections in this browser, including AI usage, cost, duration, saves and recovery. The two memory books are not an atomic save, so keep backups.
 
 </details>
 
@@ -165,7 +169,7 @@ Memory Books works independently for this feature.
 
 View translation shows the reason, before and after together; saves use the original-language draft. Memory Books saves approved revisions to the actual lorebooks. Jev uses the current saved memories under existing activation and budget rules; WorldInfo Info checks actual injection and Lorebook Manager reads the updated text. Saved translations must still match the source.
 
-Undo the latest revision through Memory Workshop → Undo memory revision. No separate backup download is required, and undo does not call AI. Later lorebook changes may block restoration. Chat history and unchecked memories stay unchanged.
+Undo the latest revision through Memory Workshop → Undo revision. No separate backup download is required, and undo does not call AI. Later lorebook changes may block restoration. Chat history and unchecked memories stay unchanged.
 
 See [Memory Books](https://github.com/AmbasaS2/SillyTavern-MemoryBooks) for the detailed Workshop guide.
 
@@ -347,8 +351,8 @@ https://github.com/AmbasaS2/lore-manager
 <summary>💡 기존 로어북이나 여러 AU를 쓰는 분만</summary>
 
 - 한 권만 있으면 부족한 책을 지정하거나 첫 수집 저장 때 생성할 수 있습니다.
-- 같은 캐릭터의 여러 AU는 <b>이 채팅에만 로어북 따로 지정</b> 체크. 분기 채팅은 기본적으로 기존 책을 공유하므로 따로 관리하려면 원본 로어북 복사(마지막 저장 시점 일치 조건) 또는 빈 로어북으로 시작을 선택하세요.
-- 기존 수동 요약을 이어받을 때는 기억 정비소 → 기존 요약 범위 등록에서 이미 저장한 원문 범위만 등록합니다. 예: <code>0-18, 22-25</code>. 기존 STMB\_start/end만으로 수집 완료나 최근 Scene 회전이 보장되는 것은 아닙니다. 시작점 지정과는 다른 기능이에요.
+- 같은 캐릭터의 여러 AU는 고급 설정 → 채팅 및 기억 관리 → 채팅별 로어북 / 분기에서 <b>이 채팅에만 로어북 따로 지정</b>을 선택하세요. 분기 채팅은 기본적으로 기존 책을 공유하므로 따로 관리하려면 원본 로어북 복사(마지막 저장 시점 일치 조건) 또는 빈 로어북으로 시작을 선택하세요.
+- 기존 수동 요약을 이어받을 때는 기억 정비소 → 요약 범위 등록에서 이미 저장한 원문 범위만 등록합니다. 예: <code>0-18, 22-25</code>. 기존 STMB\_start/end만으로 수집 완료나 최근 Scene 회전이 보장되는 것은 아닙니다. 시작점 지정과는 다른 기능이에요.
 - Nexus의 Core Memory와 Current Continuity는 기본 상시, Anchor(기존 LT)와 NPC는 기존 상세 방식(보통 벡터). 주입 설정에서 각 역할을 선택하고 기존 Nexus 항목 변경은 정비소에서 적용합니다. 관리되는 이전 Scene은 다음 수집 때 호출 방식이 갱신됩니다.
 - 벡터는 실리태번 벡터 저장소 설정이 필요합니다.
 - 모드와 탭은 별개이며 그룹 채팅은 기존 메모리북 모드입니다.
@@ -463,7 +467,7 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 
 기억을 요약하고 싶을 때 <br /><i>입력창 옆 메모리북 아이콘 → </i><i><b>기억 수집</b></i><i>을 선택</i>
 
-수집 범위와 메시지 수를 확인하고 요약하세요!<br />AI가 미수집 원문에서 완료된 사건을 찾아 저장하고, 진행 중인 사건은 다음 수집을 위해 남겨 둡니다.
+수집 범위와 메시지 수, 대상 로어북, 수집 AI, 요약 프롬프트 및 Hide 설정을 확인하세요. 이번에만 반영할 내용은 이번 수집 요청에 입력합니다. 진행 화면에서 원문 준비 → 기억 작성 → 저장 및 결과 확인을 볼 수 있고, 결과에서 저장한 Scene과 Nexus 변경, 실제 Hide 범위, 남은 원문을 확인합니다. AI가 완료된 사건을 저장하고 진행 중인 사건은 다음 수집을 위해 남겨 둡니다.
 
 <img src="../assets/readme/final/ko/ko-medium-memory-books-workflow-mobile-440-blue.svg" width="440" alt="롤플 → 기억 수집 → 다시 롤플" />
 
@@ -474,17 +478,21 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 
 <img src="../assets/readme/final/ko/ko-medium-ui-sloth-mini-menu-440-blue.svg" width="440" alt="메모리북 미니 메뉴" />
 
-- <b>기억 수집:</b> 수집 범위와 메시지 수를 확인한 뒤 시작하는 기본 수집
-- <b>부분 수집:</b> 특정 메시지 범위(예: 120-145) 또는 표시한 장면만 수집. 이미 수집한 메시지는 제외합니다
+- <b>기억 수집:</b> 범위, 메시지 수, 대상 로어북, 수집 AI, 요약 프롬프트와 Hide 설정을 확인하고 필요하면 이번 수집 요청을 입력한 뒤 시작합니다.
+- <b>구간 수집:</b> 특정 메시지 범위(예: 120-145) 또는 표시한 장면만 수집. 이미 수집한 메시지는 제외합니다
 
-<img src="../assets/readme/final/ko/ko-medium-ui-sloth-mini-range-440-blue.svg" width="440" alt="기억 수집과 부분 수집" />
+<img src="../assets/readme/final/ko/ko-medium-ui-sloth-mini-range-440-blue.svg" width="440" alt="기억 수집과 구간 수집" />
 
-- <b>사이드 프롬프트:</b> 채팅 메시지 범위 또는 저장된 Scene 선택 → 실행할 프롬프트 체크 → 초안 확인 및 승인
+<img src="../assets/readme/final/ko/ko-medium-ui-collection-result-r4-440.svg" width="440" alt="수집 진행과 결과" />
+
+- <b>사이드 프롬프트:</b> 채팅 메시지 범위 또는 저장된 Scene 선택 → 실행할 프롬프트 체크 → 초안 확인·편집·번역 → 선택 저장. 설정의 사이드 프롬프트에서도 같은 작업을 인라인으로 실행할 수 있습니다.
 
 <img src="../assets/readme/final/ko/ko-medium-ui-sloth-mini-side-440-blue.svg" width="440" alt="사이드 프롬프트 실행" />
 
+<img src="../assets/readme/final/ko/ko-medium-ui-side-inline-r4-440.svg" width="440" alt="사이드 프롬프트 인라인 실행 및 초안" />
+
 - <b>수집 시작점 지정:</b> 이후 일반 수집을 시작할 메시지 번호 지정<br />이전 메시지를 수집 완료로 표시하거나 숨기지 않습니다.
-- <b>수집 경계 초기화:</b> 수동 지정한 시작점만 초기화<br />기존 기억과 실제 수집 기록은 그대로입니다.
+- <b>수집 시작점 해제:</b> 수동 지정한 시작점만 초기화<br />기존 기억과 실제 수집 기록은 그대로입니다.
 
 <img src="../assets/readme/final/ko/ko-medium-ui-sloth-mini-boundary-440-blue.svg" width="440" alt="수집 시작점과 경계 초기화" />
 
@@ -497,7 +505,7 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 
 /hide 처리는 고급 설정 → 채팅 및 기억 관리에서 켭니다. (기본 꺼짐, 남길 최근 수집 메시지 수 기본 0)<br />최신 메모리북에서는 수동 수집과 자동 수집 모두 같은 숨김 설정을 적용합니다. 검증 및 저장된 메시지만 숨기며 채팅 삭제가 아닙니다. 아직 수집하지 않은 원문은 그대로 남겨 둡니다.
 
-명령어로도 같은 기능을 사용할 수 있습니다. <code>/nextmemory</code> (기억 수집), <code>/scenememory 120-145</code> (부분 수집), <code>/sideprompt 120-145</code> (사이드 프롬프트), <code>/stmb-set-highest 119</code> (120번부터 수집), <code>/stmb-set-highest none</code> (수동 시작점 해제). 시작점 지정은 기존 요약 범위 등록과 다릅니다.
+명령어로도 같은 기능을 사용할 수 있습니다. <code>/nextmemory</code> (기억 수집), <code>/scenememory 120-145</code> (구간 수집), <code>/sideprompt 120-145</code> (사이드 프롬프트), <code>/stmb-set-highest 119</code> (120번부터 수집), <code>/stmb-set-highest none</code> (수동 시작점 해제). 시작점 지정은 요약 범위 등록과 다릅니다.
 </details>
 
 <details>
@@ -505,23 +513,23 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 
 - 자동 수집: 기본 꺼짐. 토큰(기본 50,000) 또는 메시지(기본 50개) 간격을 정하면 두 기억 책이 연결된 채팅에서 답변 종료 후 수집합니다.
 - 사이드 프롬프트: Diary, NPC Directory, Memorable Quotes 등 내장 또는 사용자 프롬프트를 선택하고 대상 책과 주입 방식을 지정합니다. 기본 미주입이며 초안을 확인, 편집, 승인합니다. 자동 기억 수집 자체는 사이드 프롬프트를 후속 실행하지 않지만, 각 사이드 프롬프트의 트래커는 독립적으로 자동 실행할 수 있습니다(0 = 끄기). 트래커만 실행할 때 Scene 수집이나 Hide는 하지 않습니다.
-- NPC 관리(선택): 기존 NPC 로어북을 연결하거나 기억 정비소 → NPC 정리하기에서 인물별 기록을 정리할 수 있습니다. 일반 기억 수집만으로 별도 NPC 책이 자동 생성되지는 않습니다. 이후 갱신은 사이드 프롬프트에서 NPC 기록을 선택해 실행하세요.
+- NPC 관리(선택): 기존 NPC 로어북을 연결하거나 기억 정비소 → NPC 정리에서 인물별 기록을 정리할 수 있습니다. 일반 기억 수집만으로 별도 NPC 책이 자동 생성되지는 않습니다. 이후 갱신은 사이드 프롬프트에서 NPC 기록을 선택해 실행하세요.
 - AI 프로필은 수집, 선택 검증, 기억 정비소, 초안 번역 용도로 따로 지정할 수 있습니다. 초안 번역은 실리태번 UI 언어를 따르며, 기억 정비소에서는 제안당 버튼 하나로 관련 내용을 함께 번역합니다. 자세한 설정은 메모리북 설명서 ①, ③번과 NPC 관리 부분을 참고하세요.
 </details>
 
 <details>
 <summary>💡 기억이 쌓였거나 수집을 되돌리고 싶다면? 기억 정비소</summary>
 
-확장 메뉴 → 메모리 북 → 고급 설정 아래 기억 정비소.
+확장 메뉴 → 메모리 북 → Sloth 기본 화면 → 현재 기억 → 기억 정비소. 뒤로 버튼으로 기본 화면에 돌아갑니다.
 
-- 기억 현황: 저장 분량, 상시 설정 토큰, 역할별 분량, 중복 문단 등을 읽기 전용으로 확인합니다.
-- AI 기억 분석 및 정리: 중복 문단 제거, Core → Anchor 이동 등 제안을 보고 원하는 변경만 승인합니다. Anchor로 옮기면 상시 주입되지 않을 수 있어요.
+- 기억 개요: 저장 분량, 상시 설정 토큰, 역할별 분량, 중복 문단 등을 읽기 전용으로 확인합니다.
+- 분석 및 정리: 중복 문단 제거, Core → Anchor 이동 등 제안을 보고 원하는 변경만 승인합니다. Anchor로 옮기면 상시 주입되지 않을 수 있어요.
 - 기억 조작: 원하는 설정을 입력하면 관련 Nexus / Memory / 연결된 NPC 기록의 수정안을 제안합니다. 승인한 항목만 변경합니다. 자세한 사용 순서는 아래 기억 조작 항목을 참고하세요.
-- 사건 정비: 사건 합치기/나누기/줄이기를 필요한 항목에만 적용합니다. 원본 백업 후 변경안을 확인하세요. 원문과 범위를 검증할 수 없는 경우 제한됩니다.
-- 기존 기억 주입 방식 변경: 역할별 아이콘 선택기에서 원하는 주입 방식을 지정하고 변경 내용을 검토합니다. 최근 완료 Scene 3개는 상시 주입을 유지하며, 본문과 신규 항목 기본값은 그대로입니다.
-- 마지막 수집 되돌리기: 마지막으로 검증 및 저장된 수집과 해당 수집에서 숨긴 메시지를 조건에 따라 복원합니다. 외부 수정이나 연결 변경 등으로 제한될 수 있어요. 메시지 삭제 시 자동 롤백은 별도 선택 기능(기본 꺼짐)입니다.
-- 기억 조작 되돌리기: 해당 서사의 마지막 기억 조작을 파일 선택 없이 복원합니다. 이후 로어북이 변경되면 제한됩니다. 마지막 수집 되돌리기와는 별개입니다.
-- 수집 설정 → 최근 수집 통계: 최근 30회의 수집 AI 사용량, 비용, 시간, 저장 및 복구 결과를 현재 브라우저에서 확인합니다. 두 기억 책의 저장이 한 번에 성공하거나 취소되는 원자적 저장은 아니므로 별도 백업을 권장합니다.
+- Scene 정비: 사건 합치기/나누기/줄이기를 필요한 항목에만 적용합니다. 원본 백업 후 변경안을 확인하세요. 원문과 범위를 검증할 수 없는 경우 제한됩니다.
+- 기억 주입 변경: 역할별 아이콘 선택기에서 원하는 주입 방식을 지정하고 변경 내용을 검토합니다. 최근 완료 Scene 3개는 상시 주입을 유지하며, 본문과 신규 항목 기본값은 그대로입니다.
+- 수집 되돌리기: 마지막으로 검증 및 저장된 수집과 해당 수집에서 숨긴 메시지를 조건에 따라 복원합니다. 외부 수정이나 연결 변경 등으로 제한될 수 있어요. 메시지 삭제 시 자동 롤백은 별도 선택 기능(기본 꺼짐)입니다.
+- 조작 되돌리기: 해당 서사의 마지막 기억 조작을 파일 선택 없이 복원합니다. 이후 로어북이 변경되면 제한됩니다. 마지막 수집 되돌리기와는 별개입니다.
+- 기억 정비소 → 수집 통계 (기본 화면 및 수집 설정에서도 접근): 최근 30회의 수집 AI 사용량, 비용, 시간, 저장 및 복구 결과를 현재 브라우저에서 확인합니다. 두 기억 책의 저장이 한 번에 성공하거나 취소되는 원자적 저장은 아니므로 별도 백업을 권장합니다.
 
 세부 사용법은 메모리북 설명서 ④\~⑤번을 참고하세요.
 </details>
@@ -531,7 +539,7 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 
 기억 조작은 메모리북 단독으로 사용할 수 있습니다.
 
-<img src="../assets/readme/final/ko/ko-medium-ui-retcon-location-v53-unified-440.svg" width="440" alt="기억 분석에서 기억 조작 선택" />
+<img src="../assets/readme/final/ko/ko-medium-ui-retcon-location-v53-unified-440.svg" width="440" alt="기억 편집에서 기억 조작 선택" />
 
 <img src="../assets/readme/final/ko/ko-medium-ui-retcon-input-v53-unified-440.svg" width="440" alt="기억 조작 입력 화면" />
 
@@ -554,7 +562,7 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 - 월드인포인포: 수정한 기억이 실제 주입됐는지 확인합니다.
 - 로어북 매니저: 수정된 로어북 본문을 서재에서 열람합니다. 기존 번역은 원문 변경 여부를 확인하세요.
 
-<b>잘못 조작했다면?</b> 기억 정비소 → 기억 조작 되돌리기 → 확인. 파일 선택 없이 해당 서사의 마지막 조작 한 건을 복원합니다. 이후 로어북이 변경되면 제한될 수 있으며 AI 호출은 없어요.
+<b>잘못 조작했다면?</b> 기억 정비소 → 조작 되돌리기 → 확인. 파일 선택 없이 해당 서사의 마지막 조작 한 건을 복원합니다. 이후 로어북이 변경되면 제한될 수 있으며 AI 호출은 없어요.
 
 채팅 원문과 선택하지 않은 기억은 그대로입니다.
 
@@ -691,7 +699,7 @@ Jev 주입 예산과 Jev AI 사용량도 별도로 볼 수 있어요. <br />Jev 
 - STLO의 선택형 Jev
 - 로어북 매니저의 새 AI 번역/AI 수정/키워드 추천
 
-기본 예산 관리, 수집 통계/기억 현황 열람, 월드인포인포, 서재 및 저장 번역 열람은 별도 AI 요청 없이 쓸 수 있습니다. 기존 벡터 제공자 사용량은 별도입니다. AI에 대화/로어가 전달될 수 있으며 보고값, 추정값, 실제 청구액은 구분합니다.
+기본 예산 관리, 수집 통계/기억 개요 열람, 월드인포인포, 서재 및 저장 번역 열람은 별도 AI 요청 없이 쓸 수 있습니다. 기존 벡터 제공자 사용량은 별도입니다. AI에 대화/로어가 전달될 수 있으며 보고값, 추정값, 실제 청구액은 구분합니다.
 
 <b>백업</b>
 
