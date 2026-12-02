@@ -153,3 +153,22 @@ test('edge alignment clamps only when necessary and follows changed toolbar with
     assert.equal(f.frames.size,0);
     assert.equal(f.timers.size,0);
 });
+
+test('active state toggles on the closed composer without polling, survives opening, and clears when finished',t=>{
+    const f=fixture(t);
+    assert.equal(f.trigger.getAttribute('aria-busy'),'false');
+    f.setStatus({label:'Collect',text:'Working',startedAt:Date.now(),cancellable:true});
+    assert.equal(f.trigger.classList.contains('stmb-mini-busy'),true);
+    assert.equal(f.trigger.getAttribute('aria-busy'),'true');
+    assert.equal(f.timers.size,0);
+    assert.equal(f.frames.size,0);
+    assert.equal(f.doc.count('pointerdown'),0);
+    f.trigger.emit('click');
+    assert.equal(f.body.find('stmb-mini-cancel').hidden,false);
+    f.setStatus(null);
+    assert.equal(f.trigger.classList.contains('stmb-mini-busy'),false);
+    assert.equal(f.trigger.getAttribute('aria-busy'),'false');
+    assert.equal(f.timers.size,0);
+    f.menu.close();
+    assert.equal(f.frames.size,0);
+});

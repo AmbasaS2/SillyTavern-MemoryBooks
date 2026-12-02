@@ -349,7 +349,7 @@ export const settingsTemplate = Handlebars.compile(`
               <span id="stmb-sloth-composer-icon-label" data-i18n="STMemoryBooks_SlothComposerIcon">Choose icon</span>
               <button type="button" id="stmb-sloth-icon-trigger" class="menu_button stmb-sloth-composer-picker" aria-labelledby="stmb-sloth-composer-icon-label"
                 aria-expanded="false" aria-controls="stmb-sloth-icon-popover" title="{{slothComposerIcon.title}}">
-                <i class="fa-solid fa-{{slothComposerIcon.id}}" aria-hidden="true"></i>
+                <i class="{{slothComposerIcon.className}}" aria-hidden="true"></i>
               </button>
               <div id="stmb-sloth-icon-popover" class="stmb-sloth-icon-popover" popover="auto" hidden
                 role="group" aria-labelledby="stmb-sloth-composer-icon-label">
@@ -357,7 +357,7 @@ export const settingsTemplate = Handlebars.compile(`
                   {{#each slothComposerIcons}}
                   <label title="{{title}}">
                     <input type="radio" name="stmb-sloth-composer-icon" value="{{id}}" aria-label="{{title}}" {{#if selected}}checked{{/if}}>
-                    <i class="fa-solid fa-{{id}}" aria-hidden="true"></i>
+                    <i class="{{className}}" aria-hidden="true"></i>
                   </label>
                   {{/each}}
                 </div>

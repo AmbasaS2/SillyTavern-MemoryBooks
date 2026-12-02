@@ -640,22 +640,36 @@ const STLO_EXTENSION_KEYS = new Set([
   "stlo",
 ]);
 const SLOTH_COMPOSER_ICONS = Object.freeze({
-  book: ['Memory Books','SlothIconBook'],
-  otter: ['Otter','SlothIconOtter'],
-  frog: ['Frog','SlothIconFrog'],
-  moon: ['Moon','SlothIconMoon'],
-  cloud: ['Cloud','SlothIconCloud'],
-  'cloud-moon': ['Cloud and moon','SlothIconCloudMoon'],
-  'cloud-rain': ['Rain cloud','SlothIconRain'],
-  snowflake: ['Snowflake','SlothIconSnowflake'],
-  rainbow: ['Rainbow','SlothIconRainbow'],
-  smog: ['Smog','SlothIconSmog'],
+  book: ['Memory Books', 'SlothIconBook'],
+  'book-skull': ['Skull book', 'SlothIconBookSkull'],
+  house: ['House', 'SlothIconHouse'],
+  otter: ['Otter', 'SlothIconOtter'],
+  dog: ['Dog', 'SlothIconDog'],
+  horse: ['Horse', 'SlothIconHorse'],
+  dragon: ['Dragon', 'SlothIconDragon'],
+  duolingo: ['Duolingo', 'SlothIconDuolingo', 'fa-brands fa-duolingo stmb-composer-duolingo'],
+  'kiwi-bird': ['Kiwi bird', 'SlothIconKiwiBird'],
+  crow: ['Crow', 'SlothIconCrow'],
+  headphones: ['Headphones', 'SlothIconHeadphones'],
+  deezer: ['Deezer', 'SlothIconDeezer', 'fa-brands fa-deezer'],
+  'heart-regular': ['Outline heart', 'SlothIconHeartRegular', 'fa-regular fa-heart stmb-composer-heart-outline'],
+  heart: ['Filled heart', 'SlothIconHeart'],
+  'heart-crack': ['Broken heart', 'SlothIconHeartCrack'],
+  chess: ['Chess', 'SlothIconChess'],
+  'chess-knight': ['Chess knight', 'SlothIconChessKnight'],
+  'chess-rook': ['Chess rook', 'SlothIconChessRook'],
+  joint: ['Joint', 'SlothIconJoint'],
+  children: ['Children', 'SlothIconChildren'],
 });
 const getSlothComposerIcon = settings => {
   const stored=settings?.moduleSettings?.slothComposerIcon;
-  // Preserve the previous release's book choice using the actual extension menu icon.
+  // Preserve explicit book/otter choices and migrate removed or missing icons to the default book.
   if(stored==='book-open')return 'book';
-  return Object.hasOwn(SLOTH_COMPOSER_ICONS,stored)?stored:'otter';
+  return Object.hasOwn(SLOTH_COMPOSER_ICONS,stored)?stored:'book';
+};
+const getSlothComposerIconClass = id => {
+  const choice=Object.hasOwn(SLOTH_COMPOSER_ICONS,id)?id:'book';
+  return SLOTH_COMPOSER_ICONS[choice][2]??'fa-solid fa-'+choice;
 };
 const SLOTH_COMPOSER_SIZES = [14, 16, 18, 20, 22, 25, 28];
 const getSlothComposerSize = value => {
@@ -11429,7 +11443,7 @@ function buildSlothTemplateData(settings) {
     .map(({ id, name, model }) => ({ id, name, model, selected: id === stConnectionProfileId, chatSelected:'st:'+id===slothChatValue, maintenanceSelected:'st:'+id===maintenanceValue, reviewSelected:'st:'+id===reviewValue, translationSelected:'st:'+id===translationValue }));
   const slothComposerIconId = getSlothComposerIcon(settings);
   const slothComposerIcons = Object.entries(SLOTH_COMPOSER_ICONS).map(([id,[label,key]]) => ({
-    id, title:translate(label,'STMemoryBooks_'+key), selected:id===slothComposerIconId,
+    id, className:getSlothComposerIconClass(id), title:translate(label,'STMemoryBooks_'+key), selected:id===slothComposerIconId,
   }));
   const slothComposerSize = getSlothComposerSize(settings.moduleSettings.slothComposerSize);
   const slothAutomatic = getSlothAutomaticSettings(settings);
@@ -12157,7 +12171,7 @@ function cancelSlothCollectionFrom(button) {
 async function runCancellableSlothButton(button, start, labels={}) {
   if (cancelSlothCollectionFrom(button) || activeSlothCollectionButton) return;
   const controller = new AbortController();
-  const run = {button,controller,saving:false,chatKey:getStmbChatKey()};
+  const run = {button,controller,saving:false,chatKey:getStmbChatKey(),action:button.dataset.stmbSlothAction,startedAt:Date.now()};
   activeSlothCollectionButton = run;
   const glyph = button.querySelector('i');
   const previous = {title:button.getAttribute('title'),label:button.getAttribute('aria-label'),
@@ -12171,6 +12185,7 @@ async function runCancellableSlothButton(button, start, labels={}) {
   updateLabel(labels.cancel??translate('Cancel memory collection','STMemoryBooks_SlothCancelCollection'));
   button.setAttribute('aria-busy','true');
   try {
+    slothMiniMenu?.refresh();
     return await start({
       signal:controller.signal,
       onSaveStart:()=>{
@@ -12178,6 +12193,7 @@ async function runCancellableSlothButton(button, start, labels={}) {
         button.disabled = true;
         if (glyph) glyph.className = previous.icon;
         updateLabel(translate('Saving','STMemoryBooks_Jobs_Saving'));
+        slothMiniMenu?.refresh();
       },
     });
   } catch (error) {
@@ -12198,6 +12214,7 @@ async function runCancellableSlothButton(button, start, labels={}) {
     else button.setAttribute('aria-label',previous.label);
     if (glyph) glyph.className = previous.icon;
     else button.textContent = previous.text;
+    slothMiniMenu?.refresh();
   }
 }
 
@@ -12225,10 +12242,10 @@ function readSlothMiniStatus() {
   const active=activeSlothMiniOperation??activeSlothAutomaticOperation;
   const operation=active?.chatKey===key?active:null;
   const settingsRun=activeSlothCollectionButton?.chatKey===key?activeSlothCollectionButton:null;
-  if(!progress&&!operation)return null;
-  const kind=progress?.kind??operation?.action??'collect';
+  if(!progress&&!operation&&!settingsRun)return null;
+  const kind=progress?.kind??operation?.action??settingsRun?.action??'collect';
   return {label:slothMiniLabel(kind),text:progress?.text??slothMiniLabel('preparing'),
-    startedAt:operation?.startedAt??progress?.startedAt??Date.now(),
+    startedAt:operation?.startedAt??settingsRun?.startedAt??progress?.startedAt??Date.now(),
     completed:progress?.completed,total:progress?.total,
     cancellable:!!(operation||settingsRun),saving:!!(operation?.saving||settingsRun?.saving||progress?.saving)};
 }
@@ -12397,12 +12414,16 @@ function syncSlothComposerButton(settings = extension_settings.STMemoryBooks) {
     button.setAttribute('aria-label', label);
     const glyph = document.createElement('i');
     glyph.setAttribute('aria-hidden','true');
-    button.append(glyph);
+    const busyGlyph = document.createElement('i');
+    busyGlyph.className = 'fa-solid fa-hourglass-half stmb-mini-hourglass';
+    busyGlyph.setAttribute('aria-hidden','true');
+    button.append(glyph,busyGlyph);
     slot.append(button);
 
   }
   if (activeSlothCollectionButton?.button !== button) {
-    button.firstElementChild.className = 'fa-solid fa-' + getSlothComposerIcon(settings);
+    const iconClass=getSlothComposerIconClass(getSlothComposerIcon(settings));
+    if(button.firstElementChild.className!==iconClass)button.firstElementChild.className=iconClass;
   }
   button.style.setProperty('--stmb-collect-size', getSlothComposerSize(settings?.moduleSettings?.slothComposerSize) + 'px');
   if (rightToolbar) {
@@ -12839,9 +12860,8 @@ function showSlothIconPicker(menu, trigger) {
     const anchor = trigger.getBoundingClientRect();
     const margin = 8, gap = 6;
     const viewportWidth = document.documentElement.clientWidth;
-    const rightSpace = viewportWidth - margin - anchor.right - gap;
-    // Leave room for at least three icons before placing the picker below the trigger.
-    menu.style.maxWidth = rightSpace >= 105 ? rightSpace + 'px' : '';
+    // Keep all five columns; move the picker instead of shrinking it to the space beside the trigger.
+    menu.style.maxWidth = '';
     const {width,height} = menu.getBoundingClientRect();
     const maxLeft = viewportWidth - width - margin;
     const maxTop = document.documentElement.clientHeight - height - margin;
@@ -13221,7 +13241,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       settings.moduleSettings.slothComposerIcon=e.target.value;
       const trigger = popupElement.querySelector('#stmb-sloth-icon-trigger');
       if (trigger) {
-        trigger.querySelector('i').className = 'fa-solid fa-'+e.target.value;
+        trigger.querySelector('i').className = getSlothComposerIconClass(e.target.value);
         trigger.title = e.target.getAttribute('aria-label');
         closeSlothIconPicker(popupElement.querySelector('#stmb-sloth-icon-popover'),trigger);
         trigger.focus({preventScroll:true});
@@ -15654,8 +15674,9 @@ function setupEventListeners() {
       const operation={chatKey:completed.key,controller,saving:false,action:'automatic',startedAt:Date.now()};
       activeSlothAutomaticOperation=operation;
       try {
+        slothMiniMenu?.refresh();
         const options={...getSlothProfileConfiguration(extension_settings.STMemoryBooks),automaticChatKey:completed.key,
-          signal:controller.signal,onSaveStart:()=>{operation.saving=true;}};
+          signal:controller.signal,onSaveStart:()=>{operation.saving=true;slothMiniMenu?.refresh();}};
         // Trackers review visible source before optional collection can Hide it.
         if(trackersEnabled()){
           try{const tracked=await runSlothTrackers(options);if(tracked?.saved)await refreshSlothRoleControls();}

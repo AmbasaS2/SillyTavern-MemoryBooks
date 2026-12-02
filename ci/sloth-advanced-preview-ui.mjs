@@ -11,8 +11,8 @@ const start=source.indexOf('<details id="stmb-sloth-advanced"'),end=source.index
 assert.ok(start>=0&&end>start);
 const render=Handlebars.compile(source.slice(start,end+10));
 const data={slothMemoryReminders:false,slothComposerEnabled:false,slothMemoryReminderInterval:50,
- slothComposerOnRight:true,slothComposerSizes:[{size:14,selected:true}],slothComposerIcon:{id:'snowflake',title:'snowflake'},
- slothComposerIcons:[{id:'snowflake',selected:true,title:'snowflake'}],slothMaintenanceInherit:true,slothTranslationInherit:true,
+ slothComposerOnRight:true,slothComposerSizes:[{size:14,selected:true}],slothComposerIcon:{id:'book',className:'fa-solid fa-book',title:'Book'},
+ slothComposerIcons:[{id:'book',className:'fa-solid fa-book',selected:true,title:'Book'}],slothMaintenanceInherit:true,slothTranslationInherit:true,
  slothProfiles:[{name:'Profile A'}],slothConnectionProfiles:[{id:'b',name:'Profile B',model:'model-b'}]};
 const pick=(a,b)=>{const p=index.indexOf(a),q=index.indexOf(b,p);assert.ok(p>=0&&q>p);return index.slice(p,q);};
 const handlers=pick("if (e.target.matches('#stmb-sloth-composer-enabled'))","if (e.target.matches('#stmb-sloth-composer-position'))")+pick("if(e.target.matches('#stmb-sloth-memory-reminders, #stmb-sloth-memory-reminder-interval'))","if (e.target.matches('#stmb-sloth-hide-after'))");

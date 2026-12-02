@@ -122,7 +122,7 @@ Confirm the source range and message count before starting manual collection. Th
 
 <img src="assets/readme/mobile/ui-sloth-mini-menu.svg" width="440" alt="Memory Books mini menu — ready and during collection" />
 
-Tap the collection icon next to the chat input to access these five actions without opening extension settings.
+Tap the collection icon next to the chat input to access these five actions without opening extension settings. Choose from 20 icons in Advanced settings (the book is the default). During active collection and Side Prompt work, the icon becomes a rotating hourglass and returns to your choice when the operation ends. The bundled Duolingo and outline heart artwork comes from [Font Awesome Free](https://fontawesome.com/) (v7.3.1 and v6.5.2, respectively; © Fonticons, Inc., [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 
 - **Collect memories:** confirm the source range and message count whenever you want to save memories. The AI identifies completed events in uncollected messages and leaves ongoing events for the next collection. `/nextmemory`
 - **Collect a range:** enter a message range (e.g. 120-145) or use the marked scene. Already collected messages are skipped. `/scenememory 120-145`
@@ -503,7 +503,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 - <b>초안 번역 AI:</b> 사이드 프롬프트와 기억 정비소의 번역문 보기에 공통으로 사용합니다. 기본은 수집 AI 사용. 번역 언어는 실리태번 UI 언어를 따라갑니다. 정비소에서는 제안당 버튼 한 번으로 관련 내용을 함께 번역하며, 실제 저장은 원문으로 합니다.
 - <b>기억 정비소 AI 별도 설정:</b> AI 기억 분석, 기억 조작, 사건 합치기 / 나누기 / 줄이기, NPC 정리 등에 사용할 AI를 따로 지정합니다.
 
-알림은 자동 기억 수집을 꺼도 작동해요. 미니 메뉴에서 아이콘의 표시 여부, 모양, 위치, 크기(기본 14px)를 설정합니다. 아이콘 선택지의 첫 번째는 메모리북 책, 기본값은 수달입니다.
+알림은 자동 기억 수집을 꺼도 작동해요. 미니 메뉴에서 아이콘의 표시 여부, 모양, 위치, 크기(기본 14px)를 설정합니다. 아이콘은 20개 중 선택하며 기본값은 메모리북 책입니다. 기억 수집 및 사이드 프롬프트 등 작업 중에는 회전하는 모래시계가 표시되고, 작업이 끝나면 선택한 아이콘으로 돌아옵니다.
 
 채팅 및 기억 관리에는 /hide 처리(기본 꺼짐), 남길 최근 수집 메시지 수(기본 0), 메시지 삭제 시 자동 롤백(기본 꺼짐)이 있어요. 마지막 수집 되돌리기는 ④ 기억 정비소에서 실행합니다. 숨긴 메시지도 조건을 충족하면 복원할 수 있어요.
 </details>
