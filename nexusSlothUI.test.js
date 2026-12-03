@@ -474,3 +474,18 @@ test('R4 Workshop changes only the current settings view and restores home posit
     setView(root,true);
     assert.equal(flags.size,0);
 });
+
+
+test('Sloth Hide defaults on without overriding an existing choice', () => {
+    const source = file('./index.js');
+    const defaultMatch = source.match(/slothHideAfter: (true|false),/);
+    assert.equal(defaultMatch?.[1], 'true');
+    const migration = source.match(/if \(settings\.moduleSettings\.slothHideAfter === undefined\) \{[\s\S]*?\n  \}/)?.[0];
+    assert.ok(migration);
+    for (const initial of [undefined, false, true]) {
+        const settings = { moduleSettings: initial === undefined ? {} : { slothHideAfter: initial } };
+        vm.runInNewContext(migration, { settings, defaultSettings: { moduleSettings: { slothHideAfter: true } } });
+        assert.equal(settings.moduleSettings.slothHideAfter, initial === undefined ? true : initial);
+    }
+    assert.equal(JSON.parse(file('./locales/ko-kr.json')).STMemoryBooks_SlothRunRemainingMetric, '이번 범위 미수집');
+});

@@ -2650,7 +2650,7 @@
   "STMemoryBooks_SlothRunStepDone": "완료",
   "STMemoryBooks_SlothRunStepActive": "진행 중",
   "STMemoryBooks_SlothRunStepWaiting": "대기",
-  "STMemoryBooks_SlothRunRemainingMetric": "범위 내 남김",
+  "STMemoryBooks_SlothRunRemainingMetric": "이번 범위 미수집",
   "STMemoryBooks_SlothRunSavedScenes": "새로운 기억",
   "STMemoryBooks_SlothRunUndo": "이번 수집 되돌리기",
   "STMemoryBooks_SlothRunRecover": "복구 확인",

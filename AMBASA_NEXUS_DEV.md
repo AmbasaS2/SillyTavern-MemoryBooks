@@ -1,5 +1,9 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-12-03 — .69 Default Sloth Hide on and clarify remaining-in-range count
+
+New Sloth settings enable /hide after verified saves by default; existing explicit false/true values remain intact, and an unset value inherits the new default. Original mode, hide ranges, visible-tail policy, collection/rollback behavior and event/render paths are unchanged. Korean collection result label is `이번 범위 미수집`; guide examples reflect the default. Node 22: 979/979 tests passed; Bun 1.4.5 rebuilt the distribution and syntax check passed. Physical SillyTavern desktop/mobile tests not performed. Rollback: .68 `413421333a3bca0ec1876ed70904ec3ac490fdba`.
+
 ## 2026-12-02 — .59 Mini-menu icons and working indicator
 
 The approved 20 choices appear in a fixed five-column grid, with a book default and all retained explicit choices preserved. Removed IDs fall back to book; the legacy book-open ID still maps to book. Both mini-menu selects fill their responsive columns. Duolingo and outline heart use attributed local Font Awesome SVG masks; the existing host glyphs handle the rest. During tracked collection, Side Prompt, automatic/tracker and cancellable settings operations, the existing busy state shows a CSS-only 1.8-second rotating hourglass, restoring the selected glyph on completion/cancellation/error. Reduced motion keeps the hourglass still. No new polling, global listeners, observers, model calls or data writes. Existing mini-menu actions and cancellation remain in place. Rollback: .58 `11929c052aac8e19d99e4a4c0f5dc62506aa6aac`. Node 22: 952/952 tests; Bun 1.4.5 distribution build and syntax check passed. Physical installed PC/mobile checks are separate.

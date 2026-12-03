@@ -720,7 +720,7 @@ const defaultSettings = {
     nexusOlderSceneMode: "vector",
     nexusDetailRecallMode: "vector",
     nexusRecallModes: {},
-    slothHideAfter: false,
+    slothHideAfter: true,
     slothConnectionProfileId: "",
     slothProfileName: "",
     slothCollectionPrompt: "",
@@ -2909,6 +2909,10 @@ function validateSettings(settings) {
 
   if (!settings.moduleSettings) {
     settings.moduleSettings = deepClone(defaultSettings.moduleSettings);
+  }
+
+  if (settings.moduleSettings.slothHideAfter === undefined) {
+    settings.moduleSettings.slothHideAfter = defaultSettings.moduleSettings.slothHideAfter;
   }
 
   normalizeDefaultSidePromptSetKeys(settings.moduleSettings);
