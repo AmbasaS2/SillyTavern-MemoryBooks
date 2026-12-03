@@ -7,6 +7,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.5.0-ambasa.68 — compact mini menu and recall selection
+- Mini menu uses 184px idle width, 27px minimum action rows, 10px uncollected count and group separators. Existing progress changes can widen it up to 280px within the viewport, then restore idle size.
+- Compact recall icons with individual and checked-entry changes. Bulk choices require a mode supported by every selected entry, preserve protected memories, and require explicit keywords when missing. No additional global listeners, observers, timers, or AI requests.
+
 ## v9.5.0-ambasa.67 — settings scroll and Side Prompt controls
 - Keep expanded Sloth settings within one scrollable content area, restore bordered drawer groups, prevent the collection statistics clear button from collapsing, and hide it when no records exist.
 - Use the existing recall icons in Side Prompt settings, retain explicit destinations while honoring the linked-books-only filter, clarify continuation and automatic message-based updates, and simplify Korean Workshop help. No change to tracker scheduling, collection, prompts or saved memories.

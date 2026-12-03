@@ -26,7 +26,19 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,readUncollec
         const rightEdge=leftEdge+(vp?.width??document.documentElement.clientWidth);
         const bottomEdge=topEdge+(vp?.height??document.documentElement.clientHeight);
         const anchor=trigger.getBoundingClientRect(), margin=6, gap=5;
-        panel.style.width=Math.max(0,Math.min(208,rightEdge-leftEdge-2*margin))+'px';
+        const available=Math.max(0,rightEdge-leftEdge-2*margin);
+        // Measure only when the existing event-driven position routine runs.
+        // A short status stays compact; longer text gets room up to 280px.
+        const base=Math.min(184,available);
+        let width=base;
+        if(!header.hidden){
+            const limit=Math.min(280,available);
+            // Text length is a cheap upper bound; no extra layout measurement,
+            // DOM nodes or timers. Reserve space for elapsed time and cancel.
+            const units=[...stage.textContent].reduce((n,c)=>n+(/[\u1100-\u11ff\u2e80-\uffef]/u.test(c)?11:6),0);
+            width=Math.min(limit,Math.max(base,units+74));
+        }
+        panel.style.width=width+'px';
         const above=anchor.top-topEdge-gap-margin,below=bottomEdge-anchor.bottom-gap-margin;
         const placeAbove=above>=Math.min(panel.scrollHeight,240)||above>=below;
         panel.style.maxHeight=Math.max(36,placeAbove?above:below)+'px';
@@ -96,7 +108,7 @@ export function createSlothMiniMenu({labels,readStatus,readBoundary,readUncollec
         panel.setAttribute('role','dialog');panel.setAttribute('aria-label',text('menu'));
         const title=create('div','stmb-mini-top');
         const titleLabel=create('span','stmb-mini-title');
-        titleLabel.append(icon('book'),create('span','',text('menu')));
+        titleLabel.textContent=text('menu');
         summary=create('small','stmb-mini-summary');summary.hidden=true;
         title.append(titleLabel,summary);
         panel.append(title);

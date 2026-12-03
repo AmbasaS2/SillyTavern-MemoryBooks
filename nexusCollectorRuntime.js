@@ -26,7 +26,7 @@ import { escapeHtml } from '../../../utils.js';
 import { translate, getCurrentLocale } from '../../../i18n.js';
 import { wireSideDraftTranslation } from './slothSideDraftTranslation.js';
 import { createSlothWorkshopTranslationSession, createSlothWorkshopTranslationCache } from './slothWorkshopDraftTranslation.js';
-import { SLOTH_RECALL_CHOICES, renderWorkshopRecallField, wireWorkshopRecallPicker, wireWorkshopBackupPicker,
+import { SLOTH_RECALL_CHOICES, renderWorkshopRecallField, renderWorkshopRecallBulk, wireWorkshopRecallPicker, wireWorkshopBackupPicker,
     readSlothWorkshopScenes, recentSlothWorkshopScenes } from './slothWorkshopUi.js';
 import { RETCON_MAX_INSTRUCTION, hasForeignSlothRetconRole, buildSlothRetconCatalog, stageSlothRetcon, stageSlothRetconRestore } from './slothWorkshopRetcon.js';
 import { slothRetconUndoKey, makeSlothRetconUndo, stageSlothRetconUndo } from './slothRetconUndo.js';
@@ -2159,12 +2159,11 @@ export async function applySlothNexusRecallSettings(){
             field('older',t('Older Scenes','STMemoryBooks_SlothOlderScenes'),['preserve','vector','keyword']);
         const rowMarkup=originals.map(spec=>'<details class="stmb-workshop-book-picker"><summary>'+html(spec.name)+'</summary><div class="stmb-workshop-recall-fields">'+
             rows.map((row,i)=>row.book===spec.name?field('entry-'+i,row.title,row.allowed.length?['preserve',...row.allowed]:[],{currentMode:row.current,needsKeywords:row.needsKeywords,lockedReason:row.recent?tr('RecallRecent','Latest three Scenes stay always-on.'):tr('RecallProtected','Protected entry')}):'').join('')+'</div></details>').join('');
-        const legend=SLOTH_RECALL_CHOICES.map(([mode,label,key,icon])=>'<span title="'+html(t(label,key))+'" aria-label="'+html(t(label,key))+'" class="stmb-sloth-recall-icon" data-mode="'+mode+'"><i class="'+icon+'" aria-hidden="true"></i></span>').join('');
         const popup=workshopDialog(workshopHeader(t('Change memory injection','STMemoryBooks_SlothWorkshopRecall'),'sliders')+
-            '<p>'+html(tr('RecallHelp','Choose a lorebook entry and select its injection icon. Review the current and proposed modes before saving.'))+'</p>'+
-            '<div class="stmb-workshop-icon-legend">'+legend+'</div>'+
+            '<p>'+html(tr('RecallHelp','Use an entry icon to change its mode, or check entries and choose a mode above. Selecting the original icon cancels an individual change.'))+'</p>'+
+
             '<details><summary>'+html(tr('BulkRecall','Change by role'))+'</summary><div class="stmb-workshop-recall-fields">'+bulk+'</div></details>'+
-            '<h4>'+html(tr('IndividualRecall','Individual lorebook entries'))+'</h4>'+rowMarkup+
+            '<h4>'+html(tr('IndividualRecall','Individual lorebook entries'))+'</h4>'+renderWorkshopRecallBulk(t,html)+rowMarkup+
             workshopDetails(tr('RecallDetails','The latest three Scenes stay always-on. Protected entries remain locked. Older Scene overrides persist through subsequent collections until changed by role or individually. These icons are configured injection modes, not proof of injection.')),
             tr('ReviewChanges','Review changes'),{wide:true});
         const picker=wireWorkshopRecallPicker(popup.dlg,available=>setSidePromptConfirmationAvailable(popup.dlg.querySelector('.popup-button-ok'),available));

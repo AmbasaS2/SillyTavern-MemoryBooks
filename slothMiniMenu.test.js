@@ -109,7 +109,7 @@ test('mini menu fits smaller viewports and reads the uncollected count only on o
     assert.equal(f.summaryReads(),0);
     f.trigger.emit('click');
     const panel=f.body.find('stmb-mini-menu');
-    assert.equal(panel.style.width,'208px');
+    assert.equal(panel.style.width,'184px');
     assert.equal(f.body.find('stmb-mini-summary').textContent,'Uncollected 7');
     f.vp.width=148;
     f.vp.emit('resize');
@@ -133,7 +133,7 @@ test('mini menu aligns with the composer icon edge on either toolbar',t=>{
     f.trigger.getBoundingClientRect=()=>({left:396,right:420,top:400,bottom:424,width:24,height:24});
     f.menu.attach(f.trigger,'right');
     f.trigger.emit('click');
-    assert.equal(panel.style.left,'212px');
+    assert.equal(panel.style.left,'236px');
     assert.equal(panel.style.top,'295px');
     f.menu.close();
 });
@@ -149,14 +149,14 @@ test('edge alignment clamps only when necessary and follows changed toolbar with
     f.menu.attach(f.trigger,'right');
     assert.equal(f.frames.size,1);
     f.flush();
-    assert.equal(panel.style.left,'156px');
+    assert.equal(panel.style.left,'180px');
     f.trigger.getBoundingClientRect=()=>({left:10,right:34,top:400,bottom:424,width:24,height:24});
     f.win.emit('resize');f.flush();
     assert.equal(panel.style.left,'6px');
     f.menu.attach(f.trigger,'left');
     f.trigger.getBoundingClientRect=()=>({left:680,right:704,top:400,bottom:424,width:24,height:24});
     f.flush();
-    assert.equal(panel.style.left,'486px');
+    assert.equal(panel.style.left,'510px');
     f.menu.close();
     assert.equal(f.frames.size,0);
     assert.equal(f.timers.size,0);
@@ -187,7 +187,8 @@ test('compact mini menu has a distinct plain title and only icon and label for e
     const panel=f.body.find('stmb-mini-menu');
     const title=panel.find('stmb-mini-title');
     assert.equal(title.tag,'span');
-    assert.equal(title.children[1].textContent,'menu');
+    assert.equal(title.textContent,'menu');
+    assert.equal(title.children.length,0);
     const actions=panel.children.filter(x=>x.className==='stmb-mini-action');
     assert.deepEqual(actions.map(x=>x.dataset.action),['collect','partial','side','boundary-set','boundary-clear']);
     for(const action of actions){
@@ -200,4 +201,15 @@ test('compact mini menu has a distinct plain title and only icon and label for e
     assert.equal(f.timers.size,0);
     f.menu.close();
     assert.equal(f.doc.count('pointerdown'),0);
+});
+
+test('mini menu expands for long progress and returns to idle width without additional timers',t=>{
+    const f=fixture(t);f.trigger.emit('click');
+    const panel=f.body.find('stmb-mini-menu');
+    assert.equal(panel.style.width,'184px');
+    f.setStatus({label:'수집 중',text:'아주 긴 기억 수집 진행 상태를 표시하고 있습니다',startedAt:Date.now(),cancellable:true});
+    f.flush();assert.equal(panel.style.width,'280px');assert.equal(f.timers.size,1);
+    f.vp.width=240;f.vp.emit('resize');f.flush();assert.equal(panel.style.width,'228px');
+    f.setStatus(null);f.flush();assert.equal(panel.style.width,'184px');assert.equal(f.timers.size,0);
+    f.menu.close();assert.equal(f.doc.count('pointerdown'),0);
 });
