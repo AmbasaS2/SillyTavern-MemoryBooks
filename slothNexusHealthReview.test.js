@@ -128,7 +128,8 @@ function host({consent=true,approve=true,pending=false,latePending=false,stale=f
             return {findings,changes:stageSlothHealthReviewBatch(original,findings,{moduleSettings}).changes};
         },
         createWorldInfoEntry:(_name,b)=>{let n=0;while(Object.hasOwn(b.entries,n))n++;return b.entries[n]={uid:n};},
-        commitSlothNexusMigration:async(state,opts)=>{
+        commitWorkshopBooks:async(_ref,_roles,kind,states,opts)=>{
+            assert.equal(kind,'cleanup');assert.equal(states.length,1);const state=states[0];
             opts.verifyOrigin();assert.deepEqual(state.original,book);book=structuredClone(state.staged);writes++;
         },
         saveWorldInfo:()=>{},worldInfoCache:new Map(),withStmbWriteLane:async(_key,task)=>task(),reloadEditor:()=>{},

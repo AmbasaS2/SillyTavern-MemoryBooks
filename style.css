@@ -2533,7 +2533,7 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup .stmb-workshop-book-row { display:flex; align-items:baseline; justify-content:space-between; gap:7px; min-width:0; }
 .popup.stmb-popup .stmb-workshop-book-row > span { flex:none; font-size:.9em; font-weight:600; }
 .popup.stmb-popup .stmb-workshop-book-row > small { min-width:0; text-align:end; overflow-wrap:anywhere; }
-.popup.stmb-popup .stmb-workshop-note,.popup.stmb-popup .stmb-workshop-more { font-size:.85em; line-height:1.45; opacity:.84; }
+.popup.stmb-popup .stmb-workshop-note,.popup.stmb-popup .stmb-workshop-more { font-size:1em; line-height:1.45; opacity:1; }
 .popup.stmb-popup .stmb-workshop-scene-picker { max-block-size:36dvh; overflow:auto; border:1px solid var(--SmartThemeBorderColor); border-radius:7px; }
 .popup.stmb-popup .stmb-workshop-scene-choice { display:flex; align-items:center; gap:10px; padding:7px 10px; min-block-size:48px; cursor:pointer; }
 .popup.stmb-popup .stmb-workshop-scene-choice + .stmb-workshop-scene-choice { border-block-start:1px solid var(--SmartThemeBorderColor); }
@@ -2596,3 +2596,20 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup .stmb-retcon-detail-body .stmb-workshop-translated-text:not(textarea) { background:transparent; border:0; padding:0; font:inherit; line-height:1.4; }
 .popup.stmb-popup .stmb-retcon-detail-body pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:32vh; overflow:auto; font:inherit; line-height:1.4; }
 .popup.stmb-popup .stmb-retcon-review [hidden] { display:none !important; }
+
+
+/* On-demand Workshop controls only. Reuse the established recall icon colors. */
+.popup.stmb-popup .stmb-workshop-selection-list { display:grid; gap:6px; max-block-size:46dvh; overflow:auto; min-width:0; }
+.popup.stmb-popup .stmb-workshop-selection { border:1px solid var(--SmartThemeBorderColor); border-radius:6px; padding:8px; min-width:0; display:grid; gap:6px; font-weight:400; overflow-wrap:anywhere; }
+.popup.stmb-popup .stmb-workshop-selection .checkbox_label { align-items:flex-start; font-weight:400; }
+.popup.stmb-popup .stmb-workshop-selection :is(p,ul,h4,pre) { margin:0; }
+.popup.stmb-popup .stmb-workshop-entry-meta { opacity:.8; }
+.popup.stmb-popup .stmb-workshop-icon-legend,.popup.stmb-popup .stmb-workshop-current-mode { display:flex; align-items:center; justify-content:flex-end; gap:7px; }
+.popup.stmb-popup .stmb-workshop-icon-row { grid-template-columns:minmax(0,1fr) minmax(0,96px); }
+.popup.stmb-popup .stmb-workshop-icon-row .stmb-workshop-recall-value { display:flex; align-items:center; justify-content:flex-end; gap:5px; }
+.popup.stmb-popup .stmb-workshop-icon-picker { position:relative; flex:none; }
+.popup.stmb-popup .stmb-workshop-icon-picker summary { min-width:32px; min-height:32px; justify-content:center; }
+.popup.stmb-popup .stmb-workshop-icon-picker .stmb-workshop-recall-options { position:absolute; inset-inline-end:0; top:100%; z-index:3; background:var(--SmartThemeBlurTintColor); min-width:32px; }
+.popup.stmb-popup .stmb-workshop-icon-picker .stmb-workshop-recall-options button { min-width:30px; min-height:30px; justify-content:center; }
+.popup.stmb-popup .stmb-workshop-sr-only { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; overflow:hidden!important; clip-path:inset(50%); white-space:nowrap; }
+.popup.stmb-popup .stmb-workshop-book-picker { border-bottom:1px solid var(--SmartThemeBorderColor); padding-block:5px; }

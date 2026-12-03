@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {makeWorkshopRecord,readWorkshopHistory,appendWorkshopHistory,inspectWorkshopRecord,workshopHistoryKey} from './slothWorkshopMaintenance.js';
 import {makeSlothRetconUndo,stageSlothRetconUndo,slothRetconUndoKey} from './slothRetconUndo.js';
 import {buildSlothRetconCatalog,validateSlothRetcon,stageSlothRetcon} from './slothWorkshopRetcon.js';
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -59,41 +60,50 @@ test('one subsequent revision replaces the previous inverse rather than accumula
 });
 
 
-function runtimeStore(initial=null,{failWrite=false}={}){
+function runtimeStore(initial=null,{failWrite=false,books=[]}={}){
     let record=initial,revision=initial?'initial':null,reads=0,writes=0,commits=0;
     const source=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
-    const code=source.slice(source.indexOf('async function commitSlothRetconWithUndo('),source.indexOf('export async function runSlothRetcon(options'));
-    const run=vm.runInNewContext(code+'\ncommitSlothRetconWithUndo',{
-        makeSlothRetconUndo,stageSlothRetconUndo,slothRetconUndoKey,sha256:hash,stringify:JSON.stringify,Date,
-        retconLabel:(_k,s)=>s,console:{warn(){}},recoveryLane:async(_key,task)=>task(),
+    const code=source.slice(source.indexOf('function workshopEnvelope('),source.indexOf('async function commitWorkshopBooks('));
+    const run=vm.runInNewContext(code+'\npersistWorkshopChange',{
+        makeWorkshopRecord,readWorkshopHistory,appendWorkshopHistory,inspectWorkshopRecord,workshopHistoryKey,
+        slothSideStoryKey:()=>story,sha256:hash,stringify:JSON.stringify,Date,
+        workshopText:(_k,s)=>s,console:{warn(){}},recoveryLane:async(_key,task)=>task(),
+        getSlothSideDestination:()=>({}),extension_settings:{STMemoryBooks:{}},SLOTH_NPC_RECORDS_ID:'npc',
+        loadServerWorld:async name=>books.find(b=>b.name===name).original,
         slothRecoveryStore:{read:async()=>{reads++;return {record,revision};},replace:async(_key,next,expected)=>{
             if(failWrite)throw Error('write failed');
-            assert.equal(expected,revision);record=next;revision='r'+(++writes);return {record,revision};
+            assert.equal(expected,revision);record=structuredClone(next);revision='r'+(++writes);return {record,revision};
         }}
     });
-    return {run:(states,staged,task=async()=>{})=>run(states,staged,story,ref,async()=>{commits++;await task();},()=>{}),
+    return {run:(states,staged,task=async()=>{})=>run(ref,{nexus:'Core',memory:'Memory'},'retcon',staged,async()=>{commits++;await task();},()=>{}),
         stats:()=>({record,reads,writes,commits})};
 }
-test('latest inverse is durable before the direct save and replaces the previous record once',async()=>{
-    const {states,staged,history}=fixture(),h=runtimeStore({raw:JSON.stringify(history)});
-    await h.run(states,staged,async()=>{assert.equal(h.stats().writes,1);assert.ok(h.stats().record.raw);});
-    assert.equal(h.stats().commits,1);assert.equal(h.stats().writes,1);
-    assert.deepEqual(JSON.parse(h.stats().record.raw),history);
+test('Workshop inverse is durable before save and marked ready only after commit',async()=>{
+    const {states,staged,current}=fixture(),h=runtimeStore();
+    await h.run(states,staged,async()=>{
+        assert.equal(h.stats().writes,1);
+        assert.equal(JSON.parse(h.stats().record.raw).records[0].phase,'prepared');
+    });
+    assert.equal(h.stats().commits,1);assert.equal(h.stats().writes,2);
+    const record=JSON.parse(h.stats().record.raw).records[0];
+    assert.equal(record.phase,'ready');
+    assert.deepEqual(inspectWorkshopRecord(record,current,hash).states.map(s=>s.staged),states.map(s=>s.original));
 });
-test('history failure does not write memories; verified compensation restores prior history; partial failure preserves inverse',async()=>{
-    const {states,staged,history}=fixture(),previous={raw:JSON.stringify(history),receivedAt:1};
-    let h=runtimeStore(previous,{failWrite:true});
-    await assert.rejects(h.run(states,staged),/Could not save/);assert.equal(h.stats().commits,0);
-    h=runtimeStore(previous);
+test('history failure does not write memories; compensation preserves prior history; partial failure preserves inverse',async()=>{
+    const {states,staged}=fixture();
+    let h=runtimeStore(null,{failWrite:true});
+    await assert.rejects(h.run(states,staged),/write failed/);assert.equal(h.stats().commits,0);
+    h=runtimeStore();
     await assert.rejects(h.run(states,staged,async()=>{throw Error('rolled back');}),/rolled back/);
-    assert.equal(h.stats().writes,2);assert.deepEqual(h.stats().record,previous);
-    h=runtimeStore(previous);
+    assert.equal(h.stats().writes,2);assert.equal(JSON.parse(h.stats().record.raw).records.length,0);
+    h=runtimeStore();
     await assert.rejects(h.run(states,staged,async()=>{throw Object.assign(Error('partial'),{partialRecovery:true});}),/partial/);
-    assert.equal(h.stats().writes,1);assert.deepEqual(JSON.parse(h.stats().record.raw),history);
+    assert.equal(h.stats().writes,1);assert.equal(JSON.parse(h.stats().record.raw).records[0].phase,'prepared');
 });
-test('recognizable interrupted multi-book revision cannot be overwritten by another apply',async()=>{
-    const {states,staged,current,history}=fixture();
-    const h=runtimeStore({raw:JSON.stringify(history)});
-    await assert.rejects(h.run([current[0],states[1]],staged),/Undo the interrupted/);
+test('interrupted multi-book Workshop change cannot be overwritten by another apply',async()=>{
+    const {states,staged,current}=fixture();
+    const record=makeWorkshopRecord(story,'retcon',staged,hash,{id:'pending',at:1});
+    const h=runtimeStore({raw:JSON.stringify({version:1,storyKey:story,records:[record]})},{books:[current[0],states[1]]});
+    await assert.rejects(h.run([current[0],states[1]],staged),/interrupted Workshop change/);
     assert.equal(h.stats().writes,0);assert.equal(h.stats().commits,0);
 });

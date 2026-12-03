@@ -52,7 +52,7 @@ function validateMergedArchives(entries) {
             const previous = Array.isArray(history?.sources)
                 ? history.sources.find(item => item?.uid === entry.uid) : null;
             if (archive?.version !== 1 || !target || !previous ||
-                history.version !== 1 || history.sources.length !== 2 ||
+                history.version !== 1 || history.sources.length < 2 || history.sources.length>16 ||
                 entry.disable !== true || entry.constant !== false ||
                 entry.vectorized !== false || entry.selective !== false ||
                 entry.comment !== previous.comment || entry.content !== previous.content) {
@@ -67,10 +67,12 @@ function validateMergedArchives(entries) {
         } else {
             const history = entry[MERGE_HISTORY];
             if (history?.version !== 1 || !Array.isArray(history.sources) ||
-                history.sources.length !== 2 || !history.sources.some(item => item.uid === entry.uid) ||
-                history.sources.filter(item => item.uid !== entry.uid).length !== 1 ||
-                !entries.some(item => item?.uid !== entry.uid &&
-                    item?.[MERGED_INTO]?.targetUid === entry.uid)) {
+                history.sources.length < 2 || history.sources.length>16 ||
+                new Set(history.sources.map(item=>item?.uid)).size!==history.sources.length ||
+                !history.sources.some(item=>item?.uid===entry.uid) ||
+                history.sources.some(item=>!Number.isSafeInteger(item?.uid)||
+                    (item.uid!==entry.uid&&!entries.some(other=>other.uid===item.uid&&other[MERGED_INTO]?.targetUid===entry.uid))) ||
+                entries.filter(other=>other?.[MERGED_INTO]?.targetUid===entry.uid).length!==history.sources.length-1) {
                 throw new Error('Merged Scene history has missing source/archived UID ' + entry.uid + '.');
             }
         }
@@ -141,10 +143,12 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
         if (alwaysOn && entry.disable === true) {
             throw new Error(`Scene ${uid} is disabled; it cannot be silently enabled.`);
         }
-        if (!alwaysOn && olderMode === 'keyword') requireKeywords(entry, uid);
+        const override=entry.STMB_slothSceneRecallOverride;
+        const effective=['vector','keyword'].includes(override)?override:olderMode;
+        if (!alwaysOn && effective === 'keyword') requireKeywords(entry, uid);
         entry.constant = alwaysOn;
-        entry.vectorized = !alwaysOn && olderMode === 'vector';
-        if (!alwaysOn && olderMode === 'keyword') entry.selective = true;
+        entry.vectorized = !alwaysOn && effective === 'vector';
+        if (!alwaysOn && effective === 'keyword') entry.selective = true;
         if (entry.constant !== old.constant || entry.vectorized !== old.vectorized ||
             entry.selective !== old.selective) {
             changes.push({

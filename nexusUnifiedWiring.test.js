@@ -10,7 +10,7 @@ test('saved event splitting does not invoke the retired combined-book migration'
     assert.doesNotMatch(code,/inspectUnifiedMemorySplit|stageUnifiedMemorySplit|approveUnifiedMemorySplit/);
     const split=code.slice(code.indexOf('export async function runNexusSceneSplit'));
     assert.match(split,/await loadServerWorld\(names.memory\)/);
-    assert.match(split,/commitSlothNexusMigration/);
+    assert.match(split,/commitWorkshopBooks/);
 });
 
 test('translation keys for the separate two-book approval are present in each supported locale',()=>{

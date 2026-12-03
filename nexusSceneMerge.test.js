@@ -162,3 +162,29 @@ test('tampering with archive markers or source snapshots blocks rotation',()=>{
         assert.throws(()=>planNexusSceneRotation(changed),/archive|history/i);
     }
 });
+
+test('three-way merge keeps every original archive and survives later rotation',()=>{
+    const source=example(),snapshot=structuredClone(source);
+    const result=stageNexusSceneMerge(source,{...review,sourceUids:[10,25,40]});
+    assert.deepEqual(source,snapshot);
+    const out=result.proposedMemory.entries;
+    assert.deepEqual(result.plan.sourceUids,[10,25,40]);
+    for(const uid of [10,25]){
+        assert.equal(out[uid].STMB_slothSceneMergedInto.targetUid,40);
+        assert.equal(out[uid].disable,true);
+        assert.equal(out[uid].content,source.entries[uid].content);
+    }
+    assert.deepEqual(out[40].STMB_slothSceneMerge.sources,[10,25,40].map(uid=>source.entries[uid]));
+    assert.deepEqual(planNexusSceneRotation(result.proposedMemory).recentUids,[12,40,50]);
+});
+test('modern contextual overlap does not claim another Scene’s collected messages',()=>{
+    const source=example();
+    source.entries[10].STMB_sourceRanges=[[0,4]];
+    source.entries[10].STMB_collectedRanges=[[0,3]];
+    source.entries[12].STMB_collectedRanges=[[4,8]];
+    source.entries[25].STMB_collectedRanges=[[9,10],[15,16]];
+    const out=stageNexusSceneMerge(source,review).proposedMemory.entries;
+    assert.deepEqual(out[25].STMB_collectedRanges,[[0,3],[9,10],[15,16]]);
+    const bad=structuredClone(source);bad.entries[10].STMB_collectedRanges=[[0,4]];
+    assert.throws(()=>inspectNexusSceneMerge(bad,[10,25]),/shares source/);
+});
