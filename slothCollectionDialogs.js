@@ -201,14 +201,17 @@ export function openSlothCollectionProgress(cancel) {
     popup.dlg.classList.add('stmb-mini-collection-popup', 'stmb-collection-progress-popup');
     const tick = () => {
         const seconds = Math.floor((Date.now() - started) / 1000);
-        clock.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+        if (document.hidden) return;
+        const value = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+        if (clock.textContent !== value) clock.textContent = value;
     };
     tick();
     const shown = popup.show();
-    const timer = setInterval(tick, 1000);
+    const timer = setInterval(tick, 3000);
     return {
         update(phase, message, saveStarted = false) {
             saving ||= saveStarted;
+            tick();
             progress.value = phase + 1;
             rows.forEach((row, i) => {
                 const active = i === phase;

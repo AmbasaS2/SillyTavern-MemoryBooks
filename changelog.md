@@ -7,6 +7,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.5.0-ambasa.72 — remove temporary popup diagnostics
+- Remove the retired popup timing instrumentation and use the existing native popup opening path directly.
+- Refresh the collection progress clock every three seconds and on progress updates, skipping hidden tabs and unchanged text. Preserve cancellation and save protection.
+- Rebuild the shipped JavaScript and complete source map. No changes to Hide defaults, AI requests, prompts, observers or collection behavior.
+
 ## v9.5.0-ambasa.68 — compact mini menu and recall selection
 - Mini menu uses 184px idle width, 27px minimum action rows, 10px uncollected count and group separators. Existing progress changes can widen it up to 280px within the viewport, then restore idle size.
 - Compact recall icons with individual and checked-entry changes. Bulk choices require a mode supported by every selected entry, preserve protected memories, and require explicit keywords when missing. No additional global listeners, observers, timers, or AI requests.

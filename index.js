@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { SLOTH_RECALL_CHOICES, readSlothWorkshopScenes } from './slothWorkshopUi.js';
-import { popupDiagnosticsEnabled, capturePopupDiagnosticPointer, beginPopupDiagnostic, displayPopupDiagnostic } from './popupDiagnostics.js';
 import { getMemoryBooksMode, getMemoryBooksWorkspaceMode, setMemoryBooksMode, legacyRotationEnabled, moveMemoryBooksMode, removeMemoryBooksMode } from './memoryBooksMode.js';
 import { MEMORY_REMINDER_DEFAULTS, normalizeReminderInterval, createMemoryReminderController, createSlothReminderController } from './memoryReminders.js';
 
@@ -11797,16 +11796,10 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false } = {})
  */
 async function showSettingsPopup(event) {
   if (currentPopupInstance?.dlg.open) return;
-  const diagnostic = beginPopupDiagnostic(event);
   const settings = initializeSettings();
-  diagnostic?.mark('Settings');
   const slothData = buildSlothTemplateData(settings);
-  diagnostic?.setMode(slothData.slothModeActive ? 'sloth' : 'original');
-  diagnostic?.mark('Role/data');
   const markup = settingsTemplate(slothData);
-  diagnostic?.mark('Handlebars template');
   const content = DOMPurify.sanitize(markup);
-  diagnostic?.mark('Sanitize HTML');
 
   // Build customButtons array dynamically based on current state
   const customButtons = [];
@@ -11882,8 +11875,6 @@ async function showSettingsPopup(event) {
     okButton: false,
     onClose: handleSettingsPopupClose,
   };
-  if (diagnostic) popupOptions.onOpen = () => diagnostic.animationEnded();
-  diagnostic?.mark('Button/options');
 
   try {
     const popup = new Popup(
@@ -11892,30 +11883,20 @@ async function showSettingsPopup(event) {
       "",
       popupOptions,
     );
-    diagnostic?.mark('Popup constructor');
     currentPopupInstance = popup;
     rememberSlothRoleUi(popup,slothData);
     markStmbPopup(popup);
     popup.dlg.classList.add('stmb-memorybooks-workspace');
     popup.content.querySelector('#stmb-original-actions')?.append(...popup.dlg.querySelectorAll('.stmb-original-action'));
-    diagnostic?.mark('Popup setup');
     setupSettingsEventListeners(popup);
-    diagnostic?.mark('Settings listeners');
     const heading = popup.content.querySelector('.stmb-workspace-header h2');
     heading.tabIndex = -1;
     heading.setAttribute('autofocus', '');
-    diagnostic?.mark('Autofocus setup');
-    const showing = diagnostic ? diagnostic.show(popup) : popup.show();
-    diagnostic?.mark('Popup.show');
+    const showing = popup.show();
     mountSlothPromptLibraries(popup.content,settings);
     syncMemoryBooksModeUi(popup.dlg, settings);
     if (!slothData.slothModeActive) popup.dlg.querySelector('#stmb-original-tab')?.click();
     syncSlothAutomaticStatus();
-    diagnostic?.mark('Post-show');
-    diagnostic?.captureFrames({
-      isCurrent: () => currentPopupInstance === popup && popup.dlg.open,
-      publish: report => displayPopupDiagnostic(popup, report),
-    });
     await showing;
   } catch (error) {
     console.error('🦥 STMemoryBooks', "STMemoryBooks: Error showing settings popup:", error);
@@ -15017,7 +14998,6 @@ function createUI() {
   const extensionsMenu = $(SELECTORS.extensionsMenu);
   if (extensionsMenu.length > 0) {
     extensionsMenu.append(menuItem);
-    if (popupDiagnosticsEnabled) menuItem[0].addEventListener('pointerdown', capturePopupDiagnosticPointer, { passive: true });
     applyLocale(menuItem[0]);
   } else {
     console.warn('🦥 STMemoryBooks', 
