@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_Workshop_RecallHelp": "ロアの項目を押して注入アイコンを選択します。保存前に現在の方式と変更案を確認します。",
+    "STMemoryBooks_Workshop_SearchHelp": "確認して承認した変更のみ保存します。",
+    "STMemoryBooks_Workshop_RecallRecent": "最新3件のSceneは常時注入を維持",
+    "STMemoryBooks_Workshop_RecallProtected": "保護された記憶",
+    "STMemoryBooks_Workshop_RecallKeywordsHint": "カンマで区切る",
+    "STMemoryBooks_Workshop_RecallKeywordsInput": "キーワードがない記憶です。呼び出しキーワードを入力してください。",
+    "STMemoryBooks_Workshop_AutoUnavailable": "自動探索できません。直接選択してください。",
+    "STMemoryBooks_Workshop_ManualHelp": "分析するSceneを直接選択します。",
     "STMemoryBooks_SlothWorkshopCompressDetails": "特に残したい内容（任意）",
   "STMemoryBooks_SlothHomeCountUnit": "件",
   "STMemoryBooks_SlothHomeBooksLinked": "ロアブック2冊を接続済み",

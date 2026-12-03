@@ -7,6 +7,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.5.0-ambasa.66 — Workshop layout and keyword recall
+- Group merge/split mode selection with a divider and separate AI/details footer. Use full-width recall rows and horizontally arranged choices, and let long translated headings wrap without squeezing buttons or labels into vertical text.
+- Keep current-mode icons visible. For eligible keywordless memories, require explicit keywords before switching to keyword recall; preview the new keys and use existing verified Workshop history/save. Keep protected entries and the latest three Scene rotation rules unchanged. No idle timers or global listeners.
+
 ## v9.5.0-ambasa.65 — reviewed Memory Workshop
 - Explicit AI discovery or manual Scene merge/split selection, translated candidate review, 2–16 same-source merge groups, verified stored originals for splitting, and per-entry injection icons alongside role controls. Preserve the latest three Scenes, source ranges and archives.
 - Bounded verified Workshop undo history for merge, split, compression, Nexus cleanup, recall and revision. NPC binding, collection undo and legacy range handling remain distinct. No new idle polling or observers.

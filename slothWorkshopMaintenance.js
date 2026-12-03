@@ -5,6 +5,7 @@ import {describeNexusCollectionEntry} from './nexusCollectionPolicy.js';
 import {isCompletedSceneEntry,planNexusSceneRotation} from './nexusSceneRotation.js';
 import {listSlothNpcRecords} from './slothNpcRecords.js';
 import {MAX_UNDO_BYTES} from './slothUndoJournal.js';
+import {normalizeSlothSideKeywords} from './slothSidePrompts.js';
 const check=(ok,message)=>{if(!ok)throw new Error(message);};
 const canonical=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const equal=(a,b)=>canonical(a)===canonical(b);
@@ -69,8 +70,8 @@ export function workshopRecallRows(states,storyKey){
                 if(!info.protected&&info.roles.length===1&&['core','continuity','lt','npc'].includes(info.roles[0]))allowed=[...modes];
             }else if(!protectedEntry&&state.role==='memory'&&safeMemory&&!entry.disable&&isCompletedSceneEntry(entry)&&!recent.has(entry.uid))allowed=['keyword','vector'];
             else if(!protectedEntry&&state.role==='npc'&&!entry.disable&&ownedNpc.has(entry.uid))allowed=['keyword','vector'];
-            if(!(entry.key||[]).some(k=>typeof k==='string'&&k.trim()))allowed=allowed.filter(mode=>mode!=='keyword');
-            rows.push({book:state.name,role:state.role,uid:entry.uid,title:String(entry.comment||'#'+entry.uid),current,allowed,recent:recent.has(entry.uid)});
+            const needsKeywords=allowed.includes('keyword')&&!(Array.isArray(entry.key)&&entry.key.some(k=>typeof k==='string'&&k.trim()));
+            rows.push({book:state.name,role:state.role,uid:entry.uid,title:String(entry.comment||'#'+entry.uid),current,allowed,needsKeywords,recent:recent.has(entry.uid)});
         }
     }
     return rows;
@@ -83,8 +84,12 @@ export function stageWorkshopRecallEntries(states,storyKey,picks){
         const key=JSON.stringify([pick.book,pick.uid]),row=lookup.get(key);
         check(row&&!seen.has(key)&&row.allowed.includes(pick.mode),'Invalid or protected memory injection change.');
         seen.add(key);
-        if(row.current===pick.mode)continue;
+        const addKeywords=pick.mode==='keyword'&&row.needsKeywords;
+        const keywords=addKeywords?normalizeSlothSideKeywords(pick.keywords):[];
+        check(!addKeywords||keywords.length,'Keyword recall requires at least one explicit keyword.');
+        if(row.current===pick.mode&&!addKeywords)continue;
         const state=staged.find(s=>s.name===pick.book),entry=Object.values(state.staged.entries).find(e=>e.uid===pick.uid);
+        if(addKeywords)entry.key=keywords;
         entry.disable=pick.mode==='disabled';entry.constant=pick.mode==='constant';entry.vectorized=pick.mode==='vector';
         entry.selective=pick.mode==='keyword'||pick.mode==='vector';
         if(state.role==='memory')entry.STMB_slothSceneRecallOverride=pick.mode;

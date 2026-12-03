@@ -2158,10 +2158,10 @@ export async function applySlothNexusRecallSettings(){
             (npc?field('npcBook',t('NPC lorebook','STMemoryBooks_SlothNpcRole'),['preserve','vector','keyword']):'')+
             field('older',t('Older Scenes','STMemoryBooks_SlothOlderScenes'),['preserve','vector','keyword']);
         const rowMarkup=originals.map(spec=>'<details class="stmb-workshop-book-picker"><summary>'+html(spec.name)+'</summary><div class="stmb-workshop-recall-fields">'+
-            rows.map((row,i)=>row.book===spec.name?field('entry-'+i,row.title,row.allowed.length?['preserve',...row.allowed]:[],{currentMode:row.current}):'').join('')+'</div></details>').join('');
+            rows.map((row,i)=>row.book===spec.name?field('entry-'+i,row.title,row.allowed.length?['preserve',...row.allowed]:[],{currentMode:row.current,needsKeywords:row.needsKeywords,lockedReason:row.recent?tr('RecallRecent','Latest three Scenes stay always-on.'):tr('RecallProtected','Protected entry')}):'').join('')+'</div></details>').join('');
         const legend=SLOTH_RECALL_CHOICES.map(([mode,label,key,icon])=>'<span title="'+html(t(label,key))+'" aria-label="'+html(t(label,key))+'" class="stmb-sloth-recall-icon" data-mode="'+mode+'"><i class="'+icon+'" aria-hidden="true"></i></span>').join('');
         const popup=workshopDialog(workshopHeader(t('Change memory injection','STMemoryBooks_SlothWorkshopRecall'),'sliders')+
-            '<p>'+html(tr('RecallHelp','Choose individual entries or apply a role-wide change. The left icon is the current setting; the right icon is the proposed setting.'))+'</p>'+
+            '<p>'+html(tr('RecallHelp','Choose a lorebook entry and select its injection icon. Review the current and proposed modes before saving.'))+'</p>'+
             '<div class="stmb-workshop-icon-legend">'+legend+'</div>'+
             '<details><summary>'+html(tr('BulkRecall','Change by role'))+'</summary><div class="stmb-workshop-recall-fields">'+bulk+'</div></details>'+
             '<h4>'+html(tr('IndividualRecall','Individual lorebook entries'))+'</h4>'+rowMarkup+
@@ -2191,7 +2191,8 @@ export async function applySlothNexusRecallSettings(){
             try{memory.staged=planNexusSceneRotation(next,{olderMode:picked.older}).proposedMemory;}
             catch{notices.push(t('Cannot change Scene injection safely. Check Scene numbering, archives, disabled recent Scenes or missing keywords.','STMemoryBooks_SlothWorkshopRecallMemoryBlocked'));}
         }
-        const individual=rows.flatMap((row,i)=>picked['entry-'+i]&&picked['entry-'+i]!=='preserve'?[{book:row.book,uid:row.uid,mode:picked['entry-'+i]}]:[]);
+        const typedKeywords=new Map([...popup.dlg.querySelectorAll('[data-workshop-recall-keywords]')].map(input=>[input.dataset.workshopRecallKeywords,input.value]));
+        const individual=rows.flatMap((row,i)=>picked['entry-'+i]&&picked['entry-'+i]!=='preserve'?[{book:row.book,uid:row.uid,mode:picked['entry-'+i],keywords:typedKeywords.get('entry-'+i)}]:[]);
         if(individual.length){
             const overrides=stageWorkshopRecallEntries(staged.map(state=>({...state,original:state.staged})),storyKey,individual);
             for(const state of overrides.states)staged.find(s=>s.name===state.name).staged=state.staged;
@@ -2201,7 +2202,7 @@ export async function applySlothNexusRecallSettings(){
         const preview=changed.map(state=>{
             const entries=Object.values(state.staged.entries).filter(entry=>canonicalSlothWriteSnapshot(entry)!==canonicalSlothWriteSnapshot(state.original.entries[entry.uid]));
             return '<h4>'+html(state.name)+'</h4><div class="stmb-workshop-recall-fields">'+entries.map(entry=>'<div class="stmb-workshop-recall-row"><span>'+html(entry.comment)+'</span><div class="stmb-workshop-current-mode">'+
-                modeIcon(workshopRecallMode(state.original.entries[entry.uid]))+' <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> '+modeIcon(workshopRecallMode(entry))+'</div></div>').join('')+'</div>';
+                modeIcon(workshopRecallMode(state.original.entries[entry.uid]))+' <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> '+modeIcon(workshopRecallMode(entry))+'</div>'+ (canonicalSlothWriteSnapshot(state.original.entries[entry.uid].key??[])!==canonicalSlothWriteSnapshot(entry.key??[])?'<p class="stmb-workshop-keyword-preview">'+html(t('Keywords','STMemoryBooks_SlothRecallKeywords'))+' · '+html((entry.key||[]).join(', '))+'</p>':'')+'</div>').join('')+'</div>';
         }).join('');
         const review=workshopDialog(workshopHeader(tr('ReviewChanges','Review changes'),'sliders')+(preview||'<p>'+html(t('No eligible entries need changes.','STMemoryBooks_SlothRecallNoChange'))+'</p>')+notices.map(note=>'<p>'+html(note)+'</p>').join(''),
             changed.length?t('Apply','STMemoryBooks_Apply'):t('Close','STMemoryBooks_Close'),{wide:true});
@@ -2400,8 +2401,8 @@ export async function runSlothRetcon(options={}){
             '<p>'+html(tr('Scope','AI finds related saved memories and suggests changes to match your request.'))+'</p>'+
             '<label class="stmb-sloth-edit"><span>'+html(tr('Instruction','How would you like to revise the memories?'))+'</span><textarea class="text_pole" rows="5" maxlength="'+RETCON_MAX_INSTRUCTION+'" data-retcon-instruction placeholder="'+html(tr('Example','Example: Make it so the two of them have never traveled alone together!'))+'"></textarea></label>'+
             '<section class="stmb-workshop-books"><h4>'+html(tr('Books','Lorebooks to analyze'))+'</h4>'+bookRows+'</section>'+
-            renderWorkshopAI(profile)+
-            workshopDetails(tr('Safety','The original chat stays unchanged.')+' '+tr('ScopeDetails','The Workshop AI receives active managed Nexus, Memory and linked NPC records, not the chat. Protected, disabled and special records are excluded.'))+'</div>',
+            '<div class="stmb-workshop-footer">'+renderWorkshopAI(profile)+
+            workshopDetails(tr('Safety','The original chat stays unchanged.')+' '+tr('ScopeDetails','The Workshop AI receives active managed Nexus, Memory and linked NPC records, not the chat. Protected, disabled and special records are excluded.'))+'</div></div>',
             POPUP_TYPE.CONFIRM,'',{wide:false,allowVerticalScrolling:true,okButton:tr('Analyze','Analyze memories'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
         const field=input.dlg.querySelector('[data-retcon-instruction]'),ok=input.dlg.querySelector('.popup-button-ok');
         const valid=()=>!!field.value.trim()&&field.value.trim().length<=RETCON_MAX_INSTRUCTION;
@@ -2611,8 +2612,8 @@ export async function runSlothNexusHealthReview({profileIndex,stConnectionProfil
         };
         verifyOrigin();
         const confirmation=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-workshop-compact"><header class="stmb-workshop-heading"><i class="fa-solid fa-broom" aria-hidden="true"></i><h3>'+
-            html(tr('Title','Nexus analysis and cleanup'))+'</h3></header><p>'+html(workshopText('HealthIntro','Find duplicate or inconsistent Nexus memories and review the proposed changes.'))+'</p>'+renderWorkshopAI(profile)+
-            workshopDetails(tr('Consent','Analyze memories with AI? Active Nexus memories are sent to the selected AI. Chats are not sent. Only approved changes are saved. AI usage may apply.')+' '+tr('Excluded','Protected, disabled and archived source entries are excluded.'))+'</div>',
+            html(tr('Title','Nexus analysis and cleanup'))+'</h3></header><p>'+html(workshopText('HealthIntro','Find duplicate or inconsistent Nexus memories and review the proposed changes.'))+'</p><div class="stmb-workshop-footer">'+renderWorkshopAI(profile)+
+            workshopDetails(tr('Consent','Analyze memories with AI? Active Nexus memories are sent to the selected AI. Chats are not sent. Only approved changes are saved. AI usage may apply.')+' '+tr('Excluded','Protected, disabled and archived source entries are excluded.'))+'</div></div>',
             POPUP_TYPE.CONFIRM,'',{wide:false,allowVerticalScrolling:true,
                 okButton:tr('Analyze','Analyze with AI'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
         if(await showCollectionPopup(confirmation,signal)!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
@@ -3462,17 +3463,28 @@ function workshopDialog(body,ok,options={}){
 function workshopDetails(text){
     return '<details class="stmb-workshop-more"><summary>'+html(t('Details','STMemoryBooks_SlothRetconDetails'))+'</summary><p>'+html(text)+'</p></details>';
 }
+function workshopScopeText(eligible,total,batches){
+    return workshopText('Scope','Eligible: {{eligible}} / {{total}} Scenes · {{batches}} analysis requests')
+        .replace('{{eligible}}',eligible).replace('{{total}}',total).replace('{{batches}}',batches);
+}
 function workshopScopeNotice(eligible,total,batches){
-    return '<p>'+html(workshopText('Scope','Eligible: {{eligible}} / {{total}} Scenes · {{batches}} analysis requests')
-        .replace('{{eligible}}',eligible).replace('{{total}}',total).replace('{{batches}}',batches))+'</p>';
+    return '<p>'+html(workshopScopeText(eligible,total,batches))+'</p>';
+}
+function workshopFooter(profile,details){
+    return '<div class="stmb-workshop-footer">'+renderWorkshopAI(profile)+workshopDetails(details)+'</div>';
 }
 async function chooseWorkshopSearchMode({title,icon,question,profile,catalog,total,plan,options}){
+    const available=plan.batches.length>0;
+    const choice=(value,label,description,enabled,checked)=>'<label class="stmb-workshop-mode-choice">'+
+        '<input type="radio" name="workshop-scan-mode" value="'+value+'" '+(enabled?'':'disabled ')+(checked?'checked':'')+'>'+
+        '<span class="stmb-workshop-mode-body"><span class="stmb-workshop-mode-title">'+html(label)+'</span>'+
+        '<span class="stmb-workshop-mode-description">'+html(description)+'</span></span></label>';
     const popup=workshopDialog(workshopHeader(title,icon)+'<p>'+html(question)+'</p>'+
-        '<p>'+html(workshopText('SearchHelp','AI finds candidates. Only reviewed changes are saved.'))+'</p>'+
-        '<label class="checkbox_label"><input type="radio" name="workshop-scan-mode" value="auto" '+(!plan.batches.length?'disabled':'checked')+'><span>'+html(workshopText('Automatic','Automatic discovery'))+'</span></label>'+
-        workshopScopeNotice(plan.count,total,plan.batches.length)+
-        '<label class="checkbox_label"><input type="radio" name="workshop-scan-mode" value="manual" '+(!plan.batches.length?'checked':'')+'><span>'+html(workshopText('Manual','Select Scenes manually'))+'</span></label>'+
-        renderWorkshopAI(profile)+workshopDetails(workshopText('SearchDetails','AI receives saved Scene text from the selected scope. Different source chats are never merged together. Unverifiable, archived or protected records are excluded. Large inventories are compared in bounded batches; findings are suggestions, not a guarantee that every semantic issue was found.')),
+        '<fieldset class="stmb-workshop-mode-choices" aria-label="'+html(question)+'">'+
+        choice('auto',workshopText('Automatic','Automatic discovery'),available?workshopScopeText(plan.count,total,plan.batches.length):workshopText('AutoUnavailable','Automatic discovery is unavailable. Select a smaller scope manually.'),available,available)+
+        choice('manual',workshopText('Manual','Select Scenes manually'),workshopText('ManualHelp','Choose the Scenes to send to the AI.'),true,!available)+'</fieldset>'+
+        '<p>'+html(workshopText('SearchHelp','Only reviewed and approved changes are saved.'))+'</p>'+
+        workshopFooter(profile,workshopText('SearchDetails','AI receives saved Scene text from the selected scope. Different source chats are never merged together. Unverifiable, archived or protected records are excluded. Large inventories are compared in bounded batches; findings are suggestions, not a guarantee that every semantic issue was found.')),
         workshopText('Next','Next'));
     if(await showCollectionPopup(popup,options.signal)!==POPUP_RESULT.AFFIRMATIVE)return null;
     return popup.dlg.querySelector('input[name="workshop-scan-mode"]:checked')?.value??null;
@@ -3484,7 +3496,7 @@ async function chooseWorkshopScenes(catalog,{title,icon,profile,merge,options}){
         '<p class="stmb-workshop-entry-meta">'+html(entry.chatId||'')+' · '+html(readableSegments(entry.ranges||[]))+'</p>'+
         '<details><summary>'+html(workshopText('OriginalText','Original text'))+'</summary><pre data-stmb-workshop-translate>'+html(entry.content)+'</pre></details></article>').join('');
     const popup=workshopDialog(workshopHeader(title,icon)+'<p>'+html(countText)+'</p><div class="stmb-workshop-selection-list">'+rows+'</div>'+
-        '<p data-workshop-selection-note role="status"></p>'+renderWorkshopAI(profile)+workshopDetails(workshopText('ManualDetails','Selection is read-only. The AI still checks whether the events are truly related or independent before proposing changes.')),
+        '<p data-workshop-selection-note role="status"></p>'+workshopFooter(profile,workshopText('ManualDetails','Selection is read-only. The AI still checks whether the events are truly related or independent before proposing changes.')),
         workshopText('Analyze','Analyze'));
     const read=()=>[...popup.dlg.querySelectorAll('[data-workshop-pick]:checked')].map(el=>catalog[Number(el.dataset.workshopPick)]);
     const valid=()=>{const chosen=read();return merge?chosen.length>=2&&chosen.length<=16&&new Set(chosen.map(x=>x.chatId)).size===1&&JSON.stringify(chosen).length<=60000:chosen.length>0;};

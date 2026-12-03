@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_Workshop_RecallHelp": "Choisissez une entrée et son icône de rappel. Vérifiez les modes actuel et proposé avant de sauvegarder.",
+    "STMemoryBooks_Workshop_SearchHelp": "Seules les modifications vérifiées et approuvées sont enregistrées.",
+    "STMemoryBooks_Workshop_RecallRecent": "Les trois dernières scènes restent toujours actives.",
+    "STMemoryBooks_Workshop_RecallProtected": "Souvenir protégé",
+    "STMemoryBooks_Workshop_RecallKeywordsHint": "Séparés par des virgules",
+    "STMemoryBooks_Workshop_RecallKeywordsInput": "Ce souvenir ne comporte pas de mots-clés. Saisissez des mots-clés de rappel.",
+    "STMemoryBooks_Workshop_AutoUnavailable": "Recherche automatique indisponible. Sélectionnez manuellement.",
+    "STMemoryBooks_Workshop_ManualHelp": "Choisissez les scènes à analyser.",
     "STMemoryBooks_SlothWorkshopCompressDetails": "Détails à conserver (facultatif)",
   "STMemoryBooks_SlothHomeCountUnit": "messages",
   "STMemoryBooks_SlothHomeBooksLinked": "2 livres liés",

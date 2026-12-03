@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_Workshop_RecallHelp": "點選條目選擇注入圖示，儲存前核對目前方式和擬修改方式。",
+    "STMemoryBooks_Workshop_SearchHelp": "僅儲存已審核並批准的修改。",
+    "STMemoryBooks_Workshop_RecallRecent": "最近三個 Scene 維持常駐注入",
+    "STMemoryBooks_Workshop_RecallProtected": "受保護的記憶",
+    "STMemoryBooks_Workshop_RecallKeywordsHint": "以逗號分隔",
+    "STMemoryBooks_Workshop_RecallKeywordsInput": "此記憶沒有關鍵字，請輸入召回關鍵字。",
+    "STMemoryBooks_Workshop_AutoUnavailable": "此範圍無法自動搜尋，請手動選擇。",
+    "STMemoryBooks_Workshop_ManualHelp": "直接選擇要分析的 Scene。",
     "STMemoryBooks_SlothWorkshopCompressDetails": "特別要保留的內容（選填）",
   "STMemoryBooks_SlothHomeCountUnit": "則",
   "STMemoryBooks_SlothHomeBooksLinked": "已連結 2 本",

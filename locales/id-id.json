@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_Workshop_RecallHelp": "Pilih entri dan ikon pemanggilannya. Tinjau mode saat ini dan usulan sebelum menyimpan.",
+    "STMemoryBooks_Workshop_SearchHelp": "Hanya perubahan yang ditinjau dan disetujui yang disimpan.",
+    "STMemoryBooks_Workshop_RecallRecent": "Tiga Scene terakhir tetap selalu aktif.",
+    "STMemoryBooks_Workshop_RecallProtected": "Memori terlindungi",
+    "STMemoryBooks_Workshop_RecallKeywordsHint": "Pisahkan dengan koma",
+    "STMemoryBooks_Workshop_RecallKeywordsInput": "Memori ini belum memiliki kata kunci. Masukkan kata kunci pemanggilan.",
+    "STMemoryBooks_Workshop_AutoUnavailable": "Pencarian otomatis tidak tersedia. Pilih secara manual.",
+    "STMemoryBooks_Workshop_ManualHelp": "Pilih Scene yang akan dianalisis.",
     "STMemoryBooks_SlothWorkshopCompressDetails": "Detail yang ingin dipertahankan (opsional)",
   "STMemoryBooks_SlothHomeCountUnit": "pesan",
   "STMemoryBooks_SlothHomeBooksLinked": "2 buku tertaut",

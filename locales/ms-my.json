@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_Workshop_RecallHelp": "Pilih entri dan ikon panggilannya. Semak mod semasa dan cadangan sebelum menyimpan.",
+    "STMemoryBooks_Workshop_SearchHelp": "Hanya perubahan yang disemak dan diluluskan disimpan.",
+    "STMemoryBooks_Workshop_RecallRecent": "Tiga Scene terkini kekal sentiasa aktif.",
+    "STMemoryBooks_Workshop_RecallProtected": "Memori dilindungi",
+    "STMemoryBooks_Workshop_RecallKeywordsHint": "Pisahkan dengan koma",
+    "STMemoryBooks_Workshop_RecallKeywordsInput": "Memori ini tiada kata kunci. Masukkan kata kunci panggilan.",
+    "STMemoryBooks_Workshop_AutoUnavailable": "Carian automatik tidak tersedia. Pilih secara manual.",
+    "STMemoryBooks_Workshop_ManualHelp": "Pilih Scene untuk dianalisis.",
     "STMemoryBooks_SlothWorkshopCompressDetails": "Butiran untuk dikekalkan (pilihan)",
   "STMemoryBooks_SlothHomeCountUnit": "mesej",
   "STMemoryBooks_SlothHomeBooksLinked": "2 buku dipautkan",

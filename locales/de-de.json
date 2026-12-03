@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_Workshop_RecallHelp": "Wähle bei einem Eintrag das Abrufsymbol. Prüfe die aktuelle und geplante Einstellung vor dem Speichern.",
+    "STMemoryBooks_Workshop_SearchHelp": "Nur geprüfte und bestätigte Änderungen werden gespeichert.",
+    "STMemoryBooks_Workshop_RecallRecent": "Die letzten drei Szenen bleiben immer aktiv.",
+    "STMemoryBooks_Workshop_RecallProtected": "Geschützte Erinnerung",
+    "STMemoryBooks_Workshop_RecallKeywordsHint": "Mit Kommas trennen",
+    "STMemoryBooks_Workshop_RecallKeywordsInput": "Diese Erinnerung hat keine Schlüsselwörter. Gib Abrufschlüsselwörter ein.",
+    "STMemoryBooks_Workshop_AutoUnavailable": "Automatische Suche nicht verfügbar. Bitte manuell auswählen.",
+    "STMemoryBooks_Workshop_ManualHelp": "Wähle die Szenen für die Analyse selbst aus.",
     "STMemoryBooks_SlothWorkshopCompressDetails": "Zu erhaltende Details (optional)",
   "STMemoryBooks_SlothHomeCountUnit": "Nachrichten",
   "STMemoryBooks_SlothHomeBooksLinked": "2 Bücher verbunden",

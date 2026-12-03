@@ -85,8 +85,8 @@ test('Workshop-only popup typography and native help cover all maintenance flows
     const retcon=between('export async function runSlothRetcon(options','async function restoreLegacySlothRetcon(');
     assert.ok(retcon.indexOf('renderWorkshopAI(profile)')<retcon.indexOf("workshopDetails(tr('Safety'"));
     assert.doesNotMatch(retcon,/fa-circle-info.*tr\('Details'/);
-    assert.match(css,/\.stmb-workshop-dialog \{ gap:9px; font-size:1em;/);
+    assert.match(css,/\.stmb-workshop-dialog \{\s*gap:10px; font-size:1em;/);
     assert.match(css,/\.stmb-workshop-dialog :is\(p,small,label,legend,summary,pre,textarea,input,select/);
-    assert.match(css,/\.stmb-workshop-dialog \.stmb-workshop-icon-picker \.stmb-workshop-recall-options \{ position:static/);
+    assert.match(css,/\.stmb-workshop-dialog \.stmb-workshop-icon-picker \.stmb-workshop-recall-options \{\s*position:static/);
     assert.doesNotMatch(css.slice(css.indexOf('/* Workshop dialogs share')), /animation:|animation-name:|will-change:/);
 });

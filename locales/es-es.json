@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_Workshop_RecallHelp": "Selecciona el icono de recuperación de una entrada. Revisa el modo actual y el propuesto antes de guardar.",
+    "STMemoryBooks_Workshop_SearchHelp": "Solo se guardan los cambios revisados y aprobados.",
+    "STMemoryBooks_Workshop_RecallRecent": "Las tres escenas más recientes permanecen activas.",
+    "STMemoryBooks_Workshop_RecallProtected": "Recuerdo protegido",
+    "STMemoryBooks_Workshop_RecallKeywordsHint": "Separadas por comas",
+    "STMemoryBooks_Workshop_RecallKeywordsInput": "Este recuerdo no tiene palabras clave. Introduce palabras clave de recuperación.",
+    "STMemoryBooks_Workshop_AutoUnavailable": "La búsqueda automática no está disponible. Selecciona manualmente.",
+    "STMemoryBooks_Workshop_ManualHelp": "Selecciona las escenas que analizará la IA.",
     "STMemoryBooks_SlothWorkshopCompressDetails": "Detalles que conservar (opcional)",
   "STMemoryBooks_SlothHomeCountUnit": "mensajes",
   "STMemoryBooks_SlothHomeBooksLinked": "2 libros vinculados",

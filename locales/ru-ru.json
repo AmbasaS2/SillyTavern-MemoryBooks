@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_Workshop_RecallHelp": "Выберите запись и значок её вызова. Проверьте текущий и предлагаемый режимы перед сохранением.",
+    "STMemoryBooks_Workshop_SearchHelp": "Сохраняются только проверенные и одобренные изменения.",
+    "STMemoryBooks_Workshop_RecallRecent": "Три последние сцены остаются постоянно активными.",
+    "STMemoryBooks_Workshop_RecallProtected": "Защищённая запись",
+    "STMemoryBooks_Workshop_RecallKeywordsHint": "Через запятую",
+    "STMemoryBooks_Workshop_RecallKeywordsInput": "У этой записи нет ключевых слов. Введите слова для вызова.",
+    "STMemoryBooks_Workshop_AutoUnavailable": "Автопоиск недоступен. Выберите вручную.",
+    "STMemoryBooks_Workshop_ManualHelp": "Выберите сцены для анализа.",
     "STMemoryBooks_SlothWorkshopCompressDetails": "Какие детали сохранить (необязательно)",
   "STMemoryBooks_SlothHomeCountUnit": "сообщ.",
   "STMemoryBooks_SlothHomeBooksLinked": "Связано 2 книги",

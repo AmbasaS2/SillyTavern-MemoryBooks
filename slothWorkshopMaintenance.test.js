@@ -48,3 +48,27 @@ test('bounded journal restores an added, changed and removed entry and refuses n
  assert.equal(inspectWorkshopRecord(record,[{name:'Memory',original:edited}],hash).status,'blocked');
  assert.equal(inspectWorkshopRecord(record,[{name:'Memory',original}],hash).status,'restored');
 });
+
+test('keywordless older vector Scene can switch only with explicit keywords and keeps original content',()=>{
+    const entries=Object.fromEntries(Array.from({length:5},(_,uid)=>[uid,{uid,comment:'Scene '+(uid+1),content:'**Scene**\nA.\n**Result**\nDone.',key:[],constant:uid>=2,vectorized:uid<2,selective:true,disable:false}]));
+    const state={role:'memory',name:'Memory',original:{entries}};
+    const rows=workshopRecallRows([state],'story');
+    assert.deepEqual(rows[0].allowed,['keyword','vector']);
+    assert.equal(rows[0].needsKeywords,true);
+    assert.deepEqual(rows[2].allowed,[]);
+    assert.throws(()=>stageWorkshopRecallEntries([state],'story',[{book:'Memory',uid:0,mode:'keyword',keywords:', , '}]),/requires at least one explicit keyword/);
+    const {states}=stageWorkshopRecallEntries([state],'story',[{book:'Memory',uid:0,mode:'keyword',keywords:'red letter, Red Letter, promise'}]);
+    assert.deepEqual(states[0].staged.entries[0].key,['red letter','promise']);
+    assert.deepEqual(entries[0].key,[]);
+    assert.equal(states[0].staged.entries[0].content,entries[0].content);
+    assert.equal(planNexusSceneRotation(states[0].staged).proposedMemory.entries[0].vectorized,false);
+    assert.throws(()=>stageWorkshopRecallEntries([state],'story',[{book:'Memory',uid:4,mode:'keyword',keywords:'x'}]),/protected/);
+});
+test('one icon trigger displays current mode and allows explicit missing-keyword entry',()=>{
+    const field=renderWorkshopRecallField('entry-0','Long memory',['preserve','keyword','vector'],x=>x,x=>x,{iconOnly:true,currentMode:'vector',needsKeywords:true});
+    assert.match(field,/data-current-mode="vector"/);
+    assert.match(field,/data-workshop-target-icon><span[^>]*data-mode="vector"/);
+    assert.match(field,/data-workshop-recall-choice="keyword"/);
+    assert.match(field,/data-workshop-recall-keywords="entry-0"/);
+    assert.match(field,/class="stmb-workshop-keywords" hidden/);
+});

@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_Workshop_RecallHelp": "点击条目选择注入图标，保存前核对当前方式和拟修改方式。",
+    "STMemoryBooks_Workshop_SearchHelp": "仅保存已审核并批准的修改。",
+    "STMemoryBooks_Workshop_RecallRecent": "最近三个 Scene 保持常驻注入",
+    "STMemoryBooks_Workshop_RecallProtected": "受保护的记忆",
+    "STMemoryBooks_Workshop_RecallKeywordsHint": "用逗号分隔",
+    "STMemoryBooks_Workshop_RecallKeywordsInput": "此记忆没有关键词，请输入召回关键词。",
+    "STMemoryBooks_Workshop_AutoUnavailable": "此范围无法自动搜索，请手动选择。",
+    "STMemoryBooks_Workshop_ManualHelp": "直接选择要分析的 Scene。",
     "STMemoryBooks_SlothWorkshopCompressDetails": "尤其要保留的内容（选填）",
   "STMemoryBooks_SlothHomeCountUnit": "条",
   "STMemoryBooks_SlothHomeBooksLinked": "已关联 2 本",
