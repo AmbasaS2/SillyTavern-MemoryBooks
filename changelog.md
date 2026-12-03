@@ -10,6 +10,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 ## v9.5.0-ambasa.65 — reviewed Memory Workshop
 - Explicit AI discovery or manual Scene merge/split selection, translated candidate review, 2–16 same-source merge groups, verified stored originals for splitting, and per-entry injection icons alongside role controls. Preserve the latest three Scenes, source ranges and archives.
 - Bounded verified Workshop undo history for merge, split, compression, Nexus cleanup, recall and revision. NPC binding, collection undo and legacy range handling remain distinct. No new idle polling or observers.
+- Unify all Workshop child-dialog typography, compact spacing, full-size AI/book labels, native collapsed details, inline title translations and non-overlapping recall icon controls. Preserve ordinary collection and Original dialog styling.
 
 ## v9.5.0-ambasa.64 — compact mini menu
 - Reduce the mini menu to 208px maximum width, 12px regular-weight labels and 32px minimum rows; remove descriptions and chevrons, and distinguish the Memory Books header from Collect memories. Preserve progress, cancel, availability, keyboard and viewport handling.

@@ -2613,3 +2613,62 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup .stmb-workshop-icon-picker .stmb-workshop-recall-options button { min-width:30px; min-height:30px; justify-content:center; }
 .popup.stmb-popup .stmb-workshop-sr-only { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; overflow:hidden!important; clip-path:inset(50%); white-space:nowrap; }
 .popup.stmb-popup .stmb-workshop-book-picker { border-bottom:1px solid var(--SmartThemeBorderColor); padding-block:5px; }
+
+/* Workshop dialogs share the host's body type. Only the dialog heading and
+   numerical totals are emphasized. Other Sloth/Original popups are untouched. */
+.popup.stmb-popup .stmb-workshop-dialog { gap:9px; font-size:1em; font-weight:400; line-height:1.45; }
+.popup.stmb-popup .stmb-workshop-dialog :is(p,small,label,legend,summary,pre,textarea,input,select,.text_pole,.stmb-workshop-note,.stmb-workshop-muted,.stmb-workshop-reason,.stmb-workshop-help,.stmb-workshop-quote,.stmb-workshop-full-text,.stmb-workshop-evidence,.stmb-workshop-route,.stmb-health-book,.stmb-health-help,.stmb-health-row,.stmb-health-text,.stmb-health-unknown,.stmb-stats-pair,.stmb-workshop-entry-meta) {
+    font-size:inherit; line-height:inherit;
+}
+.popup.stmb-popup .stmb-workshop-dialog :is(small,.stmb-workshop-note,.stmb-workshop-muted,.stmb-workshop-reason,.stmb-workshop-help,.stmb-health-book,.stmb-health-help,.stmb-health-unknown,.stmb-workshop-entry-meta) { opacity:1; color:inherit; }
+.popup.stmb-popup .stmb-workshop-dialog :is(h3,h4,p,pre,fieldset) { margin-block:0; min-width:0; }
+.popup.stmb-popup .stmb-workshop-dialog h3 { font-size:1.1em; line-height:1.35; font-weight:600; text-align:start; }
+.popup.stmb-popup .stmb-workshop-dialog :is(h4,summary,strong,legend) { font-size:inherit; font-weight:500; }
+.popup.stmb-popup .stmb-workshop-dialog :is(.checkbox_label strong,.stmb-workshop-item-header strong,.stmb-retcon-title,.stmb-workshop-book-row > span,.stmb-workshop-full-entry h4,.stmb-sloth-plan-item > strong) { font-weight:400; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-health-stat strong,
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-metrics strong { font-size:1.3em; font-weight:600; }
+.popup.stmb-popup .stmb-workshop-dialog :is(.stmb-health-stat > span,.stmb-workshop-metrics span,.stmb-health-role small,.stmb-retcon-title small,.stmb-workshop-book-row > span,.stmb-workshop-book-row > small,.stmb-workshop-file > span,.stmb-workshop-evidence summary,.stmb-workshop-preview summary,.stmb-stats-phase summary) { font-size:inherit; opacity:1; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-books { gap:5px; padding:8px; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-books h4 { opacity:1; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-book-row { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:8px; align-items:start; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-book-row > :is(span,small) { min-width:0; overflow-wrap:anywhere; }
+.popup.stmb-popup .stmb-workshop-dialog label.stmb-sloth-edit { margin-block:0; gap:5px; }
+.popup.stmb-popup .stmb-workshop-dialog .text_pole { min-width:0; max-width:100%; box-sizing:border-box; color:inherit; }
+.popup.stmb-popup .stmb-workshop-dialog :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select).text_pole { width:100%; padding:5px 7px; }
+.popup.stmb-popup .stmb-workshop-dialog .text_pole::placeholder { color:var(--SmartThemeBodyColor); opacity:.58; }
+.popup.stmb-popup .stmb-workshop-dialog textarea { resize:vertical; min-height:0; }
+.popup.stmb-popup .stmb-workshop-dialog textarea[data-retcon-instruction] { min-height:80px; }
+.popup.stmb-popup .stmb-workshop-dialog :is(details,summary,article,section) { min-width:0; overflow-wrap:anywhere; }
+.popup.stmb-popup .stmb-workshop-dialog details > summary { cursor:pointer; color:inherit; line-height:1.45; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-more { border:0; background:transparent; padding:0; margin:0; color:inherit; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-more > summary { padding-block:4px; font-weight:400; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-more[open] > p { margin:4px 0 0; padding:6px 8px; border-inline-start:1px solid var(--SmartThemeBorderColor); }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-more > small { display:block; margin-top:6px; }
+.popup.stmb-popup .stmb-workshop-dialog :is(.stmb-workshop-selection,.stmb-sloth-plan-item,.stmb-sloth-detail,.stmb-retcon-card,.stmb-health-section,.stmb-stats-card) { padding:8px; border-radius:6px; gap:5px; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-selection-list { gap:5px; max-block-size:46dvh; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-selection :is(p,pre) { font-size:inherit; }
+.popup.stmb-popup .stmb-workshop-dialog .checkbox_label { gap:6px; min-width:0; margin:0; font-weight:400; align-items:flex-start; }
+.popup.stmb-popup .stmb-workshop-dialog .checkbox_label > :is(input[type="radio"],input[type="checkbox"]) { flex:none; margin:3px 0 0; }
+.popup.stmb-popup .stmb-workshop-dialog .checkbox_label > :is(span,strong) { min-width:0; overflow-wrap:anywhere; }
+.popup.stmb-popup .stmb-workshop-dialog :is(.stmb-workshop-quote,.stmb-workshop-route,.stmb-workshop-evidence) { margin-inline-start:0; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-translate-button { font-size:inherit; font-weight:400; min-height:28px; padding:2px 7px; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-translated-inline { display:inline; white-space:normal; font:inherit; color:inherit; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-translated-text[hidden] { display:none!important; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-recall-row { font-size:inherit; grid-template-columns:minmax(0,1fr) minmax(0,106px); gap:6px; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-icon-picker summary { font-size:inherit; min-width:32px; min-height:32px; box-sizing:border-box; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-icon-picker .stmb-workshop-recall-options { position:static; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px; margin-block-start:3px; padding:3px; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-icon-picker:not([open]) .stmb-workshop-recall-options { display:none; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-icon-picker .stmb-workshop-recall-options button { font-size:inherit; min-width:26px; min-height:28px; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-icon-row .stmb-workshop-recall-value { align-items:flex-start; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-current-mode { min-height:32px; flex:none; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-icon-picker { min-width:32px; }
+.popup.stmb-popup:has(.stmb-workshop-dialog) .popup-button-ok,
+.popup.stmb-popup:has(.stmb-workshop-dialog) .popup-button-cancel,
+.popup.stmb-popup:has(.stmb-workshop-dialog) .popup-button-close { font-size:inherit; font-weight:400; min-height:30px; padding:4px 9px; white-space:normal; }
+@media (max-width:390px) {
+    .popup.stmb-popup .stmb-workshop-dialog { gap:8px; }
+    .popup.stmb-popup .stmb-workshop-dialog .stmb-health-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .popup.stmb-popup .stmb-workshop-dialog .stmb-health-row { font-size:inherit; gap:4px; }
+    .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-book-row { grid-template-columns:minmax(0,1fr); gap:1px; }
+    .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-book-row > small { text-align:start; }
+}

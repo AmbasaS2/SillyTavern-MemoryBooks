@@ -70,8 +70,8 @@ function renderRun(run){
 export async function showSlothCollectionStats(){
     let rows=readSlothCollectionHistory();
     const empty=tr('NoHistory','No recent collection records in this browser.');
-    const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-collection-stats"><h3>'+html(tr('Title','Recent collection statistics'))+'</h3>'+
-        '<small>'+html(tr('Help','Up to 30 completed attempts in this browser. Reported usage comes from provider responses; estimates are separate. Missing values are not zero. Cached tokens may overlap input tokens. Times exclude no-send preflight from request time. No chat text or credentials are recorded.'))+'</small>'+
+    const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-collection-stats"><h3>'+html(tr('Title','Recent collection statistics'))+'</h3>'+
+        '<details class="stmb-workshop-more"><summary>'+html(translate('Details','STMemoryBooks_SlothRetconDetails'))+'</summary><p>'+html(tr('Help','Up to 30 completed attempts in this browser. Reported usage comes from provider responses; estimates are separate. Missing values are not zero. Cached tokens may overlap input tokens. Times exclude no-send preflight from request time. No chat text or credentials are recorded.'))+'</p></details>'+
         '<select class="text_pole" data-sloth-stats-select aria-label="'+html(tr('Select','Select collection run'))+'"></select>'+
         '<div data-sloth-stats-body></div><div class="stmb-sloth-controls"><button type="button" class="menu_button" data-sloth-stats-clear>'+html(tr('Clear','Clear local history'))+'</button></div></div>',
         POPUP_TYPE.TEXT,'',{wide:false,large:false,allowVerticalScrolling:true}));
@@ -89,7 +89,7 @@ export async function showSlothCollectionStats(){
     };
     select.addEventListener('change',render);
     clear.addEventListener('click',async()=>{
-        const confirm=markStmbPopup(new Popup(html(tr('ClearConfirm','Clear only the collection statistics in this browser? Memories, settings and recovery records will not change.')),POPUP_TYPE.CONFIRM));
+        const confirm=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-confirm-review"><p>'+html(tr('ClearConfirm','Clear only the collection statistics in this browser? Memories, settings and recovery records will not change.'))+'</p></div>',POPUP_TYPE.CONFIRM));
         if(await confirm.show()!==POPUP_RESULT.AFFIRMATIVE)return;
         if(!clearSlothCollectionHistory()){toastr.warning(tr('ClearFailed','Browser storage could not be cleared.'));return;}
         rows=readSlothCollectionHistory();refresh();

@@ -54,11 +54,10 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
                 '<p class="stmb-workshop-muted">'+html(finding.changeUnavailable?tr('Unavailable','Manual review required.'):tr('AdviceDetail','Review the content manually.'))+'</p>')+
             details+'</article>';
     }
-    const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-health-review">'+
+    const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-health-review">'+
         '<header class="stmb-workshop-heading"><i class="fa-solid fa-wrench" aria-hidden="true"></i><h3>'+html(tr('Title','AI memory review and cleanup'))+'</h3>'+
-        '<button type="button" class="stmb-health-info" data-workshop-help aria-expanded="false" aria-label="'+html(tr('HelpLabel','About AI memory review'))+'" title="'+html(tr('HelpLabel','About AI memory review'))+'"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></header>'+
-        '<div class="stmb-workshop-help" hidden>'+html(tr('Help','Review suggested changes to Nexus memories. Only selected changes are saved. Memories moved from Core to Anchor may not appear in every conversation turn. Other chats sharing the book may have pending recovery affected. AI suggestions can be wrong.'))+
-        '<p>'+html(summary)+'</p></div>'+
+        '</header><p>'+html(summary)+'</p>'+
+        '<details class="stmb-workshop-more"><summary>'+html(tr('Reason','Details'))+'</summary><p>'+html(tr('Help','Review suggested changes to Nexus memories. Only selected changes are saved. Memories moved from Core to Anchor may not appear in every conversation turn. Other chats sharing the book may have pending recovery affected. AI suggestions can be wrong.'))+'</p></details>'+
         '<div class="stmb-workshop-metrics"><div><span>'+html(tr('Available','Changes'))+'</span><strong>'+count+'</strong></div><div><span>'+html(tr('ReviewOnly','Review only'))+'</span><strong>'+(rows.length-count)+'</strong></div></div>'+
         (rows.length?'<div class="stmb-workshop-list">'+rows.map(rowHtml).join('')+'</div><div data-health-review-plan></div>':
         '<p>'+html(tr('NoFindings','No suggested changes.'))+'</p>')+'</div>',
@@ -67,8 +66,6 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
             onClosing:({result})=>result!==POPUP_RESULT.AFFIRMATIVE||!rows.length||Boolean(approved)}));
     popup.dlg.classList.add('stmb-health-review-popup');
     const root=popup.dlg.querySelector('.stmb-health-review');
-    const help=root.querySelector('[data-workshop-help]'),helpBody=root.querySelector('.stmb-workshop-help');
-    help.addEventListener('click',()=>{helpBody.hidden=!helpBody.hidden;help.setAttribute('aria-expanded',String(!helpBody.hidden));});
     const plan=root.querySelector('[data-health-review-plan]'),button=popup.dlg.querySelector('.popup-button-ok');
     if(!plan){await showPopup(popup);return null;}
     function enabled(){

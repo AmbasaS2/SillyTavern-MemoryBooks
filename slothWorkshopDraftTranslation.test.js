@@ -115,3 +115,17 @@ test('successful capacity-split pieces stay reusable after a later piece fails',
     assert.deepEqual(await resolveSlothWorkshopTranslations(['a','b'],{cache,locale:'ko',request:async parts=>{calls.push(parts);return ['B'];}}),['A','B']);
     assert.deepEqual(calls,[['b']]);
 });
+
+test('Workshop title translation stays inline and editable titles retain their input shape',async()=>{
+    const {group,nodes}=fakeGroup(['Title','Editable title','Body']);
+    nodes[0].tagName='SPAN';nodes[1].tagName='INPUT';
+    const session=createSlothWorkshopTranslationSession({labels:{translate:'Translate',original:'Original'},locale:'ko',request:async values=>values.map(x=>'T '+x)});
+    session.mount(group);await group.button.fire('click');
+    assert.equal(nodes[0].preview.tagName,'SPAN');
+    assert.equal(nodes[1].preview.tagName,'INPUT');
+    assert.equal(nodes[1].preview.readOnly,true);
+    assert.equal(nodes[1].value,'Editable title');
+    assert.equal(nodes[2].preview.tagName,'PRE');
+    await group.button.fire('click');assert.ok(nodes.every(n=>!n.hidden));
+    session.dispose();
+});

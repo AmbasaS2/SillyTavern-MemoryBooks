@@ -1,4 +1,5 @@
 {
+    "STMemoryBooks_Workshop_HealthIntro": "Nexus의 중복되거나 모순된 기억을 찾아 변경안을 검토합니다.",
     "STMemoryBooks_Workshop_ReviewChanges": "변경 검토",
     "STMemoryBooks_Workshop_AffectedBooks": "변경된 로어북",
     "STMemoryBooks_Workshop_AlreadyRestored": "이미 복원됨 / 변경 없음",
@@ -2347,7 +2348,7 @@
     "STMemoryBooks_SlothStatsSideSaved": "저장한 사이드 프롬프트",
     "STMemoryBooks_SlothStatsReceipt": "수집 영수증",
     "STMemoryBooks_SlothStatsRecoveryReceipt": "복구 기록",
-    "STMemoryBooks_SlothHealthReviewTitle": "AI 기억 분석 및 정리",
+    "STMemoryBooks_SlothHealthReviewTitle": "Nexus 분석 및 정리",
     "STMemoryBooks_SlothHealthReviewLanguage": "Korean",
     "STMemoryBooks_SlothHealthReviewNeedChat": "개별 캐릭터 채팅을 먼저 열어 주십시오.",
     "STMemoryBooks_SlothHealthReviewNeedProfile": "수집 AI 프로필을 먼저 선택해 주십시오.",

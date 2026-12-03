@@ -212,7 +212,7 @@ test('Memory Workshop groups existing actions and all settings drawers start clo
     assert.equal(ko.STMemoryBooks_SlothMergeButton,'Scene 병합');
     assert.equal(ko.STMemoryBooks_SlothSplitButton,'Scene 분할');
     assert.equal(ko.STMemoryBooks_SlothCompress,'사건 줄이기');
-    assert.equal(ko.STMemoryBooks_SlothHealthReviewTitle,'AI 기억 분석 및 정리');
+    assert.equal(ko.STMemoryBooks_SlothHealthReviewTitle,'Nexus 분석 및 정리');
     assert.equal(ko.STMemoryBooks_SlothLegacyCoverage,'요약 건너뛸 구간 등록');
 });
 
