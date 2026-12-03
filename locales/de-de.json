@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothSideLinkedFilterHelp": "Die Auswahl folgt der Einstellung „Nur verknüpfte Lorebooks“; bereits gewählte Bücher bleiben erhalten.",
+    "STMemoryBooks_SlothSideUnlinkedBook": "Nicht verknüpft",
+    "STMemoryBooks_SlothSideRetainedBook": "Zuvor ausgewählt",
     "STMemoryBooks_Workshop_RecallHelp": "Wähle bei einem Eintrag das Abrufsymbol. Prüfe die aktuelle und geplante Einstellung vor dem Speichern.",
     "STMemoryBooks_Workshop_SearchHelp": "Nur geprüfte und bestätigte Änderungen werden gespeichert.",
     "STMemoryBooks_Workshop_RecallRecent": "Die letzten drei Szenen bleiben immer aktiv.",

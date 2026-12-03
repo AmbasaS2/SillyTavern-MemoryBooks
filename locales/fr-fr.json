@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothSideLinkedFilterHelp": "Le filtre des lorebooks liés est appliqué ; les destinations déjà choisies sont conservées.",
+    "STMemoryBooks_SlothSideUnlinkedBook": "Non lié",
+    "STMemoryBooks_SlothSideRetainedBook": "Sélectionné auparavant",
     "STMemoryBooks_Workshop_RecallHelp": "Choisissez une entrée et son icône de rappel. Vérifiez les modes actuel et proposé avant de sauvegarder.",
     "STMemoryBooks_Workshop_SearchHelp": "Seules les modifications vérifiées et approuvées sont enregistrées.",
     "STMemoryBooks_Workshop_RecallRecent": "Les trois dernières scènes restent toujours actives.",

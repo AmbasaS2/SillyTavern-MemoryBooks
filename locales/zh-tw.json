@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothSideLinkedFilterHelp": "遵循世界書準備中的僅顯示已連結世界書設定；保留已選儲存目標。",
+    "STMemoryBooks_SlothSideUnlinkedBook": "未連結",
+    "STMemoryBooks_SlothSideRetainedBook": "先前選擇的世界書",
     "STMemoryBooks_Workshop_RecallHelp": "點選條目選擇注入圖示，儲存前核對目前方式和擬修改方式。",
     "STMemoryBooks_Workshop_SearchHelp": "僅儲存已審核並批准的修改。",
     "STMemoryBooks_Workshop_RecallRecent": "最近三個 Scene 維持常駐注入",

@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothSideLinkedFilterHelp": "Применяется фильтр привязанных лорбуков; ранее выбранные назначения сохраняются.",
+    "STMemoryBooks_SlothSideUnlinkedBook": "Не привязано",
+    "STMemoryBooks_SlothSideRetainedBook": "Выбрано ранее",
     "STMemoryBooks_Workshop_RecallHelp": "Выберите запись и значок её вызова. Проверьте текущий и предлагаемый режимы перед сохранением.",
     "STMemoryBooks_Workshop_SearchHelp": "Сохраняются только проверенные и одобренные изменения.",
     "STMemoryBooks_Workshop_RecallRecent": "Три последние сцены остаются постоянно активными.",

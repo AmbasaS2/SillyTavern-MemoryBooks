@@ -941,14 +941,30 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
    The original Memory Books tab retains SillyTavern's large popup layout. */
 .popup.stmb-popup.stmb-memorybooks-workspace:has(#stmb-sloth-panel:not([hidden])) {
     height: fit-content !important;
-    min-height: 0;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 24px) !important;
+    max-width: calc(100dvw - 24px);
+    box-sizing: border-box;
+    overflow: visible;
 }
 .popup.stmb-popup.stmb-memorybooks-workspace:has(#stmb-sloth-panel:not([hidden])) .popup-body {
+    flex: 1 1 auto;
     height: auto;
     min-height: 0;
+    max-height: none;
+    min-width: 0;
+    overflow: hidden;
 }
 .popup.stmb-popup.stmb-memorybooks-workspace:has(#stmb-sloth-panel:not([hidden])) .popup-content {
+    flex: 1 1 auto;
     min-height: 0;
+    min-width: 0;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+}
+.popup.stmb-popup.stmb-memorybooks-workspace:has(#stmb-sloth-panel:not([hidden])) .popup-controls {
+    flex: 0 0 auto;
 }
 .popup.stmb-popup.stmb-memorybooks-workspace:focus,
 .popup.stmb-popup.stmb-memorybooks-workspace .stmb-workspace-header h2:focus { outline: none; }
@@ -1173,16 +1189,22 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 .popup.stmb-popup #stmb-sloth-panel .stmb-workspace-drawer > summary > span { min-width: 0; overflow-wrap: anywhere; }
 .popup.stmb-popup #stmb-sloth-panel > details[open] > summary { margin-block-end: 5px; }
 .popup.stmb-popup #stmb-sloth-panel > .stmb-workspace-drawer:not(.stmb-sloth-maintenance) {
-    padding: 0 0 10px;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
+    padding: 6px 10px;
+    border: 1px solid var(--stmb-workspace-rule);
+    border-radius: 8px;
+    background: var(--stmb-workspace-surface);
+    min-width: 0;
 }
 .popup.stmb-popup #stmb-sloth-panel > .stmb-workspace-drawer:not(.stmb-sloth-maintenance) > summary,
 .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-advanced-group > summary {
-    min-block-size: 40px;
-    padding-block: 8px;
-    border-block-start: 1px solid var(--stmb-workspace-rule);
+    min-block-size: 34px;
+    padding-block: 5px;
+    font-weight: 500;
+}
+.popup.stmb-popup #stmb-sloth-panel > .stmb-workspace-drawer[open] > summary,
+.popup.stmb-popup #stmb-sloth-panel .stmb-sloth-advanced-group[open] > summary {
+    border-bottom: 1px solid var(--stmb-workspace-rule);
+    margin-block-end: 8px;
 }
 .popup.stmb-popup #stmb-sloth-panel :is(.stmb-workspace-drawer:not(.stmb-sloth-maintenance), .stmb-sloth-advanced-group) > summary::before {
     display: none;
@@ -1486,7 +1508,7 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 }
 .popup.stmb-popup .stmb-sloth-settings-fields > .stmb-sloth-help-row { min-height: 24px; }
 .popup.stmb-popup .stmb-sloth-settings-fields .stmb-sloth-help-row > label { word-break: keep-all; }
-.popup.stmb-popup .stmb-sloth-advanced-fields { gap: 3px; align-content:start; }
+.popup.stmb-popup .stmb-sloth-advanced-fields { gap: 7px; align-content:start; min-width:0; }
 .popup.stmb-popup .stmb-sloth-advanced-fields > :is(label,div,h4,hr) { margin-block:0; }
 .popup.stmb-popup .stmb-sloth-advanced-fields .stmb-sloth-select-row { gap:2px; }
 .popup.stmb-popup .stmb-sloth-advanced-fields .stmb-sloth-help-row { min-height:24px; }
@@ -1499,6 +1521,10 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 }
 .popup.stmb-popup .stmb-sloth-advanced-group {
     min-width: 0;
+    border: 1px solid var(--stmb-workspace-rule);
+    border-radius: 6px;
+    padding: 3px 8px;
+    background: transparent;
 }
 .popup.stmb-popup .stmb-sloth-advanced-group-fields {
     display: grid;
@@ -1897,7 +1923,7 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup .stmb-side-row > .stmb-prompt-heading > select {
     flex: 1 1 0;
     min-width: 0; width: auto; min-height: 36px; margin: 0;
-    font-weight: 600;
+    font-weight: 400;
     text-overflow: ellipsis;
 }
 .popup.stmb-popup #stmb-sloth-panel .stmb-side-card-toggle.menu_button {
@@ -2758,3 +2784,46 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
     .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-book-row { grid-template-columns:minmax(0,1fr); gap:1px; }
     .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-book-row > small { text-align:start; }
 }
+
+/* Stats uses host .menu_button (width:min-content) unless explicitly sized. */
+.popup.stmb-popup .stmb-collection-stats [data-sloth-stats-clear] {
+    width: max-content; max-width: 100%; min-width: max-content; flex: 0 0 auto;
+    white-space: nowrap; word-break: keep-all; overflow-wrap: normal;
+    writing-mode: horizontal-tb; font: inherit; min-height: 32px; padding: 5px 10px; margin: 0;
+}
+.popup.stmb-popup .stmb-collection-stats .stmb-sloth-controls { justify-content: flex-end; }
+.popup.stmb-popup .stmb-collection-stats .stmb-sloth-controls[hidden] { display:none!important; }
+/* Side Prompt controls use existing recall icon colors and one local form. */
+.popup.stmb-popup #stmb-sloth-panel .stmb-side-card-settings { grid-template-columns: minmax(0,1fr); gap: 9px; }
+.popup.stmb-popup #stmb-sloth-panel .stmb-side-row > .stmb-prompt-heading > select { font-weight:400; }
+.popup.stmb-popup .stmb-side-recall-field { display:grid; gap:3px; min-width:0; }
+.popup.stmb-popup .stmb-side-recall-options { display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+.popup.stmb-popup #stmb-sloth-panel .stmb-side-recall-options .stmb-sloth-recall-icon {
+    width:34px; min-width:34px; height:34px; min-height:34px; padding:0;
+    display:inline-grid; place-items:center; flex:none; border-radius:5px;
+}
+.popup.stmb-popup .stmb-side-recall-options .stmb-sloth-recall-icon[aria-pressed="true"] {
+    border:1px solid var(--stmb-workspace-rule); background:var(--SmartThemeBlurTintColor);
+}
+.popup.stmb-popup .stmb-side-card-summary { display:flex; align-items:center; gap:5px; flex-wrap:wrap; font-weight:400; }
+.popup.stmb-popup .stmb-side-card-summary .stmb-sloth-recall-icon { width:20px; min-width:20px; height:20px; }
+.popup.stmb-popup #stmb-sloth-panel .stmb-side-card-options .stmb-sloth-side-target {
+    display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:start;
+    width:100%; max-width:100%; padding:7px 9px; min-height:36px; margin-block:7px;
+    border:1px solid var(--stmb-workspace-rule); border-radius:6px; box-sizing:border-box;
+    font-weight:400;
+}
+.popup.stmb-popup #stmb-sloth-panel .stmb-sloth-side-target[hidden] { display:none!important; }
+.popup.stmb-popup .stmb-sloth-side-target > span { min-width:0; overflow-wrap:anywhere; }
+.popup.stmb-popup .stmb-sloth-side-target > i { flex:none; }
+.popup.stmb-popup .stmb-side-tracker { display:grid; gap:5px; margin-block-start:9px; padding-block-start:9px; border-top:1px solid var(--stmb-workspace-rule); min-width:0; }
+.popup.stmb-popup .stmb-side-tracker .stmb-sloth-select-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; }
+.popup.stmb-popup .stmb-side-tracker input[type="number"] { width:5em; max-width:100%; min-width:0; }
+.popup.stmb-popup #stmb-sloth-panel .stmb-side-tracker .menu_button { width:fit-content; max-width:100%; font-weight:400; }
+.popup.stmb-popup .stmb-side-hint { color:inherit; opacity:1; font-size:.95em; line-height:1.4; }
+.popup.stmb-popup .stmb-side-entry-picker { display:grid; gap:9px; min-width:0; }
+.popup.stmb-popup .stmb-side-entry-picker select { width:100%; min-width:0; max-width:100%; }
+
+/* Short disclosure paragraphs retain deliberate sentence breaks. */
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-more > p { white-space:pre-line; }
+.popup.stmb-popup .stmb-side-card-summary[hidden],.popup.stmb-popup .stmb-side-recall-field > select[hidden] { display:none!important; }

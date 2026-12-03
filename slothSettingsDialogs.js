@@ -8,7 +8,7 @@ import { translate } from '../../../i18n.js';
 import { escapeHtml } from '../../../utils.js';
 import { getActiveSlothSummaryPreset, getSlothSummaryPresets, isR07SummaryPreset, SLOTH_BUILTIN_PROMPT_ID } from './slothSummaryPrompts.js';
 import { SLOTH_R07_DISPLAY_TEXT } from './slothR07Prompt.js';
-import { getSlothSideDestination, getSlothSidePresets, getSlothSideRecall,
+import { getSlothSideDestination, getSlothSidePresets, getSlothSideRecall, listSlothSideDestinationChoices,
     isSlothSideLinked, setSlothSideLinked, normalizeSlothSideRecall, SLOTH_CREATE_SIDE_BOOK, slothSideBookName, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
 import { getActiveNexusRoleContext } from './nexusCharacterRolesRuntime.js';
 import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding,canBindSlothNpcBook,isSlothNpcBoundBook } from './slothNpcRecords.js';
@@ -19,6 +19,7 @@ import { saveSlothSharedSideTemplate, removeSlothSharedSideTemplate } from './si
 import { usesSlothBranchBooks,slothBranchSideStorageKey,slothBranchSideDestinationAllowed,isReservedSlothBranchBook } from './slothBranchPolicy.js';
 import { getLocalSlothSidePresets } from './slothSidePrompts.js';
 import { getSlothTrackerInterval, normalizeSlothTrackerInterval } from './slothSharedSideLibrary.js';
+import { SLOTH_RECALL_CHOICES } from './slothWorkshopUi.js';
 
 const t = (source, key) => translate(source, 'STMemoryBooks_' + key);
 const html = value => escapeHtml(String(value ?? ''));
@@ -89,13 +90,13 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
           <span class="stmb-sloth-help-row"><label for="${id('book')}">${html(bookLabel)}</label>
           <button type="button" class="stmb-sloth-info" id="${id('destination-help-toggle')}" aria-expanded="false" aria-controls="${id('destination-help')}" aria-label="${html(bookLabel)}" hidden><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></span>
           <select id="${id('book')}" class="text_pole" aria-describedby="${id('destination-help')}"></select></div>`:''}
-        ${recall?`<label class="stmb-sloth-inline-field" for="${id('recall')}">${html(t('Injection mode','SlothSideInjection'))}
-          <select id="${id('recall')}" class="text_pole">
+        ${recall?`<div class="stmb-side-recall-field"><span id="${id('recall-label')}">${html(t('Injection mode','SlothSideInjection'))}</span>
+          <select id="${id('recall')}" class="text_pole" hidden aria-labelledby="${id('recall-label')}">
             <option value="disabled">${html(t('Do not inject','SlothRecallDisabled'))}</option>
             <option value="constant">${html(t('Always include','SlothRecallConstant'))}</option>
             <option value="vector">${html(t('Vector','NexusRecallVector'))}</option>
             <option value="keyword">${html(t('Keywords','SlothRecallKeywords'))}</option>
-          </select></label>`:''}
+          </select><div class="stmb-side-recall-options" role="group" aria-labelledby="${id('recall-label')}">${SLOTH_RECALL_CHOICES.map(([mode,label,key,icon])=>'<button type="button" class="stmb-sloth-recall-icon" data-side-recall="'+mode+'" data-mode="'+mode+'" aria-pressed="false" title="'+html(translate(label,key))+'" aria-label="'+html(translate(label,key))+'"><i class="'+icon+'" aria-hidden="true"></i></button>').join('')}</div></div>`:''}
         ${card?'</div>':''}
         ${destination?`<button type="button" class="menu_button stmb-sloth-side-target" id="${id('entry')}" hidden></button>
           <small class="stmb-sloth-help" id="${id('destination-help')}" hidden></small>`:''}
@@ -127,6 +128,13 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
     const select=find('choice'), editor=find('text'), response=find('format'), file=find('file');
     const nameInput=find('name'), summary=target.querySelector('.stmb-side-card-summary');
     const recallSelect=find('recall');
+    const recallButtons=[...target.querySelectorAll('[data-side-recall]')];
+    const updateRecallButtons=()=>{
+        for(const item of recallButtons){
+            item.disabled=recallSelect.disabled;
+            item.setAttribute('aria-pressed',String(item.dataset.sideRecall===recallSelect.value));
+        }
+    };
     const bookSelect=find('book'), entryButton=find('entry');
     const empty={id:'',name:t('Choose a prompt','SlothSideChoosePreset'),text:'',responseFormat:''};
     let current=records.find(record=>record.id===appliedId)||(card?empty:records[0]);
@@ -142,17 +150,23 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
     const refreshSummary=()=>{
         if(!summary)return;
         const tracker=card.tracker(current.id);
-        summary.textContent=current.id?[
-            bookSelect.value?bookSelect.selectedOptions[0]?.textContent:t('Not used','SlothNpcOptionalNone'),
-            recallSelect.selectedOptions[0]?.textContent,
-            tracker>0?t('Tracker every {{count}} messages','SlothSideSlotTracker').replace('{{count}}',String(tracker)):'',
-        ].filter(Boolean).join(' · '):'';
+        summary.replaceChildren();
+        if(!current.id)return;
+        const labels=[bookSelect.value?bookSelect.selectedOptions[0]?.textContent:t('Not used','SlothNpcOptionalNone'),
+            tracker>0?t('Tracker every {{count}} messages','SlothSideSlotTracker').replace('{{count}}',String(tracker)):''].filter(Boolean);
+        const text=document.createElement('span');text.textContent=labels.join(' · ');summary.append(text);
+        const mode=SLOTH_RECALL_CHOICES.find(row=>row[0]===recallSelect.value);
+        if(mode){
+            const glyph=document.createElement('span');glyph.className='stmb-sloth-recall-icon';glyph.dataset.mode=mode[0];
+            glyph.title=translate(mode[1],mode[2]);glyph.setAttribute('aria-label',glyph.title);
+            const i=document.createElement('i');i.className=mode[3];i.setAttribute('aria-hidden','true');glyph.append(i);summary.append(glyph);
+        }
     };
     const sync=(checkName=false)=>{
         if(checkName)nameValid=validSideName(nameInput?.value.trim());
         select.disabled=busy;
         if(nameInput)nameInput.disabled=busy;
-        if(recallSelect)recallSelect.disabled=busy||!current.id;
+        if(recallSelect){recallSelect.disabled=busy||!current.id;updateRecallButtons();}
         if(bookSelect) {
             bookSelect.disabled=busy||!current.id||!destination.enabled;
             entryButton.disabled=bookSelect.disabled;
@@ -173,13 +187,17 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
         const {book,create,entry}=destination.get(current.id);
         const isNpc=current.id===SLOTH_NPC_RECORDS_ID;
         const books=destination.books(current.id);
-        if(book&&!books.includes(book))books.push(book);
         const placeholder=unassignedBook;
-        bookSelect.replaceChildren(new Option(placeholder,''),...books.map(name=>new Option(name,name)),
+        bookSelect.replaceChildren(new Option(placeholder,''),...books.map(item=>{
+            const tags=[!item.linked?t('Not linked','SlothSideUnlinkedBook'):'',item.retained?t('Previously selected','SlothSideRetainedBook'):''].filter(Boolean);
+            const option=new Option([item.name,...tags].join(' · '),item.name);option.disabled=!!item.retained;return option;
+        }),
             ...(!isNpc?[new Option(automaticBook(),SLOTH_CREATE_SIDE_BOOK)]:[]));
         bookSelect.value=create ? SLOTH_CREATE_SIDE_BOOK : book;
         entryButton.hidden=isNpc||!destination.enabled||!book;
-        entryButton.textContent=entryLabel+(entry ? ' · '+entry.title : '');
+        const entryText=document.createElement('span');entryText.textContent=entryLabel+(entry?' · '+entry.title:'');
+        const entryIcon=document.createElement('i');entryIcon.className='fa-solid fa-chevron-right';entryIcon.setAttribute('aria-hidden','true');
+        entryButton.replaceChildren(entryText,entryIcon);
         const help=find('destination-help');
         const info=find('destination-help-toggle');
         const helpText=!destination.enabled
@@ -188,12 +206,14 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
             : create ? t('The first approved save creates and links the Side Prompt lorebook, or reuses this character’s existing dedicated lorebook.','SlothSideAutoBookHelp')
             : book ? t('Existing lorebook links stay as configured. Choose an entry to continue an older record.','SlothSideExistingBookHelp')
             : '';
-        if(help.textContent!==helpText) {
-            help.textContent=helpText;
+        const filterHelp=destination.linkedOnly()?t('The list follows the linked-books-only setting in Lorebook setup.','SlothSideLinkedFilterHelp'):'';
+        const detail=[helpText,filterHelp].filter(Boolean).join(' ');
+        if(help.textContent!==detail) {
+            help.textContent=detail;
             help.hidden=true;
             info.setAttribute('aria-expanded','false');
         }
-        info.hidden=!helpText;
+        info.hidden=!detail;
         refreshSummary();
     };
     const renderChoices=()=>{
@@ -349,7 +369,12 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
             refreshSummary();
         }
     }));
-    bookSelect?.addEventListener('focus',()=>{if(!busy&&current.id===SLOTH_NPC_RECORDS_ID)renderDestination();});
+    for(const item of recallButtons)item.addEventListener('click',()=>{
+        if(busy||recallSelect.disabled||recallSelect.value===item.dataset.sideRecall)return;
+        recallSelect.value=item.dataset.sideRecall;
+        recallSelect.dispatchEvent(new Event('change'));
+    });
+    bookSelect?.addEventListener('focus',()=>{if(!busy)renderDestination();});
     bookSelect?.addEventListener('change',()=>void run(async()=>{
         try { await destination.setBook(current.id,bookSelect.value); }
         finally { renderDestination(); }
@@ -359,8 +384,8 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
         if(!book)return;
         const entries=await destination.listEntries(book,current.id);
         const popup=markStmbPopup(new Popup(
-            '<h3>'+html(entryLabel)+'</h3><p>'+html(book)+'</p><select class="text_pole stmb-sloth-side-entry-choice"></select>',
-            POPUP_TYPE.CONFIRM,'',{okButton:t('Save','Save'),cancelButton:t('Cancel','Cancel')}));
+            '<div class="stmb-sloth-review stmb-workshop-dialog stmb-workshop-compact stmb-side-entry-picker"><h3>'+html(entryLabel)+'</h3><p>'+html(book)+'</p><select class="text_pole stmb-sloth-side-entry-choice"></select></div>',
+            POPUP_TYPE.CONFIRM,'',{allowVerticalScrolling:true,okButton:t('Save','Save'),cancelButton:t('Cancel','Cancel')}));
         const choice=popup.dlg.querySelector('select');
         choice.setAttribute('aria-label',entryLabel);
         choice.replaceChildren(new Option(automaticEntry,''),...entries.map(item=>
@@ -509,18 +534,24 @@ export function mountSlothSidePromptSettings(target,settings) {
             record.id===SLOTH_QUOTES_ID?t(record.name,'SlothMemorableQuotes'):record.name}));
     const destination={
         enabled,
+        linkedOnly:()=>params.slothLinkedBooksOnly!==false,
         books:id=>{
             const context=getActiveNexusRoleContext(settings);
             const chatScope=usesSlothBranchBooks(settings,ref,chatKey)||hasSlothNpcChatBinding(settings,ref,chatKey);
-            return [...new Set(context.worldNames)].filter(book=>id===SLOTH_NPC_RECORDS_ID?
-                canBindSlothNpcBook(settings,ref,book,chatScope)&&!isReservedSlothBranchBook(settings,chatKey,book,usesSlothBranchBooks(settings,ref,chatKey))&&
-                (context.linkedBooks.includes(book)||(settings.moduleSettings.slothLinkedBooksOnly===false&&settings.moduleSettings.slothAutoLinkCharacterBooks!==false)):
-                !isSlothNpcBoundBook(settings,book)&&slothBranchSideDestinationAllowed(settings,ref,chatKey,book));
+            const isNpc=id===SLOTH_NPC_RECORDS_ID;
+            return listSlothSideDestinationChoices(context.worldNames,context.linkedBooks,{
+                linkedOnly:params.slothLinkedBooksOnly!==false||(isNpc&&params.slothAutoLinkCharacterBooks===false),
+                current:getSlothSideDestination(settings,id,ref).book,
+                allowed:book=>isNpc?canBindSlothNpcBook(settings,ref,book,chatScope)&&!isReservedSlothBranchBook(settings,chatKey,book,usesSlothBranchBooks(settings,ref,chatKey)):
+                    !isSlothNpcBoundBook(settings,book)&&slothBranchSideDestinationAllowed(settings,ref,chatKey,book),
+            });
         },
         automaticName:()=>slothSideBookName(getActiveNexusRoleContext(settings).character, [], '', t('MemoryBook Side Prompt','SlothSideBookSuffix')),
         get:id=>getSlothSideDestination(settings,id,ref),
         setBook:async(id,book)=>{
             verifyChat();
+            if(book&&book!==SLOTH_CREATE_SIDE_BOOK&&!destination.books(id).some(item=>item.name===book&&!item.retained))
+                throw new Error('Choose an available Side Prompt lorebook.');
             if(id===SLOTH_NPC_RECORDS_ID)return bindExistingSlothNpcBook(book,ref);
             if(usesSlothBranchBooks(settings,ref)||(id===SLOTH_NPC_RECORDS_ID&&hasSlothNpcChatBinding(settings,ref))){
                 if(book&&book!==SLOTH_CREATE_SIDE_BOOK&&!slothBranchSideDestinationAllowed(settings,ref,chatKey,book))throw new Error('Choose a Side Prompt book belonging to this branch.');
@@ -722,8 +753,9 @@ export function mountSlothSidePromptSettings(target,settings) {
         });
         const trackerHelp=document.createElement('small');
         trackerHelp.className='stmb-side-hint';
-        trackerHelp.textContent=t('Collection coverage and Hide stay unchanged.','SlothSideRunScope');
-        wrapper.querySelector('.stmb-side-card-options').append(trackerRow,trackerHelp,reset);
+        trackerHelp.textContent=t('Automatically run only this linked Side Prompt after this many visible messages, even with automatic memory collection off. Uses a separate source range and review; never collects Scenes or hides chat.','SlothTrackerHelp');
+        const trackerGroup=document.createElement('div');trackerGroup.className='stmb-side-tracker';trackerGroup.append(trackerRow,trackerHelp,reset);
+        wrapper.querySelector('.stmb-side-card-options').append(trackerGroup);
         row.refreshTracker=()=>{
             tracker.disabled=!enabled||!row.record?.id||!isSlothSideLinked(settings,row.record.id,ref);
             tracker.value=String(getSlothTrackerInterval(settings,row.record?.id,ref));

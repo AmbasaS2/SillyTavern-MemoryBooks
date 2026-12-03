@@ -73,7 +73,7 @@ export async function showSlothCollectionStats(){
     const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-collection-stats"><h3>'+html(tr('Title','Recent collection statistics'))+'</h3>'+
         '<details class="stmb-workshop-more"><summary>'+html(translate('Details','STMemoryBooks_SlothRetconDetails'))+'</summary><p>'+html(tr('Help','Up to 30 completed attempts in this browser. Reported usage comes from provider responses; estimates are separate. Missing values are not zero. Cached tokens may overlap input tokens. Times exclude no-send preflight from request time. No chat text or credentials are recorded.'))+'</p></details>'+
         '<select class="text_pole" data-sloth-stats-select aria-label="'+html(tr('Select','Select collection run'))+'"></select>'+
-        '<div data-sloth-stats-body></div><div class="stmb-sloth-controls"><button type="button" class="menu_button" data-sloth-stats-clear>'+html(tr('Clear','Clear local history'))+'</button></div></div>',
+        '<div data-sloth-stats-body></div><div class="stmb-sloth-controls" data-sloth-stats-actions><button type="button" class="menu_button" data-sloth-stats-clear>'+html(tr('Clear','Clear local history'))+'</button></div></div>',
         POPUP_TYPE.TEXT,'',{wide:false,large:false,allowVerticalScrolling:true}));
     popup.dlg.classList.add('stmb-collection-stats-popup');
     const select=popup.dlg.querySelector('[data-sloth-stats-select]'),body=popup.dlg.querySelector('[data-sloth-stats-body]'),clear=popup.dlg.querySelector('[data-sloth-stats-clear]');
@@ -85,7 +85,7 @@ export async function showSlothCollectionStats(){
             option.textContent=dateLabel(row.finishedAt)+' · '+triggerLabel(row.trigger)+' · '+statusLabel(row.status);
             select.append(option);
         }
-        select.hidden=!rows.length;clear.disabled=!rows.length;render();
+        select.hidden=!rows.length;clear.disabled=!rows.length;clear.closest('[data-sloth-stats-actions]').hidden=!rows.length;render();
     };
     select.addEventListener('change',render);
     clear.addEventListener('click',async()=>{

@@ -134,6 +134,12 @@ export function getSlothSidePresets(settings) {
         ...mergeSlothSideTemplates(getLocalSlothSidePresets(settings))];
 }
 
+export function listSlothSideDestinationChoices(worldNames,linkedBooks,{linkedOnly=true,current='',allowed=()=>true}={}){
+    const linked=new Set(linkedBooks||[]);
+    const available=[...new Set(worldNames||[])].filter(name=>typeof name==='string'&&name&&allowed(name)&&(!linkedOnly||linked.has(name)));
+    return available.map(name=>({name,linked:linked.has(name)})).concat(current&&!available.includes(current)?[{name:current,linked:linked.has(current),retained:true}]:[]);
+}
+
 export function getSlothSideDestination(settings, id, ref) {
     const module = settings?.moduleSettings;
     const chatScope=usesSlothBranchBooks(settings,ref)||(id===SLOTH_NPC_RECORDS_ID&&hasSlothNpcChatBinding(settings,ref));

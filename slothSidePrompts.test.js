@@ -120,3 +120,14 @@ test('settings card and command links share one per-character record; all is lim
     assert.equal(isSlothSideLinked(settings,npc.id,other),true);
     assert.deepEqual(getConfiguredSlothSidePresets(settings,ref).map(p=>p.id),[diary.id]);
 });
+
+test('Side Prompt destinations respect linked-only selection while retaining an existing assignment',async()=>{
+    const {listSlothSideDestinationChoices}=await import('./slothSidePrompts.js');
+    const names=['Nexus','Memory','Unrelated','Reserved','Nexus'],linked=['Nexus','Memory','Reserved'];
+    const allowed=name=>name!=='Reserved';
+    assert.deepEqual(listSlothSideDestinationChoices(names,linked,{allowed}).map(x=>x.name),['Nexus','Memory']);
+    assert.deepEqual(listSlothSideDestinationChoices(names,linked,{linkedOnly:false,allowed}).map(x=>x.name),['Nexus','Memory','Unrelated']);
+    const retained=listSlothSideDestinationChoices(names,linked,{current:'Unrelated',allowed});
+    assert.deepEqual(retained.at(-1),{name:'Unrelated',linked:false,retained:true});
+    assert.deepEqual(listSlothSideDestinationChoices(names,linked,{current:'Reserved',allowed}).at(-1),{name:'Reserved',linked:true,retained:true});
+});

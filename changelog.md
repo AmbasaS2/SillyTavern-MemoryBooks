@@ -7,6 +7,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.5.0-ambasa.67 — settings scroll and Side Prompt controls
+- Keep expanded Sloth settings within one scrollable content area, restore bordered drawer groups, prevent the collection statistics clear button from collapsing, and hide it when no records exist.
+- Use the existing recall icons in Side Prompt settings, retain explicit destinations while honoring the linked-books-only filter, clarify continuation and automatic message-based updates, and simplify Korean Workshop help. No change to tracker scheduling, collection, prompts or saved memories.
+
 ## v9.5.0-ambasa.66 — Workshop layout and keyword recall
 - Group merge/split mode selection with a divider and separate AI/details footer. Use full-width recall rows and horizontally arranged choices, and let long translated headings wrap without squeezing buttons or labels into vertical text.
 - Keep current-mode icons visible. For eligible keywordless memories, require explicit keywords before switching to keyword recall; preview the new keys and use existing verified Workshop history/save. Keep protected entries and the latest three Scene rotation rules unchanged. No idle timers or global listeners.

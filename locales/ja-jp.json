@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothSideLinkedFilterHelp": "ロアブック準備の連携済みのみ表示設定に従い、既存の保存先は維持します。",
+    "STMemoryBooks_SlothSideUnlinkedBook": "未連携",
+    "STMemoryBooks_SlothSideRetainedBook": "以前の選択先",
     "STMemoryBooks_Workshop_RecallHelp": "ロアの項目を押して注入アイコンを選択します。保存前に現在の方式と変更案を確認します。",
     "STMemoryBooks_Workshop_SearchHelp": "確認して承認した変更のみ保存します。",
     "STMemoryBooks_Workshop_RecallRecent": "最新3件のSceneは常時注入を維持",

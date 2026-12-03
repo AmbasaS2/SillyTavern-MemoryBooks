@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothSideLinkedFilterHelp": "Filter lorebook tertaut juga berlaku di sini; tujuan yang sudah dipilih tetap dipertahankan.",
+    "STMemoryBooks_SlothSideUnlinkedBook": "Tidak tertaut",
+    "STMemoryBooks_SlothSideRetainedBook": "Dipilih sebelumnya",
     "STMemoryBooks_Workshop_RecallHelp": "Pilih entri dan ikon pemanggilannya. Tinjau mode saat ini dan usulan sebelum menyimpan.",
     "STMemoryBooks_Workshop_SearchHelp": "Hanya perubahan yang ditinjau dan disetujui yang disimpan.",
     "STMemoryBooks_Workshop_RecallRecent": "Tiga Scene terakhir tetap selalu aktif.",

@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothSideLinkedFilterHelp": "Se aplica el filtro de lorebooks vinculados; se conservan los destinos ya seleccionados.",
+    "STMemoryBooks_SlothSideUnlinkedBook": "Sin vincular",
+    "STMemoryBooks_SlothSideRetainedBook": "Seleccionado anteriormente",
     "STMemoryBooks_Workshop_RecallHelp": "Selecciona el icono de recuperación de una entrada. Revisa el modo actual y el propuesto antes de guardar.",
     "STMemoryBooks_Workshop_SearchHelp": "Solo se guardan los cambios revisados y aprobados.",
     "STMemoryBooks_Workshop_RecallRecent": "Las tres escenas más recientes permanecen activas.",
