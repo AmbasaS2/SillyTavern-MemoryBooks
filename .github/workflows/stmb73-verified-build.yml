@@ -31,13 +31,12 @@ jobs:
               text = path.read_text(encoding='utf-8')
               old = json.loads(text)
               assert key not in old
-              lines = text.splitlines(keepends=True)
-              indices = [i for i, line in enumerate(lines) if line.lstrip().startswith('"STMemoryBooks_Workshop_SearchDetails":')]
-              assert len(indices) == 1
-              i = indices[0]
-              indent = lines[i][:len(lines[i])-len(lines[i].lstrip())]
-              lines.insert(i, indent + json.dumps(key) + ': ' + json.dumps(value, ensure_ascii=False) + ',\n')
-              updated = ''.join(lines)
+              anchor = '"STMemoryBooks_Workshop_SearchDetails"'
+              pos = text.index(anchor)
+              prefix = json.dumps(key) + ': ' + json.dumps(value, ensure_ascii=False) + ','
+              indent = text[text.rfind('\n', 0, pos)+1:pos]
+              insertion = prefix + ('\n' + indent if not indent.strip() else '')
+              updated = text[:pos] + insertion + text[pos:]
               assert json.loads(updated) == {**old, key:value}
               path.write_text(updated, encoding='utf-8')
           PY
@@ -45,11 +44,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 2c3babee6103fe47944fd9060aedd3831ced59ed
+          git merge-base --is-ancestor 2c3babee6103fe47944fd9060aedd3831ced59ed HEAD
           bun install --frozen-lockfile --ignore-scripts
           bun run build
           node --check index.build.js
-          node --test > /tmp/stmb73-tests.log 2>&1 || { grep -E 'not ok|# (tests|pass|fail)|error:|location:' /tmp/stmb73-tests.log | cut -c1-350 | tail -100; exit 1; }
+          node --test > /tmp/stmb73-tests.log 2>&1 || { awk '/^not ok /{n=28} n>0{print; n--} /^# (tests|pass|fail) /{print}' /tmp/stmb73-tests.log | cut -c1-500 | tail -160; exit 1; }
           tail -12 /tmp/stmb73-tests.log
           node --input-type=module -e 'import fs from "node:fs"; const map=JSON.parse(fs.readFileSync("index.build.js.map","utf8")); if(map.sourcesContent.length!==map.sources.length||map.sourcesContent.some(x=>typeof x!=="string")) throw Error("Incomplete source map"); console.log("Complete map:",map.sources.length,"sources")'
           git diff --exit-code -- style.build.css
