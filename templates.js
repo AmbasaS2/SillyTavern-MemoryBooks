@@ -537,7 +537,7 @@ export const settingsTemplate = Handlebars.compile(`
               <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-ai-heading">
                 <h4 id="stmb-workshop-ai-heading" data-i18n="STMemoryBooks_SlothWorkshopEditing">Memory editing</h4>
                 <div class="stmb-workshop-action-list">
-                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="nexus-health-review"><i class="fa-solid fa-broom" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopCleanup">Analyze and clean up</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="nexus-health-review"><i class="fa-solid fa-broom" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopCleanup">Nexus analysis and cleanup</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="retcon"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRetconTitle">Memory revision</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
                 </div>
               </section>
@@ -553,7 +553,7 @@ export const settingsTemplate = Handlebars.compile(`
                 <h4 id="stmb-workshop-existing-heading" data-i18n="STMemoryBooks_SlothWorkshopLorebooks">Lorebook management</h4>
                 <div class="stmb-workshop-action-list">
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="recall-apply"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopRecall">Change memory injection</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
-                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="legacy-coverage"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopRegister">Register summary ranges</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="legacy-coverage"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopRegister">Register ranges to skip</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="npc-migrate"><i class="fa-solid fa-users" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopNpc">Organize NPCs</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
                 </div>
               </section>
@@ -561,7 +561,7 @@ export const settingsTemplate = Handlebars.compile(`
                 <h4 id="stmb-workshop-history-heading" data-i18n="STMemoryBooks_SlothWorkshopHistory">History and recovery</h4>
                 <div class="stmb-workshop-action-list">
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="undo-latest"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopUndo">Undo collection</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
-                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="retcon-restore"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopUndoRevision">Undo revision</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="retcon-restore"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopUndoRevision">Undo Workshop changes</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="collection-stats"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopStats">Collection statistics</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
                 </div>
               </section>

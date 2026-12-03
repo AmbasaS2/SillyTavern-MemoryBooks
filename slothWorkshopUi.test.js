@@ -64,3 +64,29 @@ test('retcon applies checked records directly, with native disclosure and no for
     assert.match(body,/commitSlothRetconWithUndo\(states,staged,storyKey,ref,commit,verifyOrigin\)/);
     assert.doesNotMatch(body,/downloadSloth|createObjectURL|BackupHelp|CUSTOM1|showCollectionPopup\(final/);
 });
+
+test('Workshop-only popup typography and native help cover all maintenance flows',()=>{
+    const runtime=read('./nexusCollectorRuntime.js'),css=read('./style.css');
+    const between=(a,b)=>runtime.slice(runtime.indexOf(a),runtime.indexOf(b,runtime.indexOf(a)+1));
+    for(const [a,b] of [
+        ['export async function migrateSlothNpcBook(','async function reviewSlothSideDrafts('],
+        ['export async function reviewSlothLegacyCoverage(','export async function showSlothNexusHealth('],
+        ['export async function showSlothNexusHealth(','export async function applySlothNexusRecallSettings('],
+        ['export async function runSlothRetcon(options','async function restoreLegacySlothRetcon('],
+        ['async function restoreLegacySlothRetcon(','export async function runSlothRetconRestore('],
+        ['export async function runSlothNexusHealthReview(','async function settleSlothAutoAttempt('],
+        ['export async function runSlothSceneCompression(','const workshopText='],
+        ['function workshopDialog(','function workshopDetails('],
+        ['async function reviewSlothMergeDraft(','async function approveSlothSceneMerge('],
+        ['export async function runNexusSceneSplit(','import { slothToastr as toastr }'],
+    ])assert.match(between(a,b),/stmb-workshop-dialog/,a);
+    assert.match(read('./slothCollectionStatsDialog.js'),/stmb-workshop-dialog/);
+    assert.match(read('./slothNexusHealthReviewDialog.js'),/stmb-workshop-dialog/);
+    const retcon=between('export async function runSlothRetcon(options','async function restoreLegacySlothRetcon(');
+    assert.ok(retcon.indexOf('renderWorkshopAI(profile)')<retcon.indexOf("workshopDetails(tr('Safety'"));
+    assert.doesNotMatch(retcon,/fa-circle-info.*tr\('Details'/);
+    assert.match(css,/\.stmb-workshop-dialog \{ gap:9px; font-size:1em;/);
+    assert.match(css,/\.stmb-workshop-dialog :is\(p,small,label,legend,summary,pre,textarea,input,select/);
+    assert.match(css,/\.stmb-workshop-dialog \.stmb-workshop-icon-picker \.stmb-workshop-recall-options \{ position:static/);
+    assert.doesNotMatch(css.slice(css.indexOf('/* Workshop dialogs share')), /animation:|animation-name:|will-change:/);
+});

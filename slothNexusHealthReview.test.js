@@ -112,7 +112,7 @@ function host({consent=true,approve=true,pending=false,latePending=false,stale=f
         extension_settings:{STMemoryBooks:{moduleSettings:{},profiles:[{}]}},getCurrentStmbChatRef:()=>ref,
         getNexusRoleResolutionForChatRef:kind=>({name:kind}),getMemoryBooksMode:()=> 'sloth',getStmbChatKey:()=> 'a',
         assertSlothBookRoles:()=>{if(changeRole&&requests)throw Error('roles changed');},assertSideRenameReady:()=>{},
-        collectionProfile:()=>({}),renderWorkshopAI:()=>'',getNexusRecallModes:()=>({lt:'vector'}),Popup:function(){},markStmbPopup:p=>p,
+        collectionProfile:()=>({}),renderWorkshopAI:()=>'',workshopText:(_k,v)=>v,workshopDetails:v=>'<details>'+v+'</details>',getNexusRecallModes:()=>({lt:'vector'}),Popup:function(){},markStmbPopup:p=>p,
         POPUP_TYPE:{CONFIRM:1},POPUP_RESULT:{AFFIRMATIVE:1},showCollectionPopup:async()=>consent?1:0,
         refreshSlothPaidDraft:async()=>{recoveryReads++;return pending||latePending&&recoveryReads>1?{}:null;},
         loadServerWorld:async()=>{reads++;return structuredClone(book);},assertReviewedCache:()=>{},
@@ -128,7 +128,8 @@ function host({consent=true,approve=true,pending=false,latePending=false,stale=f
             return {findings,changes:stageSlothHealthReviewBatch(original,findings,{moduleSettings}).changes};
         },
         createWorldInfoEntry:(_name,b)=>{let n=0;while(Object.hasOwn(b.entries,n))n++;return b.entries[n]={uid:n};},
-        commitSlothNexusMigration:async(state,opts)=>{
+        commitWorkshopBooks:async(_ref,_roles,kind,states,opts)=>{
+            assert.equal(kind,'cleanup');assert.equal(states.length,1);const state=states[0];
             opts.verifyOrigin();assert.deepEqual(state.original,book);book=structuredClone(state.staged);writes++;
         },
         saveWorldInfo:()=>{},worldInfoCache:new Map(),withStmbWriteLane:async(_key,task)=>task(),reloadEditor:()=>{},

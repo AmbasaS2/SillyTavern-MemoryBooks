@@ -212,8 +212,8 @@ test('Memory Workshop groups existing actions and all settings drawers start clo
     assert.equal(ko.STMemoryBooks_SlothMergeButton,'Scene 병합');
     assert.equal(ko.STMemoryBooks_SlothSplitButton,'Scene 분할');
     assert.equal(ko.STMemoryBooks_SlothCompress,'사건 줄이기');
-    assert.equal(ko.STMemoryBooks_SlothHealthReviewTitle,'AI 기억 분석 및 정리');
-    assert.equal(ko.STMemoryBooks_SlothLegacyCoverage,'기존 요약 범위 등록');
+    assert.equal(ko.STMemoryBooks_SlothHealthReviewTitle,'Nexus 분석 및 정리');
+    assert.equal(ko.STMemoryBooks_SlothLegacyCoverage,'요약 건너뛸 구간 등록');
 });
 
 
@@ -259,10 +259,12 @@ test('auto link lives in Advanced while the selection filter stays with role cho
 
 test('Scene merge asks for consent before AI analysis',()=>{
     const code=file('./nexusCollectorRuntime.js');
-    const body=code.slice(code.indexOf('export async function runNexusSceneMerge('),code.indexOf('async function chooseSlothSplitSource('));
-    assert.ok(body.indexOf('confirmation.show()')>=0);
-    assert.ok(body.indexOf('confirmation.show()')<body.indexOf('await suggestSlothSceneMerges'));
-    assert.match(body,/reason:'analysis-cancelled'/);
+    const body=code.slice(code.indexOf('export async function runNexusSceneMerge('),code.indexOf('async function chooseWorkshopSplitCandidate('));
+    assert.ok(body.indexOf('await chooseWorkshopSearchMode')>=0);
+    assert.ok(body.indexOf('await chooseWorkshopSearchMode')<body.indexOf('await runWorkshopScan'));
+    assert.match(body,/if\(!mode\)return \{saved:false\}/);
+    const chooser=code.slice(code.indexOf('async function chooseWorkshopSearchMode'),code.indexOf('async function chooseWorkshopScenes'));
+    assert.match(chooser,/showCollectionPopup\(popup,options.signal\)!==POPUP_RESULT.AFFIRMATIVE/);
 });
 
 

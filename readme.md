@@ -35,7 +35,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 **Memory revision:** Describe the desired change in Memory Workshop → Memory revision. Expand the suggested memories, translate if needed, and apply only the checked records directly. The latest revision of the linked story can be undone without downloading a backup, provided the affected books still match. Original chat stays unchanged.
 
-**기억 조작:** 기억 정비소에서 원하는 설정을 입력한 뒤 관련 기억의 수정안을 펼쳐 확인하고 체크한 기억만 바로 수정합니다. 백업 다운로드 없이 해당 서사의 마지막 조작 한 건을 되돌릴 수 있습니다. 이후 로어북이 달라졌다면 복원이 제한되며 채팅 원문은 그대로 유지됩니다.
+**기억 조작:** 기억 정비소에서 원하는 설정을 입력한 뒤 관련 기억의 수정안을 펼쳐 확인하고 체크한 기억만 바로 수정합니다. 정비 변경 되돌리기에서 검증된 변경 기록을 복원할 수 있습니다. 이후 로어북이 달라졌다면 복원이 제한되며 채팅 원문은 그대로 유지됩니다.
 
 **Collection undo:** Memory Workshop can undo the latest verified collection with existing Nexus, Memory and Side Prompt books. It also restores messages hidden by that collection. Automatic rollback after verified tail deletion is a separate setting under Advanced settings → Chat and memory management. First setup, partial saves, externally edited books and new links can prevent undo. Resume interrupted undo in Memory Workshop.
 
@@ -227,17 +227,17 @@ Choose Analyze memories, expand the proposals and check only the records you wan
 
 <img src="assets/readme/final/ko/ko-medium-ui-retcon-review-v53-unified-440.svg" width="440" alt="Memory revision review (Korean UI)" />
 
-The original chat, unrelated memories, keywords and activation settings remain unchanged. Approved Core canon changes are protected from ordinary collection overwriting them. AI may miss related memories. Undo the latest revision via Memory Workshop → Undo revision; later changes to affected books may block it. This is separate from collection undo and uses no AI request.
+The original chat, unrelated memories, keywords and activation settings remain unchanged. Approved Core canon changes are protected from ordinary collection overwriting them. AI may miss related memories. Use Memory Workshop → Undo Workshop changes to review and restore verified changes; later changes to affected books may block restoration. This is separate from collection undo and uses no AI request.
 
 ### ✂️ Scene maintenance
 
 Merge related completed events, split a supported Scene, or shorten a selected long event. Review and approve the proposed changes. This is not automatic consolidation.
 
-Back up Memory before editing. Splitting requires supported latest completed Scenes with visible verifiable original ranges/order; source is archived. Hidden or ambiguous legacy records can block it.
+Choose automatic discovery or manual selection. Discovery reads saved Scenes within bounded batches; merge groups contain 2–16 Scenes from the same original chat. Split proposals are verified against the saved original messages, including hidden messages. Missing or unverifiable source data remains excluded. Review translations and changes before saving. Originals are archived and verified inverse records are retained.
 
 ### 🗂️ Memory management
 
-Change existing Nexus injection explicitly, confirming eligible/skipped entries. Register previously summarized ranges if you already wrote memories manually.
+Change eligible existing entries individually or by role, using the same blue constant circle, green keyword circle, vector chain and disabled icon. Review current and proposed modes before applying. The latest three completed Scenes stay always-on. Register ranges to skip only when already summarized.
 
 <img src="assets/readme/mobile/ui-legacy-ranges.svg" width="440" alt="legacy ranges" />
 
@@ -357,7 +357,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 <details>
 <summary><b>💡 이미 열심히 정리해 둔 로어북이 있다면?</b></summary>
 
-먼저 원본을 백업하고 현재 채팅+캐릭터에 연결된 책을 확인합니다. <br />기억 정비소의 요약 범위 등록으로 이미 보존한 원문 범위를 등록할 수 있습니다. <br />다만! 이전 STMB\_start/end 정보만으로 수집 완료+최근 Scene 회전이 보장되지는 않습니다. <br />이미 수집한 채팅의 책 변경에는 별도 이전 검토가 필요할 수 있습니다.
+먼저 원본을 백업하고 현재 채팅+캐릭터에 연결된 책을 확인합니다. <br />기억 정비소의 요약 건너뛸 구간 등록으로 이미 보존한 원문 범위를 등록할 수 있습니다. <br />다만! 이전 STMB\_start/end 정보만으로 수집 완료+최근 Scene 회전이 보장되지는 않습니다. <br />이미 수집한 채팅의 책 변경에는 별도 이전 검토가 필요할 수 있습니다.
 </details>
 
 <b>3. 수집에 사용할 AI 선택하기</b>
@@ -463,7 +463,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 수집 중 아이콘을 다시 누르면 진행 단계와 경과 시간을 확인할 수 있습니다. <br />수동 수집은 저장이 시작되기 전까지 취소할 수 있습니다.
 
-이미 저장해 둔 요약 범위를 등록하려면 시작점 지정 대신 ④ 기억 정비소의 요약 범위 등록을 사용하세요.
+이미 저장해 둔 요약 범위를 등록하려면 시작점 지정 대신 ④ 기억 정비소의 요약 건너뛸 구간 등록을 사용하세요.
 
 <details>
 <summary>💡 수집이 어떻게 진행되나요?</summary>
@@ -565,7 +565,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 
 <img src="assets/readme/final/ko/ko-medium-ui-memory-review-v53-unified-440.svg" width="440" alt="AI 기억 분석 및 정리 제안 묶음 번역" />
 
-기억 정비소 → 분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후 보기 → <b>선택한 변경 적용</b>
+기억 정비소 → Nexus 분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후 보기 → <b>선택한 변경 적용</b>
 
 제안 옆 번역문 보기를 누르면 이유와 근거를 함께 번역해 줍니다.
 
@@ -620,7 +620,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 - <b>Scene 분할:</b> 한 기록에 여러 사건이 섞였을 때
 - <b>사건 줄이기:</b> 긴 Scene을 골라 줄인 뒤 원문과 비교합니다. 필요하면 초안을 편집하고 저장할 수 있습니다.
 
-필요한 사건만 선택 → 변경안 확인 → 승인
+병합·분할은 자동 탐색 또는 직접 선택 → 후보와 원문 검토 → 변경안 확인 → 승인. 병합은 같은 원본 채팅의 Scene 2~16개를 지원합니다. 분할은 숨겨진 메시지도 저장된 원문을 검증할 수 있으면 활용합니다. 원본을 확인할 수 없는 기록은 제외합니다. 사건 줄이기는 제목, 분량, 원문을 보고 선택할 수 있습니다.
 
 합치기 / 나누기 / 줄이기도 제안이나 비교 묶음 단위로 번역할 수 있어요. 같은 작업에서 번역한 본문은 다음 검토창에서도 재사용합니다.
 
@@ -658,7 +658,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 
 <b>📝 요약 범위 등록</b>
 
-기억 정비소 → <b>요약 범위 등록</b>
+기억 정비소 → <b>요약 건너뛸 구간 등록</b>
 
 <img src="assets/readme/final/ko/ko-medium-ui-legacy-ranges-440.svg" width="440" alt="요약 범위 등록" />
 

@@ -166,8 +166,9 @@ export function createSlothWorkshopTranslationSession({labels,request,onError,si
                             continue;
                         }
                         if(!field.translation){
-                            const node=doc.createElement(field.editable?'textarea':'pre');
-                            node.className='text_pole stmb-workshop-translated-text';
+                            const inline=!field.editable&&['SPAN','STRONG','H3','H4'].includes(field.source.tagName);
+                            const node=doc.createElement(field.editable?(field.source.tagName==='INPUT'?'input':'textarea'):inline?'span':'pre');
+                            node.className=(inline?'stmb-workshop-translated-inline':'text_pole')+' stmb-workshop-translated-text';
                             if(field.editable){node.readOnly=true;node.rows=field.source.rows||4;}
                             node.setAttribute('aria-label',labels.translate);
                             field.source.after(node);field.translation=node;

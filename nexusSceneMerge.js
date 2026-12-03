@@ -1,6 +1,6 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
-// Reviewed, clone-only repair of TWO existing completed causal Scenes.
+// Reviewed, clone-only repair of two or more existing completed causal Scenes.
 // This module NEVER writes a World Info file or calls a model.
 
 import { isCompletedSceneEntry, sceneNumberFromTitle,
@@ -21,7 +21,7 @@ const present = value => value !== null && value !== undefined &&
     value !== false && value !== '' && (!Array.isArray(value) || value.length > 0);
 const safeUid = uid => Number.isSafeInteger(uid) && uid >= 0;
 
-function entryRanges(entry) {
+export function entryRanges(entry) {
     const raw = Array.isArray(entry.STMB_sourceRanges) && entry.STMB_sourceRanges.length
         ? entry.STMB_sourceRanges : Number.isSafeInteger(entry.STMB_start) &&
             Number.isSafeInteger(entry.STMB_end) ? [[entry.STMB_start, entry.STMB_end]] : null;
@@ -46,13 +46,27 @@ function entryRanges(entry) {
     return output;
 }
 
-function flattenRanges(items) {
+// New collectors separate contextual references from actual coverage. Only
+// explicit, non-overlapping coverage can justify overlapping source references.
+export function verifiedOwnedRanges(entry){
+    const references=entryRanges(entry),owned=entry.STMB_collectedRanges;
+    assert(Array.isArray(owned),'Missing explicit collected ranges.');
+    const sorted=owned.map(pair=>{
+        assert(Array.isArray(pair)&&pair.length===2&&pair.every(Number.isSafeInteger)&&pair[0]>=0&&pair[0]<=pair[1]&&
+            references.some(([a,b])=>a<=pair[0]&&pair[1]<=b),'Invalid collected ranges.');
+        return [...pair];
+    }).sort((a,b)=>a[0]-b[0]);
+    for(let i=1;i<sorted.length;i++)assert(sorted[i][0]>sorted[i-1][1],'Overlapping collected ranges.');
+    return sorted;
+}
+
+function flattenRanges(items,allowShared=false) {
     const result = items.flat().sort((a, b) => a[0] - b[0]);
     const merged = [];
     for (const pair of result) {
         const prev = merged.at(-1);
-        assert(!prev || pair[0] > prev[1], 'Selected Scenes share source messages. Merge blocked.');
-        if (prev && pair[0] === prev[1] + 1) prev[1] = pair[1];
+        assert(allowShared || !prev || pair[0] > prev[1], 'Selected Scenes share source messages. Merge blocked.');
+        if (prev && pair[0] <= prev[1] + 1) prev[1] = Math.max(prev[1],pair[1]);
         else merged.push([...pair]);
     }
     return merged;
@@ -81,9 +95,9 @@ function validateBook(memory) {
 
 /** Read-only preflight. No AI decision is made about whether the plots match. */
 export function inspectNexusSceneMerge(memory, sourceUids) {
-    assert(Array.isArray(sourceUids) && sourceUids.length === 2 &&
-        sourceUids.every(safeUid) && sourceUids[0] !== sourceUids[1],
-        'Select exactly two different Scene UIDs.');
+    assert(Array.isArray(sourceUids) && sourceUids.length >= 2 && sourceUids.length <= 16 &&
+        sourceUids.every(safeUid) && new Set(sourceUids).size===sourceUids.length,
+        'Select two to sixteen different Scene UIDs.');
     const entries = validateBook(memory);
     const byUid = new Map(entries.map(entry => [entry.uid, entry]));
     const chosen = sourceUids.map(uid => {
@@ -97,23 +111,30 @@ export function inspectNexusSceneMerge(memory, sourceUids) {
         return entry;
     }).sort((a, b) => sceneNumberFromTitle(a.comment) -
         sceneNumberFromTitle(b.comment));
-    assert(chosen[0].STMB_chatId === chosen[1].STMB_chatId,
+    assert(chosen.every(entry=>entry.STMB_chatId===chosen[0].STMB_chatId),
         'Scenes belong to different chat/AU sources.');
     const allRanges = chosen.map(entry => entryRanges(entry));
-    const ranges = flattenRanges(allRanges);
+    const modern=chosen.every(entry=>Object.hasOwn(entry,'STMB_collectedRanges'));
+    const ownedRanges=chosen.map(entry=>Object.hasOwn(entry,'STMB_collectedRanges')?verifiedOwnedRanges(entry):entryRanges(entry));
+    flattenRanges(ownedRanges,false);
+    const ranges = flattenRanges(allRanges,modern);
     for (const entry of entries) {
         if (sourceUids.includes(entry.uid) || entry.STMB_chatId !== chosen[0].STMB_chatId || entry[archiveField] || entry[SPLIT_ARCHIVE]) continue;
         const otherRanges = entryRanges(entry);
-        for (const [a, b] of otherRanges) for (const [c, d] of ranges) {
+        const shared=modern&&Object.hasOwn(entry,'STMB_collectedRanges');
+        const left=shared?verifiedOwnedRanges(entry):otherRanges;
+        const right=shared?flattenRanges(ownedRanges,false):ranges;
+        for (const [a, b] of left) for (const [c, d] of right) {
             assert(b < c || d < a,
                 'Other Scene UID ' + entry.uid + ' shares source messages with merged Scenes.');
         }
     }
-    const survivor = chosen[1], retired = chosen[0];
+    const survivor = chosen.at(-1), retired = chosen[0];
     return {
         sourceUids: chosen.map(entry => entry.uid),
         survivorUid: survivor.uid,
         retiredUid: retired.uid,
+        retiredUids:chosen.slice(0,-1).map(entry=>entry.uid),
         chatId: survivor.STMB_chatId,
         sourceRanges: ranges,
         sourceEntries: chosen.map(entry => structuredClone(entry)),
@@ -123,9 +144,9 @@ export function inspectNexusSceneMerge(memory, sourceUids) {
 }
 
 /**
- * Stage one survivor + one disabled, fully preserved source archive.
- * A caller MUST separately obtain AI causal proof, final user review, a full
- * JSON download, current-server conflict check and verified save.
+ * Stage one survivor + disabled, fully preserved source archives.
+ * A caller MUST separately obtain AI causal review, explicit approval,
+ * durable inverse, current-server conflict check and verified save.
  */
 export function stageNexusSceneMerge(memory, {
     sourceUids, title, content, keywords = [], sameCausalIncident = false,
@@ -145,10 +166,9 @@ export function stageNexusSceneMerge(memory, {
     const staged = structuredClone(memory);
     const surviving = Object.values(staged.entries).find(entry =>
         entry.uid === plan.survivorUid);
-    const archived = Object.values(staged.entries).find(entry =>
-        entry.uid === plan.retiredUid);
+    const archives = Object.values(staged.entries).filter(entry=>plan.retiredUids.includes(entry.uid));
     const sequence = sceneNumberFromTitle(surviving.comment);
-    // Retain the exact two input records on the resulting Scene (including
+    // Retain the exact input records on the resulting Scene (including
     // original UID, title, all custom fields, source segments and old bodies).
     surviving[mergeField] = {
         version: 1, sources: plan.sourceEntries.map(entry => structuredClone(entry)),
@@ -181,20 +201,19 @@ export function stageNexusSceneMerge(memory, {
         surviving.STMB_end = plan.sourceRanges[0][1];
         delete surviving.STMB_discontiguous;
     }
-    archived.disable = true;
-    archived.constant = false;
-    archived.vectorized = false;
-    archived.selective = false;
-    archived[archiveField] = { version: 1, targetUid: surviving.uid };
+    for(const archived of archives){
+        archived.disable=true;archived.constant=false;archived.vectorized=false;archived.selective=false;
+        archived[archiveField]={version:1,targetUid:surviving.uid};
+    }
     const rotated = planNexusSceneRotation(staged, { olderMode });
     return {
         proposedMemory: rotated.proposedMemory, plan,
         rotation: rotated.changes, originalSnapshots: structuredClone(plan.sourceEntries),
         changes: [
             { action: 'merge', uid: surviving.uid, fromUids: plan.sourceUids,
-                before: plan.sourceEntries[1].content, after: surviving.content },
-            { action: 'archive', uid: archived.uid, targetUid: surviving.uid,
-                before: archived.content, after: archived.content },
+                before: plan.sourceEntries.at(-1).content, after: surviving.content },
+            ...archives.map(archived=>({ action:'archive',uid:archived.uid,targetUid:surviving.uid,
+                before:archived.content,after:archived.content })),
         ],
     };
 }

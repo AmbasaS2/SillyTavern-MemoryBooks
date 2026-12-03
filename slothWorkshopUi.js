@@ -33,10 +33,23 @@ const allChoices=[preserve,...SLOTH_RECALL_CHOICES];
 /** Native disclosure, compact icons and labels, and a form-local select.
  * Opening the Workshop must never run the settings-page persistence handler.
  */
-export function renderWorkshopRecallField(kind,label,allowed,t,html){
+export function renderWorkshopRecallField(kind,label,allowed,t,html,{iconOnly=false,currentMode=null}={}){
     const options=allChoices.filter(([mode])=>allowed.includes(mode));
     const keep=t(preserve[1],preserve[2]);
     const field='stmb-workshop-recall-'+kind;
+    const modeIcon=mode=>{
+        const choice=allChoices.find(row=>row[0]===mode)||preserve;
+        const name=t(choice[1],choice[2]);
+        return '<span class="stmb-sloth-recall-icon" data-mode="'+html(choice[0])+'" title="'+html(name)+'" aria-label="'+html(name)+'"><i class="'+html(choice[3])+'" aria-hidden="true"></i></span>';
+    };
+    if(!options.length)return '<div class="stmb-workshop-recall-row"><span>'+html(label)+'</span><div class="stmb-workshop-current-mode">'+modeIcon(currentMode)+' <i class="fa-solid fa-lock" aria-hidden="true"></i></div></div>';
+    if(iconOnly)return '<div class="stmb-workshop-recall-row stmb-workshop-icon-row"><span id="'+html(field)+'-label" class="stmb-sloth-recall-label">'+html(label)+'</span>'+
+        '<div class="stmb-workshop-recall-value">'+(currentMode?'<span class="stmb-workshop-current-mode">'+modeIcon(currentMode)+' <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>':'')+
+        '<select hidden aria-labelledby="'+html(field)+'-label" data-recall-kind="'+html(kind)+'">'+options.map(([value,source,key])=>'<option value="'+html(value)+'">'+html(t(source,key))+'</option>').join('')+
+        '</select><details name="stmb-workshop-recall" class="stmb-workshop-recall-picker stmb-workshop-icon-picker"><summary title="'+html(keep)+'" aria-label="'+html(label+' · '+keep)+'">'+modeIcon('preserve')+
+        '<span data-workshop-recall-label class="stmb-workshop-sr-only">'+html(keep)+'</span></summary><div class="stmb-workshop-recall-options" role="group" aria-labelledby="'+html(field)+'-label">'+
+        options.map(([value,source,key])=>'<button type="button" data-workshop-recall-choice="'+html(value)+'" data-mode="'+html(value)+'" aria-pressed="'+String(value==='preserve')+'" aria-label="'+html(t(source,key))+'" title="'+html(t(source,key))+'">'+modeIcon(value)+'</button>').join('')+
+        '</div></details></div></div>';
     return '<div class="stmb-workshop-recall-row"><span id="'+html(field)+'-label" class="stmb-sloth-recall-label">'+html(label)+'</span>'+
         '<div class="stmb-workshop-recall-value"><select hidden aria-labelledby="'+html(field)+'-label" data-recall-kind="'+html(kind)+'">'+
         options.map(([value,source,key])=>'<option value="'+html(value)+'">'+html(t(source,key))+'</option>').join('')+
@@ -64,6 +77,12 @@ export function wireWorkshopRecallPicker(root, setAvailable){
         summary.querySelector('.stmb-sloth-recall-icon').dataset.mode=value;
         summary.querySelector('.stmb-sloth-recall-icon i').className=option.querySelector('.stmb-sloth-recall-icon i').className;
         summary.querySelector('[data-workshop-recall-label]').textContent=select.selectedOptions[0].textContent;
+        if(details.classList.contains('stmb-workshop-icon-picker')){
+            const label=select.selectedOptions[0].textContent;
+            summary.title=label;summary.setAttribute('aria-label',label);
+            const glyph=summary.querySelector('.stmb-sloth-recall-icon');
+            glyph.title=label;glyph.setAttribute('aria-label',label);
+        }
         for(const item of details.querySelectorAll('[data-workshop-recall-choice]'))
             item.setAttribute('aria-pressed',String(item===option));
         details.open=false;

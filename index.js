@@ -12255,6 +12255,9 @@ const SLOTH_MINI_LABELS={
   partial:['Collect a range','STMemoryBooks_SlothMiniPartial'],
   side:['Side Prompts','STMemoryBooks_SlothMiniSide'],
   followup:['Side Prompts','STMemoryBooks_SlothMiniSide'],
+  merge:['Merge Scenes','STMemoryBooks_SlothMergeButton'],
+  split:['Split a Scene','STMemoryBooks_SlothSplitButton'],
+  compress:['Shorten an event','STMemoryBooks_SlothCompress'],
   'boundary-set':['Set collection start','STMemoryBooks_SlothMiniSetBoundary'],
   'boundary-clear':['Clear collection start','STMemoryBooks_SlothMiniClearBoundary'],
   'collect-hint':['Find completed events in uncollected messages','STMemoryBooks_SlothMiniCollectHint'],
@@ -12526,10 +12529,10 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     'legacy-coverage': () => reviewSlothLegacyCoverage(),
     'npc-migrate': () => migrateSlothNpcBook(maintenanceProfile),
     'undo-latest': () => runSlothUndoLatest(),
-    merge: () => runNexusSceneMerge(maintenanceProfile),
-    split: () => runNexusSceneSplit(maintenanceProfile),
+    merge: () => runCancellableSlothButton(button, controls => runNexusSceneMerge({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),
+    split: () => runCancellableSlothButton(button, controls => runNexusSceneSplit({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),
     followup: () => runInlineSlothSidePrompt(button, { profileIndex, stConnectionProfileId }),
-    compress: () => runSlothSceneCompression(maintenanceProfile),
+    compress: () => runCancellableSlothButton(button, controls => runSlothSceneCompression({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),
   };
   const action = button.dataset.stmbSlothAction;
   if (!Object.hasOwn(actions, action)) return;
@@ -12538,7 +12541,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   // sibling (or an old NodeList) as the operation lock.
   slothSettingsActionActive=true;
   const collection=action==='collect'||action==='home-partial';
-  const cancellable=collection||['nexus-health-review','retcon','followup'].includes(action);
+  const cancellable=collection||['nexus-health-review','retcon','followup','merge','split','compress'].includes(action);
   if(!cancellable)button.disabled=true;
   try {
     const result = await actions[action]();

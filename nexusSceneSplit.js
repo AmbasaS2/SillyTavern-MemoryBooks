@@ -8,6 +8,7 @@ import {isCompletedSceneEntry,planNexusSceneRotation,sceneNumberFromTitle}
 import {validateNexusEventPlan} from './nexusCollectionPolicy.js';
 import {SPLIT_ARCHIVE,SPLIT_FROM,sourceRangesForSplit,
     expandSplitRanges} from './nexusSceneSplitArchives.js';
+import { verifiedOwnedRanges } from './nexusSceneMerge.js';
 import { hasRecognizedNexusStloSettings } from './nexusStloSettings.js';
 
 const assert=(ok,msg)=>{if(!ok)throw new Error(msg);};
@@ -56,7 +57,9 @@ function inspectSplitSource(ordered,index,chatIds) {
         assert(next.STMB_chatId===source.STMB_chatId &&
             (!previous || previous.STMB_chatId===source.STMB_chatId),
             'Earlier Scene order cannot be established across different chats/AUs.');
-        assert((!previous || sourceRangesForSplit(previous).at(-1)[1]<ranges[0][0]) &&
+        const modern=Object.hasOwn(source,'STMB_collectedRanges')&&Object.hasOwn(next,'STMB_collectedRanges')&&
+            (!previous||Object.hasOwn(previous,'STMB_collectedRanges'));
+        assert((!previous || (modern?sourceRangesForSplit(previous).at(-1)[1]<ranges.at(-1)[1]:sourceRangesForSplit(previous).at(-1)[1]<ranges[0][0])) &&
             ranges.at(-1)[1]<sourceRangesForSplit(next).at(-1)[1],
             'Earlier Scene overlaps a neighboring completion boundary.');
     }
@@ -98,11 +101,14 @@ export function inspectNexusSceneSplit(memory,chatIds,sourceUid) {
     const ranges=inspectSplitSource(ordered,index,chatIds),ids=expandSplitRanges(ranges);
     const source=ordered[index];
     assert(ids.length>=2 && ids.length<=5000,'Scene needs a limited, verifiable source range.');
+    const modern=Object.hasOwn(source,'STMB_collectedRanges');
+    const owned=modern?new Set(expandSplitRanges(verifiedOwnedRanges(source))):null;
     const seen=new Set(ids);
     for(const e of entries){
         if(e.uid===source.uid||e.STMB_chatId!==source.STMB_chatId||e[SPLIT_ARCHIVE]||e.STMB_slothSceneMergedInto)continue;
-        for(const id of expandSplitRanges(sourceRangesForSplit(e))) {
-            assert(!seen.has(id),'Another Scene overlaps the selected Scene source range.');
+        const shared=modern&&Object.hasOwn(e,'STMB_collectedRanges');
+        for(const id of expandSplitRanges(shared?verifiedOwnedRanges(e):sourceRangesForSplit(e))) {
+            assert(!(shared?owned:seen).has(id),'Another Scene overlaps the selected Scene source range.');
         }
     }
     return {sourceUid:source.uid,sourceNumber:sceneNumberFromTitle(source.comment),

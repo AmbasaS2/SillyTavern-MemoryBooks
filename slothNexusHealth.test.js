@@ -71,7 +71,8 @@ test('health UI keeps two summary values, on-demand help and list bodies, withou
     const fn=source.slice(source.indexOf('export async function showSlothNexusHealth('),source.indexOf('export async function applySlothNexusRecallSettings('));
     assert.match(fn,/report\.alwaysOnUncounted/);
     assert.match(fn,/group\.alwaysOnUncounted/);
-    assert.match(fn,/aria-expanded="false"/);
+    assert.match(fn,/workshopDetails\(tr\('Help'/);
+    assert.doesNotMatch(fn,/data-health-help-toggle/);
     assert.match(fn,/details\.addEventListener\('toggle'/);
     assert.match(fn,/if\(!details\.open\|\|populated\)return/);
     assert.match(fn,/renderMarkdown\(body,text\)/);
