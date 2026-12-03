@@ -31,12 +31,10 @@ jobs:
               text = path.read_text(encoding='utf-8')
               old = json.loads(text)
               assert key not in old
-              anchor = '"STMemoryBooks_Workshop_SearchDetails"'
-              pos = text.index(anchor)
+              assert isinstance(old, dict) and old
+              pos = text.index('{') + 1
               prefix = json.dumps(key) + ': ' + json.dumps(value, ensure_ascii=False) + ','
-              indent = text[text.rfind('\n', 0, pos)+1:pos]
-              insertion = prefix + ('\n' + indent if not indent.strip() else '')
-              updated = text[:pos] + insertion + text[pos:]
+              updated = text[:pos] + '\n  ' + prefix + text[pos:]
               assert json.loads(updated) == {**old, key:value}
               path.write_text(updated, encoding='utf-8')
           PY
