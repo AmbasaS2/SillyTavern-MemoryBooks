@@ -952,6 +952,12 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
     max-width: 360px;
 }
 
+/* Only show sorting when the existing list contains actual job rows. */
+#top_chat_stmb_jobs > .stmb-sort-bar:not(:has(+ .stmb-jobs-rows > .stmb-jobs-row)),
+#top_chat_stmb_jobs.stmb-jobs-sloth-active > .stmb-jobs-rows:not(:has(> .stmb-jobs-row)) {
+    display: none;
+}
+
 #top_chat_stmb_jobs .stmb-sort-bar > .stmb-sort-button {
     width: 100%;
     min-width: 0;

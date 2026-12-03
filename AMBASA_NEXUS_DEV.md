@@ -1,5 +1,9 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-12-03 — .71 Hide unused job sorting controls
+
+CSS-only: the Chat Top Bar job drawer hides sorting unless actual job rows exist, and collapses the empty rows container during Sloth progress. Existing sorting and jobs behavior is unchanged, with no added JavaScript, listeners, observers, timers or storage. Chromium 144 isolated DOM fixture: 35 checks across 180/206/320/480/1280px, including empty, collecting, populated, mixed and cleared states. Bun 1.4.5 build: runtime JS unchanged; Node 979/979 with regenerated local source map. Shipped source map remains unchanged (the previously disclosed .69 incomplete map assertion is not addressed by this CSS-only change). Physical ST devices untested. Rollback: `9a3258a6aa7b268592578afd10b4efc5a942bbff`.
+
 ## 2026-12-03 — .70 Compact Chat Top Bar jobs drawer
 
 Scope is CSS only: equal-width sort buttons in a two-column grid, 360px maximum toolbar width, no blank action row, compact drawer spacing and centered empty state. Theme variables and existing buttons, sorting, jobs, listeners, recovery and storage are unchanged. Synthetic Chromium layouts passed at 180, 206, 320, 480 and 1280px, including Korean, English and German labels and active/empty states. Bun rebuilt the CSS; runtime JS is byte-identical. Node regression on shipped baseline: 978/979, with the pre-existing .69 incomplete source-map assertion failing; a regenerated complete local map passes that focused test but its connector upload was blocked by transport size. The existing shipped map is unchanged. Physical SillyTavern devices not tested. Rollback: `7f4b3b887a46bd651183327393d7d0abf51c8c4a`.
