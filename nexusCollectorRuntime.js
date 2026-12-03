@@ -3469,6 +3469,9 @@ function workshopScopeText(eligible,total,batches){
 function workshopScopeNotice(eligible,total,batches){
     return '<p>'+html(workshopScopeText(eligible,total,batches))+'</p>';
 }
+function workshopExcerptNotice(plan){
+    return plan.excerpted?'<p class="stmb-sloth-warning">'+html(workshopText('ExcerptNotice','Large searches use excerpts. Some candidates may be missed; the selected candidate is checked against complete originals before editing.'))+'</p>':'';
+}
 function workshopFooter(profile,details){
     return '<div class="stmb-workshop-footer">'+renderWorkshopAI(profile)+workshopDetails(details)+'</div>';
 }
@@ -3483,7 +3486,7 @@ async function chooseWorkshopSearchMode({title,icon,question,profile,catalog,tot
         choice('auto',workshopText('Automatic','Automatic discovery'),available?workshopScopeText(plan.count,total,plan.batches.length):workshopText('AutoUnavailable','Automatic discovery is unavailable. Select a smaller scope manually.'),available,available)+
         choice('manual',workshopText('Manual','Select Scenes manually'),workshopText('ManualHelp','Choose the Scenes to send to the AI.'),true,!available)+'</fieldset>'+
         '<p>'+html(workshopText('SearchHelp','Only reviewed and approved changes are saved.'))+'</p>'+
-        workshopFooter(profile,workshopText('SearchDetails','AI receives saved Scene text from the selected scope. Different source chats are never merged together. Unverifiable, archived or protected records are excluded. Large inventories are compared in bounded batches; findings are suggestions, not a guarantee that every semantic issue was found.')),
+        workshopExcerptNotice(plan)+workshopFooter(profile,workshopText('SearchDetails','AI receives saved Scene text from the selected scope. Different source chats are never merged together. Unverifiable, archived or protected records are excluded. Large inventories are compared in bounded batches; findings are suggestions, not a guarantee that every semantic issue was found.')),
         workshopText('Next','Next'));
     if(await showCollectionPopup(popup,options.signal)!==POPUP_RESULT.AFFIRMATIVE)return null;
     return popup.dlg.querySelector('input[name="workshop-scan-mode"]:checked')?.value??null;
@@ -3522,7 +3525,7 @@ async function runWorkshopScan(plan,options,scan){
 function scanReport(plan,failed,total){
     const failedIds=new Set(failed.flat()),text=workshopText('ScanResult','Scope: {{count}} eligible of {{total}} Scenes · {{failed}} failed requests · {{excluded}} excluded Scenes')
         .replace('{{count}}',plan.count).replace('{{total}}',total).replace('{{failed}}',failed.length).replace('{{excluded}}',Math.max(0,total-plan.count));
-    return '<p>'+html(text)+'</p>'+(failedIds.size?'<p class="stmb-sloth-warning">'+html(workshopText('ScanPartial','Some requests failed; this is not a complete analysis. Try manual selection for those records.'))+'</p>':'');
+    return '<p>'+html(text)+'</p>'+workshopExcerptNotice(plan)+(failedIds.size?'<p class="stmb-sloth-warning">'+html(workshopText('ScanPartial','Some requests failed; this is not a complete analysis. Try manual selection for those records.'))+'</p>':'');
 }
 async function showWorkshopEmpty(title,report,options){
     const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-workshop-compact"><h3>'+html(title)+'</h3>'+report+
@@ -3637,6 +3640,7 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId,si
         phase='scan';
         const {results,failed}=await runWorkshopScan(plan,translationOptions,batch=>suggestSlothSceneMerges({
             memory:original,chatIds,profile,settings,signal,verifyOrigin:translationOptions.verifyOrigin,selectedUids:batch.map(x=>x.uid),
+            excerptLimit:batch.find(row=>row.excerpt===true)?.excerptLimit??null,
         }));
         const candidates=[...new Map(results.map(c=>[c.sourceUids.join(':'),c])).values()];
         const report=scanReport(plan,failed,total);
@@ -3763,7 +3767,10 @@ export async function runNexusSceneSplit({profileIndex, stConnectionProfileId,si
             const picked=await chooseWorkshopScenes(catalog,{title,icon,profile,merge:false,options});
             if(!picked)return {saved:false};
             if(picked.length===1)selected=picked[0];
-            else scanPlan=workshopSceneBatches(picked);
+            else{
+                try{scanPlan=workshopSceneBatches(picked);}
+                catch{throw new Error(workshopText('AutoUnavailable','Automatic discovery is unavailable. Select a smaller scope manually.'));}
+            }
         }
         if(!selected){
             const {results,failed}=await runWorkshopScan(scanPlan,options,batch=>suggestSlothSplitCandidates({catalog:batch,profile,settings,signal,verifyOrigin:options.verifyOrigin}));

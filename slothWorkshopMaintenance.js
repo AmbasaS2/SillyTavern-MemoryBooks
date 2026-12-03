@@ -13,32 +13,103 @@ const digest=(hash,x)=>hash(canonical(x));
 const bytes=x=>new TextEncoder().encode(JSON.stringify(x)).length;
 const modes=['constant','keyword','vector','disabled'];
 const MAX_HISTORY=12;
-export function workshopSceneBatches(catalog,{merge=false,maxChars=48000,maxRequests=36}={}){
-    // Merge comparisons are confined to a stable source-chat ID. For large
-    // books, compare every pair of blocks, not only adjacent blocks.
-    const groups=new Map(),batches=[],skipped=[];
+export const WORKSHOP_DISCOVERY_CHARS=48000;
+export const WORKSHOP_DISCOVERY_REQUESTS=3;
+const MIN_DISCOVERY_EXCERPT=640;
+const OMITTED='\n[…]\n';
+
+// Read-only, verbatim excerpts. Do not summarize with another model or change the book.
+// Keep both ends and a middle sample; preserve Timeline/Result when the standard
+// headings are available. Explicit gaps prevent distant text from looking contiguous.
+function sampleDiscoveryText(text,limit){
+    if(text.length<=limit)return text;
+    const safeSlice=(a,b)=>text.slice(a,b).replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/g,'');
+    if(limit<=OMITTED.length*2+6)return safeSlice(0,limit);
+    const available=limit-OMITTED.length*2;
+    const left=Math.ceil(available*.4),middle=Math.floor(available*.3),right=available-left-middle;
+    const center=Math.floor((text.length-middle)/2);
+    return safeSlice(0,left)+OMITTED+safeSlice(center,center+middle)+OMITTED+safeSlice(text.length-right,text.length);
+}
+export function workshopDiscoveryRow(row,limit){
+    check(Number.isSafeInteger(limit)&&limit>=MIN_DISCOVERY_EXCERPT&&limit<=WORKSHOP_DISCOVERY_CHARS,'Invalid Scene excerpt limit.');
+    const text=String(row.content??'');
+    if(text.length<=limit)return row;
+    const scene=/^[ \t]*(?:\*\*Scene\*\*|#{1,6}[ \t]+Scene)[ \t]*$/im.exec(text);
+    const result=/^[ \t]*(?:\*\*Result\*\*|#{1,6}[ \t]+Result)[ \t]*$/im.exec(text);
+    let content;
+    if(scene&&result&&scene.index<result.index){
+        const before=text.slice(0,scene.index).trim();
+        const after=text.slice(result.index).trim();
+        const body=text.slice(scene.index+scene[0].length,result.index).trim();
+        const head=sampleDiscoveryText(before,Math.floor(limit*.18));
+        const tail=sampleDiscoveryText(after,Math.floor(limit*.24));
+        const heading=scene[0].trim();
+        const middle=sampleDiscoveryText(body,limit-head.length-tail.length-heading.length-5);
+        content=head+'\n\n'+heading+'\n'+middle+'\n\n'+tail;
+        if(content.length>limit)content=sampleDiscoveryText(text,limit);
+    }else content=sampleDiscoveryText(text,limit);
+    return {...row,content,excerpt:true,excerptLimit:limit};
+}
+
+// Pack serialized rows once each. Return null instead of silently omitting an
+// oversized row or crossing the call ceiling.
+function packDiscoveryRows(rows,maxChars,maxBatches){
+    const batches=[];
+    let batch=[],size=2;
+    for(const row of rows){
+        const length=JSON.stringify(row).length;
+        if(length+2>maxChars)return null;
+        if(batch.length&&size+1+length>maxChars){
+            batches.push(batch);batch=[];size=2;
+            if(batches.length>=maxBatches)return null;
+        }
+        size+=length+(batch.length?1:0);batch.push(row);
+    }
+    if(batch.length)batches.push(batch);
+    return batches;
+}
+function fitDiscoveryExcerpts(rows,maxChars,maxBatches){
+    // Find the largest uniform body allowance that actually fits the JSON
+    // budget. All rows retain their identifiers, title, origin and ranges.
+    const fit=limit=>packDiscoveryRows(rows.map(row=>workshopDiscoveryRow(row,limit)),maxChars,maxBatches);
+    let best=fit(MIN_DISCOVERY_EXCERPT);
+    if(!best)return null;
+    let low=MIN_DISCOVERY_EXCERPT+1,high=Math.min(maxChars,rows.reduce((n,row)=>Math.max(n,row.content.length),0));
+    while(low<=high){
+        const mid=Math.floor((low+high)/2),candidate=fit(mid);
+        if(candidate){best=candidate;low=mid+1;}
+        else high=mid-1;
+    }
+    return best;
+}
+export function workshopSceneBatches(catalog,{merge=false,maxChars=WORKSHOP_DISCOVERY_CHARS,maxRequests=WORKSHOP_DISCOVERY_REQUESTS}={}){
+    maxChars=Math.min(WORKSHOP_DISCOVERY_CHARS,maxChars);
+    maxRequests=Math.min(WORKSHOP_DISCOVERY_REQUESTS,maxRequests);
+    check(Number.isSafeInteger(maxChars)&&maxChars>2&&Number.isSafeInteger(maxRequests)&&maxRequests>0,'Invalid discovery budget.');
+    const groups=new Map(),skipped=[],batches=[];
     for(const item of catalog){
-        if(!Number.isSafeInteger(item.uid)||!String(item.content||'').trim()||merge&&!item.chatId){skipped.push(item.uid);continue;}
-        const size=JSON.stringify(item).length+2;
-        if(size>(merge?Math.floor(maxChars/2):maxChars)){skipped.push(item.uid);continue;}
+        if(!Number.isSafeInteger(item.uid)||item.uid<0||typeof item.content!=='string'||!item.content.trim()||
+            merge&&(typeof item.chatId!=='string'||!item.chatId.trim())){skipped.push(item.uid);continue;}
         const key=merge?item.chatId:'all';
         if(!groups.has(key))groups.set(key,[]);
-        const parts=groups.get(key),last=parts.at(-1);
-        const limit=merge?Math.floor(maxChars/2):maxChars;
-        if(!last||last.size+size>limit)parts.push({size,items:[item]});
-        else{last.size+=size;last.items.push(item);}
+        groups.get(key).push(item);
     }
-    for(const blocks of groups.values()){
-        if(!merge){for(const b of blocks)batches.push(b.items);continue;}
-        if(blocks.length===1){if(blocks[0].items.length>=2)batches.push(blocks[0].items);continue;}
-        for(let i=0;i<blocks.length;i++)for(let j=i+1;j<blocks.length;j++){
-            batches.push([...blocks[i].items,...blocks[j].items]);
-            check(batches.length<=maxRequests,'Too many safe comparison batches. Select a smaller scope manually.');
-        }
+    for(const rows of groups.values()){
+        if(merge&&rows.length<2){skipped.push(...rows.map(row=>row.uid));continue;}
+        const remaining=maxRequests-batches.length;
+        check(remaining>0,'Too many discovery groups. Select a smaller scope manually.');
+        // A merge must see the entire same-origin inventory together, including
+        // nonadjacent Scenes. Never divide it into disconnected pairwise scans.
+        // Splits are independent; keep full text when it fits in 1–2 requests.
+        let next=packDiscoveryRows(rows,maxChars,merge?1:Math.min(2,remaining));
+        if(!next)next=fitDiscoveryExcerpts(rows,maxChars,1);
+        if(!next&&!merge)next=packDiscoveryRows(rows,maxChars,remaining)||fitDiscoveryExcerpts(rows,maxChars,remaining);
+        check(next,'Scene discovery exceeds the safe scope. Select a smaller scope manually.');
+        batches.push(...next);
     }
-    check(batches.length<=maxRequests,'Too many safe analysis batches. Select a smaller scope manually.');
     const included=new Set(batches.flatMap(batch=>batch.map(item=>item.uid)));
-    return {batches,skipped:[...new Set([...skipped,...catalog.filter(item=>!included.has(item.uid)).map(item=>item.uid)])],count:included.size};
+    const excerpted=batches.reduce((n,batch)=>n+batch.filter(row=>row.excerpt===true).length,0);
+    return {batches,skipped:[...new Set([...skipped,...catalog.filter(item=>!included.has(item.uid)).map(item=>item.uid)])],count:included.size,excerpted};
 }
 export function workshopRecallMode(entry){
     if(entry.disable)return 'disabled';

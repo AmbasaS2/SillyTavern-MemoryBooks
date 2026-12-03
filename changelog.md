@@ -7,6 +7,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.5.0-ambasa.73 — bounded Workshop discovery
+- Replace repeated all-pairs merge scans with one full or excerpt inventory per source chat. Keep distant Scenes in the same analysis; never merge across origins.
+- Keep full split text for one or two calls; otherwise use bounded excerpts. Discovery uses at most three calls; oversized scopes require manual selection. Excerpts are preliminary and may miss candidates.
+- Verify the chosen merge against complete saved text before drafting; preserve original-message split checks, review, history and recent-three rotation. No background work or extra storage.
+
 ## v9.5.0-ambasa.72 — remove temporary popup diagnostics
 - Remove the retired popup timing instrumentation and use the existing native popup opening path directly.
 - Refresh the collection progress clock every three seconds and on progress updates, skipping hidden tabs and unchanged text. Preserve cancellation and save protection.

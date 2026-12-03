@@ -1,17 +1,105 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {workshopSceneBatches,workshopRecallRows,stageWorkshopRecallEntries,makeWorkshopRecord,readWorkshopHistory,appendWorkshopHistory,inspectWorkshopRecord} from './slothWorkshopMaintenance.js';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {buildNexusSceneMergeCatalog,validateNexusSceneMergeCandidates} from './nexusSceneMergeProposals.js';
+import {workshopSceneBatches,workshopDiscoveryRow,WORKSHOP_DISCOVERY_CHARS,workshopRecallRows,stageWorkshopRecallEntries,makeWorkshopRecord,readWorkshopHistory,appendWorkshopHistory,inspectWorkshopRecord} from './slothWorkshopMaintenance.js';
 import {planNexusSceneRotation} from './nexusSceneRotation.js';
 import {renderWorkshopRecallField} from './slothWorkshopUi.js';
 const hash=s=>createHash('sha256').update(s).digest('hex');
-test('bounded discovery covers same-chat block pairs, never mixes AU origins',()=>{
- const rows=Array.from({length:8},(_,uid)=>({uid,chatId:uid<6?'a':'b',content:'x'.repeat(90)}));
- const plan=workshopSceneBatches(rows,{merge:true,maxChars:320,maxRequests:40});
- assert.equal(plan.count,8);
- assert.ok(plan.batches.every(batch=>new Set(batch.map(r=>r.chatId)).size===1&&JSON.stringify(batch).length<=320));
- for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)assert.ok(plan.batches.some(batch=>batch.some(r=>r.uid===i)&&batch.some(r=>r.uid===j)));
- assert.throws(()=>workshopSceneBatches(rows,{merge:true,maxChars:320,maxRequests:1}),/smaller scope/);
+const inventory=(count,length=6000,chatId='a')=>Array.from({length:count},(_,uid)=>({
+    uid,chatId,title:String(uid+1)+' - Incident '+uid,number:uid+1,ranges:[[uid*2,uid*2+1]],
+    content:'**Timeline**\nDay '+uid+'\n\n**Scene**\nCause '+uid+' — '+'x'.repeat(Math.floor(length/2))+' MIDDLE-'+uid+' '+'y'.repeat(Math.floor(length/2))+' ending '+uid+'.\n\n**Result**\nResolution '+uid+'.',
+}));
+test('small merge inventories use full text once per origin, never mix AUs',()=>{
+    const rows=[...inventory(6,90),...inventory(2,90,'b').map(row=>({...row,uid:row.uid+6}))];
+    const before=structuredClone(rows);
+    const plan=workshopSceneBatches(rows,{merge:true});
+    assert.equal(plan.count,8);assert.equal(plan.batches.length,2);assert.equal(plan.excerpted,0);
+    assert.deepEqual(plan.batches,[rows.slice(0,6),rows.slice(6)]);
+    assert.deepEqual(rows,before);
+    assert.throws(()=>workshopSceneBatches(rows,{merge:true,maxRequests:1}),/smaller scope/);
+    const near=inventory(4,9000);
+    assert.equal(workshopSceneBatches(near,{merge:true}).excerpted,0,'no obsolete 24000-character half-budget');
+});
+test('large merge compares distant Scenes together in one bounded excerpt inventory, never repeats a row',()=>{
+    const rows=inventory(36);
+    const before=structuredClone(rows);
+    const plan=workshopSceneBatches(rows,{merge:true});
+    assert.equal(plan.batches.length,1);assert.equal(plan.count,rows.length);assert.equal(plan.excerpted,rows.length);
+    const batch=plan.batches[0];
+    assert.ok(JSON.stringify(batch).length<=WORKSHOP_DISCOVERY_CHARS);
+    assert.deepEqual(batch.map(row=>row.uid),rows.map(row=>row.uid));
+    assert.ok(batch.every(row=>row.content.includes('[…]')&&row.content.includes('**Timeline**')&&row.content.includes('**Result**')&&row.content.includes('Resolution '+row.uid)));
+    assert.ok(batch.every(row=>row.content.includes('MIDDLE-'+row.uid)));
+    assert.ok(batch.every((row,i)=>row.title===rows[i].title&&row.chatId===rows[i].chatId&&JSON.stringify(row.ranges)===JSON.stringify(rows[i].ranges)));
+    assert.deepEqual(batch.map((row,i)=>workshopDiscoveryRow(rows[i],row.excerptLimit)),batch);
+    assert.deepEqual(rows,before);
+});
+test('split keeps full bodies for small searches and uses bounded non-overlapping excerpts for large ones',()=>{
+    const small=inventory(12,6000);
+    const two=workshopSceneBatches(small);
+    assert.equal(two.batches.length,2);assert.equal(two.excerpted,0);assert.deepEqual(two.batches.flat(),small);
+    const rows=inventory(140,6000);
+    const plan=workshopSceneBatches(rows);
+    assert.ok(plan.batches.length>=1&&plan.batches.length<=3);
+    assert.equal(plan.count,rows.length);assert.ok(plan.excerpted>0);
+    assert.deepEqual(plan.batches.flat().map(row=>row.uid),rows.map(row=>row.uid));
+    assert.ok(plan.batches.every(batch=>JSON.stringify(batch).length<=WORKSHOP_DISCOVERY_CHARS));
+});
+test('over-budget merge or split refuses automatic discovery instead of silently reducing scope',()=>{
+    assert.throws(()=>workshopSceneBatches(inventory(140),{merge:true}),/smaller scope/);
+    assert.throws(()=>workshopSceneBatches(inventory(500)),/smaller scope/);
+    const manyOrigins=Array.from({length:4},(_,i)=>inventory(2,90,'chat-'+i).map(r=>({...r,uid:r.uid+i*2}))).flat();
+    assert.throws(()=>workshopSceneBatches(manyOrigins,{merge:true,maxRequests:36}),/smaller scope/);
+    const skipped=workshopSceneBatches([...inventory(2,90),{uid:10,chatId:'singleton',content:'single'},{uid:11,content:'no origin'}],{merge:true});
+    assert.deepEqual(skipped.skipped.sort((a,b)=>a-b),[10,11]);
+});
+test('excerpt discovery submits bounded text but selects and drafts from full authoritative Scene records',async()=>{
+    const rows=inventory(36), memory={entries:Object.fromEntries(rows.map(row=>[row.uid,{
+        uid:row.uid,comment:row.title,content:row.content,STMB_chatId:row.chatId,STMB_sourceRanges:row.ranges,
+        position:0,disable:false,constant:row.uid>=33,vectorized:row.uid<33,key:[],
+    }]))};
+    const snapshot=structuredClone(memory);
+    const catalog=buildNexusSceneMergeCatalog(memory,['a'],{maxChars:Infinity});
+    const batch=workshopSceneBatches(catalog,{merge:true}).batches[0];
+    const source=readFileSync(new URL('./nexusCollectionAI.js',import.meta.url),'utf8');
+    const start=source.indexOf('export async function suggestSlothSceneMerges('),end=source.indexOf('/**',source.indexOf('export async function composeSlothMergedScene(',start));
+    const requests=[];
+    const api=vm.runInNewContext(source.slice(start,end).replace(/^export /gm,'')+'\n({suggestSlothSceneMerges,composeSlothMergedScene})',{
+        buildNexusSceneMergeCatalog,validateNexusSceneMergeCandidates,workshopDiscoveryRow,WORKSHOP_DISCOVERY_CHARS,
+        requester:(_profile,_settings,_signal,singleAttempt)=>async(prompt,phase)=>{
+            requests.push({prompt,phase,singleAttempt});
+            return phase==='Existing Scene merge candidates'?{candidates:[{
+                uids:[0,35],reason:'The initial cause in Scene 1 is resolved much later.',evidence:['Scene 1 cause','Scene 36 resolution'],
+            }]}:{possible:false};
+        },
+    });
+    const candidates=await api.suggestSlothSceneMerges({memory,chatIds:['a'],selectedUids:batch.map(row=>row.uid),excerptLimit:batch[0].excerptLimit});
+    assert.equal(requests.length,1);assert.equal(requests[0].singleAttempt,true);
+    const sent=JSON.parse(requests[0].prompt.split('\n\nCatalog:').at(-1).split('Catalog:\n\n').at(-1));
+    assert.equal(sent.length,36);assert.ok(JSON.stringify(sent).length<=WORKSHOP_DISCOVERY_CHARS);
+    assert.ok(sent.every(row=>row.excerpt===true));
+    assert.match(requests[0].prompt,/provisional groups/);
+    assert.equal(candidates[0].plan.sourceEntries[0].content,memory.entries[0].content);
+    assert.equal(candidates[0].plan.sourceEntries[1].content,memory.entries[35].content);
+    await assert.rejects(api.composeSlothMergedScene({candidate:candidates[0]}),/could not establish/);
+    assert.equal(requests.length,2);assert.match(requests[1].prompt,/Independently verify the complete original texts/);
+    const originals=JSON.parse(requests[1].prompt.split('Complete original Scene texts:\n\n').at(-1));
+    assert.equal(originals[0].content,memory.entries[0].content);
+    assert.equal(originals[1].content,memory.entries[35].content);
+    assert.deepEqual(memory,snapshot);
+});
+test('discovery notice is wired before the request and in results, with localized warnings',()=>{
+    const runtime=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
+    assert.match(runtime,/workshopExcerptNotice\(plan\)\+workshopFooter/);
+    assert.match(runtime,/html\(text\)\+'<\/p>'\+workshopExcerptNotice\(plan\)/);
+    assert.match(runtime,/excerptLimit:batch\.find/);
+    for(const locale of ['de-de','es-es','fr-fr','id-id','ja-jp','ko-kr','ms-my','pt-br','ru-ru','zh-cn','zh-tw']){
+        const data=JSON.parse(readFileSync(new URL('./locales/'+locale+'.json',import.meta.url),'utf8'));
+        assert.ok(data.STMemoryBooks_Workshop_ExcerptNotice?.trim(),locale);
+    }
 });
 test('individual recall modes persist through rotation without changing latest three or outlets',()=>{
  const entries=Object.fromEntries(Array.from({length:5},(_,uid)=>[uid,{uid,comment:'Scene '+(uid+1),content:'**Scene**\nA.\n**Result**\nDone.',key:['a'],constant:uid>=2,vectorized:uid<2,selective:true,disable:false}]));
