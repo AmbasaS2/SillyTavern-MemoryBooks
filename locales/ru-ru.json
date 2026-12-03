@@ -1,4 +1,5 @@
 {
+  "STMemoryBooks_Workshop_ExcerptNotice": "При большом объёме поиска используются отрывки. Некоторые кандидаты могут быть пропущены; выбранный кандидат проверяется по полным оригиналам перед редактированием.",
     "STMemoryBooks_SlothSideLinkedFilterHelp": "Применяется фильтр привязанных лорбуков; ранее выбранные назначения сохраняются.",
     "STMemoryBooks_SlothSideUnlinkedBook": "Не привязано",
     "STMemoryBooks_SlothSideRetainedBook": "Выбрано ранее",
