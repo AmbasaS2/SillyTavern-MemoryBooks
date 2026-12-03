@@ -3,284 +3,612 @@ Copyright (C) 2024–2026 Aiko Hanasaki
 SPDX-License-Identifier: AGPL-3.0-only
 -->
 
+<a id="-memory-books-sloth"></a>
+<a id="english"></a>
+
 # 📕 Memory Books (Sloth)
 
-Based on [Memory Books by Aiko Hanasaki](https://github.com/aikohanasaki/SillyTavern-MemoryBooks). Save the scenes you love instead of repeatedly compressing your entire history.
+Based on [Memory Books by Aiko Hanasaki](https://github.com/aikohanasaki/SillyTavern-MemoryBooks).
 
-[한국어 안내 ↓](#-메모리북) · [Four-extension guide / 4종 연동 설명서](docs/four-extensions-guide.md) · [Original guide](./Start_Here.md)
+[한국어 안내 ↓](#korean) / [Four-extension guide](docs/four-extensions-guide.md) / [Original guide](./Start_Here.md)
 
-## 📥 Installation
+## 📥 Install Memory Books (Sloth)
 
-```text
+[GitHub download](https://github.com/AmbasaS2/SillyTavern-MemoryBooks)
+
+```txt
 https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 ```
 
-**Install extension → paste the URL → install → reload.**
+The fork uses the same internal identifier as Original Memory Books.<br />
+Remove the original extension before installing the fork.<br />
+Do not run the two extensions together!
 
-> Back up chats, lorebooks and settings. Don't run the upstream extension and fork together.
+Back up your chats, lorebooks and settings first.<br />
+In SillyTavern, open Install extension, paste the URL, install and reload.
 
-**Side Prompt library and trackers:** Compatible Original prompts appear in the Sloth selector without adopting Original targets or triggers. Use Share existing custom prompts to publish your old custom definitions; the Original manager remains the editor for Original definitions. Summary contracts and prompts requiring custom command macros remain mode-specific. Set a linked Side Prompt's tracker interval to a positive number to review visible messages on completed replies even when automatic memory collection is off; 0 disables it. Trackers do not advance collection receipts or Hide messages.
+## Who is this extension for? ✍️(◔◡◔)
 
-**Chat-specific books / branches:** A branch uses the character's linked books by default, just like any other chat. Chats using the same pair share memories. Expand **Advanced settings → Chat and memory management → Chat-specific books / branches** to explicitly choose **Copy parent lorebooks** (only at an identical saved parent tip) or **Start with empty lorebooks** for separate memories. No automatic copying or prerequisite choice. Previously created independent books remain linked.
-
-**선택형 트래커 / 분기:** 사이드 프롬프트에서 기존 사용자 정의 프롬프트 공유 및 실행 주기(0=끄기)를 설정할 수 있습니다. 트래커는 별도 검토·저장 기록을 사용하며 메시지를 숨기지 않습니다. 분기 채팅은 별도 설정 없이 캐릭터의 연결된 로어북을 사용합니다. 기억을 분리하려면 **고급 설정 → 채팅 및 기억 관리 → 채팅별 로어북 / 분기**에서 원본 로어북 복사(마지막 저장 시점) 또는 빈 로어북으로 시작을 선택하세요. 자동 복사나 강제 선택 절차는 없습니다.
-
-**Summary review AI (optional):** Under Advanced settings → AI settings, enable Review and retry summaries and select Summary review AI. Use collection AI inherits the current collection profile; selecting a different Memory Books or SillyTavern connection profile affects only the optional second review request. Disabled review and retained-response reuse do not trigger an extra request. A missing or failed review profile does not silently switch to another provider; original draft validation remains in place.
-
-**요약 검증 AI (선택):** 고급 설정 → AI 설정에서 요약 검증 및 재시도를 켜고, 바로 아래에서 요약 검증 AI를 선택합니다. 수집 AI 사용이 기본값이며 메모리북 또는 실리태번 연결 프로필을 별도로 지정할 수 있습니다. 첫 수집 AI에는 영향을 주지 않습니다. 검증을 끄거나 보류 응답을 재사용하면 추가 요청을 하지 않습니다.
-
-**Draft translation:** Side Prompt drafts and Memory Workshop review groups use View translation / View original. One Workshop button translates the related reason, evidence and before/after texts together in the current SillyTavern UI language. Exact translations can be reused during the same operation; oversized groups may be divided before sending. Advanced settings → Draft translation AI selects a separate profile or inherits collection AI. The preview is never saved. Reminder and mini-menu options appear only when enabled.
-
-**초안 번역:** 사이드 프롬프트와 기억 정비소의 검토 화면에서 번역문 보기 / 원문 보기를 누르세요. 정비소는 제안 단위로 변경 이유, 근거, 수정 전후 내용을 함께 번역하며 실리태번 UI 언어를 따릅니다. 같은 작업에서 동일한 원문은 번역을 재사용하고, 한도를 초과하는 묶음만 전송 전에 나눕니다. 고급 설정의 초안 번역 AI에서 별도 모델 또는 수집 AI 사용을 선택합니다. 번역은 열람용이며 저장하지 않습니다. 알림 및 미니 메뉴의 세부 설정은 활성화했을 때만 표시됩니다.
-
-**Memory revision:** Describe the desired change in Memory Workshop → Memory revision. Expand the suggested memories, translate if needed, and apply only the checked records directly. The latest revision of the linked story can be undone without downloading a backup, provided the affected books still match. Original chat stays unchanged.
-
-**기억 조작:** 기억 정비소에서 원하는 설정을 입력한 뒤 관련 기억의 수정안을 펼쳐 확인하고 체크한 기억만 바로 수정합니다. 정비 변경 되돌리기에서 검증된 변경 기록을 복원할 수 있습니다. 이후 로어북이 달라졌다면 복원이 제한되며 채팅 원문은 그대로 유지됩니다.
-
-**Collection undo:** Memory Workshop can undo the latest verified collection with existing Nexus, Memory and Side Prompt books. It also restores messages hidden by that collection. Automatic rollback after verified tail deletion is a separate setting under Advanced settings → Chat and memory management. First setup, partial saves, externally edited books and new links can prevent undo. Resume interrupted undo in Memory Workshop.
-
-**NPC records (optional):** Nexus and Memory are the only required books. Open **NPC management (optional)** below Side Prompts to connect an existing NPC book or choose Not used. **Memory Workshop → Organize NPCs** creates a named book or reviews individual NPC copies and optional AI-assisted split/update proposals; AI analysis requires separate consent. Original records are preserved, and verified active individual copies replace matching Nexus sources only in that story. Enable **NPC records** under Side Prompts only if you want to update a connected book. Normal collection does not create an NPC book. Restore shared built-in Side Prompts in the Original manager.
-
-**NPC 관리 (선택):** 필수 로어북은 넥서스와 메모리 두 개입니다. 사이드 프롬프트 아래 **NPC 관리 (선택)**에서 기존 NPC 로어북을 연결하거나 사용하지 않음을 선택할 수 있습니다. **기억 정비소 → NPC 정리**에서 직접 이름을 지정해 책을 만들거나 기존 NPC를 복사·정리합니다. AI 분석은 별도 동의가 필요하며 원본은 보존합니다. 기존 책을 갱신하려면 **사이드 프롬프트 → NPC 기록**을 선택적으로 켭니다. 일반 기억 수집은 NPC 책을 만들지 않습니다. 공용 내장 프롬프트 복원은 Original 관리자에서 진행합니다.
+- 🧠 Anyone who remembers yesterday better than their character does
+- 🦥 Anyone too lazy to select, summarize and save every event, then organize key facts and characters manually
+- 📕 Anyone tired of losing important details when memories are repeatedly merged and compressed
+- 🧭 Anyone who wants the current state and past events in separate lorebooks
+- 📔 Anyone praying for the AI to collect character diaries or memorable quotes in a lorebook
+- 🧹 Anyone waiting forever for someone to clean up duplicate or inconsistent memories
 
 ## ⚡ Quick start
 
-**Once:** choose Nexus and Memory → collection AI → older-scene recall mode.
+**Once:**<br />
+Choose two books, Nexus and Memory → choose the collection AI → choose how older memories are recalled!
 
-**Everyday:** RP as usual → Collect memories whenever you want to save memories → check the result → go back to RP!
+**Everyday:**<br />
+RP as usual → select Collect memories from the collection icon whenever you want to organize memories → check the saved result → back to RP!
 
-<img src="assets/readme/mobile/memory-books-workflow-mobile.svg" width="440" alt="memory books workflow mobile" />
+<img src="assets/readme/notion-guide/en/01-workflow.svg" width="640" alt="RP, collect memories, return to RP" />
 
-## 📖 Set up once
+Older memories keep their full text; only their recall mode changes.<br />
+Use SillyTavern's native recall or Jev in Lorebook Ordering (the STLO fork) to retrieve the memories you need.
 
-### ① Choose the usage mode
+## 📖 User guide
 
-Individual chat → Extensions → Memory Books → **For 게으름뱅이 🦥**.
+## ① Choose the usage mode and set up lorebooks
 
-<img src="assets/readme/mobile/ui-sloth-mode.svg" width="440" alt="sloth mode" />
+### 1. Choose the usage mode
 
-Switching tabs does not switch usage mode. Group chats use Original Memory Books.
+Individual character chat → Extensions → Memory Books → **Usage mode → For Sloth**.
 
-### ② Choose two books
+<img src="assets/readme/notion-guide/en/02-mode.svg" width="640" alt="Usage mode and Sloth home" />
 
-<img src="assets/readme/mobile/ui-lorebook-roles.svg" width="440" alt="lorebook roles" />
+- **For Sloth (default for 1:1):** the dedicated Sloth mode
+- **Original Memory Books:** choose this to use the original features
 
-> **🧭 Nexus — Who are we now?** Relationships, key facts, ongoing state and individual lasting memories.
->
-> **📕 Memory — How did we get here?** First meeting, argument, reconciliation. Each completed event has its own record.
+The actual mode label in the extension is "For 게으름뱅이".<br />
+Switching tabs does not switch usage mode.<br />
+Group chats use Original Memory Books.
 
-Assign two different linked books. No books yet? Create them on the first successful collection. One missing? Create the missing book. Use chat-only assignments for different AUs.
+### 2. Choose two lorebooks
+
+Under Lorebook setup, assign two different books to Nexus and Memory.
+
+<img src="assets/readme/notion-guide/en/03-lorebooks.svg" width="640" alt="Nexus and Memory lorebook setup" />
+
+#### 🧭 Nexus: Who are we now?
+
+Key facts, relationships, current state, lasting memories and NPCs.
+
+#### 📕 Memory: How did we get here?
+
+The day you first met, the day you argued, the day you made up.<br />
+Each completed event has its own record.
+
+For example, if you reconcile today, that becomes part of your current relationship.<br />
+Yesterday's argument remains an event in Memory.
+
+- Name the books however you like!<br />If you have no books yet, they can be created on the first successful collection.
+- If you have only one book, create the missing one.
+- For different AUs, go to Advanced settings → Chat-specific books / branches → assign separate lorebooks for this chat.<br />SillyTavern branches share the character's existing books by default.<br />For separate memories, choose Copy parent lorebooks or Start with empty lorebooks in the branch lorebook settings.<br />Copying the parent books is available only at the identical saved parent tip.<br />Check ⓘ for detailed conditions.
 
 <details>
-<summary>Already have manual memories?</summary>
+<summary><b>💡 Already have lorebooks you worked hard to organize?</b></summary>
 
-Back up first and check linked books. Register verified previously summarized source ranges in Memory Workshop. Old STMB_start/end metadata alone is not a collection receipt or proof of automatic rotation eligibility. Changing books after collecting may require a separate migration.
+Back up the originals and check which books are linked to the current chat and character.<br />
+Register previously summarized source ranges under Memory Workshop → Register summary ranges.<br />
+Old STMB_start/end metadata alone does not prove successful collection or eligibility for recent-Scene rotation.<br />
+Changing books after collecting memories may require a separate migration review.
 
 </details>
 
-### ③ Choose the collection AI
+### 3. Choose the collection AI
 
-**Collection settings → Memory collection AI.** Use a saved Chat Completion or Memory Books profile. Your RP model stays unchanged. To override it for this chat only, enable Remember collection AI for this chat under Advanced settings → AI settings and choose the profile in the selector below. The selector stays visible and is disabled when unchecked.
+Collection settings → **Collection AI** → select a connection profile.
 
-<img src="assets/readme/mobile/ui-collection-settings.svg" width="440" alt="collection settings" />
+<img src="assets/readme/notion-guide/en/04-collection-ai.svg" width="640" alt="Collection AI settings" />
 
-Review and retry summaries is off by default; it can add one request. Start with the default Sloth summary prompt. The prompt library supports viewing, copying, editing, saving, renaming and compatible JSON import/export.
+Use a SillyTavern connection profile or a Memory Books AI profile.<br />
+You can choose different AIs for RP and memory collection.<br />
+A separate collection profile is recommended.
 
-### ④ Choose how memories return
+**Start with the default prompt!**<br />
+The default collection prompt preserves the sequence of events, characters' actions, dialogue, quantities and emotional context.
 
-**Lorebook setup → Injection settings.**
+<details>
+<summary>✍️ Prompts and summary review (optional)</summary>
 
-<img src="assets/readme/mobile/ui-injection-settings.svg" width="440" alt="injection settings" />
+- Review and retry summaries: off by default.<br />It checks for major omissions or distortions and may add one AI request.
+- Summary review AI: choose it under Advanced settings → AI settings.<br />Use collection AI is the default; you can select a separate profile.<br />Changing the review AI does not change the initial collection AI.<br />Reusing a retained response does not trigger another review request.
+- Custom prompts can be used as usual.
+- Prompt library: view, copy, edit, save, rename, import and export compatible JSON.
 
-| Nexus role | What it remembers | Default |
-| --- | --- | --- |
-| Core Memory | Lasting facts and relationships | Always on |
-| Current Continuity | Ongoing state | Always on |
-| Anchor (legacy LT) | Individual lasting memories | Existing detail mode |
-| NPC | Character-specific memories | Existing detail mode |
+</details>
 
-The detail mode is normally Vector. Each Nexus role can use Always on, Keywords, Vector or No injection.
+### 4. Injection settings
 
-| Memory | Recall |
-| --- | --- |
-| Latest 3 eligible completed Scenes | 🔵 Always on |
-| Older managed Scenes | Vector or Keywords |
+Lorebook setup → **Injection settings**.<br />
+The defaults are a good starting point!
 
-Keep the defaults first. Native Vector Storage is required for vector recall. New Nexus settings apply to new entries; explicitly apply them to eligible existing entries in Workshop. Older managed Scenes rotate during collection. Always-on flags still obey budgets.
+<img src="assets/readme/notion-guide/en/05-injection.svg" width="640" alt="Injection settings" />
 
-## 🎮 Everyday RP — collect memories whenever you want!
+#### Nexus: Four kinds of essential memories
 
-Tap the collection icon → **Collect memories**, use **Collect memories** on the Sloth home, or enter:
+- **🔵 Core Memory:** facts and relationships that should always be known
+- **🔵 Current Continuity:** the current situation and ongoing matters
+- **Anchor (legacy LT):** individual lasting memories to recall when needed
+- **NPC:** memories organized by person
 
-```text
+Core and Current Continuity are always on by default.<br />
+Anchors and NPCs use the existing detail recall mode (normally Vector).<br />
+You can choose the injection mode for each role.
+
+#### Memory: Even old event records keep their full text!
+
+🔵 Latest 3 completed Scenes: always on
+
+Older Scenes: Vector or Keywords
+
+If there are fewer than three completed Scenes, all of them stay always on.
+
+<details>
+<summary>💡 Changing recall modes</summary>
+
+Set up SillyTavern Vector Storage for vector recall.<br />
+Nexus settings apply to new entries; use ④ Memory Workshop to change existing entries.<br />
+Managed older Scenes update their recall mode during the next collection.
+
+</details>
+
+---
+
+## ② Collect memories
+
+Select **Collect memories** from the Memory Books icon next to the chat input, or use **Collect memories** on the Sloth home screen.
+
+Or enter this command in the chat input!
+
+```txt
 /nextmemory
 ```
 
-Open **Collect memories** from the Sloth home or the mini menu. Confirm the source range, count, destination, AI profile, summary prompt, and Hide policy. Use **One-time collection request** for details you want to retain in this collection. Leave it blank to use the usual instructions.
+**Check the collection range, message count, destination, collection AI, summary prompt and Hide settings.**<br />
+You can optionally enter a one-time request for this collection.<br />
+After collection, check completed Scenes, Nexus updates, remaining messages and the saved content in the result view.<br />
+**Remaining in range:** the number of messages in this collection range that have not been saved as memories yet. This is independent of Hide.
 
-The progress view shows source preparation, memory writing, and verified saving. You can cancel before saving starts. The result shows saved Scenes and Nexus changes, remaining messages, and the verified Hide outcome. Expand a Scene to read the stored text. Successful results save directly. Use the recovery action when a stored response is available.
+Completed events → saved to Memory
 
-### 🦥 Memory Books mini menu
+New facts and current state → Nexus updates
 
-<img src="assets/readme/mobile/ui-sloth-mini-menu.svg" width="440" alt="Memory Books mini menu — ready and during collection" />
+Unfinished events stay in the chat.<br />
+If the save is partial or needs attention, check the Memory Books guidance and recovery state.
 
-Tap the collection icon next to the chat input to access these five actions without opening extension settings. Choose from 20 icons in Advanced settings (the book is the default). During active collection and Side Prompt work, the icon becomes a rotating hourglass and returns to your choice when the operation ends. The bundled Duolingo and outline heart artwork comes from [Font Awesome Free](https://fontawesome.com/) (v7.3.1 and v6.5.2, respectively; © Fonticons, Inc., [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+### 🦥 Memory Books mini menu next to the chat input
 
-- **Collect memories:** confirm the source range and message count whenever you want to save memories. The AI identifies completed events in uncollected messages and leaves ongoing events for the next collection. `/nextmemory`
-- **Collect a range:** enter a message range (e.g. 120-145) or use the marked scene. Already collected messages are skipped. `/scenememory 120-145`
-<img src="assets/readme/mobile/ui-sloth-mini-range.svg" width="440" alt="Confirm collection range and collect a range" />
+Tap the collection icon next to the input to access five actions without opening the Extensions menu.
 
-<img src="assets/readme/mobile/ui-collection-result-r4.svg" width="440" alt="Collection progress and result" />
+<img src="assets/readme/notion-guide/en/06-mini-menu.svg" width="640" alt="Ready mini menu" />
 
-- **Side Prompts:** select a chat range or saved Scene and the linked prompts to run. Review or edit the generated drafts, optionally view their translations, then save the selected drafts. The same workflow is available inside **Side Prompts** in settings, next to the editor and destination settings. `/sideprompt 120-145`
+*Ready mini menu*
 
-<img src="assets/readme/mobile/ui-sloth-mini-side.svg" width="440" alt="Choose Side Prompts" />
+<img src="assets/readme/notion-guide/en/07-mini-menu-working.svg" width="640" alt="Mini menu during collection" />
 
-<img src="assets/readme/mobile/ui-side-inline-r4.svg" width="440" alt="Inline Side Prompt run and draft review" />
+*Mini menu during collection*
 
-**Starting partway through a chat?**
+- **Collect memories:** check the source range, message count and save settings, and enter a one-time request if needed.<br />The AI identifies completed events in uncollected messages and leaves ongoing events for the next collection.<br />Command: `/nextmemory`
+- **Collect a range:** to collect a specific event, enter a message range (e.g. 120-145) or use the marked scene.<br />Already collected messages are skipped.<br />Command: `/scenememory 120-145`
 
-- **Set collection start:** enter 120 to start future normal collections at message 120. Earlier messages are not marked as collected or hidden. `/stmb-set-highest 119`
-- **Clear collection start:** clears only the manually set start. Saved memories and actual collection records remain intact. `/stmb-set-highest none`
+<img src="assets/readme/notion-guide/en/08-collection-dialog.svg" width="640" alt="Collection settings dialog" />
 
-The same Memory Books commands follow the selected mode. `/stmb-set-highest N` means the next eligible message is N+1, so use `119` to start at message 120. Only the canonical Memory Books commands are registered. Use `/stmb-set-highest -1` in Sloth mode to explicitly start at message 0; `none` clears the manual start. `/sideprompt` opens the configured prompt picker in Sloth mode; named templates and sets keep their original arguments.
+*Collection settings*
 
-<img src="assets/readme/mobile/ui-sloth-mini-boundary.svg" width="440" alt="Set and clear collection start" />
+<img src="assets/readme/notion-guide/en/09-range-dialog.svg" width="640" alt="Collect a range dialog" />
 
-Open the menu during collection to see the current stage and elapsed time. A manual operation can be canceled before saving begins.
+*Range collection settings*
 
-To register source ranges you have already summarized, use **Register summary ranges** in Memory Workshop instead of setting a start.
+<img src="assets/readme/notion-guide/en/10-collection-progress.svg" width="640" alt="Collection progress" />
 
-> **Hide does not delete chat.** Hide is opt-in in Advanced settings. Manual and automatic collection use the same setting and recent-message tail. Only verified saved ranges are hidden.
+*Collection in progress*
+
+<img src="assets/readme/notion-guide/en/11-collection-result.svg" width="640" alt="Collection result" />
+
+*Collection result*
+
+- **Side Prompts:** run only the prompts you've configured, such as a diary or memorable quotes.<br />Select a chat message range or saved Scene → check the prompts to run → review and edit the drafts → save selected drafts!<br />**(View translation / View original lets you inspect a translated draft too!)**<br />You can run the same workflow in the Side Prompts section on the home screen.<br />Command: `/sideprompt 120-145`
+
+<img src="assets/readme/notion-guide/en/12-mini-side-prompts.svg" width="640" alt="Choose Side Prompts" />
+
+<img src="assets/readme/notion-guide/en/13-side-prompt-run.svg" width="640" alt="Run Side Prompts" />
+
+*Run Side Prompts*
+
+<img src="assets/readme/notion-guide/en/14-side-prompt-draft.svg" width="640" alt="Review Side Prompt drafts" />
+
+*Review Side Prompt drafts*
+
+**Want to start partway through a chat?**
+
+- **Set collection start:** enter 120 to start future normal collections at message 120.<br />Earlier messages are not marked as collected or hidden.<br />Command: `/stmb-set-highest 119`
+- **Clear collection start:** clears only the manually set start.<br />Existing memories and actual collection records remain intact.<br />Command: `/stmb-set-highest none`
 
 <details>
-<summary>How collection works</summary>
+<summary>Original Memory Books commands?</summary>
 
-One request per source chunk by default, with uncollected source, editable Nexus, character context and recent completed Scene titles/Results. Long chats may be chunked; unsafe input can stop rather than silently truncate. Optional review may add a request. AI can misinterpret details, so inspect important memories. Normal collection has no final body-edit popup.
+The same commands are used in both modes and follow the selected usage mode.<br />
+`/stmb-set-highest N` means collection starts at N+1, so enter 119 to start from message 120.<br />
+To explicitly start at message 0, use `/stmb-set-highest -1`. To clear the start, use `/stmb-set-highest none`.<br />
+In Sloth mode, `/sideprompt` opens the configured prompt picker; existing named templates and sets keep their original arguments.
 
 </details>
 
-## 🪄 Optional settings
+<img src="assets/readme/notion-guide/en/15-collection-start.svg" width="640" alt="Set and clear collection start" />
 
-**Automatic collection:** off by default. Set 50,000 tokens or 50 messages initially; it runs after replies when both books are linked and the threshold is reached.
+While collecting, check the progress view and mini menu; you can cancel before saving starts.<br />
+Review the saved Scenes and Nexus updates in the result view, then close it.<br />
+You can also read saved memories in Lorebook Manager.
 
-**Side Prompts:** choose Diary, optional NPC records (legacy NPC Directory where configured), Memorable Quotes (actual original dialogue), or a custom prompt → enable → select destination → choose injection.
+To register source ranges that you've already summarized, use ④ Memory Workshop → Register summary ranges rather than setting a collection start.
 
 <details>
-<summary>More about Side Prompts and Advanced settings</summary>
+<summary>💡 How does collection work?</summary>
 
-Add slots, continue existing entries or create a dedicated book on first approved save. No injection is default; Always on, Vector and Keywords are optional. Edit suggested keywords during review. Enabled prompts can run as separate follow-ups after manual collection or from Run Side Prompts. The settings workflow stays in the Side Prompt section: choose the source and prompts, review/edit drafts, then save selected drafts. Their draft review is separate. Automatic collection does not run these follow-ups.
-
-Collection icon visibility, icon, position and size (default 14 px) are adjustable. Hide after collection is off by default; the default number of recent collected messages to keep visible is 0.
+By default, there is one AI request per source chunk.<br />
+It uses the uncollected source, editable Nexus, character information and recent completed Scene titles and Results.<br />
+Long conversations are divided into chunks; input that cannot be handled safely may stop rather than be silently truncated.<br />
+Optional review can add a request.<br />
+Normal collection has no plan-approval or final body-edit popup.<br />
+AI can misjudge event boundaries or details, so check important memories.
 
 </details>
+
+---
+
+## ③ Automatic collection and Side Prompts (only if you need them!)
+
+### ⏰ Automatic collection
+
+Turn on automatic collection → choose a token or message interval.
+
+- **Automatic collection** (default: off)
+- **Tokens** (default: 50,000)
+- **Messages** (default: 50)
+
+When both memory books are linked and the configured amount accumulates, collection runs after the reply finishes.<br />
+Hide after collection and the number of recent collected messages to keep visible work just like manual collection.<br />
+Only verified, saved messages are hidden; uncollected messages remain.<br />
+Try manual collection first.
+
+### 📔 Side Prompts (things you want to save or inspect separately from memories)
+
+Expand **Side Prompts**!
+
+Built-in Side Prompts include:
+
+- **Diary:** a character's diary
+- **NPC Directory:** a directory of supporting characters
+- **Memorable Quotes:** actual memorable lines of dialogue
+
+Choose a prompt in an empty slot, enable it, then select the destination lorebook and injection mode.<br />
+Run it from Side Prompts on the home screen or from the mini menu, review and edit the drafts, and save the selected ones.
+
+<details>
+<summary>💡 More about Side Prompts</summary>
+
+Add as many slots as needed or select a custom prompt.<br />
+Continue existing entries or create a dedicated book on the first approved save.<br />
+No injection is the default; Always on, Vector and Keywords are also available.<br />
+Edit keywords in the review screen before saving.
+
+Run enabled Side Prompts as follow-ups after manually saving a Scene, or run them separately using Run Side Prompts.<br />
+Draft review, editing and approval are separate steps. Regular automatic memory collection does not run these follow-ups.<br />
+Expand a Side Prompt card and set its tracker interval to run that prompt independently even when automatic memory collection is off (0 = off).<br />
+Trackers do not collect Scenes or Hide messages.
+
+</details>
+
+<details>
+<summary>🎛️ Collection buttons and Hide settings</summary>
+
+Advanced settings lets you adjust AI, Hide, reminders, automatic collection, the mini menu and chat-specific roles.<br />
+In a branch, check whether the current chat uses shared or independent memories.
+
+- **Remember collection AI for this chat:** remembers a separate collection AI for the current chat.
+- **Summary review AI:** choose a separate AI for Review and retry summaries.<br />Use collection AI is the default.
+- **Draft translation AI:** used by View translation in both Side Prompts and Memory Workshop.<br />Use collection AI is the default.<br />The translation language follows the SillyTavern UI language.<br />In Workshop, one button translates related content for a proposal; the original text is saved.
+- **Separate Memory Workshop AI:** choose an AI for memory analysis, revision, merging, splitting or shortening events, and NPC cleanup.
+
+Reminders work even when automatic memory collection is off.<br />
+Set icon visibility, appearance, position and size (default 14px) in the mini menu settings.<br />
+Choose from 20 icons; the Memory Books book is the default.<br />
+During an operation, a rotating hourglass appears, returning to your chosen icon when it finishes.
+
+Chat and memory management includes Hide after collection (default: on), the number of recent collected messages to keep visible (default: 0), and automatic rollback on message deletion (default: off).<br />
+Existing explicit user settings are preserved after updating.<br />
+Undo the latest collection in ④ Memory Workshop.<br />
+Hidden messages can also be restored when the required conditions are met.
+
+</details>
+
+---
 
 ## 👥 NPC management (optional)
 
-Connect an existing NPC book under Side Prompts → NPC management, or open Memory Workshop → Organize NPCs, choose an existing or new book, choose its injection mode and select records.
+Use an NPC lorebook if you want to organize memories of people around your character separately.
 
-<img src="assets/readme/final/ko/ko-medium-ui-sloth-npc-management-440-blue.svg" width="440" alt="NPC management (Korean UI)" />
+### Connect or create an NPC lorebook
 
-Existing person-specific Nexus entries can be copied without an AI request. Mixed or duplicate records can receive AI proposals after separate analysis consent and review. Originals are preserved; only verified active person-specific copies replace duplicate Nexus injection for the current story. Use the NPC records Side Prompt for subsequent updates. Normal collection does not automatically create the NPC book.
+- If you already have an NPC book, open **NPC management (optional)** below Side Prompts and select it.
+- To create a new book or organize existing records:<br />**Memory Workshop → Organize NPCs** → select an existing book or enter a new lorebook name → choose injection mode → Next!
 
-## 🧰 Memory Workshop — saved memories need attention?
+<img src="assets/readme/notion-guide/en/16-npc-link.svg" width="640" alt="Connect an existing NPC lorebook" />
 
-On the Sloth home, select **Memory Workshop** next to Current memory. The overview card shows both linked books, the Scene count and the always-on count. Select Memory overview to inspect stored Nexus text, or choose **Analyze and clean up** under Memory editing. Use Back to return. The tools use two columns on wide panels and one column on narrow panels.
+*Connect an existing NPC lorebook*
 
-<img src="assets/readme/mobile/ui-memory-workshop.svg" width="440" alt="Memory Workshop" />
+<img src="assets/readme/notion-guide/en/17-npc-workshop.svg" width="640" alt="Organize NPCs in Memory Workshop" />
+
+*Organize NPCs in Memory Workshop*
+
+**Select the records to organize and review them.**
+
+- Existing individual NPC entries can be registered for management after checking their names.
+- Individual NPC records already in Nexus can be copied without an AI request.
+- If a directory mixes multiple people or contains duplicates, AI can propose individual splits and updates.<br />Separate analysis consent → review the proposals → approve!
+
+Original lorebooks and records are preserved.<br />
+Only verified active individual NPC copies replace duplicate Nexus injection in the current story.
+
+**Want to update NPC records later?**
+
+Select **NPC records** under Side Prompts and use the connected NPC lorebook.<br />
+Normal memory collection does not automatically create an NPC book.
+
+---
+
+## ④ Want to tidy up lorebooks saved by Memory Books? Try Memory Workshop!
+
+On the Sloth home screen, select **Memory Workshop** next to Current memory.<br />
+Use Back to return to the home screen.<br />
+The tools appear in two columns on wide screens and one column on narrow screens.
+
+<img src="assets/readme/notion-guide/en/18-workshop.svg" width="640" alt="Memory Workshop" />
 
 ### 🔎 Memory overview
 
-<img src="assets/readme/mobile/ui-memory-overview.svg" width="440" alt="memory overview" />
+<img src="assets/readme/notion-guide/en/19-memory-overview.svg" width="640" alt="Memory overview" />
 
-Read stored Nexus token estimates, always-on flags, role sizes and identical paragraphs. Select an entry to view Markdown or compatible saved translations.
+Check linked lorebooks, the number of saved Scenes, always-on Scenes and sizes by role.<br />
+Select an entry title to read stored text and translations from compatible extensions.<br />
+Run **Analyze and clean up** under Memory editing in Memory Workshop.
 
-**Read-only.** These are stored Nexus measurements, not actual RP inclusion.
+**Read-only!**
 
-### 🧹 AI memory review and cleanup
+### 🧹 Analyze and clean up
 
-<img src="assets/readme/final/ko/ko-medium-ui-memory-review-v53-unified-440.svg" width="440" alt="memory review" />
+Ask AI for cleanup proposals when memories are duplicated or inconsistent.
 
-Analyze → select changes → compare before/after → apply. View translation translates the proposal’s reason and evidence together; the preview is not saved.
+<img src="assets/readme/notion-guide/en/20-memory-review.svg" width="640" alt="AI memory review and cleanup" />
 
-- Changes: validated exact duplicate removal or verbatim Core-to-Anchor moves.
-- Review only: possible conflicts/validity concerns.
+Analyze and clean up → check the proposals you want → compare all changes → **Apply selected changes**
 
-> Moving Core text into Anchor may mean it isn't recalled every turn. Explicitly approve only changes you want.
+View translation next to a proposal translates its reason and evidence together.
+
+- **Changes available:** validated exact duplicate removal / verbatim Core-to-Anchor moves
+- **Review needed:** potential conflicts or validity issues for you to examine
+
+Only approve changes you want!<br />
+Memories moved from Core to Anchor may not be injected every turn.
 
 <details>
-<summary>Review scope and safeguards</summary>
+<summary>💡 Analysis data and safeguards</summary>
 
-Explicit consent sends eligible active Nexus entries to the configured Memory Workshop AI (collection AI by default), not chat history. Protected, disabled and archived entries are excluded. Pending recovery or stale source/settings blocks unsafe writes. AI suggestions are not a semantic guarantee.
+After explicit consent, eligible active Nexus memories are sent to the Memory Workshop AI.<br />
+Collection AI is used if a separate AI is not selected.<br />
+Original chat messages are not sent; protected, disabled and archived entries are excluded.<br />
+Pending recovery or changes to the source, destination or settings prevent unsafe saves.<br />
+Check semantic accuracy yourself.
 
 </details>
 
-### Memory revision
+### 🪄 Memory revision
 
-Describe a desired change to stored memories. The Workshop proposes revisions to related active managed Nexus, Memory and linked NPC records, excluding protected, disabled, special and archived records and the original chat.
+Want to change memories you've already saved to match a different canon?<br />
+AI finds related memories and proposes revisions.
 
-<img src="assets/readme/final/ko/ko-medium-ui-retcon-location-v53-unified-440.svg" width="440" alt="Memory revision menu (Korean UI)" />
+<img src="assets/readme/notion-guide/en/21-revision-menu.svg" width="640" alt="Memory revision menu" />
 
-<img src="assets/readme/final/ko/ko-medium-ui-retcon-input-v53-unified-440.svg" width="440" alt="Memory revision input (Korean UI)" />
+<img src="assets/readme/notion-guide/en/22-revision-input.svg" width="640" alt="Memory revision input" />
 
-Choose Analyze memories, expand the proposals and check only the records you want to revise. One View translation button translates the reason and before/after together. Select the apply button to revise the checked records directly, without a separate final confirmation or backup download.
+*Memory revision input (example)*
 
-<img src="assets/readme/final/ko/ko-medium-ui-retcon-review-v53-unified-440.svg" width="440" alt="Memory revision review (Korean UI)" />
+1. **Memory revision** → describe the desired change → Analyze memories
 
-The original chat, unrelated memories, keywords and activation settings remain unchanged. Approved Core canon changes are protected from ordinary collection overwriting them. AI may miss related memories. Use Memory Workshop → Undo Workshop changes to review and restore verified changes; later changes to affected books may block restoration. This is separate from collection undo and uses no AI request.
+   Example: Make it so the two of them have never traveled alone together!
+
+2. Expand the proposals and check only the memories you want to change.<br />You can also select all.
+3. **Revise N selected memories** → done!
+
+One View translation button translates the expanded proposal's reason, before and after texts together.<br />
+The original text is saved.
+
+<img src="assets/readme/notion-guide/en/23-revision-review.svg" width="640" alt="Two of three revision proposals selected" />
+
+*Two of three revision proposals selected (example)*
+
+Select a memory title to expand or collapse its details.<br />
+Use the checkboxes to choose which memories to save.<br />
+Unselected memories remain unchanged.
+
+**The original chat stays untouched!**<br />
+Apply the checked revisions directly, without a separate backup download or final confirmation popup.
+
+<details>
+<summary>💡 Analysis scope and safeguards</summary>
+
+- Only supported active Nexus, Memory and linked NPC records are analyzed.<br />Protected, disabled, special and archived records and original chat messages are excluded.
+- Uses the Memory Workshop AI (collection AI if not specified).<br />Input limits or save conflicts may restrict the operation.<br />There is no guarantee that every related memory will be found.
+- Unrelated memories, keywords and activation settings stay intact.<br />Approved canon preserved in Core is protected from ordinary collection overwrites.
+- Works without Jev.<br />Original chat and memories outside the analysis scope are not changed.
+
+</details>
 
 ### ✂️ Scene maintenance
 
-Merge related completed events, split a supported Scene, or shorten a selected long event. Review and approve the proposed changes. This is not automatic consolidation.
+- **Merge Scenes:** combine related completed events into one record
+- **Split Scene:** when several events are mixed into one record
+- **Shorten event:** organize a particularly long event
 
-Choose automatic discovery or manual selection. Discovery reads saved Scenes within bounded batches; merge groups contain 2–16 Scenes from the same original chat. Split proposals are verified against the saved original messages, including hidden messages. Missing or unverifiable source data remains excluded. Review translations and changes before saving. Originals are archived and verified inverse records are retained.
+Select only the events you need → review the proposals → approve
 
-### 🗂️ Memory management
+Merge, split and shorten operations can also translate individual proposals or comparison groups.<br />
+Text translated during the same operation is reused in subsequent review screens.
 
-Change eligible existing entries individually or by role, using the same blue constant circle, green keyword circle, vector chain and disabled icon. Review current and proposed modes before applying. The latest three completed Scenes stay always-on. Register ranges to skip only when already summarized.
-
-<img src="assets/readme/mobile/ui-legacy-ranges.svg" width="440" alt="legacy ranges" />
-
-Enter only ranges covered by the selected Memory book, e.g. `0-18, 22-25`. Matching phrases are clues, not proof of full coverage. Blank clears registration. This does not create memories or certify old Scenes for rotation.
+This does not continuously merge or compress memories.<br />
+Use it as a one-time operation whenever needed!
 
 <details>
-<summary>Prefer Original Memory Books?</summary>
+<summary>💡 Before maintaining Scenes</summary>
 
-Select Original in Usage mode. Range selection, Memories, Clips, Topical Clips, Side Prompts, consolidation and compression remain available. See [original guide](./Start_Here.md).
-
-If the chat or the original entry changes while reviewing a Clip edit, reopen the review before saving.
+Back up Memory before making changes.<br />
+AI can make silly mistakes and suggest unwanted changes.<br />
+Splitting is available only for supported latest completed Scenes whose source ranges and order can be verified.<br />
+Original memories are archived.<br />
+Hidden source or complex legacy records may be restricted.
 
 </details>
 
-## 📊 How much AI did collection use?
+### 🗂️ Change memory injection
 
-**Current memory → View statistics**, **Collection settings → Recent collection statistics**, or **Memory Workshop → Collection statistics**.
+Want to change the injection mode of memories you've already saved?<br />
+Select the icon next to the role.
 
-<img src="assets/readme/mobile/ui-collection-stats.svg" width="440" alt="collection stats" />
+- Choose a mode → review the changes → apply
+- The latest 3 completed Scenes remain always on.<br />Text and default settings for new entries stay unchanged.
+- If you try to switch an entry without keywords to keyword activation, a notification tells you it was excluded.
 
-The latest 30 attempts in this browser: collection/review/attached Side Prompt usage, token/cache/cost reports, elapsed time, Scene/Nexus results and recovery receipts. These are collection statistics, not RP prompt counts.
+### ↩️ Undo the latest collection
+
+Undo the latest verified and saved collection.<br />
+Messages hidden by that collection are restored too.
+
+First setup, partial saves, externally modified lorebooks or newly linked books may prevent undo.
+
+Automatic rollback on message deletion is a separate Advanced settings feature that runs only after verified deletion from the end of the chat.<br />
+Finish any interrupted undo first.
+
+### ↩️ Undo revision
+
+Made the wrong revision? Memory Workshop → **Undo revision** → confirm
+
+Undo the last revision of the linked story without a downloaded backup.<br />
+A new revision replaces the previous undo record.
+
+Restoration may be restricted if the affected lorebook changed afterward.
+
+This is separate from undoing collection; previously downloaded backups can still be used to restore old files if no undo record is available.
+
+### 📝 Register summary ranges
+
+Memory Workshop → **Register summary ranges**
+
+<img src="assets/readme/notion-guide/en/24-register-ranges.svg" width="640" alt="Register existing summary ranges" />
+
+Enter only source message numbers already saved in the current Memory book.<br />
+Example: 0-18, 22-25.
+
+Matching phrases in the original chat are just clues to help you check.<br />
+Register only the ranges actually preserved; leave the field blank to clear registration.<br />
+This neither creates new memories nor certifies older Scenes for automatic rotation.
 
 <details>
-<summary>Measurement and recovery</summary>
+<summary>📕 Prefer Original Memory Books?</summary>
 
-Reported usage and estimates are separate. Unknown is not zero; cache tokens may overlap input. Clear local history deletes only statistics, not memories or recovery. Statistics store no chat text or credentials.
+Switch Usage mode to Original Memory Books.<br />
+Range selection, ordinary Memories, Clips, Topical Clips, Side Prompts, consolidation and compression remain available.<br />
+Switching tabs is not the same as switching modes; group chats use Original mode.
 
-Valid results may save independently, while rejected changes remain for recovery. If original chat, ranges, books and content still match, collect again to review/reuse a retained response. Targeted evidence checks apply to important Anchor and protected Core/Continuity changes; exact quotation does not guarantee meaning. UID, role, duplicate, section, source, stale-write and save/readback checks remain. The two books are not a single atomic transaction; keep backups.
+[Full original feature guide](./Start_Here.md)
+
+</details>
+
+---
+
+## ⑤ Collection statistics and recovery (for control freaks!)
+
+Collection history on the home screen, or Collection settings → **Recent collection statistics**
+
+<img src="assets/readme/notion-guide/en/25-statistics.svg" width="640" alt="Recent collection statistics" />
+
+### What you can see in recent collection statistics
+
+- **AI usage:** input, output and cache tokens, and cost
+- **Collection time:** elapsed time and AI request count
+- **Save results:** new event count and Nexus entries created or updated
+- **Collection status:** save success/failure and recovery status
+
+The latest 30 collection records are kept in the current browser. (These are memory collection AI statistics, not RP model usage!)
+
+<details>
+<summary>💡 Statistics and save recovery</summary>
+
+- Provider-reported values and estimates are separate.<br />Unmeasured values are not zero; cache tokens are not counted twice.
+- Clear local statistics deletes only this browser's statistics.<br />Memories, settings and recovery records stay intact. No original chat text or credentials are stored in statistics.
+- You can distinguish collection, summary review and Side Prompt requests.
+- Valid results are verified and saved; retained portions remain for recovery.<br />When you collect again manually, you can review and reuse the retained response if the chat, range, books and content still match.
+- Normal Nexus updates are grounded in original messages.<br />Important Anchor changes and protected Core/Continuity changes require source verification.<br />An exact quotation does not guarantee the interpretation is correct.
+- UID, book roles, duplicate, section, source range, concurrent modification, save and recovery checks remain in place.<br />Both books are not guaranteed to save or cancel together.<br />Keep separate backups.
 
 </details>
 
 ## 🧩 Works well with
 
-- [STLO](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering): optional Jev recall and book budgets.
-- [WorldInfo Info](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo): verified insertion and Lore Insight.
-- [Lorebook Manager](https://github.com/AmbasaS2/lore-manager): read saved memories and translations.
+### [Lorebook Ordering (Sloth)](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering) 🔮
 
-**[Illustrated four-extension guide](docs/four-extensions-guide.md).** Each extension works independently.
+An extension that manages **lorebook input budgets** using each book's priority and other settings.<br />
+With Jev, **Jev can decide relevance and what to inject**.
 
-> Collection, review, Side Prompts and AI maintenance may send chat/lore to the selected provider. Costs and results vary. Overview, statistics and stored translation reading make no extra AI requests.
+**How does it work with Memory Books?**<br />
+Lorebook Ordering manages recall and budgets for saved memories.<br />
+Jev can select older memories relevant to the current scene.
 
-Illustrations are UI-based examples, not live screenshots. Theme and window size may differ.
+### [WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
 
+An extension that shows **which lore was actually injected for this reply and why it was activated**.<br />
+Lore Insight also shows tokens by book and verified exclusion reasons.
+
+**How does it work with Memory Books?**<br />
+Easily check whether memories saved by Memory Books actually entered the current RP.
+
+### [Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager)
+
+Read and manage lorebooks in a **separate floating window**.<br />
+Find lore entries easily on mobile too.
+
+**How does it work with Memory Books?**<br />
+Read the Nexus and Memory books generated by Memory Books in Lorebook Manager.
+
+[Illustrated four-extension guide](docs/four-extensions-guide.md)
+
+All integrations are **optional**; Memory Books (Sloth) also works on its own!
+
+#### 📋 Original work and license
+
+[Original repository](https://github.com/aikohanasaki/SillyTavern-MemoryBooks) / [Original quickstart](./Start_Here.md) / [How Memory Works in SillyTavern](https://www.hanasaki.ai/ref/stmemory.html) / [AGPL-3.0 license](./LICENSE)
+
+Copyright © 2026 AmbasaS2<br />
+Licensed under the GNU Affero General Public License v3.0.
+
+Illustrations are UI-based examples, not live screenshots.<br />
+Themes and window sizes may differ.
+
+<details>
+<summary>Additional compatibility notes</summary>
+
+- Compatible Original Side Prompts appear in Sloth without adopting the original targets or triggers. Share existing custom prompts to publish their definitions; the Original manager remains their editor. Summary contracts and prompts requiring custom command macros remain mode-specific. Restore shared built-in Side Prompts in the Original manager.
+- When Remember collection AI for this chat is unchecked, its selector remains visible but disabled. An unavailable or failed review profile does not silently switch providers.
+- Exact draft translations can be reused within the operation; oversized groups may be split before sending. The preview is not saved. Reminder and mini-menu detail controls appear when enabled.
+- Scene discovery uses bounded batches; merge groups contain 2–16 Scenes from the same original chat. Unverifiable sources are excluded. Archived originals and verified inverse records support recovery. If an Original Clip's source or entry changes during review, reopen the review before saving.
+- Existing always-on flags still obey SillyTavern and optional lorebook budgets. Stored memory overview measurements are not proof of actual injection.
+- Collection, review, Side Prompts and AI maintenance may send chat or lore to the selected provider. Costs and results vary. Overview, statistics and reading stored translations do not make extra AI requests.
+- The bundled Duolingo and outline heart artwork comes from [Font Awesome Free](https://fontawesome.com/) (© Fonticons, Inc., [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+
+</details>
 
 ---
 
@@ -290,7 +618,9 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 
 # 📕 게으름뱅이 메모리북
 
-<b>게으름뱅이 메모리북 설치하기</b>
+[English ↑](#-memory-books-sloth) / [4종 연동 설명서](docs/four-extensions-guide.md#한국어-안내) / [원본 기능 안내](./Start_Here.md)
+
+## 📥 게으름뱅이 메모리북 설치하기
 
 [GitHub 다운로드](https://github.com/AmbasaS2/SillyTavern-MemoryBooks)
 
@@ -298,7 +628,7 @@ Illustrations are UI-based examples, not live screenshots. Theme and window size
 https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 ```
 
-원본 메모리북과 같은 내부 식별자를 사용합니다. <br />기존 확장을 삭제한 후 설치해 주세요. <br />(= 동시에 실행하지 마세요!)
+원본 메모리북과 같은 내부 식별자를 사용합니다.<br />기존 확장을 삭제한 후 설치해 주세요.<br />두 확장을 동시에 실행하지 마세요!
 
 ## 이 확장, 누가 쓰면 좋을까? ✍️(◔◡◔)
 
@@ -315,7 +645,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 <b>평소에는</b><br />평소처럼 롤플 → 기억을 정리하고 싶을 때 수집 아이콘에서 기억 수집 선택 → 저장 확인 → 다시 롤플!
 
-<img src="assets/readme/final/ko/ko-medium-memory-books-workflow-mobile-440-blue.svg" width="440" alt="롤플 → 기억 수집 → 다시 롤플" />
+<img src="assets/readme/notion-guide/ko/01-workflow.svg" width="640" alt="롤플, 기억 수집, 다시 롤플" />
 
 오래된 기억은 본문을 줄이는 대신 호출 방식만 바꿉니다.<br />실리태번 기본 호출 또는 게으름뱅이 로어북 예산 관리기(STLO 포크)의 Jev 기능으로 필요한 기억을 불러올 수 있어요.
 
@@ -323,78 +653,78 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 ## ① 사용할 모드와 로어북 설정하기
 
-<b>1. 사용할 모드 선택하기</b>
+### 1. 사용할 모드 선택하기
 
 1:1 캐릭터 채팅 → 확장 메뉴 → 메모리 북 → <b>사용 모드 → For 게으름뱅이</b>
 
-<img src="assets/readme/final/ko/ko-medium-ui-sloth-mode-440.svg" width="440" alt="메모리북 모드와 기본 화면" />
+<img src="assets/readme/notion-guide/ko/02-mode.svg" width="640" alt="사용 모드와 기본 화면" />
 
-- <b>For 게으름뱅이 (1:1 기본값)</b> ← 신설 모드
-- <b>기존 메모리북</b> ← 원본 사용 기능을 그대로 쓰려면 여기
+- <b>For 게으름뱅이 (1:1 기본값)</b>: 게으름뱅이 전용 모드
+- <b>기존 메모리북</b>: 원본 기능을 그대로 사용하고 싶을 때
 
 탭을 바꾸는 것과 모드를 바꾸는 것은 다릅니다.<br />그룹 채팅은 기존 메모리북 모드를 사용합니다.
 
-<b>2. 로어북 두 권 지정하기</b>
+### 2. 로어북 두 권 지정하기
 
 로어북 준비에서 Nexus와 Memory에 서로 다른 두 권을 지정하세요.
 
-<img src="assets/readme/final/ko/ko-medium-ui-lorebook-roles-440.svg" width="440" alt="로어북 준비" />
+<img src="assets/readme/notion-guide/ko/03-lorebooks.svg" width="640" alt="Nexus와 Memory 로어북 준비" />
 
-<b>🧭 Nexus: 지금 우리는 어떤 사이인가?</b>
+#### 🧭 Nexus: 지금 우리는 어떤 사이인가?
 
 핵심 사실, 관계, 현재 상태, 장기 기억, NPC.
 
-<b>📕 Memory: 우리는 어떻게 여기까지 왔는가?</b>
+#### 📕 Memory: 우리는 어떻게 여기까지 왔는가?
 
-처음 만난 날, 다투었던 날, 화해했던 날. 끝난 사건 하나하나.
+처음 만난 날, 다투었던 날, 화해했던 날.<br />끝난 사건 하나하나.
 
-예를 들어 오늘 화해했다면 화해했음이 현재 관계로 갱신되나, 어제 싸운 일은 사건으로 남겨지게 됩니다.
+예를 들어 오늘 화해했다면 현재 관계에 화해한 사실이 반영됩니다.<br />어제 다툰 일은 사건 기록으로 남습니다.
 
-- 책 이름은 자유! 책이 없다면 첫 수집 저장 때 만들 수 있습니다.
+- 책 이름은 자유!<br />책이 없다면 첫 수집 저장 때 만들 수 있습니다.
 - 한 권만 있다면 부족한 다른 한 권을 생성하세요.
-- 여러 AU라면 고급 설정 → 채팅 및 기억 관리 → 채팅별 로어북 / 분기 → 이 채팅에만 로어북 따로 지정 <br />실리태번 분기 채팅도 기본적으로 캐릭터의 기존 로어북을 공유합니다. 기억을 따로 관리하고 싶다면 분기 채팅 로어북 설정에서 원본 로어북 복사 또는 빈 로어북으로 시작을 선택하세요. <br />원본 로어북 복사는 원본의 마지막 저장 시점과 일치하는 경우에만 가능해요. <br />자세한 조건은 ⓘ에서 확인하세요.
+- 여러 AU라면 고급 설정 → 채팅별 로어북 / 분기 → 이 채팅에만 로어북 따로 지정<br />실리태번 분기 채팅도 기본적으로 캐릭터의 기존 로어북을 공유합니다.<br />기억을 따로 관리하고 싶다면 분기 채팅 로어북 설정에서 원본 로어북 복사 또는 빈 로어북으로 시작을 선택하세요.<br />원본 로어북 복사는 원본의 마지막 저장 시점과 일치하는 경우에만 가능해요.<br />자세한 조건은 ⓘ에서 확인하세요.
 
 <details>
 <summary><b>💡 이미 열심히 정리해 둔 로어북이 있다면?</b></summary>
 
-먼저 원본을 백업하고 현재 채팅+캐릭터에 연결된 책을 확인합니다. <br />기억 정비소의 요약 건너뛸 구간 등록으로 이미 보존한 원문 범위를 등록할 수 있습니다. <br />다만! 이전 STMB\_start/end 정보만으로 수집 완료+최근 Scene 회전이 보장되지는 않습니다. <br />이미 수집한 채팅의 책 변경에는 별도 이전 검토가 필요할 수 있습니다.
+먼저 원본을 백업하고 현재 채팅과 캐릭터에 연결된 책을 확인합니다.<br />기억 정비소의 요약 범위 등록으로 이미 보존한 원문 범위를 등록할 수 있습니다.<br />다만!<br />이전 STMB\_start/end 정보만으로 수집 완료와 최근 Scene 회전이 보장되지는 않습니다.<br />이미 수집한 채팅의 책 변경에는 별도 이전 검토가 필요할 수 있습니다.
 </details>
 
-<b>3. 수집에 사용할 AI 선택하기</b>
+### 3. 수집에 사용할 AI 선택하기
 
-수집 설정 → <b>수집에 사용할 AI</b> → 연결 프로필 선택.
+수집 설정 → <b>수집에 사용할 AI</b> → 연결 프로필 선택
 
-<img src="assets/readme/final/ko/ko-medium-ui-collection-settings-440.svg" width="440" alt="수집 설정" />
+<img src="assets/readme/notion-guide/ko/04-collection-ai.svg" width="640" alt="수집 AI 설정" />
 
-실리태번 연결 프로필 또는 메모리북 AI 프로필을 사용합니다. 평소 롤플에 사용할 AI와 수집 AI를 따로 지정할 수 있습니다. 당연히 메인 외 프로필을 추천합니다.
+실리태번 연결 프로필 또는 메모리북 AI 프로필을 사용합니다.<br />평소 롤플에 사용할 AI와 수집 AI를 따로 지정할 수 있습니다.<br />롤플용 AI와는 별도의 프로필을 추천합니다.
 
-<b>일단 기본 프롬프트로 시작하세요!</b> <br />기본 수집은 사건 순서와 인물의 행동+대사+수량+감정 맥락을 보존하도록 작성합니다.
+<b>일단 기본 프롬프트로 시작하세요!</b><br />기본 수집은 사건 순서와 인물의 행동, 대사, 수량과 감정 맥락을 보존하도록 작성합니다.
 
 <details>
 <summary>✍️ 프롬프트와 요약 검증 (선택)</summary>
 
-- 요약 검증 및 재시도: 고급 설정 → AI 설정에서 켤 수 있으며 기본 꺼짐. 큰 누락이나 왜곡을 점검하며 AI 요청이 최대 한 번 더 발생할 수 있어요.
-- 요약 검증 AI: 고급 설정 → AI 설정에서 지정합니다. 수집 AI 사용이 기본값이며 별도 프로필을 지정할 수 있습니다. 검증 AI를 바꿔도 첫 수집 AI는 바뀌지 않아요. 보류 응답을 재사용할 때는 추가 검증 요청이 발생하지 않습니다.
+- 요약 검증 및 재시도: 기본 꺼짐.<br />큰 누락이나 왜곡을 점검하며 AI 요청이 최대 한 번 더 발생할 수 있어요.
+- 요약 검증 AI: 고급 설정 → AI 설정에서 지정합니다.<br />수집 AI 사용이 기본값이며 별도 프로필을 지정할 수 있습니다.<br />검증 AI를 바꿔도 첫 수집 AI는 바뀌지 않아요.<br />보류 응답을 재사용할 때는 추가 검증 요청이 발생하지 않습니다.
 - 사용자 지정 프롬프트도 그대로 쓸 수 있습니다.
 - 프롬프트 라이브러리: 전체 보기 / 복제 / 수정 / 저장 / 이름 변경 / 호환 JSON 가져오기/내보내기.
 </details>
 
-<b>4. 주입 설정</b>
+### 4. 주입 설정
 
-로어북 준비 → <b>주입 설정</b>. 기본값으로 써도 충분합니다!
+로어북 준비 → <b>주입 설정</b>.<br />기본값으로 써도 충분합니다!
 
-<img src="assets/readme/final/ko/ko-medium-ui-injection-settings-440.svg" width="440" alt="Nexus와 Memory 주입 설정" />
+<img src="assets/readme/notion-guide/ko/05-injection.svg" width="640" alt="주입 설정" />
 
-<b>Nexus: 네 종류의 핵심 기록</b>
+#### Nexus: 네 종류의 핵심 기록
 
 - <b>🔵 Core Memory (코어)</b> 언제나 알아야 할 사실과 관계
 - <b>🔵 Current Continuity (현재 상태)</b> 지금 상황과 아직 이어지는 일
 - <b>Anchor (앵커, 기존 LT)</b> 필요할 때 꺼낼 개별 장기 기억
 - <b>NPC</b> 인물별 기억
 
-코어와 현재 상태는 기본 상시 <br />앵커와 NPC는 기존 상세 호출 방식(보통 벡터)이 기본입니다. <br />각 역할별 주입 방식은 선택할 수 있어요.
+코어와 현재 상태는 기본적으로 상시 주입됩니다.<br />앵커와 NPC는 기존 상세 호출 방식(보통 벡터)이 기본입니다.<br />각 역할별 주입 방식은 선택할 수 있어요.
 
-<b>Memory: 오래되어도 사건 기록은 그대로!</b>
+#### Memory: 오래되어도 사건 기록은 그대로!
 
 🔵 최근 완료 Scene 3개: 상시
 
@@ -405,14 +735,14 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 <details>
 <summary>💡 호출 방식을 바꿀 때</summary>
 
-벡터를 쓰려면 실리태번 벡터 저장소를 설정합니다. <br />Nexus 설정은 새 항목에 적용하고 기존 항목은 ④ 기억 정비소에서 변경하세요. <br />관리되는 이전 Scene은 다음 수집 때 호출 방식이 갱신됩니다.
+벡터를 쓰려면 실리태번 벡터 저장소를 설정합니다.<br />Nexus 설정은 새 항목에 적용하고 기존 항목은 ④ 기억 정비소에서 변경하세요.<br />관리되는 이전 Scene은 다음 수집 때 호출 방식이 갱신됩니다.
 </details>
 
 ---
 
 ## ② 기억 수집하기
 
-입력창 옆 메모리북 아이콘에서 <b>기억 수집</b>을 선택하거나 Sloth 기본 화면에서 <b>기억 수집</b>을 누르세요.
+입력창 옆 메모리북 아이콘에서 <b>기억 수집</b>을 선택하거나, Sloth 기본 화면의 <b>기억 수집</b>을 누르세요.
 
 또는 입력창에 명령어 입력!
 
@@ -420,62 +750,85 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 /nextmemory
 ```
 
-**기억 수집**에서 범위, 메시지 수, 대상 로어북, 수집 AI, 요약 프롬프트와 Hide 설정을 확인합니다. 이번에 남기고 싶은 내용이 있으면 **이번 수집 요청**에 입력합니다. 비워 두면 평소 요약 지침을 따릅니다.
-
-진행 화면에서 원문 준비, 기억 작성, 저장 및 결과 확인 단계를 볼 수 있습니다. 저장 시작 전에는 취소할 수 있습니다. 결과에서 저장된 Scene과 Nexus 변경, 남은 메시지, 실제 Hide 결과를 확인하고 Scene 제목을 펼쳐 저장된 전문을 읽을 수 있습니다. 보관된 응답이 있으면 결과 화면에서 복구로 들어갈 수 있습니다.
+<b>수집 범위, 메시지 수, 저장 대상, 수집 AI, 요약 프롬프트와 Hide 설정을 확인하세요.</b><br />이번 수집에만 적용할 요청을 선택적으로 입력할 수 있습니다.<br />수집 후 결과 화면에서 완료 Scene, Nexus 갱신, 남은 메시지와 저장 내용을 확인하세요.<br /><b>이번 범위 미수집:</b> 이번 수집 범위 중 아직 기억으로 저장하지 않은 메시지 수입니다. Hide 여부와는 별개입니다.
 
 완료 사건 → Memory에 저장
 
 새로 알아야 할 사실과 현재 상태 → Nexus 갱신
 
-아직 끝나지 않았거나 검증되지 않은 내용을 AI가 수집했을 때 <br />→ 다음 수집을 위해 복구 정보에 남겨 둠
-<b>🦥 입력창의 메모리북 미니 메뉴</b>
+아직 끝나지 않은 사건은 채팅에 남습니다.<br />부분 저장이나 확인이 필요한 상태에서는 메모리북의 안내와 복구 상태를 확인하세요.
+
+### 🦥 입력창의 메모리북 미니 메뉴
 
 확장 메뉴를 열 필요 없이 입력창 옆 수집 아이콘을 누르면 다섯 가지 기능을 바로 선택할 수 있습니다.
 
-<img src="assets/readme/final/ko/ko-medium-ui-sloth-mini-menu-440-blue.svg" width="440" alt="메모리북 미니 메뉴" />
+<img src="assets/readme/notion-guide/ko/06-mini-menu.svg" width="640" alt="평소 미니 메뉴" />
 
-- <b>기억 수집:</b> 기억을 정리하고 싶을 때 수집 범위와 메시지 수를 확인하세요. <br />AI가 미수집 원문에서 완료된 사건을 찾아 저장하고 진행 중인 사건은 다음 수집을 위해 남겨 둡니다. 명령어는 <code>/nextmemory</code>
-- <b>구간 수집:</b> 특정 사건만 수집하고 싶다면 메시지 범위(예: 120-145)를 입력하거나 표시한 장면을 사용하세요. 이미 수집한 메시지는 제외합니다. 명령어는 <code>/scenememory 120-145</code>
+*평소 미니 메뉴*
 
-<img src="assets/readme/final/ko/ko-medium-ui-sloth-mini-range-440-blue.svg" width="440" alt="기억 수집과 구간 수집" />
+<img src="assets/readme/notion-guide/ko/07-mini-menu-working.svg" width="640" alt="수집 중 미니 메뉴" />
 
-<img src="assets/readme/final/ko/ko-medium-ui-collection-result-r4-440.svg" width="440" alt="수집 진행과 결과" />
+*수집 중 미니 메뉴*
 
-- <b>사이드 프롬프트:</b> 채팅 메시지 범위 또는 저장된 Scene을 선택해 연결한 프롬프트를 실행합니다. 초안을 확인하거나 편집하고, 필요하면 번역문을 펼쳐 본 뒤 선택한 초안을 저장합니다. 설정창의 **사이드 프롬프트**에서도 편집, 저장 대상 설정, 실행까지 할 수 있습니다. 명령어는 <code>/sideprompt 120-145</code>
+- <b>기억 수집:</b> 수집 범위, 메시지 수와 저장 설정을 확인하고 필요하다면 이번 수집 요청을 입력하세요.<br />AI가 미수집 원문에서 완료된 사건을 찾아 저장하고 진행 중인 사건은 다음 수집을 위해 남겨 둡니다.<br />명령어는 <code>/nextmemory</code>
+- <b>구간 수집:</b> 특정 사건만 수집하고 싶다면 메시지 범위(예: 120-145)를 입력하거나 표시한 장면을 사용하세요.<br />이미 수집한 메시지는 제외합니다.<br />명령어는 <code>/scenememory 120-145</code>
 
-<img src="assets/readme/final/ko/ko-medium-ui-sloth-mini-side-440-blue.svg" width="440" alt="사이드 프롬프트 실행" />
+<img src="assets/readme/notion-guide/ko/08-collection-dialog.svg" width="640" alt="기억 수집 설정" />
 
-<img src="assets/readme/final/ko/ko-medium-ui-side-inline-r4-440.svg" width="440" alt="사이드 프롬프트 인라인 실행 및 초안" />
+*기억 수집 설정*
+
+<img src="assets/readme/notion-guide/ko/09-range-dialog.svg" width="640" alt="구간 수집 설정" />
+
+*구간 수집 설정*
+
+<img src="assets/readme/notion-guide/ko/10-collection-progress.svg" width="640" alt="기억 수집 진행 화면" />
+
+*기억 수집 진행 화면*
+
+<img src="assets/readme/notion-guide/ko/11-collection-result.svg" width="640" alt="기억 수집 결과 화면" />
+
+*기억 수집 결과 화면*
+
+- <b>사이드 프롬프트:</b> 일기나 명대사 등 설정해 둔 사이드 프롬프트만 따로 실행할 때 사용합니다.<br />채팅 메시지 범위 또는 저장된 Scene 선택 → 실행할 프롬프트 체크 → 초안을 확인하고 편집한 후 선택 저장!<br /><b>(번역문 보기 / 원문 보기로 초안도 번역해서 확인 가능합니다!)</b><br />기본 화면의 사이드 프롬프트에서도 같은 작업을 실행할 수 있습니다.<br />명령어는 <code>/sideprompt 120-145</code>
+
+<img src="assets/readme/notion-guide/ko/12-mini-side-prompts.svg" width="640" alt="사이드 프롬프트 선택" />
+
+<img src="assets/readme/notion-guide/ko/13-side-prompt-run.svg" width="640" alt="사이드 프롬프트 실행 화면" />
+
+*사이드 프롬프트 실행 화면*
+
+<img src="assets/readme/notion-guide/ko/14-side-prompt-draft.svg" width="640" alt="사이드 프롬프트 초안 검토 화면" />
+
+*사이드 프롬프트 초안 검토 화면*
 
 <b>처음부터 수집하고 싶지 않다면?</b>
 
-- <b>수집 시작점 지정:</b> 120번을 지정하면 이후 일반 수집은 120번부터 시작합니다. 앞의 메시지를 수집 완료로 기록하거나 숨기지 않습니다. 명령어는 <code>/stmb-set-highest 119</code>
-- <b>수집 시작점 해제:</b> 수동 지정한 시작점만 초기화합니다. 기존 기억과 실제 수집 기록은 그대로 유지돼요. 명령어는 <code>/stmb-set-highest none</code>
+- <b>수집 시작점 지정:</b> 120번을 지정하면 이후 일반 수집은 120번부터 시작합니다.<br />앞의 메시지를 수집 완료로 기록하거나 숨기지 않습니다.<br />명령어는 <code>/stmb-set-highest 119</code>
+- <b>수집 시작점 해제:</b> 수동 지정한 시작점만 초기화합니다.<br />기존 기억과 실제 수집 기록은 그대로 유지돼요.<br />명령어는 <code>/stmb-set-highest none</code>
 
 <details>
 <summary>기존 메모리북 명령어?</summary>
 
-명령어는 모두 원본과 동일하며, 선택한 모드에 따라 실행됩니다. <br /><code>/stmb-set-highest N</code>은 N+1번부터 수집한다는 뜻이므로 120번부터 수집하려면 <code>119</code>를 입력하세요. <br />0번부터 수집을 직접 지정하려면 <code>/stmb-set-highest -1</code>, 시작점 해제는 <code>/stmb-set-highest none</code>입니다. <br />게으름뱅이 모드의 <code>/sideprompt</code>는 설정된 프롬프트 선택 창을 열며 기존 이름 기반 템플릿+세트 명령어도 유지합니다.
+명령어는 모두 원본과 동일하며, 선택한 모드에 따라 실행됩니다.<br /><code>/stmb-set-highest N</code>은 N+1번부터 수집한다는 뜻이므로 120번부터 수집하려면 <code>119</code>를 입력하세요.<br />0번부터 수집을 직접 지정하려면 <code>/stmb-set-highest -1</code>, 시작점 해제는 <code>/stmb-set-highest none</code>입니다.<br />게으름뱅이 모드의 <code>/sideprompt</code>는 설정된 프롬프트 선택 창을 열며 기존 이름 기반 템플릿과 세트 명령어도 유지합니다.
 </details>
 
-<img src="assets/readme/final/ko/ko-medium-ui-sloth-mini-boundary-440-blue.svg" width="440" alt="수집 시작점과 경계 초기화" />
+<img src="assets/readme/notion-guide/ko/15-collection-start.svg" width="640" alt="수집 시작점 설정과 해제" />
 
-수집 중 아이콘을 다시 누르면 진행 단계와 경과 시간을 확인할 수 있습니다. <br />수동 수집은 저장이 시작되기 전까지 취소할 수 있습니다.
+수집 중에는 진행 화면과 미니 메뉴에서 상태를 확인할 수 있으며, 저장 시작 전에는 취소할 수 있습니다.<br />결과 화면에서 저장한 Scene과 Nexus 갱신을 확인하고 닫을 수 있습니다.<br />저장한 기억은 로어북 매니저에서도 확인할 수 있습니다.
 
-이미 저장해 둔 요약 범위를 등록하려면 시작점 지정 대신 ④ 기억 정비소의 요약 건너뛸 구간 등록을 사용하세요.
+이미 저장해 둔 요약 범위를 등록하려면 시작점 지정 대신 ④ 기억 정비소의 요약 범위 등록을 사용하세요.
 
 <details>
 <summary>💡 수집이 어떻게 진행되나요?</summary>
 
-기본은 구간당 한 AI 요청입니다. 미수집 원문, 수정 가능한 Nexus, 캐릭터 정보, 최근 완료 Scene 제목과 Result를 참고합니다. 긴 대화는 구간을 나누고, 안전하게 처리하기 어려운 입력은 임의로 잘라내지 않고 중단할 수 있습니다. 선택 검증은 요청을 추가할 수 있어요. 일반 수집에는 계획 승인이나 최종 본문 편집 팝업이 없습니다. AI가 사건 경계나 정보를 잘못 판단할 수 있으니 중요한 기억은 확인하세요.
+기본은 구간당 한 AI 요청입니다.<br />미수집 원문, 수정 가능한 Nexus, 캐릭터 정보, 최근 완료 Scene 제목과 Result를 참고합니다.<br />긴 대화는 구간을 나누고, 안전하게 처리하기 어려운 입력은 임의로 잘라내지 않고 중단할 수 있습니다.<br />선택 검증은 요청을 추가할 수 있어요.<br />일반 수집에는 계획 승인이나 최종 본문 편집 팝업이 없습니다.<br />AI가 사건 경계나 정보를 잘못 판단할 수 있으니 중요한 기억은 확인하세요.
 </details>
 
 ---
 
 ## ③ 자동 수집 및 사이드 프롬프트 (필요한 사람만!)
 
-<b>⏰ 자동 수집</b>
+### ⏰ 자동 수집
 
 자동 수집 켜기 → 토큰 또는 메시지 간격 선택.
 
@@ -483,9 +836,9 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 - <b>토큰</b> (기본값: 50,000)
 - <b>메시지</b> (기본값: 50개)
 
-두 기억 책이 연결된 채팅에서 설정한 분량이 쌓이면 답변이 끝난 뒤 수집합니다. <br />수집 후 /hide 처리와 남길 최근 수집 메시지 수는 수동 수집과 똑같이 적용됩니다. 검증 및 저장이 끝난 메시지만 숨기고 아직 수집하지 않은 메시지는 그대로 남깁니다. <br />처음에는 수동으로 써 보시는 것을 추천합니다.
+두 기억 책이 연결된 채팅에서 설정한 분량이 쌓이면 답변이 끝난 뒤 수집합니다.<br />수집 후 /hide 처리와 남길 최근 수집 메시지 수는 수동 수집과 똑같이 적용됩니다.<br />검증 및 저장이 끝난 메시지만 숨기고 아직 수집하지 않은 메시지는 그대로 남깁니다.<br />처음에는 수동으로 써 보시는 것을 추천합니다.
 
-<b>📔 사이드 프롬프트 (기억 외에 따로 저장하거나 보고 싶은 것)</b>
+### 📔 사이드 프롬프트 (기억 외에 따로 저장하거나 보고 싶은 것)
 
 <b>사이드 프롬프트</b>를 펼치세요!
 
@@ -495,29 +848,29 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 - <b>NPC Directory</b> 주변 조연 인물록
 - <b>Memorable Quotes</b> 실제 대사 명대사 모음 등
 
-빈 칸에서 <b>프롬프트 선택 → 체크 → 저장할 책 지정 → 주입 방식 선택</b>
+빈 칸에서 프롬프트를 선택하고 활성화한 뒤, 대상 로어북과 주입 방식을 지정하세요.<br />기본 화면의 사이드 프롬프트 또는 미니 메뉴에서 실행하고 초안을 확인하고 편집한 뒤 선택 저장할 수 있습니다.
 
 <details>
 <summary>💡 사이드 프롬프트를 더 알고 싶다면</summary>
 
-필요한 만큼 슬롯을 추가하거나 사용자 프롬프트를 선택합니다. 기존 항목에 이어 쓰거나 첫 승인 저장 때 전용 책을 만들 수 있어요. 미주입이 기본이며 상시/벡터/키워드도 선택합니다. 키워드는 저장 전 검토 화면에서 수정하세요.
+필요한 만큼 슬롯을 추가하거나 사용자 프롬프트를 선택합니다.<br />기존 항목에 이어 쓰거나 첫 승인 저장 때 전용 책을 만들 수 있어요.<br />미주입이 기본이며 상시/벡터/키워드도 선택합니다.<br />키워드는 저장 전 검토 화면에서 수정하세요.
 
-수동 수집에서 Scene을 저장한 뒤 활성 사이드 프롬프트를 후속 실행하거나 사이드 프롬프트 실행 버튼으로 별도 실행합니다. 설정에서 실행하면 같은 섹션 안에 초안이 표시되며, 확인·편집·번역 후 선택 초안을 저장합니다. 일반 기억과 사이드 프롬프트의 저장 검토는 별개이고 일반 자동 기억 수집은 후속 실행하지 않습니다. 사이드 프롬프트 카드를 펼쳐 트래커 간격을 지정하면 일반 자동 기억 수집이 꺼져 있어도 해당 사이드 프롬프트만 독립적으로 자동 실행합니다(0 = 끄기). Scene 수집이나 Hide는 하지 않습니다.
+수동 수집에서 Scene을 저장한 뒤 활성 사이드 프롬프트를 후속 실행하거나 사이드 프롬프트 실행 버튼으로 별도 실행합니다.<br />초안 검토, 편집, 승인은 별개이고 일반 자동 기억 수집은 후속 실행하지 않습니다.<br />사이드 프롬프트 카드를 펼쳐 트래커 간격을 지정하면 일반 자동 기억 수집이 꺼져 있어도 해당 사이드 프롬프트만 독립적으로 자동 실행합니다(0 = 끄기).<br />Scene 수집이나 Hide는 하지 않습니다.
 </details>
 
 <details>
 <summary>🎛️ 수집 버튼과 숨김 설정</summary>
 
-고급 설정은 AI 설정 / 알림 / 미니 메뉴 / 채팅 및 기억 관리로 구분됩니다.
+고급 설정에서 AI, Hide, 알림, 자동 수집, 미니 메뉴와 채팅별 역할을 조정할 수 있습니다.<br />분기에서 현재 채팅이 공용 기억과 독립 기억 중 무엇을 쓰는지 확인할 수 있습니다.
 
 - <b>이 채팅 수집 AI 별도 기억:</b> 이 채팅에서 사용할 수집 AI를 따로 기억합니다.
-- <b>요약 검증 AI:</b> 요약 검증 및 재시도를 켠 경우에 사용할 AI를 따로 지정합니다. 기본값은 수집 AI 사용입니다.
-- <b>초안 번역 AI:</b> 사이드 프롬프트와 기억 정비소의 번역문 보기에 공통으로 사용합니다. 기본은 수집 AI 사용. 번역 언어는 실리태번 UI 언어를 따라갑니다. 정비소에서는 제안당 버튼 한 번으로 관련 내용을 함께 번역하며, 실제 저장은 원문으로 합니다.
+- <b>요약 검증 AI:</b> 요약 검증 및 재시도를 켠 경우에 사용할 AI를 따로 지정합니다.<br />기본값은 수집 AI 사용입니다.
+- <b>초안 번역 AI:</b> 사이드 프롬프트와 기억 정비소의 번역문 보기에 공통으로 사용합니다.<br />기본값은 수집 AI 사용입니다.<br />번역 언어는 실리태번 UI 언어를 따라갑니다.<br />정비소에서는 제안당 버튼 한 번으로 관련 내용을 함께 번역하며, 실제 저장은 원문으로 합니다.
 - <b>기억 정비소 AI 별도 설정:</b> AI 기억 분석, 기억 조작, 사건 합치기 / 나누기 / 줄이기, NPC 정리 등에 사용할 AI를 따로 지정합니다.
 
-알림은 자동 기억 수집을 꺼도 작동해요. 미니 메뉴에서 아이콘의 표시 여부, 모양, 위치, 크기(기본 14px)를 설정합니다. 아이콘은 20개 중 선택하며 기본값은 메모리북 책입니다. 기억 수집 및 사이드 프롬프트 등 작업 중에는 회전하는 모래시계가 표시되고, 작업이 끝나면 선택한 아이콘으로 돌아옵니다.
+알림은 자동 기억 수집을 꺼도 작동해요.<br />미니 메뉴에서 아이콘의 표시 여부, 모양, 위치, 크기(기본 14px)를 설정합니다.<br />아이콘은 20개 중 선택하며 기본값은 메모리북 책입니다.<br />작업 중에는 회전하는 모래시계가 표시되고, 작업이 끝나면 선택한 아이콘으로 돌아옵니다.
 
-채팅 및 기억 관리에는 /hide 처리(기본 켜짐), 남길 최근 수집 메시지 수(기본 0), 메시지 삭제 시 자동 롤백(기본 꺼짐)이 있어요. 마지막 수집 되돌리기는 ④ 기억 정비소에서 실행합니다. 숨긴 메시지도 조건을 충족하면 복원할 수 있어요.
+채팅 및 기억 관리에는 /hide 처리(기본 켜짐), 남길 최근 수집 메시지 수(기본 0), 메시지 삭제 시 자동 롤백(기본 꺼짐)이 있어요.<br />기존 사용자가 직접 설정한 값은 업데이트 후에도 유지됩니다.<br />마지막 수집 되돌리기는 ④ 기억 정비소에서 실행합니다.<br />숨긴 메시지도 조건을 충족하면 복원할 수 있어요.
 </details>
 
 ---
@@ -526,150 +879,160 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 캐릭터 주변 인물의 기억을 인물별로 따로 정리하고 싶다면 NPC 로어북을 사용해 보세요.
 
-<b>NPC 로어북 연결 및 생성</b>
+### NPC 로어북 연결 및 생성
 
 - 이미 NPC 로어북이 있다면 사이드 프롬프트 아래 <b>NPC 관리 (선택)</b> → NPC 로어북을 지정
-- 새 책을 만들거나 기존 기록을 정리하려면 <br /><b>기억 정비소 → NPC 정리</b> → 기존 책 선택 또는 새 로어북 이름 지정 → 주입 방식 선택 → 다음!
+- 새 책을 만들거나 기존 기록을 정리하려면<br /><b>기억 정비소 → NPC 정리</b> → 기존 책 선택 또는 새 로어북 이름 지정 → 주입 방식 선택 → 다음!
 
-<img src="assets/readme/final/ko/ko-medium-ui-sloth-npc-management-440-blue.svg" width="440" alt="NPC 관리와 NPC 정리하기" />
+<img src="assets/readme/notion-guide/ko/16-npc-link.svg" width="640" alt="기존 NPC 로어북 연결" />
+
+*기존 NPC 로어북 연결*
+
+<img src="assets/readme/notion-guide/ko/17-npc-workshop.svg" width="640" alt="기억 정비소의 NPC 정리" />
+
+*기억 정비소의 NPC 정리*
 
 <b>정리할 기록을 선택하고 검토하세요.</b>
 
 - 기존 로어북의 인물별 항목은 이름을 확인하고 관리 대상으로 등록할 수 있습니다.
 - Nexus에 이미 있는 개별 NPC 기록은 AI 호출 없이 복사할 수 있어요.
-- 인물록에 여러 인물이 섞였거나 중복된 기록은 AI로 인물별 분리 및 갱신 제안을 받을 수 있습니다. 별도 분석 동의 → 변경안 확인 → 승인!
+- 인물록에 여러 인물이 섞였거나 중복된 기록은 AI로 인물별 분리 및 갱신 제안을 받을 수 있습니다.<br />별도 분석 동의 → 변경안 확인 → 승인!
 
-원본 로어북과 기록은 보존합니다. 검증된 활성 개별 NPC 복사본이 있을 때만 현재 서사에서 중복되는 Nexus 원본 주입을 대신합니다.
+원본 로어북과 기록은 보존합니다.<br />검증된 활성 개별 NPC 복사본이 있을 때만 현재 서사에서 중복되는 Nexus 원본 주입을 대신합니다.
 
 <b>이후 NPC 기록도 갱신하고 싶다면?</b>
 
-사이드 프롬프트에서 <b>NPC 기록</b>을 선택하고 연결된 NPC 로어북을 사용하세요. 일반 기억 수집으로 NPC 책이 자동 생성되지는 않습니다.
+사이드 프롬프트에서 <b>NPC 기록</b>을 선택하고 연결된 NPC 로어북을 사용하세요.<br />일반 기억 수집으로 NPC 책이 자동 생성되지는 않습니다.
 
 ---
 
 ## ④ 메모리북을 통해 저장한 로어북을 정리시키고 싶다면? 기억 정비소!
 
-Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누르세요. 이전 화면으로 돌아가려면 뒤로 버튼을 누르세요. 기억 편집, Scene 정비, 로어북 관리, 기록 및 복구에서 작업을 선택할 수 있습니다. 넓은 PC 화면은 2열, 모바일처럼 좁은 화면은 1열입니다.
-<img src="assets/readme/final/ko/ko-medium-ui-workshop-overview-v53-unified-440.svg" width="440" alt="기억 정비소 전체 메뉴" />
+Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누르세요.<br />뒤로 버튼으로 기본 화면에 돌아갑니다.<br />넓은 화면에서는 2열, 좁은 화면에서는 1열로 표시됩니다.
 
-<b>🔎 기억 개요</b>
+<img src="assets/readme/notion-guide/ko/18-workshop.svg" width="640" alt="기억 정비소" />
 
-<img src="assets/readme/final/ko/ko-medium-ui-memory-overview-440.svg" width="440" alt="기억 개요와 저장 번역" />
+### 🔎 기억 개요
 
-저장된 기억의 크기와 상시 설정 토큰, 역할별 분량, 큰 항목과 동일 문단을 한눈에 확인하세요. <br />제목을 선택하면 현재 본문과 호환 확장의 저장 번역도 읽을 수 있습니다.
+<img src="assets/readme/notion-guide/ko/19-memory-overview.svg" width="640" alt="기억 개요" />
+
+연결된 로어북, 저장된 Scene 수, 상시 설정된 Scene과 역할별 분량을 확인할 수 있습니다.<br />항목 제목을 선택하면 저장된 본문과 호환 확장의 번역을 읽을 수 있습니다.<br />기억 정비소의 기억 편집에서 <b>분석 및 정리</b>를 실행할 수 있습니다.
 
 <b>읽기 전용입니다!</b>
-<b>🧹 분석 및 정리 (AI 기억 분석)</b>
+
+### 🧹 분석 및 정리
 
 중복되거나 앞뒤가 안 맞는 기억이 있다면 AI에게 정리 제안을 받을 수 있습니다.
 
-<img src="assets/readme/final/ko/ko-medium-ui-memory-review-v53-unified-440.svg" width="440" alt="AI 기억 분석 및 정리 제안 묶음 번역" />
+<img src="assets/readme/notion-guide/ko/20-memory-review.svg" width="640" alt="기억 분석 및 정리" />
 
-기억 정비소 → Nexus 분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후 보기 → <b>선택한 변경 적용</b>
+분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후 보기 → <b>선택한 변경 적용</b>
 
 제안 옆 번역문 보기를 누르면 이유와 근거를 함께 번역해 줍니다.
 
 - <b>정리 가능:</b> 검증된 동일 문단 제거 / Core → Anchor 원문 이동
 - <b>확인 필요:</b> 충돌이나 유효성 문제 등 직접 검토할 안내
 
-기능을 선택한 뒤 원하는 변경만 승인하세요! <br />Core에서 Anchor로 옮긴 기억은 매번 주입되지 않을 수 있습니다.
+기능을 선택한 뒤 원하는 변경만 승인하세요!<br />Core에서 Anchor로 옮긴 기억은 매번 주입되지 않을 수 있습니다.
 
 <details>
 <summary>💡 분석의 데이터와 안전장치</summary>
 
-명시적 승인 후 적격 활성 Nexus 기억을 기억 정비소 AI에 전달합니다. 별도로 지정하지 않았다면 수집 AI를 사용합니다. 채팅 원문은 보내지 않고 보호/비활성/아카이브 항목을 제외합니다. 복구 대기나 원본, 대상, 설정 변경 시 안전하지 않은 저장을 막아요. 의미의 정확성은 직접 확인해 주세요.
+명시적으로 승인하면 분석 대상에 해당하는 활성 Nexus 기억을 기억 정비소 AI에 전달합니다.<br />별도로 지정하지 않았다면 수집 AI를 사용합니다.<br />채팅 원문은 보내지 않고 보호/비활성/아카이브 항목을 제외합니다.<br />복구 대기나 원본, 대상, 설정 변경 시 안전하지 않은 저장을 막아요.<br />의미의 정확성은 직접 확인해 주세요.
 </details>
 
-<b>🪄 기억 조작</b>
+### 🪄 기억 조작
 
-이미 저장한 기억을 원하는 설정으로 바꾸고 싶다면? AI가 관련 기억을 찾아 수정안을 제안해 줍니다.
+이미 저장한 기억을 원하는 설정으로 바꾸고 싶다면?<br />AI가 관련 기억을 찾아 수정안을 제안해 줍니다.
 
-<img src="assets/readme/final/ko/ko-medium-ui-retcon-location-v53-unified-440.svg" width="440" alt="기억 편집에서 기억 조작 선택" />
+<img src="assets/readme/notion-guide/ko/21-revision-menu.svg" width="640" alt="기억 조작 메뉴" />
 
-<img src="assets/readme/final/ko/ko-medium-ui-retcon-input-v53-unified-440.svg" width="440" alt="기억 조작 입력 화면" />
+<img src="assets/readme/notion-guide/ko/22-revision-input.svg" width="640" alt="기억 조작 입력 화면" />
 
-기억 조작 입력 화면 · 설명용 SVG
+*기억 조작 입력 화면 (예시 화면)*
 
 1. <b>기억 조작</b> → 원하는 변경 입력 → 기억 분석하기
    예시) 단둘이 한번도 여행한 적 없는 걸로 조작할래!
-2. 수정 제안을 펼쳐 보고 바꿀 기억만 체크하세요. 모두 선택도 가능합니다.
+2. 수정 제안을 펼쳐 보고 바꿀 기억만 체크하세요.<br />모두 선택도 가능합니다.
 3. <b>선택한 기억 N개 수정</b> → 완료!
 
-번역문 보기를 한 번 누르면 펼친 기억의 변경 이유 / 이전 / 이후를 함께 번역해 줍니다. 실제 저장은 원문으로 됩니다.
+번역문 보기를 한 번 누르면 펼친 기억의 변경 이유 / 이전 / 이후를 함께 번역해 줍니다.<br />실제 저장은 원문으로 이루어집니다.
 
-<img src="assets/readme/final/ko/ko-medium-ui-retcon-review-v53-unified-440.svg" width="440" alt="기억 조작 수정 제안 3개 중 2개 선택" />
+<img src="assets/readme/notion-guide/ko/23-revision-review.svg" width="640" alt="수정 제안 3개 중 2개 선택" />
 
-수정 제안 3개 중 2개 선택 · 설명용 SVG
+*수정 제안 3개 중 2개 선택 (예시 화면)*
 
-기억 제목을 누르면 상세 내용이 접히거나 펼쳐집니다. 체크박스는 저장할 기억만 선택할 때 사용하세요. 선택하지 않은 기억은 그대로 남습니다.
+기억 제목을 누르면 상세 내용이 접히거나 펼쳐집니다.<br />체크박스는 저장할 기억만 선택할 때 사용하세요.<br />선택하지 않은 기억은 그대로 남습니다.
 
-<b>채팅 원문은 그대로!</b> 별도 백업 다운로드나 최종 적용 팝업 없이 체크한 기억을 수정합니다.
+<b>채팅 원문은 그대로!</b><br />별도 백업 다운로드나 최종 적용 팝업 없이 체크한 기억을 수정합니다.
 
 <details>
 <summary>💡 분석 범위와 안전장치</summary>
 
-- 활성 Nexus / Memory / 연결된 NPC 기록 중 지원 대상만 분석합니다. 보호·비활성·특수 기록, 아카이브와 채팅 원문은 제외합니다.
-- 기억 정비소 AI(미지정 시 수집 AI)를 사용합니다. 입력 한도나 저장 충돌 등으로 작업이 제한될 수 있어요. 모든 관련 기억을 찾는다는 보장은 없습니다.
+- 활성 Nexus / Memory / 연결된 NPC 기록 중 지원 대상만 분석합니다.<br />보호된 기록, 비활성 기록, 특수 기록, 아카이브와 채팅 원문은 제외합니다.
+- 기억 정비소 AI(미지정 시 수집 AI)를 사용합니다.<br />입력 한도나 저장 충돌 등으로 작업이 제한될 수 있어요.<br />모든 관련 기억을 찾는다는 보장은 없습니다.
 - 원문과 관련 없는 기억, 키워드, 활성화 설정은 유지합니다. Core에 보존한 승인 설정은 일반 수집의 덮어쓰기로부터 보호됩니다.
-- Jev 없이도 사용할 수 있습니다. 원래 채팅과 분석 대상 밖의 기억은 수정하지 않습니다.
+- Jev 없이도 사용할 수 있습니다.<br />원래 채팅과 분석 대상 밖의 기억은 수정하지 않습니다.
 </details>
 
-<b>✂️ Scene 정비</b>
+### ✂️ Scene 정비
 
 - <b>Scene 병합:</b> 이어지는 완료 사건을 한 기록으로
 - <b>Scene 분할:</b> 한 기록에 여러 사건이 섞였을 때
-- <b>사건 줄이기:</b> 긴 Scene을 골라 줄인 뒤 원문과 비교합니다. 필요하면 초안을 편집하고 저장할 수 있습니다.
+- <b>사건 줄이기:</b> 유독 긴 사건을 골라 정리
 
-병합·분할은 자동 탐색 또는 직접 선택 → 후보와 원문 검토 → 변경안 확인 → 승인. 병합은 같은 원본 채팅의 Scene 2~16개를 지원합니다. 분할은 숨겨진 메시지도 저장된 원문을 검증할 수 있으면 활용합니다. 원본을 확인할 수 없는 기록은 제외합니다. 사건 줄이기는 제목, 분량, 원문을 보고 선택할 수 있습니다.
+필요한 사건만 선택 → 변경안 확인 → 승인
 
-합치기 / 나누기 / 줄이기도 제안이나 비교 묶음 단위로 번역할 수 있어요. 같은 작업에서 번역한 본문은 다음 검토창에서도 재사용합니다.
+합치기 / 나누기 / 줄이기도 제안이나 비교 묶음 단위로 번역할 수 있어요.<br />같은 작업에서 번역한 본문은 다음 검토창에서도 재사용합니다.
 
-매번 기억을 합치고 압축하는 기능은 아닙니다. 일회성!
+매번 기억을 합치고 압축하는 기능은 아닙니다.<br />필요한 때에만 한 번씩 사용하세요!
 
 <details>
 <summary>💡 사건 정비 전 확인</summary>
 
-정비 이전에 Memory를 백업하는 것을 추천합니다. AI의 멍청 이슈로 이상한 변경이 발생할 수도 있습니다. 나누기는 보이는 원문 범위와 순서를 검증할 수 있는 지원 대상 최신 완료 Scene에 한해 사용할 수 있으며 기존 기억을 아카이브에 보존합니다. 숨긴 원문이나 복합적인 구형 기록은 제한될 수 있어요.
+정비하기 전에 Memory를 백업하는 것을 추천합니다.<br />AI의 멍청 이슈로 이상한 변경이 발생할 수도 있습니다.<br />나누기는 표시된 원문 범위와 순서를 검증할 수 있고 기능을 지원하는 최신 완료 Scene에만 사용할 수 있습니다.<br />기존 기억은 아카이브에 보존합니다.<br />숨긴 원문이나 복합적인 구형 기록은 제한될 수 있어요.
 </details>
 
-<b>🗂️ 기억 주입 변경</b>
+### 🗂️ 기억 주입 변경
 
-이미 저장된 기억의 주입 방식도 바꾸고 싶다면? 역할 옆 아이콘을 누르세요.
+이미 저장된 기억의 주입 방식도 바꾸고 싶다면?<br />역할 옆 아이콘을 누르세요.
 
 - 방식 선택 → 변경 내용 검토 → 적용
-- 최근 완료 Scene 3개는 상시 주입을 유지합니다. 본문과 신규 항목 기본 설정은 그대로예요.
-- 키워드가 없는 로어를 키워드 발동으로 바꾸려 하면 제외 토스트가 뜹니다.
+- 최근 완료 Scene 3개는 상시 주입을 유지합니다.<br />본문과 신규 항목 기본 설정은 그대로예요.
+- 키워드가 없는 로어를 키워드 발동으로 바꾸려 하면 변경 대상에서 제외되었다는 알림이 뜹니다.
 
-<b>↩️ 수집 되돌리기</b>
+### ↩️ 마지막 수집 되돌리기
 
-마지막으로 검증 및 저장된 수집을 되돌릴 수 있습니다. <br />해당 수집으로 숨긴 메시지도 복원됩니다.
+마지막으로 검증 및 저장된 수집을 되돌릴 수 있습니다.<br />해당 수집으로 숨긴 메시지도 복원됩니다.
+
 최초 설정, 부분 저장, 외부에서 수정한 로어북이나 새로 연결한 책이 있다면 되돌리기가 제한될 수 있어요.
 
-고급 설정의 메시지 삭제 시 자동 롤백은 채팅 끝부분의 정확한 삭제가 확인되었을 때 자동으로 되돌리는 별도 기능입니다. <br />중단된 되돌리기가 있다면 먼저 완료하세요.
+고급 설정의 메시지 삭제 시 자동 롤백은 채팅 끝부분의 정확한 삭제가 확인되었을 때 자동으로 되돌리는 별도 기능입니다.<br />중단된 되돌리기가 있다면 먼저 완료하세요.
 
-<b>↩️ 조작 되돌리기</b>
+### ↩️ 조작 되돌리기
 
 잘못 조작했다면 기억 정비소 → <b>조작 되돌리기</b> → 확인
 
-다운로드한 파일 없이 해당 서사의 마지막 조작 한 건을 되돌릴 수 있어요. <br />새 조작을 하면 이전 되돌리기 기록은 대체됩니다.
+다운로드한 파일 없이 해당 서사의 마지막 조작 한 건을 되돌릴 수 있어요.<br />새 조작을 하면 이전 되돌리기 기록은 대체됩니다.
 
 조작 이후 해당 로어북이 달라지면 복원은 제한됩니다.
-마지막 수집 되돌리기와는 별개이며, 이전 버전에서 내려받은 백업은 되돌릴 기록이 없을 때 기존 파일 복원으로 사용할 수 있습니다.
 
-<b>📝 요약 범위 등록</b>
+마지막 수집 되돌리기와는 별개이며, 이전 방식으로 내려받은 백업은 되돌릴 기록이 없을 때 기존 파일 복원으로 사용할 수 있습니다.
 
-기억 정비소 → <b>요약 건너뛸 구간 등록</b>
+### 📝 요약 범위 등록
 
-<img src="assets/readme/final/ko/ko-medium-ui-legacy-ranges-440.svg" width="440" alt="요약 범위 등록" />
+기억 정비소 → <b>요약 범위 등록</b>
 
-현재 Memory에 이미 저장한 원문 메시지 번호만 입력합니다. 예: <code>0-18, 22-25</code>.
+<img src="assets/readme/notion-guide/ko/24-register-ranges.svg" width="640" alt="기존 요약 범위 등록" />
 
-원문에서 일치한 구절은 확인을 돕는 단서일 뿐입니다. <br />실제 보존 범위만 등록하고 빈 칸으로 등록을 지울 수 있어요. <br />새 기억을 만들거나 구형 Scene을 자동 회전 대상으로 인증하는 기능은 아닙니다.
+현재 Memory에 이미 저장한 원문 메시지 번호만 입력합니다.<br />예: <code>0-18, 22-25</code>.
+
+원문에서 일치한 구절은 확인을 돕는 단서일 뿐입니다.<br />실제 보존 범위만 등록하고 빈 칸으로 등록을 지울 수 있어요.<br />새 기억을 만들거나 구형 Scene을 자동 회전 대상으로 인증하는 기능은 아닙니다.
 
 <details>
 <summary>📕 기존 메모리북을 쓰고 싶다면?</summary>
 
-사용 모드를 기존 메모리북으로 변경하세요. <br />구간 지정, 일반 기억, 클립, 주제별 클립, 사이드 프롬프트, 통합, 압축을 쓸 수 있습니다. <br />탭 전환과 모드 변경은 다르고 그룹 채팅은 기존 모드를 사용합니다.
+사용 모드를 기존 메모리북으로 변경하세요.<br />구간 지정, 일반 기억, 클립, 주제별 클립, 사이드 프롬프트, 통합, 압축을 쓸 수 있습니다.<br />탭 전환과 모드 변경은 다르고 그룹 채팅은 기존 모드를 사용합니다.
 
 [원본 기능 전체 사용설명서](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/blob/main/Start_Here.md)
 </details>
@@ -678,11 +1041,11 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 
 ## ⑤ 기억 수집 통계 및 복구 (통제광 전용)
 
-현재 기억 → <b>통계 보기</b>, 수집 설정 → <b>최근 수집 통계</b>, 또는 기억 정비소 → <b>수집 통계</b>
+기본 화면의 수집 기록 또는 수집 설정 → <b>최근 수집 통계</b>
 
-<img src="assets/readme/final/ko/ko-medium-ui-collection-stats-440.svg" width="440" alt="최근 수집 통계" />
+<img src="assets/readme/notion-guide/ko/25-statistics.svg" width="640" alt="최근 수집 통계" />
 
-<b>최근 수집 통계에서 확인할 수 있는 것</b>
+### 최근 수집 통계에서 확인할 수 있는 것
 
 - <b>AI 사용량:</b> 입력/출력/캐시 토큰 및 비용
 - <b>수집 시간:</b> 소요 시간 및 AI 요청 횟수
@@ -694,34 +1057,35 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 <details>
 <summary>💡 통계와 저장 복구에 관해</summary>
 
-- 공급자 보고값과 추정값은 별개. 미계측은 0이 아니며 캐시 토큰은 중복 합산하지 않습니다.
-- 로컬 통계 삭제는 이 브라우저의 통계만 삭제합니다. 기억, 설정, 복구 기록은 유지되고 통계에 채팅 본문이나 인증정보를 저장하지 않습니다.
+- 공급자가 보고한 값과 추정값은 별개입니다.<br />측정하지 못한 값은 0으로 취급하지 않으며 캐시 토큰은 중복 합산하지 않습니다.
+- 로컬 통계 삭제는 이 브라우저의 통계만 삭제합니다.<br />기억, 설정, 복구 기록은 유지되고 통계에 채팅 본문이나 인증정보를 저장하지 않습니다.
 - 기억 수집, 요약 검증, 사이드 프롬프트 요청을 구분해 볼 수 있어요.
-- 정상 결과는 검증해 저장하고 보류분은 복구에 남깁니다. 수동 수집을 다시 눌렀을 때 채팅, 범위, 책, 내용이 맞으면 기존 응답을 검토하고 재사용할 수 있습니다.
-- 일반 Nexus 갱신은 원문을 근거로 합니다. 중요한 Anchor 또는 보호 대상 Core/Continuity 변경에는 출처를 검증합니다. 원문 인용이 정확해도 의미까지 보장하지는 않아요.
-- UID, 책 역할, 중복, 섹션, 원문 범위, 동시 수정, 저장 및 복구 검증은 유지됩니다. 두 책이 동시에 성공하거나 동시에 취소되는 원자적 트랜잭션은 아닙니다. 별도 백업을 권장합니다.
+- 정상 결과는 검증해 저장하고 보류분은 복구에 남깁니다.<br />수동 수집을 다시 눌렀을 때 채팅, 범위, 책, 내용이 맞으면 기존 응답을 검토하고 재사용할 수 있습니다.
+- 일반 Nexus 갱신은 원문을 근거로 합니다.<br />중요한 Anchor 또는 보호 대상 Core/Continuity 변경에는 출처를 검증합니다.<br />원문 인용이 정확해도 의미까지 보장하지는 않아요.
+- UID, 책 역할, 중복, 섹션, 원문 범위, 동시 수정, 저장 및 복구 검증은 유지됩니다.<br />두 책이 반드시 함께 저장되거나 함께 취소되는 것은 아닙니다.<br />별도 백업을 권장합니다.
 </details>
 
 ## 🧩 함께 쓰면 좋은 확장
 
-[게으름뱅이 로어북 예산 관리기 / Lorebook Ordering (Sloth)](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering#korean) 🔮
+[게으름뱅이 로어북 예산 관리기 Lorebook Ordering (Sloth)](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering#korean) 🔮
 
-각 로어북의 중요도 등을 설정해<b> 로어북 인풋 예산을 관리하는 확장</b>입니다.<br />Jev 기능을 사용하면<b> Jev가 직접 주요도를 판단해 주입</b>하게 할 수도 있습니다.
+각 로어북의 중요도 등을 설정해 <b>로어북 입력 예산을 관리하는 확장</b>입니다.<br />Jev 기능을 사용하면 <b>Jev가 직접 중요도를 판단해 주입</b>하게 할 수도 있습니다.
 
-<b>메모리북과 어떤 호환?</b><br />메모리북으로 저장된 기억의 호출+예산을 예산 관리기가 관리합니다. Jev를 쓰면 오래된 기억을 지금 장면에 맞춰 골라 줄 수도 있습니다.
+<b>메모리북과 어떤 호환?</b><br />메모리북으로 저장된 기억의 호출과 예산을 예산 관리기가 관리합니다. Jev를 쓰면 오래된 기억을 지금 장면에 맞춰 골라 줄 수도 있습니다.
 
-[게으름뱅이 월드인포인포 / WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo#korean)
+[게으름뱅이 월드인포인포 WorldInfo Info (Sloth)](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo#korean)
 
 <b>이번 답변에 실제로 주입된 로어와 발동 이유</b>를 확인하는 확장입니다.<br />로어 인사이트에서는 로어북별 토큰과 확인된 제외 이유도 볼 수 있습니다.
 
 <b>메모리북과 어떤 호환?</b><br />메모리북으로 저장한 기억이 이번 RP에 진짜 들어갔는지 쉽게 확인합니다.
-[로어북 매니저: 게으름뱅이 / Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager#korean)
 
-로어북을<b> 별도의 플로팅 창을 통해</b> 가독성 좋게 읽고 관리할 수 있는 확장입니다.<br />모바일에서도 쉽게 로어 항목을 찾아낼 수 있습니다.
+[로어북 매니저: 게으름뱅이 Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager#korean)
+
+로어북을 <b>별도의 플로팅 창에서</b> 읽기 편하게 관리할 수 있는 확장입니다.<br />모바일에서도 쉽게 로어 항목을 찾아낼 수 있습니다.
 
 <b>메모리북과 어떤 호환?</b><br />메모리북으로 생성된 넥서스와 메모리를 로어북 매니저로 쉽게 읽어볼 수 있습니다.
 
-[실리태번 로어북 4종 연동 사용설명서](docs/four-extensions-guide.md#한국어-안내)
+[게으름뱅이 기억 확장 프로그램 4종 연동 사용설명서](docs/four-extensions-guide.md#한국어-안내)
 
 다만 모든 연동은 <b>선택 사항</b>이며, 게으름뱅이 메모리북은 단독으로도 사용할 수 있습니다!
 
@@ -730,6 +1094,19 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 [원작 저장소](https://github.com/aikohanasaki/SillyTavern-MemoryBooks) / [원본 시작 안내](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/blob/main/Start_Here.md) / [실리태번 기억 방식 설명](https://www.hanasaki.ai/ref/stmemory.html) / [AGPL-3.0 라이선스](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/blob/main/LICENSE)
 
 Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public License v3.0.
+
+<details>
+<summary>기존 README의 추가 호환 안내</summary>
+
+- 호환되는 기존 사이드 프롬프트는 게으름뱅이 모드에서 사용할 수 있지만 기존 저장 대상과 실행 조건을 그대로 가져오지는 않습니다. 기존 사용자 정의 프롬프트를 공유할 수 있으며 편집과 공용 내장 프롬프트 복원은 기존 메모리북 관리자에서 합니다. 요약 형식과 사용자 지정 명령어 매크로가 필요한 프롬프트는 모드별로 관리합니다.
+- 이 채팅 수집 AI 별도 기억을 끄면 선택창은 표시된 채 비활성화됩니다. 검증 AI가 없거나 실패해도 다른 공급자로 자동 전환하지 않습니다.
+- 같은 작업에서 동일한 초안 번역을 재사용하고, 한도를 초과하는 묶음은 전송 전에 나눌 수 있습니다. 번역은 저장하지 않습니다. 알림 및 미니 메뉴의 세부 설정은 켰을 때 표시됩니다.
+- 사건 자동 탐색은 제한된 묶음으로 처리합니다. 병합은 같은 원본 채팅의 Scene 2~16개를 대상으로 하며 검증할 수 없는 원문은 제외합니다. 원본 아카이브와 검증된 되돌리기 기록을 보존합니다. 기존 메모리북에서 Clip을 검토하던 중 원문이나 항목이 달라지면 검토를 다시 열어 저장하세요.
+- 상시 주입도 실리태번과 선택적으로 연결한 예산 관리기의 예산 제한을 받습니다. 기억 개요의 저장 분량은 실제 주입량과 다릅니다.
+- 수집, 검증, 사이드 프롬프트 및 AI 정비는 선택한 공급자에게 채팅이나 로어를 전송할 수 있습니다. 비용과 결과는 달라질 수 있습니다. 기억 개요, 통계 및 저장된 번역의 열람에는 추가 AI 요청이 없습니다.
+- Duolingo와 하트 윤곽 아이콘은 [Font Awesome Free](https://fontawesome.com/) (© Fonticons, Inc., [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))를 사용합니다.
+
+</details>
 
 ---
 
