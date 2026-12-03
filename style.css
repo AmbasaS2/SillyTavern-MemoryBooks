@@ -926,14 +926,57 @@ p.stmb-help-drawer-copy {
 th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: inherit; }
 .stmb-sort-button:focus-visible { outline: 2px solid var(--SmartThemeQuoteColor); outline-offset: 2px; }
 .stmb-sort-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
-/* Keep the Jobs drawer sort labels horizontal despite ST's min-content menu buttons. */
+/* A compact, theme-aware Jobs drawer; the shared sort controls are unchanged. */
+#top_chat_stmb_jobs {
+    min-width: 0;
+    box-sizing: border-box;
+    gap: 6px;
+    padding: 8px 10px;
+}
+
+#top_chat_stmb_jobs .stmb-jobs-panel-header {
+    gap: 2px;
+}
+
+#top_chat_stmb_jobs .stmb-jobs-actions:empty {
+    display: none;
+}
+
+#top_chat_stmb_jobs .stmb-sort-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+    width: 100%;
+    min-width: 0;
+    max-width: 360px;
+}
+
 #top_chat_stmb_jobs .stmb-sort-bar > .stmb-sort-button {
-    flex: none;
-    width: max-content;
+    width: 100%;
+    min-width: 0;
     max-width: none;
-    white-space: nowrap;
-    word-break: normal;
-    overflow-wrap: normal;
+    min-height: 28px;
+    height: auto;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 4px 6px;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.25;
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+#top_chat_stmb_jobs .stmb-jobs-empty {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 360px;
+    padding: 6px 4px;
+    text-align: center;
+    overflow-wrap: anywhere;
+    opacity: 0.82;
 }
 
 /* 🦥 Sloth System — scoped clean role controls; inherit the ST font/theme. */

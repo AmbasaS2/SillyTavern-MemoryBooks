@@ -1,5 +1,9 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-12-03 — .70 Compact Chat Top Bar jobs drawer
+
+Scope is CSS only: equal-width sort buttons in a two-column grid, 360px maximum toolbar width, no blank action row, compact drawer spacing and centered empty state. Theme variables and existing buttons, sorting, jobs, listeners, recovery and storage are unchanged. Synthetic Chromium layouts passed at 180, 206, 320, 480 and 1280px, including Korean, English and German labels and active/empty states. Bun rebuilt the CSS; runtime JS is byte-identical. Node regression on shipped baseline: 978/979, with the pre-existing .69 incomplete source-map assertion failing; a regenerated complete local map passes that focused test but its connector upload was blocked by transport size. The existing shipped map is unchanged. Physical SillyTavern devices not tested. Rollback: `7f4b3b887a46bd651183327393d7d0abf51c8c4a`.
+
 ## 2026-12-03 — .69 Default Sloth Hide on and clarify remaining-in-range count
 
 New Sloth settings enable /hide after verified saves by default; existing explicit false/true values remain intact, and an unset value inherits the new default. Original mode, hide ranges, visible-tail policy, collection/rollback behavior and event/render paths are unchanged. Korean collection result label is `이번 범위 미수집`; guide examples reflect the default. Node 22: 979/979 tests passed; Bun 1.4.5 rebuilt the distribution and syntax check passed. Physical SillyTavern desktop/mobile tests not performed. Rollback: .68 `413421333a3bca0ec1876ed70904ec3ac490fdba`.
