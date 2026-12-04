@@ -1,0 +1,38 @@
+name: Verify Workshop fix
+on:
+  push:
+    branches:
+      - fix/workshop-remove-false-rejections-20261205
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Apply and verify
+        run: |
+          set -euo pipefail
+          base64 -d .stmb-patch.b64 | gzip -d > /tmp/workshop.patch
+          echo '3feffd4024799e129c87dbb00061249f473110ffcb39be875dcfe97aa96435a0  /tmp/workshop.patch' | sha256sum -c -
+          git apply --check /tmp/workshop.patch
+          git apply /tmp/workshop.patch
+          git rm .stmb-patch.b64 .github/workflows/stmb-verify-temp.yml
+          bun install --frozen-lockfile --ignore-scripts
+          bun run build
+          node --check index.build.js
+          node --test
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m "Fix Workshop false rejection and optional undo history"
+          git push origin HEAD:fix/workshop-remove-false-rejections-20261205
