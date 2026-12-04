@@ -636,8 +636,6 @@ export const localeData_en = {
     'STMemoryBooks_SlothRolesDescription': 'Choose which connected lorebook is Nexus and which is Memory.',
     'STMemoryBooks_SlothTab': 'Sloth system',
     'STMemoryBooks_OriginalTab': 'Original Memory Books',
-    "STMemoryBooks_ModeLabel": "Usage mode (this character)",
-    "STMemoryBooks_ModeHelp": "Sloth is the default for individual characters. Tabs only change the settings view. Switching modes preserves saved settings and lorebooks; previously hidden messages stay hidden.",
     "STMemoryBooks_ModeSlothRequired": "Choose Sloth mode in Memory Books settings first.",
     "STMemoryBooks_ModeBusy": "Finish the current memory operation before changing modes.",
     "STMemoryBooks_ModeOriginalRequired": "Choose Original Memory Books mode to use the original memory tools.",

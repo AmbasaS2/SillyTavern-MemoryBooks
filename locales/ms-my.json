@@ -345,8 +345,6 @@
     "STMemoryBooks_SlothLegacyCoreRole": "Core Memory · maklumat kekal",
     "STMemoryBooks_SlothLegacyCurrentRole": "Current Continuity · keadaan semasa",
     "STMemoryBooks_SlothTab": "Sistem Sloth",
-    "STMemoryBooks_ModeLabel": "Mod penggunaan (watak ini)",
-    "STMemoryBooks_ModeHelp": "Sloth ialah mod lalai untuk watak individu. Tab hanya menukar paparan tetapan. Tetapan, lorebook dan mesej tersembunyi dikekalkan.",
     "STMemoryBooks_ModeSlothRequired": "Pilih mod Sloth dalam tetapan Memory Books dahulu.",
     "STMemoryBooks_ModeBusy": "Selesaikan operasi memori semasa sebelum menukar mod.",
     "STMemoryBooks_ModeOriginalRequired": "Pilih mod Memory Books asal untuk menggunakan alat asal.",

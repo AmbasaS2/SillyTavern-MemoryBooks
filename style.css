@@ -1741,7 +1741,7 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 /* R4: reuse the settings DOM and existing click delegation, no observers or polling. */
 .popup.stmb-popup .stmb-workshop-page-header { display: none; }
 .popup.stmb-popup:not([data-stmb-workshop-view]):has(#stmb-sloth-home-workshop:not([hidden])) #stmb-manage-memories { display: none; }
-.popup.stmb-popup[data-stmb-workshop-view] .stmb-workspace > :is(.stmb-workspace-header,.stmb-mode-help,.stmb-workspace-tabs),
+.popup.stmb-popup[data-stmb-workshop-view] .stmb-workspace > :is(.stmb-workspace-header,.stmb-workspace-tabs),
 .popup.stmb-popup[data-stmb-workshop-view] #stmb-sloth-panel > :not(#stmb-manage-memories),
 .popup.stmb-popup[data-stmb-workshop-view] #stmb-manage-memories > summary { display: none; }
 .popup.stmb-popup[data-stmb-workshop-view] #stmb-sloth-panel > #stmb-manage-memories {
@@ -2228,10 +2228,6 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 }
 
 /* Character mode selection; inactive Sloth settings cannot be interacted with. */
-.popup.stmb-popup .stmb-mode-control { display:none; }
-.popup.stmb-popup .stmb-mode-help:not([hidden]) { display:block; margin:0 0 6px; text-align:start; opacity:.8; }
-.popup.stmb-popup .stmb-mode-help[hidden] { display:none; }
-.popup.stmb-popup #stmb-mode-help-toggle { display:inline-flex; align-items:center; justify-content:center; min-width:16px; min-height:24px; padding:0 1px; margin:0; border:0; background:transparent; box-shadow:none; color:inherit; font-size:.8em; cursor:pointer; }
 .popup.stmb-popup #stmb-sloth-panel[data-mode-active="false"] > :not(#stmb-sloth-mode-inactive),
 .popup.stmb-popup #stmb-sloth-mode-inactive[hidden],
 .popup.stmb-popup #stmb-legacy-rotation-settings[hidden],

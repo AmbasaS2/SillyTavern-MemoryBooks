@@ -55,7 +55,7 @@ Use SillyTavern's native recall or Jev in Lorebook Ordering (the STLO fork) to r
 
 ### 1. Choose the usage mode
 
-Individual character chat → Extensions → Memory Books → **Usage mode → For Sloth**.
+Individual character chat → Extensions → Memory Books → **Mode dropdown → For Sloth**.
 
 <img src="assets/readme/notion-guide/en/02-mode.svg" width="640" alt="Usage mode and Sloth home" />
 
@@ -655,7 +655,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 ### 1. 사용할 모드 선택하기
 
-1:1 캐릭터 채팅 → 확장 메뉴 → 메모리 북 → <b>사용 모드 → For 게으름뱅이</b>
+1:1 캐릭터 채팅 → 확장 메뉴 → 메모리 북 → <b>상단 모드 선택 → For 게으름뱅이</b>
 
 <img src="assets/readme/notion-guide/ko/02-mode.svg" width="640" alt="사용 모드와 기본 화면" />
 

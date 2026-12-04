@@ -49,14 +49,12 @@ export const settingsTemplate = Handlebars.compile(`
         <header class="stmb-workspace-header">
           <div class="stmb-workspace-brand">
             <h2><i class="fa-solid fa-book" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_Settings">Memory Books (Sloth)</span></h2>
-            <div class="stmb-mode-control"><label for="stmb-memorybooks-mode" {{#if slothCharacterAvailable}}title="{{slothCharacterName}}"{{/if}} data-i18n="STMemoryBooks_ModeLabel">Usage mode (this character)</label><button type="button" id="stmb-mode-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-mode-help" aria-label="Usage mode (this character)" data-i18n="[aria-label]STMemoryBooks_ModeLabel"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></div>
           </div>
-          <select id="stmb-memorybooks-mode" class="text_pole" aria-describedby="stmb-mode-help" {{#unless slothCharacterAvailable}}disabled{{/unless}}>
+          <select id="stmb-memorybooks-mode" class="text_pole" aria-label="Mode" data-i18n="[aria-label]STMemoryBooks_Mode" {{#unless slothCharacterAvailable}}disabled{{/unless}}>
             <option value="original" {{#unless slothModeActive}}selected{{/unless}} data-i18n="STMemoryBooks_OriginalTab">Original Memory Books</option>
             <option value="sloth" {{#if slothModeActive}}selected{{/if}} {{#unless slothCharacterAvailable}}disabled{{/unless}}>For 게으름뱅이</option>
           </select>
         </header>
-        <small id="stmb-mode-help" class="stmb-mode-help stmb-sloth-help" data-i18n="STMemoryBooks_ModeHelp" hidden>Sloth is the default for individual characters. Tabs only change the settings view. Switching modes preserves saved settings and lorebooks; previously hidden messages stay hidden.</small>
         <div class="stmb-workspace-tabs" role="tablist" aria-label="Memory Books (Sloth)" data-i18n="[aria-label]STMemoryBooks_Settings">
           <button type="button" id="stmb-sloth-tab" role="tab" aria-selected="true" aria-controls="stmb-sloth-panel" data-stmb-workspace-tab="sloth">For 게으름뱅이</button>
           <button type="button" id="stmb-original-tab" role="tab" aria-selected="false" aria-controls="stmb-original-panel" tabindex="-1" data-stmb-workspace-tab="original" data-i18n="STMemoryBooks_OriginalTab">Original Memory Books</button>

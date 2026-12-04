@@ -345,8 +345,6 @@
     "STMemoryBooks_SlothLegacyCoreRole": "Core Memory · 長期設定",
     "STMemoryBooks_SlothLegacyCurrentRole": "Current Continuity · 目前狀態",
     "STMemoryBooks_SlothTab": "樹懶系統",
-    "STMemoryBooks_ModeLabel": "使用模式（目前角色）",
-    "STMemoryBooks_ModeHelp": "單人角色預設使用Sloth模式。分頁只切換設定畫面。已儲存的設定、世界書及隱藏訊息均保留。",
     "STMemoryBooks_ModeSlothRequired": "請先在Memory Books設定中選擇Sloth模式。",
     "STMemoryBooks_ModeBusy": "請完成目前的記憶操作再切換模式。",
     "STMemoryBooks_ModeOriginalRequired": "選擇原版Memory Books模式以使用原版工具。",

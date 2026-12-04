@@ -345,8 +345,6 @@
     "STMemoryBooks_SlothLegacyCoreRole": "Core Memory · долговременные сведения",
     "STMemoryBooks_SlothLegacyCurrentRole": "Current Continuity · текущее состояние",
     "STMemoryBooks_SlothTab": "Система «Ленивец»",
-    "STMemoryBooks_ModeLabel": "Режим использования (этот персонаж)",
-    "STMemoryBooks_ModeHelp": "Sloth — режим по умолчанию для отдельных персонажей. Вкладки меняют только вид настроек. Настройки, книги и скрытые сообщения сохраняются.",
     "STMemoryBooks_ModeSlothRequired": "Сначала выберите режим Sloth в настройках Memory Books.",
     "STMemoryBooks_ModeBusy": "Завершите текущую операцию с памятью перед сменой режима.",
     "STMemoryBooks_ModeOriginalRequired": "Выберите оригинальный режим Memory Books, чтобы использовать его инструменты.",

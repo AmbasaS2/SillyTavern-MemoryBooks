@@ -13195,7 +13195,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
     }
   },true);
   popupElement.addEventListener('keydown', e => {
-    const toggle = e.target.closest?.('#stmb-sloth-panel .stmb-sloth-info, #stmb-mode-help-toggle');
+    const toggle = e.target.closest?.('#stmb-sloth-panel .stmb-sloth-info');
     if (e.key === 'Enter' && toggle) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -13231,7 +13231,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       trigger.focus({preventScroll:true}); return;
     }
     if (!e.target.closest?.('.stmb-sloth-recall-control')) closeSlothRecallPickers(popupElement);
-    const infoToggle = e.target.closest?.('#stmb-sloth-panel .stmb-sloth-info, #stmb-mode-help-toggle');
+    const infoToggle = e.target.closest?.('#stmb-sloth-panel .stmb-sloth-info');
     if (infoToggle) {
       e.preventDefault();
       e.stopPropagation();

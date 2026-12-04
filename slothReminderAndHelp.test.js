@@ -25,8 +25,19 @@ test('disabled/render-only reminder does no source reads and repeat notification
 });
 test('new informational disclosures use existing delegated i controls and remain hidden initially',()=>{
  const src=readFileSync(new URL('./templates.js',import.meta.url),'utf8');
- for(const id of ['stmb-mode-help','stmb-sloth-auto-link-help','stmb-sloth-recall-note','stmb-sloth-reminder-help']){
+ for(const id of ['stmb-sloth-auto-link-help','stmb-sloth-recall-note','stmb-sloth-reminder-help']){
   assert.ok(src.includes('aria-controls="'+id+'"'));
   assert.match(src,new RegExp('id="'+id+'"[^>]*\\bhidden\\b'));
  }
+});
+
+test('redundant mode caption is removed while the actual mode selector remains accessible',()=>{
+ const template=readFileSync(new URL('./templates.js',import.meta.url),'utf8');
+ const script=readFileSync(new URL('./index.js',import.meta.url),'utf8');
+ const css=readFileSync(new URL('./style.css',import.meta.url),'utf8');
+ for(const source of [template,script,css]){
+  assert.doesNotMatch(source,/stmb-mode-(?:control|help)|STMemoryBooks_Mode(?:Label|Help)\b/);
+ }
+ assert.match(template,/<select id="stmb-memorybooks-mode"[^>]*aria-label="Mode"/);
+ assert.match(script,/setMemoryBooksMode\(settings, ref, next\)/);
 });

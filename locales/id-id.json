@@ -345,8 +345,6 @@
     "STMemoryBooks_SlothLegacyCoreRole": "Core Memory · informasi jangka panjang",
     "STMemoryBooks_SlothLegacyCurrentRole": "Current Continuity · keadaan saat ini",
     "STMemoryBooks_SlothTab": "Sistem Sloth",
-    "STMemoryBooks_ModeLabel": "Mode penggunaan (karakter ini)",
-    "STMemoryBooks_ModeHelp": "Sloth adalah mode bawaan untuk karakter individu. Tab hanya mengubah tampilan pengaturan. Pengaturan, lorebook, dan pesan tersembunyi tetap dipertahankan.",
     "STMemoryBooks_ModeSlothRequired": "Pilih mode Sloth di pengaturan Memory Books terlebih dahulu.",
     "STMemoryBooks_ModeBusy": "Selesaikan operasi memori yang sedang berjalan sebelum mengganti mode.",
     "STMemoryBooks_ModeOriginalRequired": "Pilih mode Memory Books asli untuk menggunakan alat aslinya.",

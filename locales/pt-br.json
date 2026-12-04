@@ -345,8 +345,6 @@
     "STMemoryBooks_SlothLegacyCoreRole": "Core Memory · informações duradouras",
     "STMemoryBooks_SlothLegacyCurrentRole": "Current Continuity · estado atual",
     "STMemoryBooks_SlothTab": "Sistema Preguiça",
-    "STMemoryBooks_ModeLabel": "Modo de uso (este personagem)",
-    "STMemoryBooks_ModeHelp": "Sloth é o modo padrão para personagens individuais. As abas mudam apenas a tela de configurações. Configurações, livros e mensagens ocultas são preservados.",
     "STMemoryBooks_ModeSlothRequired": "Primeiro selecione o modo Sloth nas configurações do Memory Books.",
     "STMemoryBooks_ModeBusy": "Conclua a operação de memória atual antes de mudar de modo.",
     "STMemoryBooks_ModeOriginalRequired": "Selecione o modo original do Memory Books para usar suas ferramentas.",

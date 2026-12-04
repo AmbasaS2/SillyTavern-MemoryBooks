@@ -28,11 +28,11 @@ test('precompiled settings preserve HTML, escaping and runtime helpers in Origin
 
     const data = {
         slothCharacterAvailable: true,
-        slothCharacterName: '<A & B>',
         slothLinkedBooksAvailable: true,
         slothRoleActive: true,
         slothTargetWorld: 'Memory & Co',
         profiles: [{ name: 'Profile & Co' }],
+        slothProfiles: [{ name: '<A & B>' }],
     };
     for (const context of [{}, data, { ...data, slothModeActive: true }]) {
         assert.equal(precompiled(context), original(context));
