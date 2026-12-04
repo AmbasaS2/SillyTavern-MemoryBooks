@@ -514,5 +514,5 @@ test('home Side Prompts launches the shared popup without opening the settings d
     assert.deepEqual(calls,['side']);
     release('');await pending;
     assert.equal(button.disabled,false);
-    assert.match(block,/followup: \(\) => runInlineSlothSidePrompt/);
+    assert.match(block,/followup: standaloneSide/);
 });

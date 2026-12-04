@@ -610,7 +610,7 @@ export const localeData_en = {
     'STMemoryBooks_SlothCollectionTitle': 'Collect memories',
     'STMemoryBooks_SlothSidePromptAction': "Run Side Prompts",
     'STMemoryBooks_SlothSideHelpTitle': 'Side Prompt help',
-    'STMemoryBooks_SlothSidePromptHelp': 'Checked Side Prompts are linked only to the current character, not automatically to other characters. Choose a destination lorebook for each prompt.',
+    'STMemoryBooks_SlothSidePromptHelp': 'Choose a destination for each prompt. Checked prompts follow manual memory collection, or run independently at their configured tracker interval. Standalone runs can select any configured prompt, even if unchecked. The selection applies only to that run and character.',
     'STMemoryBooks_SlothSidePromptEmpty': "No after-memory Side Prompt has an available destination in this chat.",
     'STMemoryBooks_SlothSidePromptNoSource': "No saved Scene in this chat has all of its original messages visible.",
     'STMemoryBooks_SlothSidePromptGenerate': "Write drafts",

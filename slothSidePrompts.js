@@ -177,16 +177,31 @@ export function getConfiguredSlothSidePresets(settings,ref){
     });
 }
 
-export function getRunnableSlothSidePresets(settings, ref) {
-    return getSlothSidePresets(settings).filter(preset => isSlothSideLinked(settings, preset.id, ref))
-        .map(preset => ({ ...preset, recall: getSlothSideRecall(settings, preset.id),
-            destination: getSlothSideDestination(settings, preset.id, ref), ...(getSlothTrackerInterval(settings,preset.id,ref)>0?{trackerInterval:getSlothTrackerInterval(settings,preset.id,ref)}:{}) }))
+function collectConfiguredSideDestinations(settings, ref, linkedOnly) {
+    if(ref?.type!=='character'||!ref.avatarUrl)return [];
+    return getSlothSidePresets(settings)
+        .filter(preset=>!linkedOnly||isSlothSideLinked(settings,preset.id,ref))
+        .map(preset => {
+            const trackerInterval=getSlothTrackerInterval(settings,preset.id,ref);
+            return { ...preset, recall: getSlothSideRecall(settings, preset.id),
+                destination: getSlothSideDestination(settings, preset.id, ref), ...(trackerInterval>0?{trackerInterval}:{}) };
+        })
         .filter(({ destination }) => destination.book || destination.create);
+}
+
+export function getStandaloneSlothSidePresets(settings, ref) {
+    return collectConfiguredSideDestinations(settings,ref,false);
+}
+
+// Persistent checkboxes still control collection follow-ups and the existing
+// opt-in tracker schedule. Standalone selection never changes those settings.
+export function getRunnableSlothSidePresets(settings, ref) {
+    return collectConfiguredSideDestinations(settings,ref,true);
 }
 
 export function pickSlothSidePresets(settings, ids, ref) {
     const selected = new Set(ids);
-    return getRunnableSlothSidePresets(settings, ref).filter(preset => selected.has(preset.id));
+    return getStandaloneSlothSidePresets(settings, ref).filter(preset => selected.has(preset.id));
 }
 
 // Side Prompts may run without the two main memory roles. Broken or foreign
