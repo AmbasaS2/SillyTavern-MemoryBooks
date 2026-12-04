@@ -272,3 +272,12 @@ test('v6 ignores optional closure metadata while preserving invalid source range
     assert.equal(plan.issues[0].title,'Wrong range');
     assert.deepEqual(plan.events[0].messageIds,[0,1]);
 });
+
+import {parseWholeSlothCollection,prepareWholeSlothScenes} from './slothSingleRecovery.js';
+
+test('an explicit deferred-only response is valid and never hides unfinished messages',()=>{
+    const parsed=parseWholeSlothCollection('{"deferred":[{"segments":[[0,1]],"title":"Unfinished"}]}');
+    const result=prepareWholeSlothScenes(parsed,[0,1]);
+    assert.equal(result.scenes.length,0);
+    assert.deepEqual(result.pendingRanges,[[0,1]]);
+});

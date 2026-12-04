@@ -43,6 +43,8 @@ import {
     SIDE_PROMPT_REGENERATION_METADATA_KEY,
 } from './memoryRegeneration.js';
 import { buildSidePromptHistoryRequest, resolveSidePromptHistory } from './sidePromptHistory.js';
+import { guardArchivedNexusSidePromptWrite } from './nexusLegacyMigration.js';
+import { parseCompleteSlothObject } from './slothSingleRecovery.js';
 import { buildSlothSideReference, canContinueSlothSideEntry, sameSlothSideOwner, normalizeSlothSideKeywords,
     SLOTH_DIARY_ID, SLOTH_QUOTES_ID, SLOTH_NO_SIDE_DETAILS } from './slothSidePrompts.js';
 
@@ -411,6 +413,7 @@ async function runLLM(prompt, overrides = null, options = {}) {
         extra,
         reverseProxy,
         signal: options?.signal || null,
+        singleAttempt:options?.singleAttempt===true,
         useChatCompletionService,
         chatCompletionPreset,
         ...(options?.onRequestMetric?{onRequestMetric:options.onRequestMetric,metricPhase:'side'}:{}),
@@ -815,13 +818,13 @@ export async function generateSidePromptFromSnapshot({ snapshot, compiledScene, 
     return { content: String(content).trim(), template: prepared.template };
 }
 
-async function runSidePromptAttempt({ taskLabel, finalPrompt, conn, runEpoch, onRequestMetric=null, signal=null }) {
+async function runSidePromptAttempt({ taskLabel, finalPrompt, conn, runEpoch, onRequestMetric=null, signal=null, singleAttempt=false }) {
     throwIfStmbStopped(runEpoch);
     const task = createStmbInFlightTask(taskLabel);
     try {
         signal?.throwIfAborted();
         const combined=signal?AbortSignal.any([task.signal,signal]):task.signal;
-        const text = await runLLM(finalPrompt, conn, { signal: combined, onRequestMetric });
+        const text = await runLLM(finalPrompt, conn, { signal: combined, onRequestMetric, singleAttempt });
         signal?.throwIfAborted();
         task.throwIfStopped();
         return text;
@@ -1712,7 +1715,7 @@ export async function proposeReviewedNpcRecords(preset,destination,source,profil
     const task=createStmbInFlightTask('SidePrompts:npcRecords');
     try{
         const raw=await runSidePromptAttempt({taskLabel:'SidePrompts:npcRecords',finalPrompt:buildSlothNpcPrompt({records,source,fromLorebook}),
-            conn:resolveSidePromptConnection(profile),runEpoch:task.epoch,signal,onRequestMetric});
+            conn:resolveSidePromptConnection(profile),runEpoch:task.epoch,signal,onRequestMetric,singleAttempt:true});
         return readSlothNpcChanges(raw,{records,source}).map(change=>({
             label:change.name,text:change.text,keywords:normalizeSlothSideKeywords(change.keywords.length?change.keywords:(change.uid!==null?destination.original.entries[change.uid]?.key??[]:[])),
             evidence:change.evidence,
@@ -1723,50 +1726,58 @@ export async function proposeReviewedNpcRecords(preset,destination,source,profil
     }finally{task.finish();}
 }
 
-export async function proposeReviewedSidePrompt(preset, lorebookName, original, compiledScene, profile, savedScene,
-    { recallMode = 'disabled', nexus, chatRef, storyKey='', allowLegacyInheritance=false, onRequestMetric=null, signal=null, sourceThrough } = {}) {
+/** Resolve the same reviewed target before a paid Sloth request. No writes. */
+export function prepareReviewedSidePrompt(preset,original,{chatRef,storyKey='',allowLegacyInheritance=false}={}) {
     if(preset.sharedKey&&collectTemplateRuntimeMacros({prompt:preset.text,responseFormat:preset.responseFormat}).length)
         throw new Error('This shared prompt requires unresolved command macros. Use the Original command or save a compatible Sloth copy.');
+    const tpl = {key: preset.id, name: '🦥 '+preset.name};
+    const sidePromptHistory = getSidePromptHistory(tpl, {}, [], chatRef);
+    sidePromptHistory.legacyTitles = [];
+    if(storyKey)sidePromptHistory.storyKey=storyKey;
+    const resolved = resolveSidePromptHistory(original, sidePromptHistory);
+    let existingUid = preset.destination.entry?.uid;
+    if(storyKey&&existingUid===undefined&&!resolved.latest){
+        const candidates=Object.values(original.entries).filter(entry=>{
+            const history=entry.STMB_sidePromptHistory;
+            return !history?.storyKey&&history?.templateKey===preset.id&&sameSlothSideOwner(history,chatRef)&&
+                history.titleSource==='name'&&canContinueSlothSideEntry(entry,preset.id,chatRef,
+                    {storyKey,allowLegacyInheritance:true});
+        });
+        const local=candidates.filter(entry=>entry.STMB_sidePromptHistory.chatKey===sidePromptHistory.chatKey);
+        const eligible=allowLegacyInheritance?candidates:local;
+        if(eligible.length===1)existingUid=eligible[0].uid;
+        else if(candidates.length)throw new Error('Choose the existing Side Prompt entry; its story is ambiguous.');
+    }
+    if (existingUid === undefined && !resolved.latest && preset.id === SLOTH_DIARY_ID) {
+        const legacy = Object.values(original.entries).filter(entry =>
+            entry.STMB_sidePromptHistory?.chatKey === sidePromptHistory.chatKey &&
+            /^Diary\s*\(Don['’]t read it\)(?:$|\s|-)/iu.test(entry.comment || '') &&
+            canContinueSlothSideEntry(entry, preset.id, chatRef,{storyKey,allowLegacyInheritance}));
+        if (legacy.length === 1) existingUid = legacy[0].uid;
+    }
+    let target = resolved.latest;
+    if (existingUid !== undefined) {
+        sidePromptHistory.existingEntryUid = existingUid;
+        target = resolveSidePromptHistory(original, sidePromptHistory).latest;
+        if (!canContinueSlothSideEntry(target, preset.id, chatRef,{storyKey,allowLegacyInheritance:true})) throw new Error('Side Prompt target entry changed.');
+    }
+    const adopted = target && existingUid !== undefined && !resolved.latest;
+    const preserveTitle = adopted || target?.STMB_slothPreserveTitle === true || !!(storyKey&&target);
+    const title = getUnifiedSidePromptTitle(tpl);
+    guardArchivedNexusSidePromptWrite(original,title,sidePromptHistory.titleBase);
+    return {tpl,sidePromptHistory,target,adopted,preserveTitle,title};
+}
+
+export async function proposeReviewedSidePrompt(preset, lorebookName, original, compiledScene, profile, savedScene,
+    { recallMode = 'disabled', nexus, chatRef, storyKey='', allowLegacyInheritance=false, onRequestMetric=null, signal=null, sourceThrough } = {}) {
     // A saved summary is not proof of exact dialogue.
     if (preset.id === SLOTH_QUOTES_ID && !compiledScene) {
         throw new Error('Memorable Quotes requires the original chat messages.');
     }
     const task = createStmbInFlightTask('SidePrompts:reviewedSloth');
     try {
-        const tpl = {key: preset.id, name: '🦥 '+preset.name};
-        const sidePromptHistory = getSidePromptHistory(tpl, {}, [], chatRef);
-        sidePromptHistory.legacyTitles = [];
-        if(storyKey)sidePromptHistory.storyKey=storyKey;
-        const resolved = resolveSidePromptHistory(original, sidePromptHistory);
-        let existingUid = preset.destination.entry?.uid;
-        if(storyKey&&existingUid===undefined&&!resolved.latest){
-            const candidates=Object.values(original.entries).filter(entry=>{
-                const history=entry.STMB_sidePromptHistory;
-                return !history?.storyKey&&history?.templateKey===preset.id&&sameSlothSideOwner(history,chatRef)&&
-                    history.titleSource==='name'&&canContinueSlothSideEntry(entry,preset.id,chatRef,
-                        {storyKey,allowLegacyInheritance:true});
-            });
-            const local=candidates.filter(entry=>entry.STMB_sidePromptHistory.chatKey===sidePromptHistory.chatKey);
-            const eligible=allowLegacyInheritance?candidates:local;
-            if(eligible.length===1)existingUid=eligible[0].uid;
-            else if(candidates.length)throw new Error('Choose the existing Side Prompt entry; its story is ambiguous.');
-        }
-        if (existingUid === undefined && !resolved.latest && preset.id === SLOTH_DIARY_ID) {
-            const legacy = Object.values(original.entries).filter(entry =>
-                entry.STMB_sidePromptHistory?.chatKey === sidePromptHistory.chatKey &&
-                /^Diary\s*\(Don['’]t read it\)(?:$|\s|-)/iu.test(entry.comment || '') &&
-                canContinueSlothSideEntry(entry, preset.id, chatRef,{storyKey,allowLegacyInheritance}));
-            if (legacy.length === 1) existingUid = legacy[0].uid;
-        }
-        let target = resolved.latest;
-        if (existingUid !== undefined) {
-            sidePromptHistory.existingEntryUid = existingUid;
-            target = resolveSidePromptHistory(original, sidePromptHistory).latest;
-            if (!canContinueSlothSideEntry(target, preset.id, chatRef,{storyKey,allowLegacyInheritance:true})) throw new Error('Side Prompt target entry changed.');
-        }
+        const {tpl,sidePromptHistory,target,adopted,preserveTitle,title}=prepareReviewedSidePrompt(preset,original,{chatRef,storyKey,allowLegacyInheritance});
         const prior = target?.content ?? '';
-        const adopted = target && existingUid !== undefined && !resolved.latest;
-        const preserveTitle = adopted || target?.STMB_slothPreserveTitle === true || !!(storyKey&&target);
         const reference = buildSlothSideReference(savedScene, nexus);
         const prompt = [preset.text, '\n=== EXISTING MEMORY FOR REFERENCE (NOT NEW EVIDENCE) ===', reference,
             '=== END REFERENCE ==='].join('\n');
@@ -1775,14 +1786,14 @@ export async function proposeReviewedSidePrompt(preset, lorebookName, original, 
         const finalPrompt = recallMode === 'keyword' ? contentPrompt + '\n\nReturn only JSON {"content":"the full requested note, in the requested format","keywords":["specific searchable phrase"]}. Suggest 2–5 distinct recall phrases based on the note. For no new details put [[NO_NEW_DETAILS]] in content.' : contentPrompt;
         const conn = resolveSidePromptConnection(profile);
         let text = await runSidePromptAttempt({taskLabel:'SidePrompts:reviewedSloth:'+tpl.key,
-            finalPrompt,conn,runEpoch:task.epoch,onRequestMetric,signal});
+            finalPrompt,conn,runEpoch:task.epoch,onRequestMetric,signal,singleAttempt:true});
         let keywords = [];
         if (recallMode === 'keyword' && typeof text === 'string') {
-            const fenced = text.trim().match(/^\x60{3}(?:json)?\s*\n([\s\S]*?)\n\x60{3}\s*$/iu);
             try {
-                const response=JSON.parse(fenced?.[1] ?? text);
-                if (typeof response?.content === 'string') {
-                    text=response.content;
+                const response=parseCompleteSlothObject(text);
+                const body=response.content??response.text;
+                if (typeof body === 'string') {
+                    text=body;
                     keywords=normalizeSlothSideKeywords(response.keywords);
                 }
             } catch { /* The review can accept plain text and user-entered keywords. */ }
@@ -1792,13 +1803,12 @@ export async function proposeReviewedSidePrompt(preset, lorebookName, original, 
         }
         if (text.trim() === SLOTH_NO_SIDE_DETAILS || (preset.builtin && text.trim() === prior.trim())) return null;
         if(recallMode==='keyword'&&target&&Array.isArray(target.key))keywords=normalizeSlothSideKeywords([...target.key,...keywords]);
-        const title = getUnifiedSidePromptTitle(tpl);
         return {
             text,keywords,target,
             stage: (book, content, reviewedKeywords = []) => stageLorebookEntriesBatch(lorebookName, book, [{
                 title,content,sidePromptHistory,preserveSidePromptTitle:preserveTitle,archiveOnly:recallMode === 'disabled',
                 entryOverrides:{constant:recallMode === 'constant',
-                    vectorized:recallMode === 'vector',key:recallMode === 'keyword' ? reviewedKeywords : [],keysecondary:[]},
+                    vectorized:recallMode === 'vector',selective:recallMode==='keyword'||recallMode==='vector',key:recallMode === 'keyword' ? reviewedKeywords : [],keysecondary:[]},
                 metadataUpdates:{STMB_slothSideNote:true,STMB_slothSideBook:true,STMB_slothSideArchive:recallMode === 'disabled',
                     ...(adopted ? { STMB_slothPreserveTitle:true,
                         STMB_slothPreviousSideHistory:target.STMB_sidePromptHistory || null } : {}),

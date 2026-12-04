@@ -14,7 +14,7 @@ import { getTokenCountAsync } from '../../../tokenizers.js';
 import { getContext } from '../../../extensions.js';
 import { getSelectedConnectionProfile } from './connectionProfileRequest.js';
 import { normalizeSlothCollectionDraft, recoverSlothCollectionDraft } from './nexusCollectionDraft.js';
-import { parseSingleSlothCollectionDraft, normalizeSingleSlothPlan, finalizeSingleSlothScenes, parseWholeSlothCollection, parseCompleteSlothObject, prepareWholeSlothScenes,
+import { parseSingleSlothCollectionDraft, normalizeSingleSlothPlan, finalizeSingleSlothScenes, parseWholeSlothCollection, parseCompleteSlothObject, prepareWholeSlothScenes, normalizeSlothCollectionFormat,
     joinSlothRecoveryScenes, buildSlothPendingDraft, slothEditSignature, filterSlothLockedRetryRows } from './slothSingleRecovery.js';
 import { groupSlothSourceWindows, slothSourceRanges, validateNexusEventPlan, includeDeepSeekTailEvent, fitDeepSeekSceneBatch, stageNexusEdits,
     describeNexusCollectionEntry } from './nexusCollectionPolicy.js';
@@ -715,6 +715,7 @@ export async function composeWholeSlothCollection(options) {
     const {nexus,memory,messages,profile,settings,characterContext='',initial=false,
         partialSource=false,signal=null,verifyOrigin=()=>{},reviewSummaries=false,reviewProfile=profile,
         onRequestMetric=null,onPhase=null,oneTimeRequest=''}=options;
+    if(reviewSummaries&&reviewProfile===null)throw new Error('Missing summary review profile.');
     const ids=messages.map(m=>m.id);
     const recent=Object.values(memory?.entries||{}).filter(e=>!e.disable&&isCompletedSceneEntry(e))
         .sort((a,b)=>sceneNumberFromTitle(a.comment)-sceneNumberFromTitle(b.comment))
@@ -783,7 +784,6 @@ export async function composeWholeSlothCollection(options) {
     const result=prepareWholeSlothScenes(raw,ids);
     if(reviewSummaries&&result.scenes.length){
         onPhase?.('Reviewing summaries','STMemoryBooks_SlothMiniReviewing');
-        if(reviewProfile===null)throw new Error('Missing summary review profile.');
         const reviewAsk=reviewProfile===profile?ask:requester(reviewProfile,settings,signal,true,()=>{},verifyOrigin,onRequestMetric);
         const response=await reviewAsk([
             'Review these drafted memories against the assigned chat messages. Correct major factual omissions or distortions only. Preserve all unrelated information and voice. Return {"repairs":[{"id":"event-1","timeline":"date or Unknown","scene":"complete revised body","result":"actual outcome","keywords":[]}]} or an empty repairs array. No proof quotations are required.',
@@ -791,16 +791,28 @@ export async function composeWholeSlothCollection(options) {
             'Drafts: '+JSON.stringify(result.scenes),
             'Original messages: '+compact(messages)
         ].join('\n\n'),'Summary review');
-        if(!Array.isArray(response.repairs))throw Error('Summary review did not return a repairs array.');
-        const seen=new Set();
-        for(const row of response.repairs){
+        const repairs=normalizeSlothCollectionFormat({events:response.repairs}).events;
+        if(!Array.isArray(repairs))throw Error('Summary review did not return a repairs array.');
+        const seen=new Map();
+        for(const row of repairs){
             const scene=result.scenes.find(item=>item.id===row?.id);
-            if(!scene||seen.has(row.id)||typeof (row.scene??row.content)!=='string'||!(row.scene??row.content).trim())
+            if(!scene||typeof row.scene!=='string'||!row.scene.trim()||row.complete===false)
                 throw Error('The AI response was incomplete or unreadable.');
-            seen.add(row.id);
-            const replacement=prepareWholeSlothScenes({events:[{...row,scene:row.scene??row.content,result:row.result??scene.result,title:scene.title,segments:scene.segments}],deferred:[]},scene.messageIds).scenes[0];
-            scene.content=replacement.content;
-            if(Array.isArray(row.keywords))scene.keywords=replacement.keywords;
+            // Review only the body, never reassign the original incident or its
+            // collected ranges. Missing optional fields keep the first draft.
+            const originalTimeline=scene.content.match(/^\*\*Timeline\*\*:[ \t]*([^\r\n]*)/u)?.[1];
+            const replacement=prepareWholeSlothScenes({events:[{...row,timeline:row.timeline??originalTimeline,result:row.result??scene.result,title:scene.title,segments:scene.segments}],deferred:[]},scene.messageIds).scenes[0];
+            const keywords=Array.isArray(row.keywords)?replacement.keywords:scene.keywords;
+            const signature=JSON.stringify([replacement.content,keywords]);
+            if(seen.has(row.id)){
+                if(seen.get(row.id)!==signature)throw Error('The AI response was incomplete or unreadable.');
+                continue;
+            }
+            seen.set(row.id,signature);
+        }
+        for(const [id,signature] of seen){
+            const scene=result.scenes.find(item=>item.id===id);
+            [scene.content,scene.keywords]=JSON.parse(signature);
         }
         verifyOrigin();
     }

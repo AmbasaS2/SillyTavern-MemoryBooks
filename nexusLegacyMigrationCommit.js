@@ -5,7 +5,10 @@
 // The World Info server offers no atomic two-book transaction. This helper
 // changes exactly the one reviewed book supplied by the caller (Nexus or Memory).
 
-const equal=(left,right)=>JSON.stringify(left)===JSON.stringify(right);
+// JSON object field order is not part of a lorebook's content. Array order is.
+const snapshot=value=>JSON.stringify(value,(_key,item)=>item&&typeof item==='object'&&!Array.isArray(item)
+    ?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);
+const equal=(left,right)=>snapshot(left)===snapshot(right);
 
 export async function commitSlothNexusMigration(state,{
     loadFresh,save,withLock,verifyOrigin,resetCache,verifyBeforeWrite,operation='Nexus migration',

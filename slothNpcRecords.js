@@ -212,7 +212,7 @@ export function readSlothNpcChanges(raw,{records,source}){
             throw new Error('The NPC update does not use an existing unique UID.');
         const aliases=distinct([...(prior?.aliases||[]),...(Array.isArray(row.aliases)?row.aliases.map(label).filter(Boolean):[])])
             .filter(alias=>normalize(alias)!==normalize(name));
-        const keywords=Array.isArray(row.keywords)?distinct(row.keywords.map(label).filter(Boolean)):[];
+        const keywords=distinct((Array.isArray(row.keywords)?row.keywords:typeof row.keywords==='string'?row.keywords.split(/[,\n]/u):[]).map(label).filter(Boolean));
         const change={uid,name,aliases,text,keywords,evidence:[]};
         if(prior&&targets.has(uid)){
             if(JSON.stringify(targets.get(uid))!==JSON.stringify(change))throw new Error('Conflicting NPC updates for the same existing UID.');
@@ -234,6 +234,7 @@ export function stageSlothNpcChange(book,change,{ref,storyKey,createEntry,recall
     if(!entry||!Number.isSafeInteger(entry.uid)||entry.uid<0||(!old&&Object.values(book.entries).some(row=>row.uid===entry.uid)))throw Object.assign(new Error('Could not allocate an NPC UID.'),{code:'STMB_SLOTH_ENTRY_ALLOCATION'});
     if(!old)Object.assign(entry,{comment:'NPC - '+change.name,key:keywords,keysecondary:[],
         constant:recall==='constant',vectorized:recall==='vector',selective:recall==='keyword'||recall==='vector',disable:recall==='disabled'});
+    if(old&&recall==='keyword'&&!old.constant&&!old.vectorized&&!old.disable)entry.key=keywords;
     staged.entries[entry.uid]=withNpcMetadata({...entry,content},{name:change.name,aliases:change.aliases},
         ref,storyKey,entry.STMB_slothNpcRecord?.origin);
     return staged;

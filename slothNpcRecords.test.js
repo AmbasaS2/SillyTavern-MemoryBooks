@@ -208,3 +208,15 @@ test('empty NPC inventory ignores model numbering on new records, while establis
     assert.equal(readSlothNpcChanges(JSON.stringify({records:[{action:'create',uid:5,name:'Kato',text:'New person.'}]}),args)[0].uid,null);
     assert.throws(()=>readSlothNpcChanges(JSON.stringify({records:[{uid:99,name:'Wrong',text:'Bad update.'}]}),args),/UID/);
 });
+
+test('reviewed keywords are applied to an existing keyword-recalled NPC without changing identity or recall flags',()=>{
+    const {book}=migrate();
+    Object.assign(book.entries[5],{constant:false,vectorized:false,disable:false,selective:true});
+    const before=structuredClone(book);
+    const [change]=readSlothNpcChanges(JSON.stringify({records:[{uid:5,text:'Imani lent the wick.',keywords:'wick, Captain'}]}),{records:listSlothNpcRecords(book,storyKey),source});
+    assert.deepEqual(change.keywords,['wick','Captain']);
+    const saved=stageSlothNpcChange(book,change,{ref,storyKey,recall:'keyword',content:change.text,keywords:['reviewed cue'],createEntry:()=>{throw Error('Unexpected creation');}});
+    assert.deepEqual(saved.entries[5].key,['reviewed cue']);
+    assert.equal(saved.entries[5].constant,false);assert.equal(saved.entries[5].selective,true);
+    assert.equal(saved.entries[5].uid,5);assert.deepEqual(book,before);
+});
