@@ -260,3 +260,15 @@ test('explicit human approval preserves supplied prose with a missing result, ne
     assert.deepEqual(approved.events[0].messageIds,[0]);
     assert.deepEqual(approved.deferred[0].messageIds,[1]);
 });
+
+test('v6 ignores optional closure metadata while preserving invalid source range holds and their titles',()=>{
+    const raw={events:[
+        {title:'Valid',complete:true,segments:[[0,1]],scene:'She read it.',result:'It was read.',closure:{messageId:999,quote:'Wrong'}},
+        {title:'Wrong range',complete:true,segments:[[2,99]],scene:'Another event.',result:'It ended.'}
+    ]};
+    const plan=normalizeSingleSlothPlan(raw,[0,1,2],{relaxedQuality:true,checkClosure:false});
+    assert.equal(plan.events.length,1);
+    assert.equal(plan.events[0].closure,undefined);
+    assert.equal(plan.issues[0].title,'Wrong range');
+    assert.deepEqual(plan.events[0].messageIds,[0,1]);
+});

@@ -70,6 +70,7 @@ export function requiresSlothNexusEvidence(edit,nexus,policyVersion=1){
     // v5: ordinary new facts and additions use structural validation only.
     // Literal proof is reserved for changes that replace existing durable facts
     // or remove/change sensitive current-state information.
+    if(policyVersion>=6)return false;
     if(policyVersion===5){
         if(String(edit?.action||'').trim().toLowerCase()!=='replace_exact')return false;
         if(kind==='core'||kind==='lt')return true;

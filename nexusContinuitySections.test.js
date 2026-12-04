@@ -144,6 +144,6 @@ test('a cited completed current-state line can be retired without affecting adja
     assert.deepEqual(original,snapshot);
     assert.throws(()=>stageNexusEdits(original,[{...op,find:'letter remains unanswered'}],maker),
         /one whole/);
-    assert.throws(()=>stageNexusEdits(original,[{...op,supersession:'new_confirmed_information'}],maker),
-        /empty text/);
+    assert.doesNotThrow(()=>stageNexusEdits(original,[{...op,supersession:undefined,evidence:undefined}],maker));
+    assert.throws(()=>stageNexusEdits(original,[{...op,text:undefined}],maker),/empty text/);
 });

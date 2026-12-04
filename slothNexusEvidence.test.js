@@ -63,10 +63,10 @@ test('new sensitive failures remain pending independently and legacy drafts reta
 });
 test('evidence policy is stored before parsing and follows whole and partial recovery',()=>{
     const text=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
-    assert.match(text,/rememberPaidSlothDraft\(ref,draftBinding,raw,\{\s*\.\.\.\(partialReplay\?[\s\S]*?evidencePolicyVersion:5,nexusEditContract:'core-continuity-lt'\}/);
-    assert.match(text,/strictNexusEvidence:!manualApproval/);
-    assert.match(text,/evidencePolicyVersion:5/);
-    assert.match(text,/rememberPaidSlothDraft\(ref,draftBinding,rawDraft,\{[\s\S]*?evidencePolicyVersion:5/);
+    assert.match(text,/rememberPaidSlothDraft\(ref,draftBinding,raw,\{\s*\.\.\.\(partialReplay\?[\s\S]*?evidencePolicyVersion:6,nexusEditContract:'core-continuity-lt'\}/);
+    assert.doesNotMatch(text,/strictNexusEvidence:!manualApproval/);
+    assert.match(text,/evidencePolicyVersion:6/);
+    assert.match(text,/rememberPaidSlothDraft\(ref,draftBinding,rawDraft,\{[\s\S]*?evidencePolicyVersion:6/);
     assert.match(text,/originalRaw:previousDraft\.originalRaw\?\?previousDraft\.raw/);
     assert.match(text,/originalRaw:activeDraft\.originalRaw\?\?activeDraft\.raw/);
 });
@@ -110,8 +110,8 @@ test('stabilization preserves baseline writing guidance and narrows only the evi
     const text=readFileSync(new URL('./nexusCollectionAI.js',import.meta.url),'utf8');
     assert.match(text,/Core Memory stores durable operative rules, habits, wounds, boundaries, promises, secrets, lasting changes and concrete Recall Cues\.['"]/);
     assert.doesNotMatch(text,/Before finalizing each completed row|For each Nexus edit set risk to ordinary or sensitive/);
-    assert.match(text,/When replacing an existing Core or Anchor fact, retiring a Current Continuity line/);
-    assert.match(text,/Ordinary additions, new entries, and routine current-state updates need grounded content, not separate evidence citations/);
+    assert.doesNotMatch(text,/When replacing an existing Core or Anchor fact, retiring a Current Continuity line/);
+    assert.match(text,/Do not output separate evidence quotations or proof fields/);
 });
 
 test('v3 uses an existing LT title or changed claim even when the model omits or denies risk',()=>{
@@ -235,4 +235,21 @@ test('v5 reserves literal evidence for risky replacements, not new facts and rou
         assert.throws(()=>assertSlothNexusEvidence(edit,nexus,source,5),/needs one to three/);
     }
     assert.doesNotThrow(()=>assertSlothNexusEvidence({...core,evidence:[{messageId:4,quote:'agreed to be partners'}]},nexus,source,5));
+});
+
+test('v6 normal collection accepts valid Core, Anchor and Knowledge replacements regardless of proof, while retaining exact targets',()=>{
+    const text=readFileSync(new URL('./nexusCollectionAI.js',import.meta.url),'utf8');
+    const section=(a,b)=>text.slice(text.indexOf(a),text.indexOf(b,text.indexOf(a)));
+    const filter=vm.runInNewContext(section('function canonicalizeNewNexusTitles(','function parseStrictJSON(')+'\n'+
+        section('function readSlothNexusEdits(','async function reviewSlothSceneDrafts(')+'\nreadSlothNexusEdits',{
+        stageNexusEdits,slothEditSignature,assertSlothNexusEvidence,console:{warn(){}},
+    });
+    const anchor={kind:'lt',action:'replace_exact',uid:2,find:'She likes tea.',text:'She prefers coffee.',evidence:[{messageId:999,quote:'not a real quote'}]};
+    const bad={...ordinary,uid:99};
+    const result=filter({edits:[core,anchor,knowledge,bad]},{messages,nexus,evidencePolicyVersion:6,strictNexusEvidence:true});
+    assert.equal(result.edits.length,3);
+    assert.equal(result.pendingEdits.length,1);
+    assert.match(result.pendingIssues[0].reason,/ambiguous\/missing/);
+    assert.equal(result.pendingIssues[0].title,'UID 99');
+    assert.equal(requiresSlothNexusEvidence(core,nexus,6),false);
 });

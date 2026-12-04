@@ -273,12 +273,12 @@ function unwrapClosureQuote(quote, original) {
     return start>=0&&start===original.lastIndexOf(inner)?inner:'';
 }
 
-export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[],relaxedQuality=false}={}) {
+export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[],relaxedQuality=false,checkClosure=true}={}) {
     if (!record(raw)||!Array.isArray(sourceIds)||!sourceIds.length||
         sourceIds.some((id,i)=>!Number.isSafeInteger(id)||id<0||(i&&id<=sourceIds[i-1]))) {
         throw new Error('Invalid original collection source.');
     }
-    const originals=new Map(originalMessages.map(m=>[m.id,m.mes]));
+    const originals=checkClosure?new Map(originalMessages.map(m=>[m.id,m.mes])):null;
     const allowed=new Set(sourceIds);
     const events=[],deferred=[];
     let uncertain=raw.recoveryUncertain===true || !Array.isArray(raw.events) ||
@@ -297,20 +297,20 @@ export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[],rela
         const explicitlyOpen=row?.complete===false||text(row?.complete).toLowerCase()==='false';
         const result=text(row?.result);
         if (!complete||range.invalid||!result) {
-            if (complete) {
+            if (complete||(!checkClosure&&!explicitlyOpen)) {
                 invalidScenes++;
                 if(relaxedQuality)issues.push({type:'scene',row:i+1,
-                    reason:range.invalid?'Scene source range is invalid.':'Scene has no recorded outcome.',
+                    title:text(row?.title),reason:range.invalid?'Scene source range is invalid.':!result?'Scene has no recorded outcome.':'Scene completion is missing or invalid.',
                     segments:collectionRanges(range.ids)});
             }
             postpone(row,range,text(row?.reason)||'Unfinished or unverified incident.',explicitlyOpen);
             continue;
         }
         const title=(text(row.title)||result).slice(0,180);
-        const closure=row.closure;
+        const closure=checkClosure?row.closure:null;
         const quote=text(closure?.quote);
         let id=int(closure?.messageId);
-        const original=range.ids.includes(id)?originals.get(id):null;
+        const original=checkClosure&&range.ids.includes(id)?originals.get(id):null;
         let verbatim=quote&&findSlothSourceQuote(original,quote);
         // Repair a wrong ID only for a unique literal occurrence. Typography
         // normalization and extra delimiters apply only to the cited turn.
@@ -326,7 +326,7 @@ export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[],rela
         // A closure quotation is a writing aid, not a prerequisite for a
         // structurally usable Scene. Omit unmatched quotes in normal collection;
         // explicit open incidents and source-range checks still control coverage.
-        if(!relaxedQuality&&closure!=null&&originals.size&&!verbatim){
+        if(checkClosure&&!relaxedQuality&&closure!=null&&originals.size&&!verbatim){
             const reason='Closure quote does not match an original message inside this Scene range.';
             issues.push({type:'scene',row:i+1,reason,segments:collectionRanges(range.ids)});
             invalidScenes++;
@@ -353,6 +353,8 @@ export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[],rela
                 event.messageIds.some(id=>open.messageIds.includes(id)))));
         if (!conflicting) return true;
         invalidScenes++;
+        if(!checkClosure)issues.push({type:'scene',row:Number(event.id.slice(6)),title:event.title,
+            reason:'Conflicting completed and unfinished classification.',segments:event.segments});
         deferred.push({...event,reason:'Conflicting completed and unfinished classification.'});
         return false;
     });
@@ -430,7 +432,7 @@ export function buildSlothPendingDraft(raw,scenes,lockedCount,pendingEdits,issue
         events:(Array.isArray(raw.events)?raw.events:[]).filter((_,i)=>!saved.has(i+lockedCount)),
         deferred:raw.deferred??[],
         edits:pendingEdits??[],
-        ...(issues.length?{recoveryIssues:issues.map(({type,row,reason,segments})=>({type,row,reason,segments}))}:{}),
+        ...(issues.length?{recoveryIssues:issues.map(({type,row,title,reason,segments})=>({type,row,title,reason,segments}))}:{}),
         ...(raw.recoveryUncertain===true?{recoveryUncertain:true}:{}),
         ...(raw.recoveredIncompleteEdits===true?{recoveredIncompleteEdits:true}:{}),
     };
