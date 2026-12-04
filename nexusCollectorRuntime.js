@@ -221,7 +221,7 @@ async function choosePaidSlothDraft(record,binding,signal,{noSource=false,partia
         }catch{/* Advanced editor remains available. */}
     }
     const editor='<textarea class="text_pole" data-sloth-paid-draft style="width:100%;min-height:220px;white-space:pre-wrap">'+html(record.raw)+'</textarea>';
-    const optionalHelp=optional&&reusable?'<p>'+html(t('Review the proposed content. Save as written skips evidence checks only; source ranges, destinations and protected entries still need to be valid. Retry uses a new AI request. The latest pending response is replaced when a new collection response arrives.','STMemoryBooks_SlothPendingHelp'))+'</p>':'';
+    const optionalHelp=optional&&reusable?'<p>'+html(t('Review the proposed content. Save as written uses the retained response without an AI request; source ranges, destinations and protected entries still need to be valid. Retry uses a new AI request. The latest pending response is replaced when a new collection response arrives.','STMemoryBooks_SlothPendingHelp'))+'</p>':'';
     const editorMarkup=optional&&reusable?preview+optionalHelp+'<details><summary>JSON</summary>'+editor+'</details>':editor;
     const popup=markStmbPopup(new Popup(DOMPurify.sanitize('<div class="stmb-sloth-review stmb-sloth-long-review"><h3>'+html(title)+
         '</h3>'+(optional&&reusable?'':'<p>'+html(help)+'</p>')+originalRange+issueMarkup+editorMarkup+(typeof record.originalRaw==='string'?'<details><summary>'+
@@ -3026,7 +3026,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         } else if (partialReplay) {
             activeDraft=await rememberPaidSlothDraft(ref,draftBinding,rawDraft,{partial:partialReplay,
                 originalRaw:previousDraft.originalRaw??previousDraft.raw,
-                evidencePolicyVersion:5,
+                evidencePolicyVersion:6,
                 ...(previousDraft.nexusEditContract?{nexusEditContract:previousDraft.nexusEditContract}:{})},recoveryBaseline);
         } else if (previousDraft) {
             if (automatic) {
@@ -3051,7 +3051,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 if (typeof rawDraft==='string')
                     activeDraft=await rememberPaidSlothDraft(ref,draftBinding,rawDraft,{
                         originalRaw:previousDraft.originalRaw??previousDraft.raw,
-                        evidencePolicyVersion:5,
+                        evidencePolicyVersion:6,
                         ...(previousDraft.nexusEditContract?{nexusEditContract:previousDraft.nexusEditContract}:{})},recoveryBaseline);
             }
         }
@@ -3073,7 +3073,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         }
         // Record eligible collection chunks, not idle automatic threshold checks.
         collectionStartedAt=Date.now();
-        runMetric=createSlothCollectionRun({ids:currentChunk.map(message=>message.id),startedAt:collectionStartedAt,automatic:!!automatic,replayed:typeof rawDraft==='string',initial,partialSource,reviewSummaries,evidencePolicyVersion:5});
+        runMetric=createSlothCollectionRun({ids:currentChunk.map(message=>message.id),startedAt:collectionStartedAt,automatic:!!automatic,replayed:typeof rawDraft==='string',initial,partialSource,reviewSummaries,evidencePolicyVersion:6});
         if(presentResult&&onCancel){
             progressDialog=openSlothCollectionProgress(onCancel);
             reportProgress(t('Preparing','STMemoryBooks_SlothMiniPreparing'),{phase:0});
@@ -3096,14 +3096,14 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             messages:currentChunk,profile,settings,initial,characterContext,partialSource,signal,
             reviewSummaries,reviewProfile,verifyOrigin:checkBeforeSave,rawDraft,onRequestMetric,oneTimeRequest,recoveryRetry,
             onPhase:(source,key)=>showProgress(source,key),
-            strictNexusEvidence:!manualApproval,manualApproval,
-            evidencePolicyVersion:5,
+            manualApproval,
+            evidencePolicyVersion:6,
             legacyNpcEdits:typeof rawDraft==='string'&&!activeDraft?.nexusEditContract,
             lockedScenes:partialReplay?.lockedScenes??[],committedEdits:partialReplay?.committedEdits??[],
             onDraft:async raw=>{
                 activeDraft=await rememberPaidSlothDraft(ref,draftBinding,raw,{
                     ...(partialReplay?{partial:partialReplay,originalRaw:previousDraft.originalRaw??previousDraft.raw}:{}),
-                    evidencePolicyVersion:5,nexusEditContract:'core-continuity-lt'},recoveryBaseline);
+                    evidencePolicyVersion:6,nexusEditContract:'core-continuity-lt'},recoveryBaseline);
                 requireDurableSlothDraft(ref,activeDraft);
             }});
         checkBeforeSave();
@@ -3150,7 +3150,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                     ...(activeDraft.partial?{partial:activeDraft.partial}:{}),
                     ...(qualityPending?{optionalReview:true}:{}),
                     originalRaw:activeDraft.originalRaw??activeDraft.raw,
-                    evidencePolicyVersion:5,
+                    evidencePolicyVersion:6,
                     ...(activeDraft.nexusEditContract?{nexusEditContract:activeDraft.nexusEditContract}:{})},
                     slothRecoveryStore.revisionFor(key,activeDraft));
             }
@@ -3259,7 +3259,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 lockedScenes:scenes,committedEdits:collection.committedEdits??[]};
             activeDraft=await rememberPaidSlothDraft(ref,draftBinding,JSON.stringify(collection.pendingDraft,null,2),
                 {partial,...(optionalReview?{optionalReview:true}:{}),originalRaw:activeDraft.originalRaw??activeDraft.raw,
-                    evidencePolicyVersion:5,
+                    evidencePolicyVersion:6,
                     ...(activeDraft.nexusEditContract?{nexusEditContract:activeDraft.nexusEditContract}:{})},
                 slothRecoveryStore.revisionFor(key,activeDraft));
             return !slothPaidDrafts.has(key);

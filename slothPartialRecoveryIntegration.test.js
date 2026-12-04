@@ -32,7 +32,7 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
     timeline:'Unknown',scene:'The letter was delivered.',result:'The letter arrived.',keywords:['letter']});
 
 function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
-    failUpload=false,failRead=false,legacyDraft=false,importantLt=false,cancelRange=false,hideAfter=true,keepRecent=0,
+    failUpload=false,failRead=false,legacyDraft=false,importantLt=false,invalidSpan=false,cancelRange=false,hideAfter=true,keepRecent=0,
     oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,cancelAfterRetention=null,newRecovery=false,failNewRecovery=false,retainPartial=true,badClosure=false,noComplete=false,unchangedRecovery=false,acceptPending=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
@@ -47,7 +47,7 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
     const confirmedRanges=[];
     const logs=[],stats=[],prompts=[],results=[];
     const good={kind:'lt',action:'append',uid:1,text:'The gate was closed.'};
-    const bad=importantLt?{kind:'lt',action:'replace_exact',uid:2,find:'The letter was expected.',text:'The letter was promised.',risk:'ordinary'}:{kind:'lt',action:'append',uid:99,text:'The letter arrived.'};
+    const bad=importantLt?{kind:'lt',action:'replace_exact',uid:2,find:invalidSpan?'Missing old text.':'The letter was expected.',text:'The letter was promised.',risk:'ordinary'}:{kind:'lt',action:'append',uid:99,text:'The letter arrived.'};
     const response={events:[row([0,1]),...(brokenScene?[row([2,99],'The second letter')]:openTail?[{complete:false,segments:[2,3],reason:'Unfinished'}]:[])],edits:[good,bad]};
     if(badClosure)response.events[0].closure={messageId:1,quote:'Not a real quotation.'};
     if(noComplete){response.events=[{complete:false,segments:[0,1],reason:'Unfinished'}];response.edits=[bad];}
@@ -75,7 +75,7 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
             calls++;if(editOnResponse)diskChat.at(-1).mes='External edit during model request.';
             if(failModel||(failNewRecovery&&calls===2))throw new Error('Synthetic provider HTTP 503');
             const repaired=newRecovery&&calls>1?{...response,edits:[good,importantLt?
-                {...bad,text:'The letter was received.',evidence:[{messageId:1,quote:'Original 1'}]}:{...bad,uid:2}]}:response;
+                {...bad,find:'The letter was expected.',text:'The letter was received.',evidence:[{messageId:1,quote:'Original 1'}]}:{...bad,uid:2}]}:response;
             const raw=JSON.stringify(repaired);
             // Partial-recovery fixtures use a genuinely truncated Nexus tail,
             // not a harmless invalid UID as a mandatory recovery trigger.
@@ -153,7 +153,7 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
             delete pending.recoveredIncompleteEdits;
             assert.deepEqual(pending.edits,[bad]);
             assert.ok(!pending.events.some(e=>e.title==='The letter'));
-            pending.edits=importantLt?[{...bad,text:'The letter was received.',evidence:[{messageId:1,quote:'Original 1'}]}]:[{...bad,uid:2}];
+            pending.edits=importantLt?[{...bad,find:'The letter was expected.',text:'The letter was received.',evidence:[{messageId:1,quote:'Original 1'}]}]:[{...bad,uid:2}];
             if(brokenScene)pending.events[0].segments=[2,3];
             return {raw:JSON.stringify(pending)};
         },
@@ -356,14 +356,14 @@ test('collection statistics distinguish verified writes, held rows and replay wi
 });
 
 test('damaged response with a protected LT replacement retains original and previously saved Scene across a new session',async()=>{
-    const h=harness({importantLt:true});
+    const h=harness({importantLt:true,invalidSpan:true});
     const first=await h.run();
     assert.equal(first.saved,true);assert.equal(first.skippedNexusEdits,2);
-    assert.equal(h.recoveryRecord.evidencePolicyVersion,5);
+    assert.equal(h.recoveryRecord.evidencePolicyVersion,6);
     assert.equal(h.books.N.entries[2].content,'The letter was expected.');
     assert.match(h.recoveryRecord.originalRaw,/The letter was promised/);
-    assert.match(JSON.stringify(h.recoveryRecord.raw),/needs one to three/);
-    assert.equal(h.stats[0].evidencePolicyVersion,5);
+    assert.match(JSON.stringify(h.recoveryRecord.raw),/does not match uniquely/);
+    assert.equal(h.stats[0].evidencePolicyVersion,6);
     const memory=clone(h.books.M);
     const second=await h.run();
     assert.equal(second.saved,true);assert.equal(second.skippedNexusEdits,0);
@@ -371,7 +371,7 @@ test('damaged response with a protected LT replacement retains original and prev
     assert.deepEqual(h.books.M,memory);
     assert.equal(h.books.N.entries[2].content,'The letter was received.');
     assert.equal(h.recoveryRecord,null);
-    assert.equal(h.stats[1].evidencePolicyVersion,5);
+    assert.equal(h.stats[1].evidencePolicyVersion,6);
     assert.equal(h.stats[1].groups.collection.requests,0);
 });
 
@@ -444,7 +444,7 @@ test('automatic collection never hides when its saved receipt cannot be verified
 });
 
 test('new paid partial recovery confirms original input, keeps frozen Scenes and repairs an earlier Nexus edit',async()=>{
-    const h=harness({openTail:true,newRecovery:true,importantLt:true});
+    const h=harness({openTail:true,newRecovery:true,importantLt:true,invalidSpan:true});
     await h.run();
     const memory=clone(h.books.M);
     assert.ok(h.recoveryRecord.partial);
@@ -499,14 +499,13 @@ test('readable collection skips a bad Nexus edit and saves a usable Scene withou
     assert.deepEqual(h.markers.slothCollection.savedRanges,[[0,1]]);
     assert.equal(h.books.N.entries[2].content,'The letter was expected.');
 });
-test('risky unproven replacement is skipped rather than blocking the whole collection',async()=>{
+test('valid targeted replacement is saved without quotations in one ordinary request',async()=>{
     const h=harness({retainPartial:false,importantLt:true});
     const result=await h.run({presentResult:true});
     assert.equal(result.saved,true);
-    assert.equal(result.skippedNexusEdits,1);
-    assert.equal(h.books.N.entries[2].content,'The letter was expected.');
-    assert.equal(h.results[0].recovery,false);
-    assert.equal(h.recoveryRecord.optionalReview,true);
+    assert.equal(result.skippedNexusEdits,0);
+    assert.equal(h.recoveryRecord,null);
+    assert.equal(h.books.N.entries[2].content,'The letter was promised.');
     assert.equal(h.calls,1);
 });
 test('readable output with no usable Scene or Nexus change is a normal empty result',async()=>{
@@ -532,22 +531,21 @@ test('a previously retained v4 quality-only hold can be reprocessed unchanged wi
     assert.deepEqual(h.books.M,memory);
     assert.equal(h.results.at(-1).recovery,false);
     assert.equal(h.recoveryRecord.optionalReview,true);
-    assert.equal(h.stats.at(-1).evidencePolicyVersion,5);
+    assert.equal(h.stats.at(-1).evidencePolicyVersion,6);
 });
 
-test('optional pending approval saves a valid targeted replacement without another AI request',async()=>{
-    const h=harness({retainPartial:false,importantLt:true,acceptPending:true});
+test('a locally corrected pending target saves without another AI request',async()=>{
+    const h=harness({retainPartial:false,importantLt:true,invalidSpan:true});
     await h.run({presentResult:true});
     assert.equal(h.recoveryRecord.optionalReview,true);
     assert.equal(h.results[0].pendingReview,true);
-    assert.equal(h.results[0].recovery,false);
     const memory=clone(h.books.M);
     const result=await h.run({presentResult:true,recoveryOnly:true});
     assert.equal(result.saved,true);
     assert.equal(h.calls,1);
     assert.equal(h.dialogs,1);
     assert.deepEqual(h.books.M,memory);
-    assert.equal(h.books.N.entries[2].content,'The letter was promised.');
+    assert.equal(h.books.N.entries[2].content,'The letter was received.');
     assert.equal(h.recoveryRecord,null);
 });
 test('human approval cannot bypass an invalid target UID',async()=>{
@@ -561,7 +559,7 @@ test('human approval cannot bypass an invalid target UID',async()=>{
     assert.equal(h.results.at(-1).pendingReview,true);
 });
 test('pending review can explicitly retry its original input without duplicating saved Scenes',async()=>{
-    const h=harness({retainPartial:false,importantLt:true,newRecovery:true});
+    const h=harness({retainPartial:false,importantLt:true,invalidSpan:true,newRecovery:true});
     await h.run({presentResult:true});
     const memory=clone(h.books.M);
     assert.equal(h.recoveryRecord.optionalReview,true);

@@ -444,7 +444,7 @@ Apply the checked revisions directly, without a separate backup download or fina
 
 - Only supported active Nexus, Memory and linked NPC records are analyzed.<br />Protected, disabled, special and archived records and original chat messages are excluded.
 - Uses the Memory Workshop AI (collection AI if not specified).<br />Input limits or save conflicts may restrict the operation.<br />There is no guarantee that every related memory will be found.
-- Unrelated memories, keywords and activation settings stay intact.<br />Approved canon preserved in Core is protected from ordinary collection overwrites.
+- Unrelated memories, keywords and activation settings stay intact.<br />Revised memories are ordinary memories and can evolve with new events. Undo remains available for the latest revision.
 - Works without Jev.<br />Original chat and memories outside the analysis scope are not changed.
 
 </details>
@@ -552,7 +552,7 @@ The latest 30 collection records are kept in the current browser. (These are mem
 - Clear local statistics deletes only this browser's statistics.<br />Memories, settings and recovery records stay intact. No original chat text or credentials are stored in statistics.
 - You can distinguish collection, summary review and Side Prompt requests.
 - Recognizable response formatting is repaired without another AI request. Valid memories save first; remaining invalid items are retained in the latest optional pending response.<br />Open the result or recent collection result to review, save as written (no AI call, valid source and destination required), or retry pending items with a new AI request. A new collection response replaces the latest pending record; normal collection is not blocked.
-- Normal Nexus additions and new entries use structural checks.<br />Replacing existing Core/Anchor facts, retiring Continuity lines or changing existing Knowledge Boundaries statements requires source evidence. An unmatched optional Scene closure quote does not block a usable Scene.
+- Collection checks source ranges, exact stored-text targets and data integrity. The model judges story facts; literal proof quotations are not required for Scene or Nexus changes.
 - UID, book roles, duplicate, section, source range, concurrent modification, save and recovery checks remain in place.<br />Both books are not guaranteed to save or cancel together.<br />Keep separate backups.
 
 </details>
@@ -972,7 +972,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 
 - 활성 Nexus / Memory / 연결된 NPC 기록 중 지원 대상만 분석합니다.<br />보호된 기록, 비활성 기록, 특수 기록, 아카이브와 채팅 원문은 제외합니다.
 - 기억 정비소 AI(미지정 시 수집 AI)를 사용합니다.<br />입력 한도나 저장 충돌 등으로 작업이 제한될 수 있어요.<br />모든 관련 기억을 찾는다는 보장은 없습니다.
-- 원문과 관련 없는 기억, 키워드, 활성화 설정은 유지합니다. Core에 보존한 승인 설정은 일반 수집의 덮어쓰기로부터 보호됩니다.
+- 원문과 관련 없는 기억, 키워드, 활성화 설정은 유지합니다. 수정한 기억은 일반 기억과 동일하며 새 사건에 따라 갱신될 수 있어요. 최근 수정의 되돌리기는 유지됩니다.
 - Jev 없이도 사용할 수 있습니다.<br />원래 채팅과 분석 대상 밖의 기억은 수정하지 않습니다.
 </details>
 
@@ -1062,7 +1062,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 - 로컬 통계 삭제는 이 브라우저의 통계만 삭제합니다.<br />기억, 설정, 복구 기록은 유지되고 통계에 채팅 본문이나 인증정보를 저장하지 않습니다.
 - 기억 수집, 요약 검증, 사이드 프롬프트 요청을 구분해 볼 수 있어요.
 - 알아볼 수 있는 양식 오류는 AI 재호출 없이 보정합니다. 저장 가능한 기억은 먼저 저장하고 남은 항목은 최신 보류 응답으로 유지합니다.<br />수집 결과/최근 수집 결과에서 보류 항목을 확인하고 그대로 저장(AI 호출 없음, 유효한 원문·대상 필요)하거나 다시 수집할 수 있습니다. 새 수집 응답이 오면 최신 보류 응답이 대체되며 일반 수집을 막지 않습니다.
-- 일반 Nexus 추가 및 신규 기억은 구조를 검사합니다.<br />기존 Core/Anchor 교체, Continuity 줄 삭제나 기존 지식 경계 변경에는 원문 근거가 필요합니다. Scene의 선택적 종료 인용이 맞지 않아도 정상 본문은 저장할 수 있어요.
+- 수집은 원문 범위, 정확한 저장 대상과 데이터 구조를 확인합니다. 기억 내용은 AI가 판단하며 Scene이나 Nexus 변경에 별도 인용 근거를 요구하지 않아요.
 - UID, 책 역할, 중복, 섹션, 원문 범위, 동시 수정, 저장 및 복구 검증은 유지됩니다.<br />두 책이 반드시 함께 저장되거나 함께 취소되는 것은 아닙니다.<br />별도 백업을 권장합니다.
 </details>
 

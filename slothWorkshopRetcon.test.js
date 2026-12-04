@@ -26,7 +26,7 @@ test('revision uses managed active inventory and preserves unrelated fields',()=
     assert.deepEqual(staged[0].staged.entries[2],original[0].original.entries[2]);
     assert.equal(staged[1].staged.entries[0].STMB_slothSourceStart,2);
     assert.equal(staged[1].staged.entries[0].constant,true);
-    assert.deepEqual(staged[1].staged.entries[0].STMB_slothRetcon,{version:1});
+    assert.equal(staged[1].staged.entries[0].STMB_slothRetcon,undefined);
     const backup=makeSlothRetconBackup(staged,story);
     const current=staged.map(s=>({...s,original:s.staged}));
     assert.deepEqual(stageSlothRetconRestore(backup,current,story,ref).map(s=>s.staged),original.map(s=>s.original));
@@ -52,13 +52,13 @@ test('inline scene headings and managed book ownership survive a revision',()=>{
     states[0].original.extensions.stmbNexusSetup.avatar=ref.avatarUrl;
     assert.equal(buildSlothRetconCatalog(states,story,ref).entries.length,3);
 });
-test('an explicit new canon is part of the same reviewed Core change and never a detached write',()=>{
+test('revision keeps requested facts as ordinary text and does not append an extra legacy canon field',()=>{
     const states=fixture(),catalog=buildSlothRetconCatalog(states,story,ref);
     const raw={edits:[edit('e1','They visited the coast.','')],canon:{id:'e1',fact:'They never visited the coast together.'}};
     const changes=validateSlothRetcon(catalog,raw);
-    assert.equal(changes[0].after,'They share a studio.\n\nThey never visited the coast together.');
-    assert.throws(()=>validateSlothRetcon(catalog,{...raw,canon:{...raw.canon,id:'e2'}}),/canon/);
-    assert.throws(()=>validateSlothRetcon(catalog,{...raw,canon:{...raw.canon,fact:'{{user}}'}}),/canon/);
+    assert.equal(changes[0].after,'They share a studio. ');
+    assert.equal(changes[0].canonFact,undefined);
+    assert.equal(stageSlothRetcon(states,catalog,changes,['e1'])[0].staged.entries[0].STMB_slothRetcon,undefined);
     assert.equal(states[0].original.entries[0].content,'They share a studio. They visited the coast.');
 });
 test('shared exact NPC migration copies must be revised together',()=>{
@@ -94,4 +94,18 @@ test('revision protects a book assigned to another character while allowing the 
     delete settings.nexusChatRoleOverrides.foreign;
     settings.nexusCharacterRoles['other.png']={nexus:names[0]};
     assert.equal(hasForeignSlothRetconRole(settings,avatar,names),true);
+});
+
+test('old marked entries are ordinary on new revision and legacy backups remain restorable',()=>{
+    const states=fixture(),c=buildSlothRetconCatalog(states,story,ref);
+    const changes=validateSlothRetcon(c,{edits:[edit('e1','visited the coast','visited the hills')]});
+    const staged=stageSlothRetcon(states,c,changes,['e1']);
+    staged[0].staged.entries[0].STMB_slothRetcon={version:1};
+    const current=[{...staged[0],original:staged[0].staged},states[1]];
+    const legacyBackup=makeSlothRetconBackup(staged,story);
+    assert.deepEqual(stageSlothRetconRestore(legacyBackup,current,story,ref)[0].staged,states[0].original);
+    const c2=buildSlothRetconCatalog(current,story,ref);
+    const next=validateSlothRetcon(c2,{edits:[edit('e1','visited the hills','visited the park')]});
+    const revised=stageSlothRetcon(current,c2,next,['e1']);
+    assert.equal(revised[0].staged.entries[0].STMB_slothRetcon,undefined);
 });

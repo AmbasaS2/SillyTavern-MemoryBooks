@@ -233,12 +233,29 @@ export function openSlothCollectionProgress(cancel) {
     };
 }
 
+function localizedSlothIssue(reason) {
+    const rules=[
+        [/^Scene source range is invalid\./,'Range','The original message range is invalid.'],
+        [/^Scene (?:has no recorded outcome|body or outcome is missing or invalid|completion is missing or invalid)\./,'Scene','The memory body, outcome or completion field is missing or invalid.'],
+        [/^Conflicting completed and unfinished classification\./,'Conflict','The same incident is marked both complete and unfinished.'],
+        [/^Nexus (?:UID .*ambiguous\/missing|edit needs existing numeric UID)/,'Target','The target lorebook entry is missing or ambiguous.'],
+        [/^Nexus exact text does not match uniquely:/,'Span','The existing text to replace could not be located uniquely.'],
+        [/^Special\/disabled Nexus entry cannot be edited\./,'Protected','The destination is a protected or disabled entry.'],
+        [/^Historical source slice cannot change live continuity\./,'Historical','An older source range cannot change the live continuity.'],
+        [/^Nexus UID does not match the requested role:/,'Role','The target does not match the requested memory role.'],
+        [/^(?:Invalid or oversized Nexus edits array|Nexus edit has empty text|Invalid Nexus entry kind|Invalid Nexus edit action)/,'Format','The proposed edit has a missing or invalid field.'],
+    ];
+    const known=rules.find(([pattern])=>pattern.test(reason));
+    return known?tr('SlothIssue'+known[1],known[2]):reason;
+}
 export function renderSlothRecoveryIssues(issues) {
     if(!Array.isArray(issues)||!issues.length)return '';
     const rows=issues.slice(0,80).map(issue=>{
         const row=Number.isSafeInteger(issue?.row)?' #'+issue.row:'';
         const kind=issue?.type==='scene'?label('Scenes','New Scenes'):label('NexusChanges','Nexus changes');
-        return '<li><strong>'+html(kind+row)+'</strong> · '+html(String(issue?.reason??'').slice(0,500))+'</li>';
+        const title=typeof issue?.title==='string'&&issue.title.trim()?' · '+issue.title.slice(0,180):'';
+        const reason=String(issue?.reason??'');
+        return '<li><strong>'+html(kind+row+title)+'</strong> · '+html(localizedSlothIssue(reason).slice(0,500))+'</li>';
     }).join('');
     return '<details><summary>'+html(tr('SlothRecoveryIssueTitle','Validation details'))+' ('+html(String(issues.length))+')</summary><ul>'+rows+'</ul></details>';
 }

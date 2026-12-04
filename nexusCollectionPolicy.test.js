@@ -407,14 +407,13 @@ test('Anchor and historical LT titles share the same role, identity and recall c
   assert.equal(slothDisplayAnchorTitle('SALT - Food'),'SALT - Food');
 });
 
-test('ordinary Nexus writes preserve the exact approved canon line and allow other updates', () => {
+test('ordinary Nexus writes update a previously revised fact and lazily remove its inert marker', () => {
     const fact = 'The silver gate has never been opened.';
     const book = { entries: { 0: { uid: 0, comment: 'Core Memory',
         content: 'The ledger is in the tower.\n\n'+fact, STMB_slothRetcon: { version: 1, canonFact: fact } } } };
     const op = { kind: 'core', action: 'replace_exact', uid: 0 };
-    assert.throws(() => stageNexusEdits(book, [{ ...op, find: fact, text: 'I recall opening the gate.' }], maker),
-        { code: 'STMB_SLOTH_WORKSHOP_CANON' });
-    const { staged } = stageNexusEdits(book, [{ ...op, find: 'in the tower', text: 'in the archive' }], maker);
-    assert.equal(staged.entries[0].content, 'The ledger is in the archive.\n\n'+fact);
-    assert.deepEqual(staged.entries[0].STMB_slothRetcon, book.entries[0].STMB_slothRetcon);
+    const {staged}=stageNexusEdits(book,[{...op,find:fact,text:'The gate is open.'}],maker);
+    assert.equal(staged.entries[0].content,'The ledger is in the tower.\n\nThe gate is open.');
+    assert.equal(staged.entries[0].STMB_slothRetcon,undefined);
+    assert.equal(book.entries[0].STMB_slothRetcon.canonFact,fact);
 });

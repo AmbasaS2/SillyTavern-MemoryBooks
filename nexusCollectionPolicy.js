@@ -5,7 +5,6 @@
 import { isCompletedSceneEntry, planNexusSceneRotation, sceneNumberFromTitle } from './nexusSceneRotation.js';
 import { appendContinuitySection, guardContinuityChange, legacyContinuitySectionStart,
     guardNewContinuityContent } from './nexusContinuitySections.js';
-import { isAllowedContinuityRetirement } from './nexusEditEvidence.js';
 import { classifyNexusLegacyTitle } from './nexusLegacyMigration.js';
 import { stableHashString } from './clipReviewPolicy.js';
 
@@ -440,7 +439,7 @@ export function stageNexusEdits(original, edits, createEntry, {detailRecallMode=
         const before = coreBoundary < 0 ? body : body.slice(0, coreBoundary);
         const remainder = coreBoundary < 0 ? '' : body.slice(coreBoundary);
         const text=str(op.text);
-        const retirement=isAllowedContinuityRetirement(op);
+        const retirement=kind==='continuity'&&action==='replace_exact'&&op.text==='';
         requireThat(text||retirement,'Nexus edit has empty text.');
         if(action!=='replace_exact')requireThat(!originalText.includes(text),
             'Nexus addition already exists; refusing a repeated append.');
@@ -452,7 +451,7 @@ export function stageNexusEdits(original, edits, createEntry, {detailRecallMode=
                 const start=before.indexOf(find), end=start+find.length;
                 requireThat(!/[\r\n]/.test(find) && (start===0||before[start-1]==='\n') &&
                     (end===before.length||/^[\r\n]/.test(before.slice(end))),
-                    'Clean up only one whole, explicitly ended Continuity line at a time.');
+                    'Clean up only one whole Continuity line at a time.');
             }
             after=before.replace(find,()=>text);
         }else if(action==='append_section'){
@@ -467,14 +466,9 @@ export function stageNexusEdits(original, edits, createEntry, {detailRecallMode=
         if (coreBoundary >= 0) requireThat(legacyContinuitySectionStart(after) < 0,
             'A Core update cannot introduce a current-state section.');
         const nextContent=after+remainder+footer;
-        const canon=entry.STMB_slothRetcon?.version===1?entry.STMB_slothRetcon.canonFact:undefined;
-        if(typeof canon==='string'&&canon&&originalText.split(/\r?\n/u).some(line=>line.trim()===canon)&&
-            !nextContent.split(/\r?\n/u).some(line=>line.trim()===canon)){
-            const error=new Error('Collection cannot replace a canon statement approved in the Workshop.');
-            error.code='STMB_SLOTH_WORKSHOP_CANON';
-            throw error;
-        }
         entry.content=nextContent;
+        // Legacy Workshop markers are inert; remove on an actual touched entry only.
+        delete entry.STMB_slothRetcon;
         requireThat(entry.content!==originalText,'Nexus edit made no change; refusing a no-op save.');
         changes.push({action,kind,title,uid,before:originalText,after:entry.content});
     }
