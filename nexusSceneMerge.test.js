@@ -78,18 +78,18 @@ test('new scene can be appended after a reviewed merge without reactivating arch
     assert.equal(after.staged.entries[12].content,merged.entries[12].content);
     assert.deepEqual(after.staged.entries[25].STMB_sourceRanges,[[0,3],[9,10],[15,16]]);
 });
-test('source overlaps, different chats and missing provenance block merge',()=>{
+test('overlapping sources are allowed; different chats and missing provenance block merge',()=>{
     const unrelated=example();
     unrelated.entries[25].STMB_chatId='other-AU';
     assert.throws(()=>inspectNexusSceneMerge(unrelated,[10,25]),/different chat/);
     const overlap=example();overlap.entries[25].STMB_sourceRanges=[[3,5]];
-    assert.throws(()=>inspectNexusSceneMerge(overlap,[10,25]),/share source/);
+    assert.deepEqual(inspectNexusSceneMerge(overlap,[10,25]).sourceRanges,[[0,5]]);
     const overlapOther=example();overlapOther.entries[12].STMB_sourceRanges=[[3,8]];
-    assert.throws(()=>inspectNexusSceneMerge(overlapOther,[10,25]),/Other Scene UID 12/);
+    assert.deepEqual(inspectNexusSceneMerge(overlapOther,[10,25]).sourceRanges,[[0,3],[9,10],[15,16]]);
     const absent=example();delete absent.entries[25].STMB_sourceRanges;
     assert.throws(()=>inspectNexusSceneMerge(absent,[10,25]),/no verifiable source/);
     const ambiguous=example();ambiguous.entries[25].STMB_sourceRanges=[[10,11],[11,12]];
-    assert.throws(()=>inspectNexusSceneMerge(ambiguous,[10,25]),/overlapping/);
+    assert.deepEqual(inspectNexusSceneMerge(ambiguous,[10,25]).sourceRanges,[[0,3],[10,12]]);
 });
 test('reference, special outlet, STLO roots and disabled sources fail before writes',()=>{
     for(const field of ['STMB_canonicalEntryUid','disabledBySummaryId',
@@ -106,11 +106,16 @@ test('reference, special outlet, STLO roots and disabled sources fail before wri
     const unnumbered=example();unnumbered.entries[10].comment='Unnumbered Scene';
     assert.throws(()=>inspectNexusSceneMerge(unnumbered,[10,25]),/unnumbered/);
 });
-test('missing causal review, incomplete result and malformed selection do not stage',()=>{
+test('only actual reviewed source and nonempty body are required; harmless heading and title variation is normalized',()=>{
     assert.throws(()=>stageNexusSceneMerge(example(),{...review,sameCausalIncident:false}),/causal reason/);
-    assert.throws(()=>stageNexusSceneMerge(example(),{...review,content:'**Scene**\nUnfinished'}),/completed Result/);
+    assert.throws(()=>stageNexusSceneMerge(example(),{...review,content:' '}),/nonempty/);
+    const repaired=stageNexusSceneMerge(example(),{...review,content:'The characters resolved the disagreement.',title:'001 - New title',keywords:null});
+    assert.equal(repaired.proposedMemory.entries[25].comment,'003 - New title');
+    assert.match(repaired.proposedMemory.entries[25].content,/The characters resolved the disagreement\./);
+    assert.match(repaired.proposedMemory.entries[25].content,/No separate result supplied\./);
+    assert.deepEqual(repaired.proposedMemory.entries[25].key,['actor-10','actor-25']);
     assert.throws(()=>stageNexusSceneMerge(example(),{...review,sourceUids:[10,10]}),/different/);
-    assert.throws(()=>stageNexusSceneMerge(example(),{...review,title:'001 - duplicate'}),/unnumbered event/);
+    assert.equal(stageNexusSceneMerge(example(),{...review,title:'001 - duplicate'}).proposedMemory.entries[25].comment,'003 - duplicate');
 });
 test('tampered merged history or reenabled archived source fails closed',()=>{
     const pristine=stageNexusSceneMerge(example(),review).proposedMemory;
@@ -186,5 +191,12 @@ test('modern contextual overlap does not claim another Scene’s collected messa
     const out=stageNexusSceneMerge(source,review).proposedMemory.entries;
     assert.deepEqual(out[25].STMB_collectedRanges,[[0,3],[9,10],[15,16]]);
     const bad=structuredClone(source);bad.entries[10].STMB_collectedRanges=[[0,4]];
-    assert.throws(()=>inspectNexusSceneMerge(bad,[10,25]),/shares source/);
+    assert.deepEqual(stageNexusSceneMerge(bad,review).proposedMemory.entries[25].STMB_collectedRanges,[[0,4],[9,10],[15,16]]);
+    assert.deepEqual(stageNexusSceneMerge(bad,review).proposedMemory.entries[12].STMB_collectedRanges,[[4,8]]);
+});
+
+test('unrelated unformatted records do not prevent merging valid sources and are left byte-for-byte unchanged',()=>{
+    const b=example();b.entries[99]={uid:99,comment:'Old note',content:'Unrelated text.',disable:false};
+    const result=stageNexusSceneMerge(b,review);
+    assert.deepEqual(result.proposedMemory.entries[99],b.entries[99]);
 });

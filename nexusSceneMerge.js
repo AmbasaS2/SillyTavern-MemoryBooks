@@ -4,8 +4,8 @@
 // This module NEVER writes a World Info file or calls a model.
 
 import { isCompletedSceneEntry, sceneNumberFromTitle,
-    planNexusSceneRotation } from './nexusSceneRotation.js';
-import { SPLIT_ARCHIVE, SPLIT_FROM } from './nexusSceneSplitArchives.js';
+    planNexusSceneRotation,normalizeWorkshopSceneBody,workshopSceneTitle } from './nexusSceneRotation.js';
+import { SPLIT_ARCHIVE, SPLIT_FROM, unionSceneRanges } from './nexusSceneSplitArchives.js';
 import { hasRecognizedNexusStloSettings } from './nexusStloSettings.js';
 
 const mergeField = 'STMB_slothSceneMerge';
@@ -33,63 +33,34 @@ export function entryRanges(entry) {
             entry.STMB_end === raw[0]?.[1],
             'Scene UID ' + entry.uid + ' has conflicting legacy source boundaries.');
     }
-    const output = raw.map(pair => {
-        assert(Array.isArray(pair) && pair.length === 2 &&
-            pair.every(Number.isSafeInteger) && pair[0] >= 0 && pair[1] >= pair[0],
-            'Scene UID ' + entry.uid + ' has invalid source ranges.');
-        return [...pair];
-    }).sort((a, b) => a[0] - b[0]);
-    for (let i = 1; i < output.length; i++) {
-        assert(output[i][0] > output[i - 1][1],
-            'Scene UID ' + entry.uid + ' contains overlapping source ranges.');
-    }
-    return output;
+    return unionSceneRanges(raw);
 }
 
-// New collectors separate contextual references from actual coverage. Only
-// explicit, non-overlapping coverage can justify overlapping source references.
+// Keep actual collected coverage separate from contextual references.
+// Multiple memories may share either; coverage is a union, not ownership.
 export function verifiedOwnedRanges(entry){
     const references=entryRanges(entry),owned=entry.STMB_collectedRanges;
     assert(Array.isArray(owned),'Missing explicit collected ranges.');
-    const sorted=owned.map(pair=>{
-        assert(Array.isArray(pair)&&pair.length===2&&pair.every(Number.isSafeInteger)&&pair[0]>=0&&pair[0]<=pair[1]&&
-            references.some(([a,b])=>a<=pair[0]&&pair[1]<=b),'Invalid collected ranges.');
-        return [...pair];
-    }).sort((a,b)=>a[0]-b[0]);
-    for(let i=1;i<sorted.length;i++)assert(sorted[i][0]>sorted[i-1][1],'Overlapping collected ranges.');
+    const sorted=unionSceneRanges(owned);
+    for(const pair of sorted)assert(references.some(([a,b])=>a<=pair[0]&&pair[1]<=b),'Invalid collected ranges.');
     return sorted;
-}
-
-function flattenRanges(items,allowShared=false) {
-    const result = items.flat().sort((a, b) => a[0] - b[0]);
-    const merged = [];
-    for (const pair of result) {
-        const prev = merged.at(-1);
-        assert(allowShared || !prev || pair[0] > prev[1], 'Selected Scenes share source messages. Merge blocked.');
-        if (prev && pair[0] <= prev[1] + 1) prev[1] = Math.max(prev[1],pair[1]);
-        else merged.push([...pair]);
-    }
-    return merged;
 }
 
 function validateBook(memory) {
     assert(record(memory?.entries), 'Memory World Info entries are missing.');
     assert(hasRecognizedNexusStloSettings(memory.stlo),
         'Memory has STLO root metadata; UID/ordering references need manual review.');
-    const uidSet = new Set(), numberSet = new Set();
+    const uidSet = new Set();
     for (const entry of Object.values(memory.entries)) {
-        const uid = entry?.uid, number = sceneNumberFromTitle(entry?.comment);
+        const uid = entry?.uid;
         assert(safeUid(uid) && !uidSet.has(uid), 'Memory has missing or duplicate UIDs.');
-        assert(number !== null && !numberSet.has(number) && isCompletedSceneEntry(entry),
-            'Memory has an unnumbered, duplicate or incomplete Scene.');
         assert(!references.some(field => present(entry[field])) &&
             !present(entry.outletName) && Number(entry.position) !== 7 &&
             !present(entry.group),
             'Memory contains a Scene with unresolved canonical, STLO, group or Outlet references.');
         uidSet.add(uid);
-        numberSet.add(number);
     }
-    planNexusSceneRotation(memory);
+    planNexusSceneRotation(memory,{collection:true});
     return [...Object.values(memory.entries)];
 }
 
@@ -103,8 +74,11 @@ export function inspectNexusSceneMerge(memory, sourceUids) {
     const chosen = sourceUids.map(uid => {
         const entry = byUid.get(uid);
         assert(entry, 'Selected Scene UID ' + uid + ' does not exist.');
+        assert(isCompletedSceneEntry(entry),'Selected Scene is unnumbered or incomplete.');
         assert(!entry[archiveField] && !entry[mergeField] && !entry[SPLIT_ARCHIVE] && !entry[SPLIT_FROM],
             'Nested or previously repaired Scenes need separate review.');
+        assert(!entries.some(other=>other.uid!==uid&&(other[archiveField]?.targetUid===uid||other[SPLIT_FROM]?.sourceUid===uid)),
+            'Selected Scene is referenced by an existing archive.');
         assert(entry.disable !== true, 'Disabled Scene cannot be merged silently.');
         assert(typeof entry.STMB_chatId === 'string' && !!entry.STMB_chatId.trim(),
             'Scene UID ' + uid + ' has no stable source chat identity.');
@@ -113,22 +87,10 @@ export function inspectNexusSceneMerge(memory, sourceUids) {
         sceneNumberFromTitle(b.comment));
     assert(chosen.every(entry=>entry.STMB_chatId===chosen[0].STMB_chatId),
         'Scenes belong to different chat/AU sources.');
-    const allRanges = chosen.map(entry => entryRanges(entry));
-    const modern=chosen.every(entry=>Object.hasOwn(entry,'STMB_collectedRanges'));
-    const ownedRanges=chosen.map(entry=>Object.hasOwn(entry,'STMB_collectedRanges')?verifiedOwnedRanges(entry):entryRanges(entry));
-    flattenRanges(ownedRanges,false);
-    const ranges = flattenRanges(allRanges,modern);
-    for (const entry of entries) {
-        if (sourceUids.includes(entry.uid) || entry.STMB_chatId !== chosen[0].STMB_chatId || entry[archiveField] || entry[SPLIT_ARCHIVE]) continue;
-        const otherRanges = entryRanges(entry);
-        const shared=modern&&Object.hasOwn(entry,'STMB_collectedRanges');
-        const left=shared?verifiedOwnedRanges(entry):otherRanges;
-        const right=shared?flattenRanges(ownedRanges,false):ranges;
-        for (const [a, b] of left) for (const [c, d] of right) {
-            assert(b < c || d < a,
-                'Other Scene UID ' + entry.uid + ' shares source messages with merged Scenes.');
-        }
-    }
+    const ranges=unionSceneRanges(chosen.flatMap(entry=>entryRanges(entry)));
+    for(const entry of chosen)if(Object.hasOwn(entry,'STMB_collectedRanges'))verifiedOwnedRanges(entry);
+    // The collector already permits several incidents to refer to the same
+    // messages. Do not treat overlapping neighboring Scenes as invalid.
     const survivor = chosen.at(-1), retired = chosen[0];
     return {
         sourceUids: chosen.map(entry => entry.uid),
@@ -154,15 +116,10 @@ export function stageNexusSceneMerge(memory, {
 } = {}) {
     assert(sameCausalIncident === true,
         'A reviewed causal reason is required before staging a Scene merge.');
-    assert(typeof title === 'string' && title.trim() && title.length <= 180 &&
-        !sceneNumberFromTitle(title), 'Merged Scene title must be an unnumbered event name.');
-    assert(typeof content === 'string' && isCompletedSceneEntry({
-        comment: '001 - Reviewed', content,
-    }) && /(?:\*\*Timeline\*\*|#{1,6}\s+Timeline)/i.test(content),
-    'Merged Scene requires Timeline / Scene / completed Result.');
-    assert(Array.isArray(keywords) && keywords.every(x => typeof x === 'string'),
-        'Merge keywords must be a string list.');
     const plan = inspectNexusSceneMerge(memory, sourceUids);
+    title=workshopSceneTitle(title,plan.sourceEntries.at(-1).comment);
+    content=normalizeWorkshopSceneBody(content);
+    keywords=Array.isArray(keywords)?keywords.filter(x=>typeof x==='string'):typeof keywords==='string'?[keywords]:[];
     const staged = structuredClone(memory);
     const surviving = Object.values(staged.entries).find(entry =>
         entry.uid === plan.survivorUid);

@@ -2142,7 +2142,7 @@
     "STMemoryBooks_SlothSplitNoSource": "Tidak ada Scene aktif dengan pesan asli yang terlihat dan urutan terverifikasi yang dapat dipisah di obrolan ini.",
     "STMemoryBooks_SlothSplitNone": "Tidak ditemukan cukup peristiwa selesai yang mandiri. Memory tidak diubah.",
     "STMemoryBooks_SlothSplitPlanTitle": "Tinjau rencana pemisahan Scene",
-    "STMemoryBooks_SlothSplitPlanHelp": "Periksa sebab, hasil, dan rentang pesan yang tepat. Scene baru mendapat nomor baru dan mempertahankan posisi semula. Pemisahan diblokir jika ada pesan yang hilang atau ganda.",
+    "STMemoryBooks_SlothSplitPlanHelp": "Periksa sebab, hasil, dan rentang pesan. Beberapa peristiwa boleh merujuk pesan yang sama. Pertahankan seluruh rentang asli tanpa menambahkan pesan di luar rentang.",
     "STMemoryBooks_SlothSplitPlanApprove": "Setujui batas pemisahan",
     "STMemoryBooks_SlothSplitDraftTitle": "Tinjau teks Scene hasil pemisahan",
     "STMemoryBooks_SlothSplitDraftHelp": "Periksa suara tokoh, dialog, serta Result yang benar-benar selesai. Anda boleh menyunting sebelum menyimpan.",

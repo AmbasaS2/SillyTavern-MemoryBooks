@@ -97,7 +97,7 @@ test('reversed model order uses actual completion IDs, not output order',()=>{
     assert.deepEqual(v.parts.map(p=>p.title),
         ['Hike through the mountains','Cafe reunion with a friend']);
 });
-test('missing, repeated, stolen, cross-AU or invented sources cannot be split',()=>{
+test('missing or invented sources and wrong selected chat cannot be split',()=>{
     const plan=inspectNexusSceneSplit(book(),['chat-1']);
     for(const bad of [
         {parts:[raw.parts[0]]},
@@ -134,11 +134,11 @@ test('split readiness distinguishes missing memories, source chats, and hidden s
     assert.equal(inspectNexusSceneSplitAvailability(book(),['another-chat'],()=>false).reason,'other-chat');
     assert.equal(inspectNexusSceneSplitAvailability(book(),['chat-1'],()=>false).reason,'unavailable-messages');
 });
-test('uncertain earlier Scene order, incomplete or custom reference structures are refused',()=>{
+test('neighboring source overlap and other chat are allowed; incomplete targets and custom references are refused',()=>{
     const crossChat=book();crossChat.entries[9].STMB_chatId='another-AU';
-    assert.throws(()=>inspectNexusSceneSplit(crossChat,['chat-1'],7),/different chats\/AUs/);
+    assert.equal(inspectNexusSceneSplit(crossChat,['chat-1'],7).sourceUid,7);
     const outOfOrder=book();outOfOrder.entries[4].STMB_sourceRanges=[[13,14]];
-    assert.throws(()=>inspectNexusSceneSplit(outOfOrder,['chat-1'],7),/completion boundary/);
+    assert.equal(inspectNexusSceneSplit(outOfOrder,['chat-1'],7).sourceUid,7);
     const stlo=book();stlo.stlo={entries:[9]};
     assert.throws(()=>inspectNexusSceneSplit(stlo,['chat-1']),/STLO root/);
     const outlet=book();outlet.entries[9].position=7;
@@ -148,7 +148,7 @@ test('uncertain earlier Scene order, incomplete or custom reference structures a
     const reference=book();reference.entries[7].STMB_canonicalEntryUid=9;
     assert.throws(()=>inspectNexusSceneSplit(reference,['chat-1']),/canonical/);
     const overlap=book();overlap.entries[7].STMB_sourceRanges=[[35,36]];
-    assert.throws(()=>inspectNexusSceneSplit(overlap,['chat-1']),/overlaps/);
+    assert.equal(inspectNexusSceneSplit(overlap,['chat-1']).sourceUid,9);
 });
 test('tampering or re-enabling archived originals and orphaning children fails during rotation',()=>{
     const valid=stageNexusSceneSplit(book(),{sourceUid:9,
@@ -182,4 +182,39 @@ test('keyword recall never resurrects an archived original',()=>{
     assert.equal(out.entries[9].selective,false);
     assert.equal(out.entries[4].selective,true);
     assert.equal(out.entries[4].vectorized,false);
+});
+
+test('split preserves the full reviewed prose and actual source partition even without title, Result heading or keywords',()=>{
+    const b=book();
+    b.entries[40]={uid:40,comment:'Old note',content:'Unrelated text.'};
+    const parts=[{...raw.parts[0],title:'001 - Mountain',content:'The hike ended at the station.',keywords:undefined},
+        {...raw.parts[1],title:undefined,result:undefined,content:'Everyone returned home.',keywords:'cafe'}];
+    const staged=stageNexusSceneSplit(b,{sourceUid:9,parts,messages,createEntry:maker});
+    const entries=staged.proposedMemory.entries;
+    assert.deepEqual(entries[40],b.entries[40]);assert.deepEqual(entries[9].STMB_slothSceneSplitArchive.source,b.entries[9]);
+    const children=staged.writes.map(w=>entries[w.uid]);
+    assert.equal(children[0].comment,'004 - Mountain');
+    assert.match(children[0].content,/The hike ended at the station\./);
+    assert.match(children[1].content,/Everyone returned home\./);
+    assert.deepEqual(children.map(c=>c.STMB_sourceRanges),[[[30,32]],[[35,38]]]);
+    assert.deepEqual(children[1].key,['cafe']);
+});
+
+test('split permits shared source messages and repeated spans, preserves coverage and archive, and rotates by stable completion order',()=>{
+    const b=book();b.entries[9].STMB_collectedRanges=[[30,32],[35,37]];
+    const original=structuredClone(b);
+    const parts=[
+        {...drafts()[0],segments:[[30,32],[31,32],[35,35],[38,38]]},
+        {...drafts()[1],segments:[[35,38]]}
+    ];
+    const result=stageNexusSceneSplit(b,{sourceUid:9,parts,messages,createEntry:maker});
+    const after=result.proposedMemory.entries;
+    assert.deepEqual(after[9].STMB_slothSceneSplitArchive.source,original.entries[9]);
+    assert.deepEqual(after[10].STMB_sourceRanges,[[30,32],[35,35],[38,38]]);
+    assert.deepEqual(after[10].STMB_collectedRanges,[[30,32],[35,35]]);
+    assert.deepEqual(after[11].STMB_collectedRanges,[[35,37]]);
+    assert.deepEqual(planNexusSceneRotation(result.proposedMemory).recentUids,[7,10,11]);
+    assert.deepEqual(b,original);
+    const invalid=structuredClone(result.proposedMemory);invalid.entries[10].STMB_sourceRanges=[[30,31],[35,35],[38,38]];
+    assert.throws(()=>planNexusSceneRotation(invalid),/omit or add/);
 });

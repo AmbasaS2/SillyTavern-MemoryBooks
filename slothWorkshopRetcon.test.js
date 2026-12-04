@@ -118,3 +118,13 @@ test('whole-body revisions accept harmless repeated proposals and omitted explan
     assert.equal(validateSlothRetcon(c,{edits:[{id:'e1',content:c.entries[0].content}]}).length,0);
     assert.throws(()=>validateSlothRetcon(c,{edits:[{...revised,id:'e99'}]}),/Unknown/);
 });
+
+test('live whole-body revision normalizes Scene presentation and preserves existing numbered identity',()=>{
+    const states=fixture(),catalog=buildSlothRetconCatalog(states,story,ref);
+    const change=validateSlothRetcon(catalog,{edits:[{id:'e3',title:'Scene 88 - Revised visit',content:'They met at the library and returned home.'}]})[0];
+    assert.equal(change.title,'001 - Revised visit');assert.match(change.after,/They met at the library and returned home\./);
+    assert.match(change.after,/\*\*Result\*\*/);
+    const next=stageSlothRetcon(states,catalog,[change],['e3'])[0];
+    assert.equal(next.staged.entries[0].STMB_slothSourceStart,2);
+    assert.throws(()=>validateSlothRetcon(catalog,{edits:[{id:'e3',content:'{{user}} was there.'}]}),/macros/);
+});

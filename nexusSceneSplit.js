@@ -3,9 +3,9 @@
 // Reviewed split backed by visible original-chat messages and proven order.
 // The original UID, body and metadata survive in the disabled archive.
 
-import {isCompletedSceneEntry,planNexusSceneRotation,sceneNumberFromTitle}
+import {isCompletedSceneEntry,planNexusSceneRotation,sceneNumberFromTitle,normalizeWorkshopSceneBody,workshopSceneTitle}
     from './nexusSceneRotation.js';
-import {validateNexusEventPlan} from './nexusCollectionPolicy.js';
+import {slothSourceRanges} from './nexusCollectionPolicy.js';
 import {SPLIT_ARCHIVE,SPLIT_FROM,sourceRangesForSplit,
     expandSplitRanges} from './nexusSceneSplitArchives.js';
 import { verifiedOwnedRanges } from './nexusSceneMerge.js';
@@ -30,11 +30,13 @@ function orderedSplitEntries(memory,chatIds) {
         'A stable original chat identity is required.');
     const entries=Object.values(memory.entries);
     assert(entries.length>0,'Memory contains no completed Scene to split.');
-    // All histories, UID/sequence collisions and disabled recent Scenes must
-    // pass the existing rotation validation before even reading a candidate.
-    const rotation=planNexusSceneRotation(memory);
+    // Unrelated incomplete records do not prevent reviewing a valid target.
+    // The selected Scene and all source ranges are checked separately.
+    const rotation=planNexusSceneRotation(memory,{collection:true});
+    const uids=new Set();
     for(const e of entries){
-        assert(integer(e?.uid),'Memory contains an invalid UID.');
+        assert(integer(e?.uid)&&!uids.has(e.uid),'Memory contains an invalid or duplicate UID.');
+        uids.add(e.uid);
         assert(!references.some(key=>present(e[key]))&&
             !present(e.outletName)&&Number(e.position)!==7&&!present(e.group),
             'Memory contains custom Outlet or unresolved canonical/group references.');
@@ -46,23 +48,12 @@ function orderedSplitEntries(memory,chatIds) {
 
 function inspectSplitSource(ordered,index,chatIds) {
     const source=ordered[index];
-    assert(source && source.disable!==true,'Selected Scene is not active.');
+    assert(source && source.disable!==true,'Selected Scene is not active or is incomplete.');
     assert(!source[SPLIT_FROM]&&!source.STMB_slothSceneMerge,
         'Nested or previously repaired Scene histories need manual review.');
     assert(chatIds.includes(source.STMB_chatId),
         'Selected Scene belongs to another chat/AU. Split blocked.');
     const ranges=sourceRangesForSplit(source);
-    const next=ordered[index+1],previous=ordered[index-1];
-    if(next){
-        assert(next.STMB_chatId===source.STMB_chatId &&
-            (!previous || previous.STMB_chatId===source.STMB_chatId),
-            'Earlier Scene order cannot be established across different chats/AUs.');
-        const modern=Object.hasOwn(source,'STMB_collectedRanges')&&Object.hasOwn(next,'STMB_collectedRanges')&&
-            (!previous||Object.hasOwn(previous,'STMB_collectedRanges'));
-        assert((!previous || (modern?sourceRangesForSplit(previous).at(-1)[1]<ranges.at(-1)[1]:sourceRangesForSplit(previous).at(-1)[1]<ranges[0][0])) &&
-            ranges.at(-1)[1]<sourceRangesForSplit(next).at(-1)[1],
-            'Earlier Scene overlaps a neighboring completion boundary.');
-    }
     return ranges;
 }
 
@@ -98,19 +89,16 @@ export function inspectNexusSceneSplit(memory,chatIds,sourceUid) {
     const {entries,ordered}=orderedSplitEntries(memory,chatIds);
     const index=sourceUid===undefined ? ordered.length-1
         : ordered.findIndex(entry=>entry.uid===sourceUid);
+    if(sourceUid!==undefined&&index<0)throw Error('Selected Scene is not active or is incomplete.');
     const ranges=inspectSplitSource(ordered,index,chatIds),ids=expandSplitRanges(ranges);
     const source=ordered[index];
+    if(sourceUid===undefined)assert(!entries.some(e=>!e.disable&&!isCompletedSceneEntry(e)&&
+        sceneNumberFromTitle(e.comment)>sceneNumberFromTitle(source.comment)),'Latest Scene is incomplete. Select a valid Scene explicitly.');
+    assert(!entries.some(e=>e.uid!==source.uid&&(e[SPLIT_FROM]?.sourceUid===source.uid||e.STMB_slothSceneMergedInto?.targetUid===source.uid)),'Selected Scene is referenced by an existing archive.');
     assert(ids.length>=2 && ids.length<=5000,'Scene needs a limited, verifiable source range.');
-    const modern=Object.hasOwn(source,'STMB_collectedRanges');
-    const owned=modern?new Set(expandSplitRanges(verifiedOwnedRanges(source))):null;
-    const seen=new Set(ids);
-    for(const e of entries){
-        if(e.uid===source.uid||e.STMB_chatId!==source.STMB_chatId||e[SPLIT_ARCHIVE]||e.STMB_slothSceneMergedInto)continue;
-        const shared=modern&&Object.hasOwn(e,'STMB_collectedRanges');
-        for(const id of expandSplitRanges(shared?verifiedOwnedRanges(e):sourceRangesForSplit(e))) {
-            assert(!(shared?owned:seen).has(id),'Another Scene overlaps the selected Scene source range.');
-        }
-    }
+    if(Object.hasOwn(source,'STMB_collectedRanges'))verifiedOwnedRanges(source);
+    // The source's saved position, not its neighbors' message ranges,
+    // determines replacement order. Other Scenes remain unchanged.
     return {sourceUid:source.uid,sourceNumber:sceneNumberFromTitle(source.comment),
         highestSceneNumber:entries.reduce((max,entry)=>Math.max(max,sceneNumberFromTitle(entry.comment)),0),
         sourceTitle:source.comment,sourceContent:source.content,
@@ -143,8 +131,8 @@ function evidenceForSplit(item,mapped,messageIds,i) {
 }
 
 /**
- * No quota-derived splitting: model must prove each independent event and
- * exhaustively partition every original message, with no gaps/duplicates.
+ * Keep the union of source messages when replacing an existing Scene.
+ * Several events may reference the same turn, as in ordinary collection.
  * Completion order (last source ID), not the first mention, sets new order.
  */
 export function validateNexusSceneSplitProposal(plan,raw,messages) {
@@ -155,23 +143,22 @@ export function validateNexusSceneSplitProposal(plan,raw,messages) {
     const mapped=sourceMap(messages);
     assert(plan.sourceIds.every(id=>mapped.has(id)),
         'Some archived source messages are hidden or absent from the current chat.');
-    const remaining=new Set(plan.sourceIds);
+    const allowed=new Set(plan.sourceIds),remaining=new Set(plan.sourceIds);
     const parts=raw.parts.map((item,i)=>{
-        assert(record(item)&&item.complete!==false&&typeof item.title==='string'&&item.title.trim()&&typeof item.result==='string'&&item.result.trim()&&Array.isArray(item.segments)&&item.segments.length,'Invalid split part.');
-        const ids=[];
+        assert(record(item)&&item.complete!==false&&Array.isArray(item.segments)&&item.segments.length,'Invalid split part.');
+        const ids=new Set();
         for(const pair of item.segments){
             assert(Array.isArray(pair)&&pair.length===2&&pair.every(integer)&&pair[0]<=pair[1]&&pair[1]-pair[0]<plan.sourceIds.length,'Invalid split source range.');
             for(let id=pair[0];id<=pair[1];id++){
-                assert(remaining.delete(id),'Split range is repeated or outside the original source.');
-                ids.push(id);
+                assert(allowed.has(id),'Split range is outside the original source.');
+                remaining.delete(id);ids.add(id);
             }
         }
-        ids.sort((a,b)=>a-b);
-        return {...item,id:'event-'+(i+1),title:item.title.trim(),reason:String(item.reason??''),messageIds:ids,start:ids[0],end:ids.at(-1),evidence:[]};
+        const orderedIds=[...ids].sort((a,b)=>a-b);
+        return {...item,id:'event-'+(i+1),title:workshopSceneTitle(item.title,item.result||'Scene '+(i+1)),result:typeof item.result==='string'?item.result:'',reason:String(item.reason??''),segments:slothSourceRanges(orderedIds),messageIds:orderedIds,start:orderedIds[0],end:orderedIds.at(-1),evidence:[]};
     });
     assert(!remaining.size,'Split ranges do not cover the original source.');
-    // The final response of each incident determines its narrative completion
-    // order; source ranges can interleave but must never overlap.
+    // Stable completion order, including events ending on a shared message.
     parts.sort((a,b)=>a.end-b.end);
     return {parts,sourceIds:[...plan.sourceIds],sourceUid:plan.sourceUid,
         sourceRanges:structuredClone(plan.sourceRanges)};
@@ -204,29 +191,24 @@ export function stageNexusSceneSplit(memory,{
     const seen=new Set(Object.values(staged.entries).map(e=>e.uid));
     const writes=[];
     for(const [index,event] of verified.parts.entries()){
-        const draft=parts.find(item=>JSON.stringify(item.segments)===
-            JSON.stringify(event.segments)&&item.title===event.title);
-        assert(draft&&typeof draft.content==='string'&&
-            isCompletedSceneEntry({comment:'001 - Checked',content:draft.content}) &&
-            /(?:\*\*Timeline\*\*|#{1,6}\s+Timeline)/i.test(draft.content),
-            'Split Scene draft needs a completed Timeline / Scene / Result.');
-        assert(Array.isArray(draft.keywords)&&
-            draft.keywords.every(x=>typeof x==='string'),
-            'Split keywords must be a string list.');
+        const draft=parts[Number(event.id.slice('event-'.length))-1];
+        assert(draft,'Split draft source range changed.');
+        const content=normalizeWorkshopSceneBody(draft.content,{result:event.result});
+        const keywords=Array.isArray(draft.keywords)?draft.keywords.filter(x=>typeof x==='string'):typeof draft.keywords==='string'?[draft.keywords]:[];
         const newEntry=createEntry(staged);
         assert(record(newEntry)&&integer(newEntry.uid)&&!seen.has(newEntry.uid),
             'Split entry constructor produced duplicate or invalid UID.');
         seen.add(newEntry.uid);
         newEntry.comment=String(plan.highestSceneNumber+index+1).padStart(3,'0')+
             ' - '+event.title;
-        newEntry.content=draft.content;newEntry.stmemorybooks=true;
-        newEntry.key=[...new Set(draft.keywords.map(x=>x.trim()).filter(Boolean))].slice(0,16);
+        newEntry.content=content;newEntry.stmemorybooks=true;
+        newEntry.key=[...new Set(keywords.map(x=>x.trim()).filter(Boolean))].slice(0,16);
         newEntry.disable=false;newEntry.position=0;newEntry.outletName='';
         newEntry.constant=false;newEntry.vectorized=true;newEntry.selective=true;
         newEntry.STMB_chatId=plan.sourceChatId;
         newEntry.STMB_sourceRanges=structuredClone(event.segments);
         if (Object.hasOwn(plan.sourceSnapshot,'STMB_collectedRanges')) {
-            const coverage=Array.isArray(plan.sourceSnapshot.STMB_collectedRanges)?plan.sourceSnapshot.STMB_collectedRanges:[];
+            const coverage=verifiedOwnedRanges(plan.sourceSnapshot);
             newEntry.STMB_collectedRanges=event.segments.flatMap(([a,b])=>coverage
                 .filter(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(Number.isSafeInteger))
                 .map(([c,d])=>[Math.max(a,c),Math.min(b,d)]).filter(([c,d])=>c<=d));

@@ -234,11 +234,12 @@ export function stageSlothHealthReviewChange(original,finding,{moduleSettings={}
 /** Validate each selected action against the preceding staged result. If any
  * references become stale, reject the entire proposed batch before writing. */
 export function stageSlothHealthReviewBatch(original,findings,options={}){
-    requireSafe(Array.isArray(findings)&&findings.length>0&&findings.length<=24,'Choose one or more reviewed findings.');
+    requireSafe(Array.isArray(findings)&&findings.length>0,'Choose one or more reviewed findings.');
     let staged=original;
     const aggregate=new Map(),seen=new Set();
     for(const finding of findings){
         const signature=JSON.stringify(finding.change);
+        if(seen.has(signature)&&finding.change?.type==='rewrite')continue;
         requireSafe(!seen.has(signature),'Repeated selected change.');
         seen.add(signature);
         if(finding.change?.type==='rewrite'){
@@ -271,12 +272,13 @@ export function validateWholeSlothHealthReview(catalog,raw){
     const known=new Map(catalog.entries.map(e=>[String(e.uid),e.uid]));
     const knownUid=value=>typeof value==='number'||typeof value==='string'&&/^\d+$/u.test(value)?known.get(String(Number(value))):undefined;
     const findings=raw.findings.map(row=>{
-        requireSafe(record(row)&&kinds.includes(row.kind),'Invalid finding.');
+        requireSafe(record(row),'Invalid finding.');
+        const kind=kinds.includes(row.kind)?row.kind:'validity';
         const ids=new Set((Array.isArray(row.refs)?row.refs:[]).map(ref=>knownUid(ref?.uid)).filter(id=>id!==undefined));
         let change=null;
         if(row.change!=null){
             const c=row.change;
-            requireSafe(c.type==='rewrite'&&Array.isArray(c.edits)&&Array.isArray(c.disableUids??[]),'Invalid proposed change.');
+            requireSafe((c.type==null||c.type==='rewrite')&&Array.isArray(c.edits)&&Array.isArray(c.disableUids??[]),'Invalid proposed change.');
             const touched=new Set();
             const edits=c.edits.map(e=>{
                 requireSafe(record(e)&&typeof e.content==='string'&&e.content.trim(),'Invalid updated memory.');
@@ -286,9 +288,9 @@ export function validateWholeSlothHealthReview(catalog,raw){
                     touched.add(uid);ids.add(uid);
                     return {...e,uid};
                 }
-                requireSafe(['lt','anchor'].includes(e.kind)&&typeof e.title==='string'&&e.title.trim(),'Invalid new Anchor.');
+                requireSafe(e.action!=='update','Unknown reviewed UID.');
                 const {uid,...newEntry}=e;
-                return {...newEntry,action:'create'};
+                return {...newEntry,kind:'lt',action:'create'};
             });
             const disableUids=(c.disableUids??[]).map(value=>{
                 const id=knownUid(value);
@@ -299,7 +301,7 @@ export function validateWholeSlothHealthReview(catalog,raw){
             change={type:'rewrite',edits:structuredClone(edits),disableUids};
         }
         const refs=[...ids].map(uid=>({uid,quote:byUid.get(uid).content}));
-        return {kind:row.kind,reason:typeof row.reason==='string'?row.reason:'',refs,change};
+        return {kind,reason:typeof row.reason==='string'?row.reason:'',refs,change};
     });
     return {findings,rejected:0};
 }

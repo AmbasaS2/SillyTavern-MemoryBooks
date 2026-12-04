@@ -36,24 +36,25 @@ test('AI candidates remain proposals, with noncontiguous source and intervening 
     assert.ok(accepted[0].plan.independentUids.includes(2));
     assert.ok(accepted[0].plan.independentUids.includes(4));
 });
-test('foreign AU, invented UID and duplicate pair fail closed; reason formatting is advisory',()=>{
+test('foreign AU and invented UID fail closed; repeated proposals collapse and reasons are advisory',()=>{
     const original=book(),c=buildNexusSceneMergeCatalog(original,['chat-A']);
     for(const candidates of [
         [{...answer.candidates[0],uids:[1,4]}],
         [{...answer.candidates[0],uids:[1,999]}],
-        [answer.candidates[0],{...answer.candidates[0],uids:[1,3]}],
     ]) assert.throws(()=>validateNexusSceneMergeCandidates(original,c,{candidates}));
     assert.equal(validateNexusSceneMergeCandidates(original,c,{candidates:[{...answer.candidates[0],evidence:[],reason:'short'}]}).length,1);
+    assert.equal(validateNexusSceneMergeCandidates(original,c,{candidates:[answer.candidates[0],{...answer.candidates[0],uids:[1,3]}]}).length,1);
     assert.deepEqual(validateNexusSceneMergeCandidates(original,c,{candidates:[]}),[]);
 });
-test('missing chat identity, malformed original, oversized payload and invalid archive block scan',()=>{
+test('missing chat identity and oversized input block scan; unrelated malformed/archived sources are excluded',()=>{
     assert.throws(()=>buildNexusSceneMergeCatalog(book(),[]),/stable source/);
     const missing=book();missing.entries[2].content='unfinished';
-    assert.throws(()=>buildNexusSceneMergeCatalog(missing,['chat-A']),/incomplete/);
+    assert.deepEqual(buildNexusSceneMergeCatalog(missing,['chat-A']).map(e=>e.uid),[1,3]);
     const oversized=book();oversized.entries[1].content+='x'.repeat(61000);
     assert.throws(()=>buildNexusSceneMergeCatalog(oversized,['chat-A']),/too large/);
     const corrupt=book();corrupt.entries[1].STMB_slothSceneMergedInto={version:1,targetUid:3};
-    assert.throws(()=>buildNexusSceneMergeCatalog(corrupt,['chat-A']),/archive/);
+    assert.deepEqual(buildNexusSceneMergeCatalog(corrupt,['chat-A']).map(e=>e.uid),[2,3]);
+    assert.throws(()=>validateNexusSceneMergeCandidates(corrupt,buildNexusSceneMergeCatalog(corrupt,['chat-A']),{candidates:[{uids:[2,3]}]}),/archive/);
 });
 test('unsupported source references refuse candidate validation rather than selecting a different pair',()=>{
     const original=book(),c=buildNexusSceneMergeCatalog(original,['chat-A']);

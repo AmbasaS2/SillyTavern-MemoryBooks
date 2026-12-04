@@ -13,7 +13,7 @@ export function buildNexusSceneMergeCatalog(memory, chatIds, {selectedUids=null,
     assert(Array.isArray(chatIds) && chatIds.some(id => typeof id === 'string' && id.trim()),
         'A stable source chat identity is required.');
     // Fail on invalid/incomplete history before exposing anything to an AI.
-    planNexusSceneRotation(memory);
+    planNexusSceneRotation(memory,{collection:true});
     const allowed = new Set(chatIds.filter(Boolean).map(String));
     const entries = Object.values(memory.entries).filter(entry =>
         allowed.has(String(entry.STMB_chatId || '')) &&
@@ -45,7 +45,8 @@ export function validateNexusSceneMergeCandidates(memory, catalog, response) {
         'Scene merge AI proposed too many groups for review.');
     const allowed = new Map(catalog.map(entry => [entry.uid, entry]));
     const seen = new Set();
-    return response.candidates.map(candidate => {
+    const out=[];
+    for(let candidate of response.candidates){
         if(Array.isArray(candidate?.uids))candidate={...candidate,uids:candidate.uids.map(uid=>
             typeof uid==='string'&&/^\d+$/u.test(uid)?Number(uid):uid)};
         assert(candidate && Array.isArray(candidate.uids) && candidate.uids.length >= 2 && candidate.uids.length <= 16 &&
@@ -56,14 +57,15 @@ export function validateNexusSceneMergeCandidates(memory, catalog, response) {
         assert(plan.sourceUids.every(uid=>allowed.get(uid).chatId===plan.chatId),
         'Scene merge proposal crosses a source chat or AU.');
         const pair = plan.sourceUids.join(':');
-        assert(!seen.has(pair), 'Scene merge AI proposed the same group twice.');
+        if(seen.has(pair))continue;
         seen.add(pair);
-        return {
+        out.push({
             sourceUids: plan.sourceUids,
             titles: plan.sourceUids.map(uid => allowed.get(uid).title),
             reason: String(candidate.reason??'').trim(),
             evidence: Array.isArray(candidate.evidence)?candidate.evidence.filter(line=>typeof line==='string').map(line=>line.trim()):[],
             plan,
-        };
-    });
+        });
+    }
+    return out;
 }

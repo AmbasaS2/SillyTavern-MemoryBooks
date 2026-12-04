@@ -2142,7 +2142,7 @@
     "STMemoryBooks_SlothSplitNoSource": "Tiada Scene aktif dalam sembang ini yang boleh dipisah dengan mesej asal yang kelihatan dan susunan yang boleh disahkan.",
     "STMemoryBooks_SlothSplitNone": "Tiada peristiwa lengkap bebas yang mencukupi. Memory tidak diubah.",
     "STMemoryBooks_SlothSplitPlanTitle": "Semak rancangan pemisahan Scene",
-    "STMemoryBooks_SlothSplitPlanHelp": "Semak sebab, penamat dan julat mesej yang tepat. Scene baharu mendapat nombor baharu dan mengekalkan kedudukan asal. Pemisahan disekat jika mesej hilang atau berulang.",
+    "STMemoryBooks_SlothSplitPlanHelp": "Semak sebab, penamat dan julat mesej. Beberapa peristiwa boleh merujuk mesej yang sama. Kekalkan keseluruhan julat asal tanpa menambah mesej di luar julat.",
     "STMemoryBooks_SlothSplitPlanApprove": "Luluskan sempadan peristiwa",
     "STMemoryBooks_SlothSplitDraftTitle": "Semak teks Scene yang dipisahkan",
     "STMemoryBooks_SlothSplitDraftHelp": "Semak suara watak, dialog dan Result yang benar-benar lengkap. Anda boleh menyunting sebelum simpan.",

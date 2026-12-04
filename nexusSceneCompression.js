@@ -48,7 +48,8 @@ export function getSlothCompressionInstructions(scene, amount, focus, details=''
 
 export function stageSlothSceneCompression(entry, response, target, voiceCues=[]) {
     const original = getCompressibleScene(entry);
-    const body = typeof response?.scene === 'string' ? response.scene.trim() : '';
+    const supplied=response?.scene??response?.content??response?.body;
+    const body = typeof supplied === 'string' ? supplied.trim() : '';
     if (!original || !body) throw Object.assign(new Error('A readable nonempty Scene body is required.'), {code:'STMB_SLOTH_COMPRESSION_FORMAT'});
     return {
         ...entry,
