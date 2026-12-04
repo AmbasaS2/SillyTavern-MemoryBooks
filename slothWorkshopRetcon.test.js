@@ -109,3 +109,12 @@ test('old marked entries are ordinary on new revision and legacy backups remain 
     const revised=stageSlothRetcon(current,c2,next,['e1']);
     assert.equal(revised[0].staged.entries[0].STMB_slothRetcon,undefined);
 });
+
+test('whole-body revisions accept harmless repeated proposals and omitted explanations but never unknown IDs',()=>{
+    const states=fixture(),c=buildSlothRetconCatalog(states,story,ref);
+    const revised={id:'e1',content:'They share a studio. They visited the hills.'};
+    const out=validateSlothRetcon(c,{edits:[revised,revised]});
+    assert.equal(out.length,1);
+    assert.equal(validateSlothRetcon(c,{edits:[{id:'e1',content:c.entries[0].content}]}).length,0);
+    assert.throws(()=>validateSlothRetcon(c,{edits:[{...revised,id:'e99'}]}),/Unknown/);
+});

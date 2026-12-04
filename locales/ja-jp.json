@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothEntryAllocationFailed": "ロアブックの項目を作成できませんでした。保存していません。",
+    "STMemoryBooks_SlothNewMemoryKindInvalid": "AIが新しいNexus記憶の種類を正しく指定しませんでした。保存していません。",
+    "STMemoryBooks_SlothSingletonConflict": "AIが既存のCoreまたはContinuityを新規作成しようとしました。保存していません。",
+    "STMemoryBooks_SlothConflictingMemoryUpdates": "AIが同じ記憶に異なる更新案を返しました。保存していません。",
+    "STMemoryBooks_SlothSideTargetChanged": "サイドプロンプトの保存先項目が変更されました。再指定してください。",
+    "STMemoryBooks_SlothQuotesSourceRequired": "名台詞には元のチャットメッセージが必要です。",
     "STMemoryBooks_SlothWholeResponseInvalid": "AIの応答が不完全か読み取れません。保存していません。",
     "STMemoryBooks_SlothWholeTargetInvalid": "AIが無効な記憶の対象を指定しました。保存していません。",
     "STMemoryBooks_SlothWholeSourceInvalid": "AIが選択されたメッセージの範囲外を指定しました。保存していません。",

@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothEntryAllocationFailed": "Lorebook-Eintrag konnte nicht erstellt werden. Nichts wurde gespeichert.",
+    "STMemoryBooks_SlothNewMemoryKindInvalid": "Die KI hat den Typ einer neuen Nexus-Erinnerung nicht korrekt angegeben. Nichts wurde gespeichert.",
+    "STMemoryBooks_SlothSingletonConflict": "Die KI wollte einen bereits vorhandenen Core- oder Continuity-Eintrag neu erstellen. Nichts wurde gespeichert.",
+    "STMemoryBooks_SlothConflictingMemoryUpdates": "Die KI hat widersprüchliche Aktualisierungen derselben Erinnerung geliefert. Nichts wurde gespeichert.",
+    "STMemoryBooks_SlothSideTargetChanged": "Der Zieleintrag des Side Prompts wurde geändert. Bitte erneut auswählen.",
+    "STMemoryBooks_SlothQuotesSourceRequired": "Denkwürdige Zitate benötigen die ursprünglichen Chatnachrichten.",
     "STMemoryBooks_SlothWholeResponseInvalid": "Die KI-Antwort war unvollständig oder nicht lesbar. Nichts wurde gespeichert.",
     "STMemoryBooks_SlothWholeTargetInvalid": "Die KI hat ein ungültiges Erinnerungsziel angegeben. Nichts wurde gespeichert.",
     "STMemoryBooks_SlothWholeSourceInvalid": "Die KI hat einen Bereich außerhalb der ausgewählten Nachrichten angegeben. Nichts wurde gespeichert.",

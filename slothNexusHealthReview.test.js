@@ -251,3 +251,19 @@ test('Memory Workshop supports new Anchor titles without rewriting legacy names'
     const prompt=buildSlothHealthReviewPrompt(buildSlothHealthCatalog(book));
     assert.match(prompt,/"newTitle":"Anchor - distinct topic"/);
 });
+
+test('whole-body Workshop cleanup accepts actual numeric-string targets and derives refs from the selected edits',()=>{
+    const book=mk(),catalog=buildSlothHealthCatalog(book);
+    const raw={findings:[{kind:'duplicate',reason:'Semantic duplicate.',refs:[{uid:999}],change:{type:'rewrite',edits:[
+        {uid:'2',content:'The revised festival memory.'},
+        {action:'create',uid:2,kind:'anchor',title:'Other topic',content:'New memory.'}
+    ],disableUids:[]}}]};
+    const review=validateWholeSlothHealthReview(catalog,raw);
+    assert.deepEqual(review.findings[0].refs.map(r=>r.uid),[2]);
+    const {staged}=stageSlothHealthReviewChange(book,review.findings[0]);
+    assert.equal(staged.entries[2].content,'The revised festival memory.');
+    assert.equal(staged.entries[0].content,'New memory.');
+    assert.deepEqual(staged.entries[4],book.entries[4]);
+    raw.findings[0].change.edits[0].uid=999;
+    assert.throws(()=>validateWholeSlothHealthReview(catalog,raw),/UID/);
+});

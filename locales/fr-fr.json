@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothEntryAllocationFailed": "Impossible de créer l’entrée du livre de connaissances. Rien n’a été enregistré.",
+    "STMemoryBooks_SlothNewMemoryKindInvalid": "L’IA n’a pas indiqué correctement le type de la nouvelle mémoire Nexus. Rien n’a été enregistré.",
+    "STMemoryBooks_SlothSingletonConflict": "L’IA a tenté de créer un Core ou Continuity déjà existant. Rien n’a été enregistré.",
+    "STMemoryBooks_SlothConflictingMemoryUpdates": "L’IA a proposé des mises à jour incompatibles pour la même mémoire. Rien n’a été enregistré.",
+    "STMemoryBooks_SlothSideTargetChanged": "L’entrée de destination du Side Prompt a changé. Sélectionnez-la de nouveau.",
+    "STMemoryBooks_SlothQuotesSourceRequired": "Les citations mémorables nécessitent les messages originaux.",
     "STMemoryBooks_SlothWholeResponseInvalid": "La réponse de l’IA était incomplète ou illisible. Rien n’a été enregistré.",
     "STMemoryBooks_SlothWholeTargetInvalid": "L’IA a indiqué une cible de mémoire invalide. Rien n’a été enregistré.",
     "STMemoryBooks_SlothWholeSourceInvalid": "L’IA a indiqué une plage hors des messages sélectionnés. Rien n’a été enregistré.",

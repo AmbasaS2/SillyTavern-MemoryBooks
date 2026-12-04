@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothEntryAllocationFailed": "Entri lorebook tidak dapat dibuat. Tiada memori disimpan.",
+    "STMemoryBooks_SlothNewMemoryKindInvalid": "AI tidak menentukan jenis memori Nexus baharu dengan betul. Tiada apa disimpan.",
+    "STMemoryBooks_SlothSingletonConflict": "AI cuba mencipta Core atau Continuity yang sudah ada. Tiada apa disimpan.",
+    "STMemoryBooks_SlothConflictingMemoryUpdates": "AI memberikan kemas kini bercanggah untuk memori yang sama. Tiada apa disimpan.",
+    "STMemoryBooks_SlothSideTargetChanged": "Entri destinasi Side Prompt berubah. Pilih semula.",
+    "STMemoryBooks_SlothQuotesSourceRequired": "Petikan yang diingati memerlukan mesej sembang asal.",
     "STMemoryBooks_SlothWholeResponseInvalid": "Respons AI tidak lengkap atau tidak dapat dibaca. Tiada apa yang disimpan.",
     "STMemoryBooks_SlothWholeTargetInvalid": "AI menetapkan sasaran memori yang tidak sah. Tiada apa yang disimpan.",
     "STMemoryBooks_SlothWholeSourceInvalid": "AI menetapkan julat di luar mesej terpilih. Tiada apa yang disimpan.",

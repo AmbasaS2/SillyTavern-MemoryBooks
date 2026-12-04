@@ -480,51 +480,87 @@ export function stageNexusEdits(original, edits, createEntry, {detailRecallMode=
  */
 export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMode='vector',recallModes}={}){
     requireThat(plain(original?.entries)&&Array.isArray(edits)&&typeof createEntry==='function','Invalid Nexus staging input.');
-    const staged=structuredClone(original),changes=[],updated=new Set();
+    const staged=structuredClone(original),changes=[],updated=new Map(),newSingletons=new Map();
     const modes=getNexusRecallModes({nexusDetailRecallMode:detailRecallMode,nexusRecallModes:recallModes});
-    const used=new Set(Object.values(staged.entries).map(e=>intUid(e.uid)));
-    const singletons=new Set(Object.values(staged.entries).flatMap(e=>describeNexusCollectionEntry(e).roles).filter(k=>k==='core'||k==='continuity'));
+    const originalEntries=Object.values(original.entries),used=new Set(originalEntries.map(e=>intUid(e.uid)));
+    const singletons=new Set(originalEntries.flatMap(e=>describeNexusCollectionEntry(e).roles).filter(k=>k==='core'||k==='continuity'));
+    const reject=(code,message)=>{throw Object.assign(new Error(message),{code});};
+    const keywords=row=>[...new Set((Array.isArray(row.keywords)?row.keywords:typeof row.keywords==='string'?[row.keywords]:[]).map(str).filter(Boolean))].slice(0,16);
+    const newRole=row=>{
+        const key=str(row.kind).toLowerCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
+        const role=({'core':'core','core memory':'core','continuity':'continuity','current continuity':'continuity',
+            'lt':'lt','anchor':'lt','anchor memory':'lt','long term memory':'lt','long term':'lt'})[key];
+        if(role)return role;
+        const title=str(row.title);
+        if(!key){
+            const canonical=SINGLETON_ROLES.get(normalizedTitle(title));
+            if(canonical==='core'||canonical==='continuity')return canonical;
+            if(DETAIL_TITLE.test(title)&&!/^npc\b/i.test(title))return 'lt';
+        }
+        return null;
+    };
     for(const row of edits){
         requireThat(plain(row),'Invalid Nexus staging input.');
-        requireThat(!row.find&&!row.section&&(!row.action||['update','create'].includes(row.action)),'A complete updated memory body is required.');
-        const body=str(row.content);
+        const action=str(row.action).toLowerCase();
+        requireThat(!row.find&&!row.section&&(!action||['update','create','new','add'].includes(action)),'A complete updated memory body is required.');
+        // No exact-span/append text is treated as a whole-body replacement.
+        const creating=['create','new','add'].includes(action)||!originalEntries.length||(!action&&row.uid==null);
+        const body=str(row.content??(creating?row.text:undefined));
         requireThat(body,'Nexus edit has empty text.');
-        if(row.uid!==undefined&&row.uid!==null){
+        if(!creating){
             const uid=intUid(row.uid);
-            requireThat(uid!==null&&!updated.has(uid),'Nexus edit needs an existing unique UID.');
-            const entry=getUidEntry(staged,uid),info=describeNexusCollectionEntry(entry);
+            requireThat(uid!==null,'Nexus edit needs an existing unique UID.');
+            const prior=getUidEntry(original,uid),info=describeNexusCollectionEntry(prior);
             requireThat(!info.protected&&(!info.roles.length||info.roles.some(k=>['core','continuity','lt'].includes(k))),
                 'Special/disabled Nexus entry cannot be edited.');
-            const before=String(entry.content??'');
-            updated.add(uid);
+            if(updated.has(uid)){
+                if(updated.get(uid)===body)continue;
+                reject('STMB_SLOTH_NEXUS_DUPLICATE_UPDATE','Conflicting complete bodies for the same existing UID.');
+            }
+            const before=String(prior.content??'');
+            updated.set(uid,body);
             if(body===before)continue;
-            // Keep literal legacy archive blocks unchanged. These are original
-            // source data, not writing-format or semantic checks.
             const archives=text=>[...String(text).matchAll(/=== BEGIN ORIGINAL [^\r\n]+ ===[\s\S]*?=== END ORIGINAL [^\r\n]+ ===/gu)].map(m=>m[0]);
             requireThat(JSON.stringify(archives(before))===JSON.stringify(archives(body)),'Original source archive must remain unchanged.');
+            const entry=getUidEntry(staged,uid);
             entry.content=body;delete entry.STMB_slothRetcon;
             changes.push({action:'update',kind:info.roles[0]??'lt',uid,title:entry.comment,before,after:body});
         }else{
-            const kind=str(row.kind).toLowerCase();
-            requireThat(['core','continuity','lt','anchor'].includes(kind),'Invalid Nexus entry kind.');
-            const role=kind==='anchor'?'lt':kind;
-            let title=role==='core'?'Core Memory':role==='continuity'?'Current Continuity':str(row.title);
-            if(role==='lt'){
-                requireThat(title,'A new Nexus entry needs a title.');
-                title='Anchor - '+title.replace(/^(?:anchor|lt)\s*\d*\s*[-–—:|]\s*/iu,'');
-            }else requireThat(!singletons.has(role),'Nexus singleton already exists; update its UID.');
-            const mode=modes[role],key=[...new Set((Array.isArray(row.keywords)?row.keywords:typeof row.keywords==='string'?[row.keywords]:[]).map(str).filter(Boolean))].slice(0,16);
-            requireThat(mode!=='keyword'||key.length,'A new keyword-triggered Nexus entry requires a recall keyword.');
-            const entry=createEntry(staged),uid=intUid(entry?.uid);
-            requireThat(uid!==null&&!used.has(uid),'World Info entry constructor failed.');
-            used.add(uid);singletons.add(role);
+            // A model may number its newly proposed memories. Only the host
+            // allocates UIDs; never use those numbers as existing addresses.
+            const role=newRole(row);
+            if(!role)reject('STMB_SLOTH_NEXUS_KIND','Invalid new Nexus entry kind.');
+            if(singletons.has(role))reject('STMB_SLOTH_NEXUS_SINGLETON','Nexus singleton already exists; update its UID.');
+            const title=role==='core'?'Core Memory':role==='continuity'?'Current Continuity':
+                'Anchor - '+str(row.title).replace(/^(?:anchor|lt)\s*\d*\s*[-–—:|]\s*/iu,'');
+            requireThat(role!=='lt'||str(row.title),'A new Nexus entry needs a title.');
+            const key=keywords(row),previous=newSingletons.get(role);
+            if(previous){
+                // New, explicitly typed fragments of the SAME singleton. This
+                // is lossless concatenation, not semantic deduplication or
+                // replacement of any pre-existing memory.
+                if(!previous.bodies.has(body)){
+                    previous.bodies.add(body);
+                    previous.entry.content+='\n\n'+body;
+                    previous.change.after=previous.entry.content;
+                }
+                previous.entry.key=[...new Set([...previous.entry.key,...key])].slice(0,16);
+                continue;
+            }
+            const mode=modes[role],entry=createEntry(staged),uid=intUid(entry?.uid);
+            if(uid===null||used.has(uid))reject('STMB_SLOTH_ENTRY_ALLOCATION','World Info entry constructor failed.');
+            used.add(uid);
             Object.assign(entry,{comment:title,content:body,key,disable:mode==='disabled',position:0,constant:mode==='constant',
                 vectorized:mode==='vector',selective:mode==='vector'||mode==='keyword'||role==='lt'});
             if(role==='lt')entry.STMB_slothNexusKind='lt';
             if(mode==='disabled')entry.STMB_slothRecallMode='disabled';
-            changes.push({action:'create',kind:role,uid,title,before:'',after:body});
+            const change={action:'create',kind:role,uid,title,before:'',after:body};
+            changes.push(change);
+            if(role==='core'||role==='continuity')newSingletons.set(role,{entry,change,bodies:new Set([body])});
         }
     }
+    for(const change of changes)if(change.action==='create'&&modes[change.kind]==='keyword')
+        requireThat(getUidEntry(staged,change.uid).key.length,'A new keyword-triggered Nexus entry requires a recall keyword.');
     return {staged,changes};
 }
 

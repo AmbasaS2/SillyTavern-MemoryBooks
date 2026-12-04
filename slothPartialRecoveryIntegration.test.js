@@ -13,6 +13,7 @@ import {readSlothBookCoverage,mergeSlothCoverageRanges} from './slothMemoryBound
 import {getSlothSourceConflict} from './slothSourceIntegrity.js';
 import {validateSlothSceneResponse} from './nexusSlothScenePrompt.js';
 import {commitSlothBooks,commitVerifiedWorldInfoBooks,commitPreparedSlothBooks} from './nexusCollectionCommit.js';
+import {commitInitialNexusBooks} from './nexusInitialSetup.js';
 import {commitSlothNexusMigration} from './nexusLegacyMigrationCommit.js';
 import {stableHashString} from './clipReviewPolicy.js';
 import {createHash} from 'node:crypto';
@@ -34,22 +35,34 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
 function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
     failUpload=false,failRead=false,legacyDraft=false,invalidUid=false,cancelRange=false,hideAfter=true,keepRecent=0,
     oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,truncated=false,noComplete=false,
-    failBook='',sideFailure=false,sideEnabled=false,signalController=null}={}) {
+    failBook='',sideFailure=false,sideEnabled=false,signalController=null,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
-    const chat=Array.from({length:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
+    const chat=Array.from({length:initial?15:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
     if(extraHidden)chat.push({name:'A',mes:'Previously hidden message',is_system:true});
     let diskChat=clone(chat),diskMarkers={},metadataWrites=0,bookWrites=0,fileWrites=0;
     const files=new Map(),fileName=slothRecoveryFileName(key,sha256);
     const recoveryRecord=()=>files.has(fileName)?JSON.parse(files.get(fileName)).record:null;
     const books={N:{entries:{1:{uid:1,comment:'LT 01 | The gate',content:'The gate was open.'},
         2:{uid:2,comment:'LT 02 | The letter',content:'The letter was expected.'}}},M:{entries:{}},S:{entries:{}}};
+    if(initial){delete books.N;delete books.M;}
+    let linked=!initial;
     let markers={},calls=0,dialogs=0;
     const confirmedRanges=[];
     const logs=[],stats=[],prompts=[],results=[];
     const good={uid:1,content:'The gate was closed.'};
     const bad={uid:invalidUid?99:2,content:'The letter was received.'};
     const response={events:[row([0,1]),...(brokenScene?[row([2,99],'The second letter')]:openTail?[{complete:false,segments:[2,3],reason:'Unfinished'}]:[])],edits:[good,bad]};
+    if(initial){
+        response.events=[row([0,2],'First'),row([3,5],'Second'),row([6,8],'Third'),row([9,12],'Fourth'),{complete:false,segments:[13,14]}];
+        response.edits=initialEdits??[
+            {uid:12,kind:'core',content:'Core fact one.'},
+            {uid:12,kind:'core_memory',content:'Core fact two.'},
+            {action:'create',uid:1,kind:'current_continuity',content:'The current state.'},
+            {action:'create',uid:1,kind:'anchor',title:'Letter',content:'Letter memory.',keywords:['letter']},
+            {kind:'lt',title:'Letter',content:'A different letter.'}
+        ];
+    }
     if(noComplete){response.events=[];response.edits=[];}
     if(legacyDraft){
         const digest=value=>{const json=typeof value==='string'?value:JSON.stringify(value);return [json.length,stableHashString(json)];};
@@ -81,7 +94,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
     });
     const makeRun=()=>vm.runInNewContext([
         section(runtime,'const digestSlothSnapshot=','export function isSlothOperationBusy(').replace('export async','async'),
-        section(runtime,'async function savePreparedSlothOperation(','export async function createSlothCompanion('),
+        section(runtime,'async function saveInitialNexusCollection(','export async function createSlothCompanion('),
         section(runtime,'function formatWholeSlothFailure(','export async function runNexusCollector('),
         section(runtime,'function assertOrigin(','const legacyPairKey'),
         section(runtime,'const legacyPairKey','function readableSegments('),
@@ -95,8 +108,11 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         createSlothCollectionRun,addSlothRequestMetric,recordSlothCollectionRun:run=>stats.push(clone(run)),
         getSceneMarkers:()=>markers,getStmbChatKey:()=>key,getCurrentStmbChatRef:()=>ref,
         extension_settings:{STMemoryBooks:{moduleSettings:{slothHideAfter:hideAfter,slothHideRecent:keepRecent,slothAutoEnabled:true,slothAutoMode:'messages',slothAutoMessages:1}}},
-        getNexusRoleResolutionForChatRef:role=>({state:'ready',name:role==='nexus'?'N':'M'}),
-        canStartNexusSetup:()=>false,getMemoryBooksMode:()=> 'sloth',getActiveNexusRoleContext:()=>({character:{}}),
+        getNexusRoleResolutionForChatRef:role=>({state:linked?'ready':'mode-pending',name:linked?(role==='nexus'?'N':'M'):''}),
+        canStartNexusSetup:()=>!linked,proposeNexusBookNames:async()=>({nexus:'N',memory:'M'}),
+        listNexusSetupBooks:async()=>Object.keys(books),listSlothSideBooks:async()=>Object.keys(books).map(file_id=>({file_id})),
+        verifyInitialSlothBindings:async()=>{assert.equal(linked,false);},linkInitialSlothBooks:async()=>{linked=true;},updateWorldInfoList:async()=>{},
+        commitInitialNexusBooks,getMemoryBooksMode:()=> 'sloth',getActiveNexusRoleContext:()=>({character:{}}),
         hasPendingSlothSideRename:()=>false,assertSideRenameReady:()=>{},
         initialCharacterContext:()=>'',collectionProfile:()=>({}),getAutomaticCheckpointThrough,
         getSlothAutomaticSettings,automaticCollectionDue,createAutomaticTokenCounter,getTokenCountAsync:async()=>0,automaticReadingRevision:0,automaticReading:null,
@@ -137,6 +153,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
             results.push(clone(result));
         },
         composeWholeSlothCollection:compose,stageMemoryScenes,stageWholeSlothNexus,isCompletedSceneEntry,
+        prepareSlothSideDestinations:async()=>{if(sideDestinationMissing)throw Error('The selected Side Prompt lorebook no longer exists.');return new Map();},
         runReviewedSlothSidePrompts:async({baseStates})=>{
             assert.equal(bookWrites,0,'side generation finishes before any book is written');
             if(sideFailure)throw Error('Side model failed');
@@ -146,7 +163,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         readUndoHistory:async()=>{throw Error('Optional undo storage unavailable');},
         readSlothBookCoverage,mergeSlothCoverageRanges,getSlothSourceConflict,
         fingerprintSlothChat,fingerprintSlothReviewedRanges,getSlothHideRanges,normalizeSlothVisibleTail,
-        getRunnableSlothSidePresets:()=>sideEnabled?[{id:"diary"}]:[],createWorldInfoEntry:(_name,book)=>create(book),
+        getRunnableSlothSidePresets:()=>sideEnabled?[{id:"diary"}]:[],createWorldInfoEntry:(_name,book)=>allocatorFailure?undefined:create(book),
         saveWorldInfo:async(name,book)=>{
             if(failBook===name&&book.entries[1]?.content==='The gate was closed.')throw Error('Synthetic save failure');
             books[name]=clone(book);bookWrites++;
@@ -161,7 +178,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         setSlothCollectionProgress:()=>{},t:s=>s,toastr:{info:s=>logs.push(s),warning:s=>logs.push(s),success:s=>logs.push(s)},console:{warn(){}},
     });
     const session=makeRun();
-    return {chat,books,logs,stats,confirmedRanges,prompts,results,run:(options={})=>makeRun()(options),runAutomatic:()=>makeRun()({automaticChatKey:key}),runSameSession:()=>session({}),allowUpload:()=>{failUpload=false;},
+    return {get linked(){return linked;},chat,books,logs,stats,confirmedRanges,prompts,results,run:(options={})=>makeRun()(options),runAutomatic:()=>makeRun()({automaticChatKey:key}),runSameSession:()=>session({}),allowUpload:()=>{failUpload=false;},
         get diskChat(){return diskChat;},get metadataWrites(){return metadataWrites;},get recoveryRecord(){return recoveryRecord();},
         get fileWrites(){return fileWrites;},get bookWrites(){return bookWrites;},get markers(){return markers;},get calls(){return calls;},get dialogs(){return dialogs;}};
 }
@@ -284,4 +301,53 @@ test('mixed creation writes all staged books and existing originals are restored
             assert.deepEqual(disk.A,after);assert.deepEqual(disk.B,after);assert.equal(linked,true);
         }
     }
+});
+
+test('initial setup: all 4 Scenes and 5 typed Nexus proposals from 15 messages are prepared, allocated, linked and saved with one AI call',async()=>{
+    const h=harness({initial:true});
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,true,JSON.stringify(h.results));
+    assert.equal(h.calls,1);assert.equal(h.linked,true);
+    assert.equal(Object.keys(h.books.M.entries).length,4);
+    assert.equal(Object.keys(h.books.N.entries).length,4);
+    assert.equal(h.books.N.entries[0].comment,'Core Memory');
+    assert.equal(h.books.N.entries[0].content,'Core fact one.\n\nCore fact two.');
+    assert.equal(h.books.N.entries[1].comment,'Current Continuity');
+    assert.equal(h.books.N.entries[2].comment,'Anchor - Letter');
+    assert.equal(h.books.N.entries[3].comment,'Anchor - Letter');
+    assert.deepEqual(h.chat.map(m=>m.is_system),[...Array(13).fill(true),false,false]);
+    assert.doesNotMatch(h.prompts[0],/For an existing entry return|\{"uid":12/);
+    assert.match(h.prompts[0],/inventory is EMPTY/);
+    assert.equal(h.fileWrites,0);
+});
+test('initial setup plus a linked side prompt is a single prepared operation; no writes before side generation',async()=>{
+    const h=harness({initial:true,sideEnabled:true});
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,true,JSON.stringify(h.results));assert.equal(h.linked,true);
+    assert.equal(h.books.S.entries[0].content,'A complete note.');
+    assert.equal(h.calls,1);
+});
+test('a genuine host allocation failure is reported as creation failure, not wrong AI target',async()=>{
+    const h=harness({initial:true,allocatorFailure:true});
+    await h.run({presentResult:true});
+    assert.match(h.results[0].message,/entry could not be created/i);
+    assert.equal(h.bookWrites,0);
+    assert.equal(h.stats[0].counts.sceneAccepted,null);
+});
+test('a genuine missing existing target still fails; explicit new entry ignores incidental UID',()=>{
+    const book={entries:{1:{uid:1,comment:'Anchor - Existing',content:'Keep me.',vectorized:true}}};
+    const result=stageWholeSlothNexus(book,[{action:'create',uid:1,kind:'lt',title:'New',content:'New fact.'}],create);
+    assert.equal(result.staged.entries[1].content,'Keep me.');
+    assert.equal(result.staged.entries[0].content,'New fact.');
+    assert.throws(()=>stageWholeSlothNexus(book,[{uid:99,kind:'lt',content:'Not a real target.'}],create),/UID/);
+    assert.throws(()=>stageWholeSlothNexus(book,[{action:'update',kind:'lt',title:'New',content:'Missing address.'}],create),/UID/);
+    assert.throws(()=>stageWholeSlothNexus(book,[{uid:1,content:'A.'},{uid:1,content:'B.'}],create),/Conflicting/);
+    assert.equal(stageWholeSlothNexus(book,[{uid:1,content:'A.'},{uid:1,content:'A.'}],create).changes.length,1);
+});
+
+test('invalid linked Side Prompt destination is rejected before the paid memory request',async()=>{
+    const h=harness({initial:true,sideEnabled:true,sideDestinationMissing:true});
+    await h.run({presentResult:true});
+    assert.equal(h.calls,0);assert.equal(h.bookWrites,0);
+    assert.match(h.results[0].message,/no longer exists/);
 });

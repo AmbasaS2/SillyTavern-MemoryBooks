@@ -196,3 +196,15 @@ test('NPC destination is opt-in and cannot auto-create through a legacy sentinel
     settings.moduleSettings.slothSideBooks[key]=bookName;
     assert.equal(getRunnableSlothSidePresets(settings,ref).find(p=>p.id===SLOTH_NPC_RECORDS_ID).destination.book,bookName);
 });
+
+test('empty NPC inventory ignores model numbering on new records, while established updates use real IDs',()=>{
+    const rows=[{uid:12,name:'Imani',content:'One person.'},{uid:12,name:'Kato',text:'Another person.'}];
+    const changes=readSlothNpcChanges(JSON.stringify({records:rows}),{records:[],source});
+    assert.deepEqual(changes.map(row=>row.uid),[null,null]);
+    assert.match(buildSlothNpcPrompt({records:[],source}),/inventory is empty/);
+    const {book}=migrate(),args={records:listSlothNpcRecords(book,storyKey),source};
+    const known={uid:'5',text:'Updated Imani.'};
+    assert.equal(readSlothNpcChanges(JSON.stringify({records:[known,known]}),args).length,1);
+    assert.equal(readSlothNpcChanges(JSON.stringify({records:[{action:'create',uid:5,name:'Kato',text:'New person.'}]}),args)[0].uid,null);
+    assert.throws(()=>readSlothNpcChanges(JSON.stringify({records:[{uid:99,name:'Wrong',text:'Bad update.'}]}),args),/UID/);
+});

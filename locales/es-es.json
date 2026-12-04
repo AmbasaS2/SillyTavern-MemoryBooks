@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothEntryAllocationFailed": "No se pudo crear la entrada del libro de conocimiento. No se guardó nada.",
+    "STMemoryBooks_SlothNewMemoryKindInvalid": "La IA no indicó correctamente el tipo de la nueva memoria de Nexus. No se guardó nada.",
+    "STMemoryBooks_SlothSingletonConflict": "La IA intentó crear un Core o Continuity que ya existe. No se guardó nada.",
+    "STMemoryBooks_SlothConflictingMemoryUpdates": "La IA propuso cambios incompatibles para la misma memoria. No se guardó nada.",
+    "STMemoryBooks_SlothSideTargetChanged": "La entrada de destino del Side Prompt cambió. Vuelve a seleccionarla.",
+    "STMemoryBooks_SlothQuotesSourceRequired": "Las citas memorables requieren los mensajes originales del chat.",
     "STMemoryBooks_SlothWholeResponseInvalid": "La respuesta de la IA estaba incompleta o era ilegible. No se guardó nada.",
     "STMemoryBooks_SlothWholeTargetInvalid": "La IA indicó un destino de memoria no válido. No se guardó nada.",
     "STMemoryBooks_SlothWholeSourceInvalid": "La IA indicó un intervalo fuera de los mensajes seleccionados. No se guardó nada.",

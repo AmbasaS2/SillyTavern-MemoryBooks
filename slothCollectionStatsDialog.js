@@ -52,7 +52,7 @@ function renderRun(run){
         pair(tr('Range','Message ranges'),range||'—')+
         pair(tr('Messages','Source messages'),num(s.messageCount))+
         pair(tr('Elapsed','Total elapsed time'),time(run.elapsedMs))+
-        pair(tr('EvidencePolicy','Evidence policy'),num(run.evidencePolicyVersion))+'</div>'+
+        (run.evidencePolicyVersion==null?'':pair(tr('EvidencePolicy','Evidence policy'),num(run.evidencePolicyVersion)))+'</div>'+
         '<div class="stmb-stats-card"><h4>'+html(tr('Usage','AI usage'))+'</h4>'+usage(total)+
         SLOTH_STATS_PHASES.filter(p=>run.groups[p].requests||run.groups[p].blocked).map(p=>'<details class="stmb-stats-phase"><summary>'+html(phaseLabel(p))+'</summary>'+usage(run.groups[p])+'</details>').join('')+'</div>'+
         '<div class="stmb-stats-card"><h4>'+html(tr('Results','Collection results'))+'</h4>'+
@@ -61,11 +61,11 @@ function renderRun(run){
         pair(tr('NexusProposed','Nexus edits proposed / accepted'),num(c.nexusProposed)+' / '+num(c.nexusAccepted))+
         pair(tr('NexusSaved','Nexus entries created / updated'),num(c.nexusCreated)+' / '+num(c.nexusUpdated))+
         pair(tr('NexusEdits','Verified Nexus edits saved'),num(c.nexusEditsSaved))+
-        pair(tr('HeldCounts','Scenes / Nexus edits held'),num(c.sceneHeld)+' / '+num(c.nexusHeld))+
+        (c.sceneHeld==null&&c.nexusHeld==null?'':pair(tr('HeldCounts','Scenes / Nexus edits held'),num(c.sceneHeld)+' / '+num(c.nexusHeld)))+
         pair(tr('Pending','Pending source messages'),num(c.pendingMessages))+
         pair(tr('SideSaved','Side Prompts saved'),num(c.sideSaved))+
         pair(tr('Receipt','Collection receipt'),yesno(run.receiptVerified))+
-        pair(tr('RecoveryReceipt','Recovery record'),yesno(run.recoveryVerified))+'</div>';
+        (run.recoveryVerified==null?'':pair(tr('RecoveryReceipt','Recovery record'),yesno(run.recoveryVerified)))+'</div>';
 }
 export async function showSlothCollectionStats(){
     let rows=readSlothCollectionHistory();

@@ -95,10 +95,15 @@ test('standalone selection hands off only selected IDs after source verification
         fingerprintSlothChat:()=> 'fingerprint',assertSlothSideRunSource:()=>{},readReviewedChat:async()=>{calls.push('source');},
         collectionProfile:()=>({name:'AI'}),t:s=>s,html:s=>String(s),sidePromptCheckboxes:()=> '',
         checkedSidePrompts:()=>[selected],setSidePromptConfirmationAvailable:()=>{},
-        showSlothSideForm:async({bind})=>{
-            const selector={value:'',addEventListener(){}},rangeRow={},rangeInput={value:'0-1'};
-            const root={querySelector:id=>({'#stmb-sideprompt-source':selector,'#stmb-mini-side-range-row':rangeRow,'#stmb-mini-side-range':rangeInput})[id],addEventListener(){}};
+        showSlothSideForm:async({bind,markup,confirmLabel})=>{
+            assert.match(markup,/<option value="range">/);
+            assert.match(markup,/<option value="scene" disabled>Saved Scene/);
+            assert.equal(confirmLabel,'Run');
+            const selector={value:'',addEventListener(){}},rangeRow={},rangeInput={value:''},sceneRow={},sceneInput={value:'',addEventListener(){}};
+            const root={querySelector:id=>({'#stmb-sideprompt-source':selector,'#stmb-mini-side-range-row':rangeRow,'#stmb-mini-side-range':rangeInput,'#stmb-mini-side-scene-row':sceneRow,'#stmb-mini-side-scene':sceneInput})[id],addEventListener(){}};
             const valid=bind(root,{});
+            assert.equal(rangeInput.value,'0-1');
+            assert.equal(selector.value,'range');assert.equal(sceneRow.hidden,true);
             assert.equal(valid(),true);
             return !cancel;
         },
@@ -121,7 +126,7 @@ test('standalone review permits an unchecked destination but still stops changed
     const {runInNewContext}=await import('node:vm');
     const {getStandaloneSlothSidePresets,getRunnableSlothSidePresets}=await import('./slothSidePrompts.js');
     const runtime=read('./nexusCollectorRuntime.js');
-    const block=runtime.slice(runtime.indexOf('async function runReviewedSlothSidePrompts('),runtime.indexOf('export async function runNexusSidePromptFollowup('));
+    const block=runtime.slice(runtime.indexOf('async function prepareSlothSideDestinations('),runtime.indexOf('export async function runNexusSidePromptFollowup('));
     const id='sloth-abc',key=JSON.stringify([ref.avatarUrl,id]);
     const settings={moduleSettings:{slothSidePresets:[{id,name:'Diary',text:'Record'}],slothSideBooks:{[key]:'Notes'},slothSideCharacterLinks:{}}};
     const presets=getStandaloneSlothSidePresets(settings,ref);
@@ -130,7 +135,7 @@ test('standalone review permits an unchecked destination but still stops changed
         extension_settings:{STMemoryBooks:settings},assertSideRenameReady:()=>{},getStandaloneSlothSidePresets,getRunnableSlothSidePresets,
         stringify:JSON.stringify,listSlothSideBooks:async()=>[],slothSideRunStoryKey:()=> 'story',
         getCharacterNexusRoles:()=>({}),sidePromptName:p=>p.name,resolveSlothSideBook:async()=>({name:'Notes',original:{entries:{}}}),
-        SLOTH_NPC_RECORDS_ID:'npc-id',proposeReviewedSidePrompt:async preset=>{seen.push(preset.id);return null;},
+        SLOTH_NPC_RECORDS_ID:'npc-id',SLOTH_QUOTES_ID:'quotes-id',proposeReviewedSidePrompt:async preset=>{seen.push(preset.id);return null;},
         t:s=>s,toastr:{info(){},warning(){}},console:{warn(){}},
     });
     const opts={ref,roles:{nexus:'',memory:'',standalone:true},presets,source:{entry:{content:''}},profile:{},verifyOrigin:()=>{},verifySource:async()=>{}};
