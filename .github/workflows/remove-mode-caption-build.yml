@@ -40,6 +40,7 @@ jobs:
           edit('templates.js',lambda s:replace(drop_lines(s,r'^ *<div class="stmb-mode-control">[^\n]*\n|^ *<small id="stmb-mode-help"[^\n]*\n',2),'aria-describedby="stmb-mode-help"','aria-label="Mode" data-i18n="[aria-label]STMemoryBooks_Mode"'))
           edit('index.js',lambda s:replace(s,', #stmb-mode-help-toggle','',2))
           edit('style.css',lambda s:replace(drop_lines(s,r'^\.popup\.stmb-popup (?:\.stmb-mode-control|\.stmb-mode-help(?:\[hidden\]|:not\(\[hidden\]\))|#stmb-mode-help-toggle) \{[^\n]*\n',4),',.stmb-mode-help',''))
+          edit('locales.js',lambda s:drop_lines(s,r'^[ \t]*"STMemoryBooks_Mode(?:Label|Help)":[^\n]*\n',2))
           def locale(s):
               for key in ('STMemoryBooks_ModeLabel','STMemoryBooks_ModeHelp'):
                   s,count=re.subn(r'^[ \t]*"'+key+r'":[^\n]*\n','',s,flags=re.M)
@@ -80,8 +81,9 @@ jobs:
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
-          for(const path of ['templates.js','index.js','style.css','index.build.js','style.build.css']){
-            assert.doesNotMatch(readFileSync(path,'utf8'),/stmb-mode-(?:control|help)|STMemoryBooks_Mode(?:Label|Help)\b/,path);
+          for(const path of ['templates.js','index.js','style.css','locales.js','index.build.js','style.build.css']){
+            const remaining=readFileSync(path,'utf8').match(/stmb-mode-(?:control|help)|STMemoryBooks_Mode(?:Label|Help)\b/g)??[];
+            assert.deepEqual(remaining,[],path);
           }
           assert.ok(readFileSync('index.build.js','utf8').includes('stmb-memorybooks-mode'));
           NODE
@@ -91,7 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           git diff --check
-          git add -- templates.js index.js style.css locales slothReminderAndHelp.test.js readme.md assets/readme/notion-guide/ko/02-mode.svg assets/readme/notion-guide/en/02-mode.svg index.build.js index.build.js.map style.build.css
+          git add -- templates.js index.js style.css locales.js locales slothReminderAndHelp.test.js readme.md assets/readme/notion-guide/ko/02-mode.svg assets/readme/notion-guide/en/02-mode.svg index.build.js index.build.js.map style.build.css
           git rm -- .github/workflows/remove-mode-caption-build.yml
           git diff --cached --stat
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Remove redundant mode caption, help, styles and translations'
