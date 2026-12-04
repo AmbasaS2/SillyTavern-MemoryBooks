@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothSavedWithoutKeywords": "검색 키워드가 없는 기억도 저장했습니다. 해당 기억은 키워드 검색에서 불러오지 못할 수 있습니다.",
+    "STMemoryBooks_SlothFailurePrepare": "수집 준비",
+    "STMemoryBooks_SlothFailureResponse": "AI 응답 처리",
+    "STMemoryBooks_SlothFailureStage": "기억 저장 준비",
+    "STMemoryBooks_SlothFailureSave": "로어북 저장",
+    "STMemoryBooks_SlothFailureReceipt": "수집 기록 저장",
+    "STMemoryBooks_SlothFailureStageDetail": "{{stage}} 단계에서 문제가 발생했습니다. ({{type}})",
     "STMemoryBooks_SlothEntryAllocationFailed": "로어북 항목을 생성하지 못했습니다. 기억은 저장하지 않았습니다.",
     "STMemoryBooks_SlothNewMemoryKindInvalid": "AI가 신규 Nexus 기억 유형을 올바르게 지정하지 않았습니다. 기억은 저장하지 않았습니다.",
     "STMemoryBooks_SlothSingletonConflict": "이미 존재하는 Core 또는 Continuity를 AI가 새로 생성하려 했습니다. 기억은 저장하지 않았습니다.",

@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothSavedWithoutKeywords": "Воспоминания без ключевых слов также сохранены. Поиск по ключевым словам может их не вызвать.",
+    "STMemoryBooks_SlothFailurePrepare": "Подготовка",
+    "STMemoryBooks_SlothFailureResponse": "Обработка ответа ИИ",
+    "STMemoryBooks_SlothFailureStage": "Подготовка воспоминаний",
+    "STMemoryBooks_SlothFailureSave": "Сохранение книги знаний",
+    "STMemoryBooks_SlothFailureReceipt": "Сохранение истории сбора",
+    "STMemoryBooks_SlothFailureStageDetail": "Ошибка на этапе «{{stage}}». ({{type}})",
     "STMemoryBooks_SlothEntryAllocationFailed": "Не удалось создать запись книги знаний. Память не сохранена.",
     "STMemoryBooks_SlothNewMemoryKindInvalid": "ИИ неверно указал тип новой памяти Nexus. Ничего не сохранено.",
     "STMemoryBooks_SlothSingletonConflict": "ИИ попытался создать уже существующий Core или Continuity. Ничего не сохранено.",

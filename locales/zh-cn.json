@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothSavedWithoutKeywords": "没有检索关键词的记忆也已保存，可能无法通过关键词召回。",
+    "STMemoryBooks_SlothFailurePrepare": "收集准备",
+    "STMemoryBooks_SlothFailureResponse": "AI 响应处理",
+    "STMemoryBooks_SlothFailureStage": "记忆保存准备",
+    "STMemoryBooks_SlothFailureSave": "世界书保存",
+    "STMemoryBooks_SlothFailureReceipt": "收集记录保存",
+    "STMemoryBooks_SlothFailureStageDetail": "在{{stage}}阶段出现问题。（{{type}}）",
     "STMemoryBooks_SlothEntryAllocationFailed": "无法创建世界书条目。未保存记忆。",
     "STMemoryBooks_SlothNewMemoryKindInvalid": "AI 未正确指定新 Nexus 记忆的类型。未保存记忆。",
     "STMemoryBooks_SlothSingletonConflict": "AI 尝试新建已存在的 Core 或 Continuity。未保存记忆。",

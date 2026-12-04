@@ -14,7 +14,7 @@ import { getTokenCountAsync } from '../../../tokenizers.js';
 import { getContext } from '../../../extensions.js';
 import { getSelectedConnectionProfile } from './connectionProfileRequest.js';
 import { normalizeSlothCollectionDraft, recoverSlothCollectionDraft } from './nexusCollectionDraft.js';
-import { parseSingleSlothCollectionDraft, normalizeSingleSlothPlan, finalizeSingleSlothScenes, parseWholeSlothCollection, prepareWholeSlothScenes,
+import { parseSingleSlothCollectionDraft, normalizeSingleSlothPlan, finalizeSingleSlothScenes, parseWholeSlothCollection, parseCompleteSlothObject, prepareWholeSlothScenes,
     joinSlothRecoveryScenes, buildSlothPendingDraft, slothEditSignature, filterSlothLockedRetryRows } from './slothSingleRecovery.js';
 import { groupSlothSourceWindows, slothSourceRanges, validateNexusEventPlan, includeDeepSeekTailEvent, fitDeepSeekSceneBatch, stageNexusEdits,
     describeNexusCollectionEntry } from './nexusCollectionPolicy.js';
@@ -50,17 +50,9 @@ function stripRepeatedContinuityHeading(edit) {
 }
 
 function parseStrictJSON(raw,phase) {
-    const text=String(raw||'').replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
-    const fenced=text.match(/^\x60{3,}(?:json)?\s*\n([\s\S]*?)\n\x60{3,}\s*$/i);
-    let parsed;
-    try {parsed=JSON.parse(fenced?fenced[1]:text);}
-    catch {throw Object.assign(new Error(phase+': AI returned malformed or incomplete JSON. No data saved.'), {
-        code:'STMB_SLOTH_MALFORMED_JSON',
-    });}
-    if(!parsed || typeof parsed!=='object' || Array.isArray(parsed)) {
-        throw Object.assign(new Error(phase+': JSON object required.'), {code:'STMB_SLOTH_MALFORMED_JSON'});
-    }
-    return parsed;
+    try{return parseCompleteSlothObject(raw);}
+    catch(cause){throw Object.assign(new Error(phase+': AI returned malformed or incomplete JSON. No data saved.',{cause}),
+        {code:'STMB_SLOTH_MALFORMED_JSON'});}
 }
 
 function resolveConnection(profile) {
@@ -164,7 +156,7 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
         const {text,full}=response;
         if(signal?.aborted)throw new Error('Collection cancelled.');
         if(full?.error)throw new Error(translate('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed'),{cause:full.error});
-        if(phase==='Single collection'||phase==='Side draft translation'||phase==='Memory revision'||phase==='Workshop draft translation'||phase.startsWith('Workshop Scene')||phase==='Existing Scene merge candidates'||phase==='Combined Scene draft'||phase==='Scene causal split plan'||phase==='Shorten saved Scene')assertProviderDidNotTruncate(full,text);
+        if(phase==='Single collection'||phase==='Summary review'||phase==='Nexus health review'||phase==='Side draft translation'||phase==='Memory revision'||phase==='Workshop draft translation'||phase.startsWith('Workshop Scene')||phase==='Existing Scene merge candidates'||phase==='Combined Scene draft'||phase==='Scene causal split plan'||phase==='Shorten saved Scene')assertProviderDidNotTruncate(full,text);
         onUsage(full?.usage,phase,estimate);
         return parse(text,phase);
     };
@@ -172,7 +164,7 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
 const originalMessages=messages=>messages.map(m=>({id:m.id,name:m.name,
     mes:m.mes,is_user:!!m.is_user,send_date:m.send_date}));
 const compact=messages=>JSON.stringify(originalMessages(messages));
-const SCENE_KEYWORD_GUIDANCE = 'Include up to five distinct, short recall keywords. Prefer specific names, objects, actions or quoted phrases that might recur in dialogue. Avoid full sentences.';
+const SCENE_KEYWORD_GUIDANCE = 'Include two to five distinct, short recall keywords for every new memory. These are actual recall phrases, not a required formatting check. Prefer specific names, objects, actions or quoted phrases that might recur in dialogue. Avoid full sentences.';
 async function requestValidatedDraft(prompt, phase, ask, validate, correction, fallback) {
     let received = false;
     let draft;
@@ -754,7 +746,7 @@ export async function composeWholeSlothCollection(options) {
     }
     const focus=typeof oneTimeRequest==='string'?oneTimeRequest.trim():'';
     const prompt=[
-        ...(useBuiltInWriting ? r07Opening : [
+        ...(useBuiltInWriting ? r07Opening.map(line=>line.replace('Use a short continuous source quotation about the actual outcome and its message ID in closure, with the original language and punctuation. ','') ) : [
             DEFAULT_SLOTH_COLLECTION_PROMPTS.plan.replace(
                 /For each complete event, select the original message[^\n]*?defer the incident from its beginning\./u,
                 'Describe the actual completed outcome in context. Defer an incident when its driving question has no outcome.').replace(
@@ -804,10 +796,10 @@ export async function composeWholeSlothCollection(options) {
         const seen=new Set();
         for(const row of response.repairs){
             const scene=result.scenes.find(item=>item.id===row?.id);
-            if(!scene||seen.has(row.id)||typeof row.scene!=='string'||!row.scene.trim()||typeof row.result!=='string'||!row.result.trim())
+            if(!scene||seen.has(row.id)||typeof (row.scene??row.content)!=='string'||!(row.scene??row.content).trim())
                 throw Error('The AI response was incomplete or unreadable.');
             seen.add(row.id);
-            const replacement=prepareWholeSlothScenes({events:[{...row,title:scene.title,segments:scene.segments}],deferred:[]},scene.messageIds).scenes[0];
+            const replacement=prepareWholeSlothScenes({events:[{...row,scene:row.scene??row.content,result:row.result??scene.result,title:scene.title,segments:scene.segments}],deferred:[]},scene.messageIds).scenes[0];
             scene.content=replacement.content;
             if(Array.isArray(row.keywords))scene.keywords=replacement.keywords;
         }

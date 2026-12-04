@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothSavedWithoutKeywords": "Memori tanpa kata kunci turut disimpan. Memori tersebut mungkin tidak dapat dipanggil melalui carian kata kunci.",
+    "STMemoryBooks_SlothFailurePrepare": "Persediaan",
+    "STMemoryBooks_SlothFailureResponse": "Pemprosesan respons AI",
+    "STMemoryBooks_SlothFailureStage": "Persediaan penyimpanan memori",
+    "STMemoryBooks_SlothFailureSave": "Penyimpanan lorebook",
+    "STMemoryBooks_SlothFailureReceipt": "Penyimpanan rekod pengumpulan",
+    "STMemoryBooks_SlothFailureStageDetail": "Masalah berlaku semasa {{stage}}. ({{type}})",
     "STMemoryBooks_SlothEntryAllocationFailed": "Entri lorebook tidak dapat dibuat. Tiada memori disimpan.",
     "STMemoryBooks_SlothNewMemoryKindInvalid": "AI tidak menentukan jenis memori Nexus baharu dengan betul. Tiada apa disimpan.",
     "STMemoryBooks_SlothSingletonConflict": "AI cuba mencipta Core atau Continuity yang sudah ada. Tiada apa disimpan.",

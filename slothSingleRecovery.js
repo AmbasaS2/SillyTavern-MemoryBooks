@@ -154,21 +154,40 @@ export function normalizeSlothCollectionFormat(raw,{manualApproval=false}={}) {
     return next;
 }
 
-/** Live collection: accept a complete response only; do not salvage partial rows. */
-export function parseWholeSlothCollection(raw) {
+/** Read a complete JSON object without requiring an exact code-fence format.
+ * Never manufacture a missing closing delimiter or salvage a partial row. */
+export function parseCompleteSlothObject(raw) {
+    if(record(raw))return raw;
     const input=String(raw??'').replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
-    const first=input.indexOf('{');
-    const end=first>=0?objectEnd(input,first):-1;
-    if(end>first){
+    const fenced=[...input.matchAll(/\x60{3,}(?:json|jsonc)?[^\S\r\n]*\r?\n([\s\S]*?)\x60{3,}/giu)];
+    const surrounding=fenced.length===1?input.slice(0,fenced[0].index)+input.slice(fenced[0].index+fenced[0][0].length):'';
+    const candidates=fenced.length===1&&!/[{}\[\]]/u.test(surrounding)?[fenced[0][1].trim(),input]:[input];
+    for(const candidate of candidates){
+        const first=candidate.indexOf('{'),end=first>=0?objectEnd(candidate,first):-1;
+        if(end<=first||/[{}\[\]]/u.test(candidate.slice(end)))continue;
+        // A top-level array is not a collection object. Braces in prose after
+        // the object are ambiguous; do not pick one of multiple results.
+        if(/^\s*\[/u.test(candidate))continue;
         try{
-            const result=normalizeSlothCollectionFormat(parseCollectionJson(input.slice(first,end)));
-            if(record(result)&&Array.isArray(result.events)&&Array.isArray(result.edits??[])&&Array.isArray(result.deferred??[])&&
-                !result.recoveryUncertain&&!result.recoveredIncompleteEdits&&
-                !/[{}\[\]]/u.test(input.slice(end).replace(/\x60{3}/g,'')))
-                return {...result,edits:result.edits??[],deferred:result.deferred??[]};
-        }catch{/* Only complete recognizable formatting is normalized. */}
+            const result=parseCollectionJson(candidate.slice(first,end));
+            if(record(result))return result;
+        }catch{}
     }
     throw Object.assign(new Error('The AI response was incomplete or unreadable.'),{code:'STMB_SLOTH_MALFORMED_JSON'});
+}
+
+/** Live collection: read one complete response. */
+export function parseWholeSlothCollection(raw) {
+    const value=parseCompleteSlothObject(raw);
+    const events=value.events??value.scenes??value.Events??value.Scenes;
+    const edits=value.edits??value.nexusEdits??value.nexus_edits??value.Edits;
+    const deferred=value.deferred??value.Deferred??[];
+    const list=v=>record(v)?[v]:v;
+    if(events==null&&edits==null)throw Object.assign(new Error('The AI response contains no collection fields.'),{code:'STMB_SLOTH_MALFORMED_JSON'});
+    const result=normalizeSlothCollectionFormat({...value,events:list(events??[]),edits:list(edits??[]),deferred:list(deferred)});
+    if(!Array.isArray(result.events)||!Array.isArray(result.edits)||!Array.isArray(result.deferred))
+        throw Object.assign(new Error('The AI response was incomplete or unreadable.'),{code:'STMB_SLOTH_MALFORMED_JSON'});
+    return result;
 }
 
 /** The model chooses incident boundaries and completion; the code checks actual IDs. */
@@ -184,9 +203,12 @@ export function prepareWholeSlothScenes(raw,sourceIds) {
         const item={id:'event-'+(index+1),title:text(row.title)||text(row.result),reason:text(row.reason),
             result:text(row.result),segments:collectionRanges(range.ids),messageIds:range.ids,start:range.ids[0],end:range.ids.at(-1)};
         if(open||row.complete===false){deferred.push({...item,explicitOpen:true});range.ids.forEach(id=>openIds.add(id));return;}
-        const body=text(row.scene),result=text(row.result);
-        if(!body||!result)throw new Error('Scene body or outcome is missing or invalid.');
-        const title=(item.title||result).slice(0,180),date=text(row.timeline).replace(/\s*\r?\n\s*/gu,' ')||'Unknown';
+        const body=text(row.scene)||text(row.result);
+        if(!body)throw new Error('Scene body or outcome is missing or invalid.');
+        // The AI has already declared this a completed memory. Preserve its
+        // supplied prose even if it did not split out a separate Result.
+        const result=text(row.result)||'No separate result supplied.';
+        const title=(item.title||body.split(/\r?\n/u)[0]||'Scene').slice(0,180),date=text(row.timeline).replace(/\s*\r?\n\s*/gu,' ')||'Unknown';
         const keywords=[...new Set((Array.isArray(row.keywords)?row.keywords:[]).filter(k=>typeof k==='string').map(k=>k.trim()).filter(Boolean))].slice(0,16);
         const event={...item,title,result:result.replace(/\s*\r?\n\s*/gu,' ')};
         events.push(event);

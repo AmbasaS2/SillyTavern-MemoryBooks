@@ -95,7 +95,7 @@ function requireKeywords(entry, uid) {
  * Important: this is a pure staging operation. A caller must review/save
  * the proposed book using the current World Info revision, not stale data.
  */
-export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecent = 3 } = {}) {
+export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecent = 3, collection = false } = {}) {
     if (!memory || typeof memory !== 'object' || !memory.entries || Array.isArray(memory.entries)) {
         throw new Error('Memory must be a World Info object with entries.');
     }
@@ -107,18 +107,28 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
     }
 
     const entries = Object.values(memory.entries);
-    validateMergedArchives(entries);
-    const splitOrder=validateSplitArchives(entries,sceneNumberFromTitle);
+    let splitOrder=new Map(),excludeArchiveHistory=false;
+    if(collection){
+        // Rotation only changes activation flags. A damaged historical
+        // merge/split is not a reason to discard an unrelated new memory.
+        try{validateMergedArchives(entries);splitOrder=validateSplitArchives(entries,sceneNumberFromTitle);}
+        catch{excludeArchiveHistory=true;}
+    }else{
+        validateMergedArchives(entries);
+        splitOrder=validateSplitArchives(entries,sceneNumberFromTitle);
+    }
     const numbered = [];
     const originalByUid = new Map();
     const usedNumbers = new Set();
     for (const entry of entries) {
+        if(collection&&(!isCompletedSceneEntry(entry)||entry.disable||!Number.isSafeInteger(entry.uid)||entry.uid<0||
+            excludeArchiveHistory&&(entry[MERGED_INTO]||entry[MERGE_HISTORY]||entry[SPLIT_ARCHIVE]||entry.STMB_slothSceneSplitFrom)))continue;
         const uid = requireValidUid(entry);
         const sequence = sceneNumberFromTitle(entry.comment);
         if (!isCompletedSceneEntry(entry)) {
             throw new Error(`Memory contains an incomplete or non-Scene entry (UID ${uid}).`);
         }
-        if (originalByUid.has(uid) || usedNumbers.has(sequence)) {
+        if (originalByUid.has(uid) || !collection&&usedNumbers.has(sequence)) {
             throw new Error(`Ambiguous Memory Scene UID or sequence (UID ${uid}, Scene ${sequence}).`);
         }
         originalByUid.set(uid, entry);
@@ -129,14 +139,15 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
         }
     }
 
-    numbered.sort((a, b) => a.sequence - b.sequence || a.part - b.part);
+    numbered.sort((a, b) => a.sequence - b.sequence || a.part - b.part || a.uid-b.uid);
     const recentUids = numbered.slice(-keepRecent).map(x => x.uid);
     const recent = new Set(recentUids);
     const staged = structuredClone(memory);
-    const changes = [];
+    const changes = [],keywordless=[];
     for (const entry of Object.values(staged.entries)) {
         if (Object.prototype.hasOwnProperty.call(entry, MERGED_INTO) ||
             Object.prototype.hasOwnProperty.call(entry, SPLIT_ARCHIVE)) continue; // archived original retained only for lossless recovery
+        if(collection&&!originalByUid.has(entry?.uid))continue;
         const uid = requireValidUid(entry);
         const old = originalByUid.get(uid);
         const alwaysOn = recent.has(uid);
@@ -145,7 +156,14 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
         }
         const override=entry.STMB_slothSceneRecallOverride;
         const effective=['vector','keyword'].includes(override)?override:olderMode;
-        if (!alwaysOn && effective === 'keyword') requireKeywords(entry, uid);
+        if (!alwaysOn && effective === 'keyword') {
+            if(collection&&!(Array.isArray(entry.key)&&entry.key.some(value=>typeof value==='string'&&value.trim()))){
+                // Do not make an already available Scene unreachable, and do
+                // not invent keys or silently change the user's recall mode.
+                keywordless.push(uid);continue;
+            }
+            requireKeywords(entry, uid);
+        }
         entry.constant = alwaysOn;
         entry.vectorized = !alwaysOn && effective === 'vector';
         if (!alwaysOn && effective === 'keyword') entry.selective = true;
@@ -164,5 +182,6 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
         recentUids,
         olderUids: numbered.slice(0, -keepRecent).map(x => x.uid),
         changes,
+        ...(collection?{keywordless}:{}),
     };
 }
