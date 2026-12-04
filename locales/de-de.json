@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_SlothRunDiscardTitle": "Erinnerungssammlung abbrechen?",
+    "STMemoryBooks_SlothRunDiscardBody": "Die Erinnerungen und Änderungen der Side Prompts aus dieser Sammlung werden nicht gespeichert.",
+    "STMemoryBooks_SlothRunDiscardHide": "Der ursprüngliche Chat bleibt unverändert. Keine Nachrichten werden ausgeblendet.",
+    "STMemoryBooks_SlothRunContinueReview": "Weiter prüfen",
+    "STMemoryBooks_SlothRunReviewTitle": "Gesammelte Erinnerungen prüfen",
+    "STMemoryBooks_SlothRunReviewPending": "Bereit zum Speichern",
+    "STMemoryBooks_SlothRunReviewHelp": "Noch nicht gespeichert. Übersetzungen sind nur Vorschauen; gespeichert wird der Originaltext. Abbrechen verwirft diese Sammlung.",
+    "STMemoryBooks_SlothRunProposedRange": "Zu speichernde Bereiche",
     "STMemoryBooks_SlothSavedWithoutKeywords": "Erinnerungen ohne Suchbegriffe wurden gespeichert. Der Abruf über Schlüsselwörter ist möglicherweise nicht möglich.",
     "STMemoryBooks_SlothFailurePrepare": "Vorbereitung",
     "STMemoryBooks_SlothFailureResponse": "KI-Antwort",

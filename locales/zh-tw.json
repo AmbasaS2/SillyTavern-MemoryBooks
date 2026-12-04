@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_SlothRunDiscardTitle": "要取消記憶收集嗎？",
+    "STMemoryBooks_SlothRunDiscardBody": "本次產生的記憶和側邊提示詞變更將不會儲存。",
+    "STMemoryBooks_SlothRunDiscardHide": "原始聊天將保持不變，不會隱藏訊息。",
+    "STMemoryBooks_SlothRunContinueReview": "繼續確認",
+    "STMemoryBooks_SlothRunReviewTitle": "確認收集內容",
+    "STMemoryBooks_SlothRunReviewPending": "儲存前確認",
+    "STMemoryBooks_SlothRunReviewHelp": "尚未儲存。譯文僅供預覽，儲存的是原文。取消將放棄本次收集結果。",
+    "STMemoryBooks_SlothRunProposedRange": "預計儲存的範圍",
     "STMemoryBooks_SlothSavedWithoutKeywords": "沒有檢索關鍵字的記憶也已儲存，可能無法透過關鍵字召回。",
     "STMemoryBooks_SlothFailurePrepare": "收集準備",
     "STMemoryBooks_SlothFailureResponse": "AI 回應處理",
