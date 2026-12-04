@@ -1,0 +1,45 @@
+name: Verify Side Prompt popup and result button layout
+on:
+  push:
+    branches: [fix/home-side-prompt-popup-20261204]
+    paths: ['.github/workflows/home-side-popup-build.yml']
+permissions:
+  contents: write
+jobs:
+  verified-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: python3 ci/temporary-home-side-popup-fix.py
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: node --check index.build.js
+      - run: node --test
+      - name: Verify actual result dialog in Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/sloth-ui" playwright@1.56.1
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_PATH" ]; then
+            "$RUNNER_TEMP/sloth-ui/node_modules/.bin/playwright" install chromium
+          fi
+          node ci/sloth-result-buttons-ui.mjs
+      - name: Commit verified changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check
+          git add -- index.js templates.js slothCollectionDialogs.js style.css index.build.js index.build.js.map style.build.css nexusSlothUI.test.js readme.md ci/sloth-result-buttons-ui.mjs
+          git rm -- .github/workflows/home-side-popup-build.yml ci/temporary-home-side-popup-fix.py
+          git diff --cached --stat
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Open Side Prompts in a popup from home and keep result buttons horizontal'
+          git push origin HEAD:refs/heads/fix/home-side-prompt-popup-20261204
