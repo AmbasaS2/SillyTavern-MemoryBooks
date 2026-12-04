@@ -12520,6 +12520,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     'undo-latest': () => runSlothUndoLatest(),
     merge: () => runCancellableSlothButton(button, controls => runNexusSceneMerge({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),
     split: () => runCancellableSlothButton(button, controls => runNexusSceneSplit({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),
+    'home-side': () => runSlothMiniAction('side'),
     followup: () => runInlineSlothSidePrompt(button, { profileIndex, stConnectionProfileId }),
     compress: () => runCancellableSlothButton(button, controls => runSlothSceneCompression({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),
   };
@@ -13280,9 +13281,6 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       }
       for (let drawer = destination.closest('details'); drawer; drawer = drawer.parentElement.closest('details')) drawer.open = true;
       (destination.querySelector(':scope > summary') ?? destination).focus();
-      if (slothDrawer.hasAttribute('data-stmb-sloth-side-run')) {
-        destination.querySelector('[data-stmb-sloth-action="followup"]')?.click();
-      }
       return;
     }
     if (e.target.closest?.('[data-stmb-sloth-recovery]')) {

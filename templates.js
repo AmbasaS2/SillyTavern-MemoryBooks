@@ -74,7 +74,7 @@ export const settingsTemplate = Handlebars.compile(`
             <div class="stmb-sloth-home-actions">
               <button type="button" id="stmb-sloth-home-collect" class="menu_button" data-stmb-sloth-action="collect" data-i18n="STMemoryBooks_SlothCollectButton" disabled>Collect memories</button>
               <button type="button" id="stmb-sloth-home-partial" class="menu_button" data-stmb-sloth-action="home-partial" data-i18n="STMemoryBooks_SlothMiniPartial" disabled>Collect a range</button>
-              <button type="button" class="menu_button" data-stmb-sloth-drawer="stmb-sloth-side-prompts" data-stmb-sloth-side-run data-i18n="STMemoryBooks_SlothMiniSide">Side Prompts</button>
+              <button type="button" class="menu_button" data-stmb-sloth-action="home-side" data-i18n="STMemoryBooks_SlothMiniSide">Side Prompts</button>
             </div>
             <div data-stmb-collection-progress role="status" hidden></div>
           </div>

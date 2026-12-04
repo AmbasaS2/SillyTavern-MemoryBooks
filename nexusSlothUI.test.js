@@ -489,3 +489,30 @@ test('Sloth Hide defaults on without overriding an existing choice', () => {
     }
     assert.equal(JSON.parse(file('./locales/ko-kr.json')).STMemoryBooks_SlothRunRemainingMetric, '이번 범위 미수집');
 });
+
+test('home Side Prompts launches the shared popup without opening the settings drawer',async()=>{
+    const js=file('./index.js'),tpl=file('./templates.js');
+    const home=tpl.slice(tpl.indexOf('class="stmb-sloth-home-actions"'),tpl.indexOf('data-stmb-collection-progress'));
+    assert.match(home,/data-stmb-sloth-action="home-side"/);
+    assert.doesNotMatch(home,/data-stmb-sloth-drawer="stmb-sloth-side-prompts"/);
+    assert.doesNotMatch(js,/data-stmb-sloth-side-run/);
+    const block=js.slice(js.indexOf('let slothSettingsActionActive=false;'),js.indexOf('// Mutation tracking',js.indexOf('let slothSettingsActionActive=false;')));
+    const calls=[];
+    const button={disabled:false,dataset:{stmbSlothAction:'home-side'}};
+    const owner={};
+    let release;
+    const ctx={cancelSlothCollectionFrom:()=>false,activeSlothCollectionButton:null,activeSlothMiniOperation:null,
+        isSlothOperationBusy:()=>false,getMemoryBooksMode:()=> 'sloth',getCurrentStmbChatRef:()=>({}),getStmbChatKey:()=> 'chat',
+        getSlothSourceConflict:()=>false,getSceneMarkers:()=>({}),getSlothProfileConfiguration:()=>({}),
+        hasLocalSlothUndoPending:()=>false,runSlothMiniAction:action=>{calls.push(action);return new Promise(resolve=>{release=resolve;});},
+        currentPopupInstance:null,console,toastr:{warning(){},error(error){throw Error(error);}},translate:value=>value};
+    const action=vm.runInNewContext(block+'\nrunSlothSettingsAction',ctx);
+    const pending=action(button,owner,{});
+    assert.equal(button.disabled,true);
+    assert.deepEqual(calls,['side']);
+    await action(button,owner,{});
+    assert.deepEqual(calls,['side']);
+    release('');await pending;
+    assert.equal(button.disabled,false);
+    assert.match(block,/followup: \(\) => runInlineSlothSidePrompt/);
+});

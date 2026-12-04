@@ -211,13 +211,13 @@ Tap the collection icon next to the input to access five actions without opening
 
 *Collection result*
 
-- **Side Prompts:** run only the prompts you've configured, such as a diary or memorable quotes.<br />Select a chat message range (or a saved Scene, if available) → check the prompts to run → review and edit the drafts → save selected drafts!<br />**(View translation / View original lets you inspect a translated draft too!)**<br />You can run the same workflow in the Side Prompts section on the home screen.<br />Command: `/sideprompt 120-145`
+- **Side Prompts:** run only the prompts you've configured, such as a diary or memorable quotes.<br />Select a chat message range (or a saved Scene, if available) → check the prompts to run → review and edit the drafts → save selected drafts!<br />**(View translation / View original lets you inspect a translated draft too!)**<br />The Side Prompts button on the home screen opens the same floating dialog as the mini menu. The Side Prompts settings section also supports inline execution.<br />Command: `/sideprompt 120-145`
 
 <img src="assets/readme/notion-guide/en/12-mini-side-prompts.svg" width="640" alt="Choose Side Prompts" />
 
 <img src="assets/readme/notion-guide/en/13-side-prompt-run.svg" width="640" alt="Run Side Prompts" />
 
-*Run Side Prompts*
+*Run Side Prompts within the settings section*
 
 <img src="assets/readme/notion-guide/en/14-side-prompt-draft.svg" width="640" alt="Review Side Prompt drafts" />
 
@@ -790,13 +790,13 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 *기억 수집 결과 화면*
 
-- <b>사이드 프롬프트:</b> 일기나 명대사 등 설정해 둔 사이드 프롬프트만 따로 실행할 때 사용합니다.<br />채팅 메시지 범위 또는 저장된 Scene(있는 경우) 선택 → 실행할 프롬프트 체크 → 초안을 확인하고 편집한 후 선택 저장!<br /><b>(번역문 보기 / 원문 보기로 초안도 번역해서 확인 가능합니다!)</b><br />기본 화면의 사이드 프롬프트에서도 같은 작업을 실행할 수 있습니다.<br />명령어는 <code>/sideprompt 120-145</code>
+- <b>사이드 프롬프트:</b> 일기나 명대사 등 설정해 둔 사이드 프롬프트만 따로 실행할 때 사용합니다.<br />채팅 메시지 범위 또는 저장된 Scene(있는 경우) 선택 → 실행할 프롬프트 체크 → 초안을 확인하고 편집한 후 선택 저장!<br /><b>(번역문 보기 / 원문 보기로 초안도 번역해서 확인 가능합니다!)</b><br />기본 화면의 사이드 프롬프트 버튼은 미니 메뉴와 같은 별도 팝업을 엽니다. 사이드 프롬프트 설정 영역에서는 인라인으로 실행할 수도 있습니다.<br />명령어는 <code>/sideprompt 120-145</code>
 
 <img src="assets/readme/notion-guide/ko/12-mini-side-prompts.svg" width="640" alt="사이드 프롬프트 선택" />
 
 <img src="assets/readme/notion-guide/ko/13-side-prompt-run.svg" width="640" alt="사이드 프롬프트 실행 화면" />
 
-*사이드 프롬프트 실행 화면*
+*사이드 프롬프트 설정 영역에서 실행하는 화면*
 
 <img src="assets/readme/notion-guide/ko/14-side-prompt-draft.svg" width="640" alt="사이드 프롬프트 초안 검토 화면" />
 

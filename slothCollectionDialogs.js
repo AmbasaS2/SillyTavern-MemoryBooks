@@ -281,9 +281,9 @@ export async function showSlothCollectionResult(result) {
             .replace('{{count}}', number(skippedNexusEdits))) + '</small>' : '') +
         (recovery ? '<p>' + html(tr('SlothPaidDraftFailed', 'The received AI response was retained. Press collect again to review or reuse it without another AI request.')) + '</p>' : '') +
         '<div class="stmb-collection-result-actions"><button type="button" class="menu_button" data-stmb-run-result="2">' +
-        icon('chart-column') + html(tr('SlothStatsTitle', 'Collection statistics')) + '</button>' +
+        icon('chart-column') + '<span>' + html(tr('SlothStatsTitle', 'Collection statistics')) + '</span></button>' +
         (undoId ? '<button type="button" class="menu_button" data-stmb-run-result="3">' +
-            icon('rotate-left') + html(label('Undo', 'Undo this collection')) + '</button>' : '') + '</div>';
+            icon('rotate-left') + '<span>' + html(label('Undo', 'Undo this collection')) + '</span></button>' : '') + '</div>';
     const popup = markStmbPopup(new Popup(root, POPUP_TYPE.TEXT, '', {
         wide: false, allowVerticalScrolling: true, okButton: tr('Confirm', 'OK'),
         customButtons: recovery && recoveryActionAvailable ? [{text: label('Recover', 'Review recovery'), result: 4}]
