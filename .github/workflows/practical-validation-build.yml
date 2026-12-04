@@ -1,0 +1,35 @@
+name: Verify practical collection policy
+on:
+  push:
+    branches: [fix/practical-collection-validation-20261204]
+    paths: ['.github/workflows/practical-validation-build.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: python3 ci/temporary-practical-validation.py
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: node --check index.build.js
+      - run: node --test
+      - name: Commit verified source and distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check
+          git add -A
+          git rm -- .github/workflows/practical-validation-build.yml ci/temporary-practical-validation.py
+          git diff --cached --stat
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Make ordinary collection validation tolerant without weakening storage integrity'
+          git push origin HEAD:refs/heads/fix/practical-collection-validation-20261204
