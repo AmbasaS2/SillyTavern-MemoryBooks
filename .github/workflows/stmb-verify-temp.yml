@@ -1,0 +1,38 @@
+name: Verify undo warning details
+on:
+  push:
+    branches:
+      - fix/workshop-undo-details-20261205
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Apply and verify
+        run: |
+          set -euo pipefail
+          base64 -d .stmb-patch.b64 | gzip -d > /tmp/details.patch
+          echo 'b35c8e0d64dde28cea8082d6e9deeeefa6a6215c665d67abeda7f69dfbc5e07e  /tmp/details.patch' | sha256sum -c -
+          git apply --check /tmp/details.patch
+          git apply /tmp/details.patch
+          git rm .stmb-patch.b64 .github/workflows/stmb-verify-temp.yml
+          bun install --frozen-lockfile --ignore-scripts
+          bun run build
+          node --check index.build.js
+          node --test
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m "Add collapsed undo warning details"
+          git push origin HEAD:fix/workshop-undo-details-20261205
