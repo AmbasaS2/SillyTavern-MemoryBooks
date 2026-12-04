@@ -12199,6 +12199,10 @@ async function runCancellableSlothButton(button, start, labels={}) {
     return await start({
       signal:controller.signal,
       onCancel:()=>controller.abort(),
+      onBackground:async()=>{
+        if((run.action==='collect'||run.action==='partial')&&currentPopupInstance?.dlg===run.owner&&run.owner?.open)
+          await currentPopupInstance.completeCancelled();
+      },
       onSaveStart:()=>{
         run.saving = true;
         button.disabled = true;

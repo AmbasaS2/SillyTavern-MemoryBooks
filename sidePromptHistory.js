@@ -44,8 +44,9 @@ export function validateSidePromptHistoryRequest(history) {
         let story;
         try{story=JSON.parse(history.storyKey);}catch{throw sidePromptHistoryError(400);}
         if(history.append||!Array.isArray(story)||story.length!==3||
-            story.some(value=>typeof value!=='string'||!value.trim())||
-            story[0]!==identity?.[1]||story[1]===story[2]||identity?.[0]!=='character')
+            typeof story[0]!=='string'||!story[0].trim()||
+            story.slice(1).some(value=>value!==null&&(typeof value!=='string'||!value.trim()))||
+            story[0]!==identity?.[1]||(story[1]!==null&&story[1]===story[2])||identity?.[0]!=='character')
             throw sidePromptHistoryError(400);
     }
     if (!Array.isArray(identity) || identity.length !== 3 || !['character', 'group'].includes(identity[0])

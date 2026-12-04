@@ -57,7 +57,7 @@ export async function showSlothCollectionPreflight(messages, {
         (reviewSummaries ? '<small>' + html(tr('SlothSummaryReviewHelp', 'The selected summary review AI may make one extra request.')) + '</small>' : '') +
         '<label class="stmb-sloth-edit">' + html(label('Focus', 'One-time collection request (optional)')) +
         '<textarea class="text_pole" rows="3" data-stmb-run-focus></textarea></label>' +
-        '<small>' + html(label('FocusHelp', 'Applies to this collection only. Leave blank to use the default instructions.')) + '</small>';
+        '<small>' + html(label('FocusHelp', 'Added to the selected summary prompt for this collection only.')) + '</small>';
 
     const rangeInput = root.querySelector('[data-stmb-run-range]');
     const rangeSummary = root.querySelector('[data-stmb-run-source]');

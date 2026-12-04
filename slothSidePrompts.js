@@ -189,6 +189,21 @@ export function pickSlothSidePresets(settings, ids, ref) {
     return getRunnableSlothSidePresets(settings, ref).filter(preset => selected.has(preset.id));
 }
 
+// Side Prompts may run without the two main memory roles. Broken or foreign
+// assignments still fail closed; only truly unassigned roles are optional.
+export function resolveSlothSideRunRoles(nexus, memory) {
+    const valid = role => role?.state === 'ready' ? !!role.name :
+        ['unassigned','mode-pending'].includes(role?.state) && !role.name;
+    if (!valid(nexus) || !valid(memory)) return null;
+    const roles = {nexus:nexus.name || '', memory:memory.name || ''};
+    if (roles.nexus && roles.memory) return roles.nexus === roles.memory ? null : roles;
+    return {...roles, standalone:true};
+}
+export function slothSideRunStoryKey(ref, roles) {
+    if (roles?.standalone === true && ref?.type === 'character' && ref.avatarUrl)
+        return JSON.stringify([ref.avatarUrl,roles.nexus || null,roles.memory || null]);
+    return slothSideStoryKey(ref,roles);
+}
 export function slothSideStoryKey(ref, roles) {
     return ref?.avatarUrl && roles?.nexus && roles?.memory && roles.nexus!==roles.memory
         ? JSON.stringify([ref.avatarUrl,roles.nexus,roles.memory]) : '';

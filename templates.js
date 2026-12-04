@@ -247,7 +247,7 @@ export const settingsTemplate = Handlebars.compile(`
           <small id="stmb-sloth-side-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothSidePromptHelp" hidden>Checked Side Prompts are linked only to the current character, not automatically to other characters. Choose a destination lorebook for each prompt.</small>
           <div data-stmb-prompt-library-slot="side"></div>
           <div class="stmb-sloth-controls stmb-side-controls">
-            {{#if slothRoleActive}}
+            {{#if slothCharacterAvailable}}
             <button type="button" class="menu_button stmb-sloth-side-inline-confirm" data-stmb-sloth-action="followup" data-i18n="STMemoryBooks_SlothSidePromptAction">Run Side Prompts</button>
             {{/if}}
           </div>

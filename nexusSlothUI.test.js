@@ -115,7 +115,7 @@ test('AU chat-only lorebook switch is opt-in and routed separately from characte
     }
 });
 
-test('injection settings use a closed drawer with single-column labels and icon choices',()=>{
+test('injection settings use a closed drawer with aligned compact label and mode columns',()=>{
     const html=file('./templates.js'),css=file('./style.css'),js=file('./index.js');
     assert.match(html,/<details id="stmb-sloth-injection-settings" class=/);
     assert.doesNotMatch(html,/<details id="stmb-sloth-injection-settings"[^>]*\bopen\b/);

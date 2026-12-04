@@ -740,7 +740,7 @@ export function mountSlothSidePromptSettings(target,settings) {
         trackerRow.append(tracker);
         const reset=document.createElement('button');
         reset.type='button';reset.className='menu_button';
-        reset.textContent=t('Restart tracker from here','SlothTrackerReset');
+        reset.textContent=t('Count again from current message','SlothTrackerReset');
         reset.addEventListener('click',async()=>{
             try{
                 verifyChat();const id=row.record?.id;if(!id)return;

@@ -169,7 +169,7 @@ Or enter this command in the chat input!
 ```
 
 **Check the collection range, message count, destination, collection AI, summary prompt and Hide settings.**<br />
-You can optionally enter a one-time request for this collection.<br />
+You can optionally add a one-time request to the selected summary prompt for this collection.<br />
 After collection, check completed Scenes, Nexus updates, remaining messages and the saved content in the result view.<br />
 **Remaining in range:** the number of messages in this collection range that have not been saved as memories yet. This is independent of Hide.
 
@@ -240,7 +240,7 @@ In Sloth mode, `/sideprompt` opens the configured prompt picker; existing named 
 
 <img src="assets/readme/notion-guide/en/15-collection-start.svg" width="640" alt="Set and clear collection start" />
 
-While collecting, check the progress view and mini menu; you can cancel before saving starts.<br />
+The preparation view closes before the AI request; use the chat top bar or mini menu to check progress. You can cancel from the mini menu before saving starts.<br />
 Review the saved Scenes and Nexus updates in the result view, then close it.<br />
 You can also read saved memories in Lorebook Manager.
 
@@ -750,7 +750,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 /nextmemory
 ```
 
-<b>수집 범위, 메시지 수, 저장 대상, 수집 AI, 요약 프롬프트와 Hide 설정을 확인하세요.</b><br />이번 수집에만 적용할 요청을 선택적으로 입력할 수 있습니다.<br />수집 후 결과 화면에서 완료 Scene, Nexus 갱신, 남은 메시지와 저장 내용을 확인하세요.<br /><b>이번 범위 미수집:</b> 이번 수집 범위 중 아직 기억으로 저장하지 않은 메시지 수입니다. Hide 여부와는 별개입니다.
+<b>수집 범위, 메시지 수, 저장 대상, 수집 AI, 요약 프롬프트와 Hide 설정을 확인하세요.</b><br />선택한 요약 프롬프트에 이번 수집에만 적용할 요청을 추가할 수 있습니다.<br />수집 후 결과 화면에서 완료 Scene, Nexus 갱신, 남은 메시지와 저장 내용을 확인하세요.<br /><b>이번 범위 미수집:</b> 이번 수집 범위 중 아직 기억으로 저장하지 않은 메시지 수입니다. Hide 여부와는 별개입니다.
 
 완료 사건 → Memory에 저장
 
@@ -814,7 +814,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 <img src="assets/readme/notion-guide/ko/15-collection-start.svg" width="640" alt="수집 시작점 설정과 해제" />
 
-수집 중에는 진행 화면과 미니 메뉴에서 상태를 확인할 수 있으며, 저장 시작 전에는 취소할 수 있습니다.<br />결과 화면에서 저장한 Scene과 Nexus 갱신을 확인하고 닫을 수 있습니다.<br />저장한 기억은 로어북 매니저에서도 확인할 수 있습니다.
+원문 준비 화면은 AI 요청 직전에 닫힙니다. 수집 진행 상태는 챗탑바와 미니 메뉴에서 확인하고, 저장 시작 전에는 미니 메뉴에서 취소할 수 있습니다.<br />결과 화면에서 저장한 Scene과 Nexus 갱신을 확인하고 닫을 수 있습니다.<br />저장한 기억은 로어북 매니저에서도 확인할 수 있습니다.
 
 이미 저장해 둔 요약 범위를 등록하려면 시작점 지정 대신 ④ 기억 정비소의 요약 범위 등록을 사용하세요.
 
