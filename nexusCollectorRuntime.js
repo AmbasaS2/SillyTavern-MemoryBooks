@@ -1611,6 +1611,23 @@ async function readStoredSlothChat(ref,{allowMissing=false}={}) {
     const stored = await response.json();
     if(allowMissing&&Array.isArray(stored)&&!stored.length)return null;
     if (!Array.isArray(stored) || !stored[0]?.chat_metadata) throw new Error(t('The saved chat could not be verified.','STMemoryBooks_Runtime_TheSavedChatCouldNotBeVerified'));
+    // SillyTavern fills missing default swipe fields when rendering older
+    // messages, without immediately persisting them. Compare the same defaults
+    // for the currently loaded chat. Never replace an existing swipe or copy
+    // mutable values from the live message to the saved snapshot.
+    const key=getStmbChatKey(ref);
+    if(key&&key===getStmbChatKey()){
+        for(let id=0;id<stored.length-1;id++){
+            const message=stored[id+1],live=chat[id];
+            if(!message||!live||message.is_user||message.extra?.isSmallSys)continue;
+            if(message.swipes===undefined&&Array.isArray(live.swipes))message.swipes=[message.mes??''];
+            if(message.swipe_id===undefined&&live.swipe_id===0)message.swipe_id=0;
+            if(message.swipe_info===undefined&&Array.isArray(message.swipes)&&Array.isArray(live.swipe_info)){
+                message.swipe_info=message.swipes.map(()=>({send_date:message.send_date,
+                    gen_started:message.gen_started,gen_finished:message.gen_finished,extra:{}}));
+            }
+        }
+    }
     return stored;
 }
 
