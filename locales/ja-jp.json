@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothSavedWithoutKeywords": "検索キーワードのない記憶も保存しました。キーワード検索では呼び出されない場合があります。",
+    "STMemoryBooks_SlothFailurePrepare": "収集の準備",
+    "STMemoryBooks_SlothFailureResponse": "AI応答の処理",
+    "STMemoryBooks_SlothFailureStage": "記憶の保存準備",
+    "STMemoryBooks_SlothFailureSave": "ロアブックの保存",
+    "STMemoryBooks_SlothFailureReceipt": "収集記録の保存",
+    "STMemoryBooks_SlothFailureStageDetail": "{{stage}}で問題が発生しました。({{type}})",
     "STMemoryBooks_SlothEntryAllocationFailed": "ロアブックの項目を作成できませんでした。保存していません。",
     "STMemoryBooks_SlothNewMemoryKindInvalid": "AIが新しいNexus記憶の種類を正しく指定しませんでした。保存していません。",
     "STMemoryBooks_SlothSingletonConflict": "AIが既存のCoreまたはContinuityを新規作成しようとしました。保存していません。",

@@ -246,7 +246,7 @@ export function stageNexusSceneSplit(memory,{
         writes.push({uid:newEntry.uid,title:newEntry.comment,
             segments:structuredClone(event.segments),before:'',after:newEntry.content});
     }
-    const rotated=planNexusSceneRotation(staged,{olderMode});
+    const rotated=planNexusSceneRotation(staged,{olderMode,collection:true});
     assert(JSON.stringify(original)===JSON.stringify(memory),
         'Source Memory changed during split staging.');
     return {plan,writes,originalSnapshot:snapshots,

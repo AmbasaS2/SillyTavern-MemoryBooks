@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothSavedWithoutKeywords": "As memórias sem palavras-chave também foram salvas. Elas podem não ser recuperadas por busca de palavras-chave.",
+    "STMemoryBooks_SlothFailurePrepare": "Preparação",
+    "STMemoryBooks_SlothFailureResponse": "Resposta da IA",
+    "STMemoryBooks_SlothFailureStage": "Preparação das memórias",
+    "STMemoryBooks_SlothFailureSave": "Salvar livro de conhecimento",
+    "STMemoryBooks_SlothFailureReceipt": "Salvar registro de coleta",
+    "STMemoryBooks_SlothFailureStageDetail": "Ocorreu um problema durante {{stage}}. ({{type}})",
     "STMemoryBooks_SlothEntryAllocationFailed": "Não foi possível criar a entrada do livro de conhecimento. Nada foi salvo.",
     "STMemoryBooks_SlothNewMemoryKindInvalid": "A IA não indicou corretamente o tipo da nova memória Nexus. Nada foi salvo.",
     "STMemoryBooks_SlothSingletonConflict": "A IA tentou criar um Core ou Continuity que já existe. Nada foi salvo.",

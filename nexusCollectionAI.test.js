@@ -1,5 +1,5 @@
 import test from 'node:test';
-import {slothEditSignature} from './slothSingleRecovery.js';
+import {slothEditSignature,parseCompleteSlothObject} from './slothSingleRecovery.js';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
@@ -13,7 +13,7 @@ import { assertSlothNexusEvidence } from './slothNexusEvidence.js';
 const source=readFileSync(new URL('./nexusCollectionAI.js',import.meta.url),'utf8');
 const from=source.indexOf('function parseStrictJSON('),to=source.indexOf('\nfunction resolveConnection(',from);
 assert.ok(from>=0&&to>from);
-const parse=vm.runInNewContext(source.slice(from,to)+'\nparseStrictJSON');
+const parse=vm.runInNewContext(source.slice(from,to)+'\nparseStrictJSON',{parseCompleteSlothObject});
 test('a provider error inside an HTTP success response is not treated as AI JSON',async()=>{
     const start=source.indexOf('function requester(');
     const end=source.indexOf('\nconst compact=',start);
@@ -40,13 +40,13 @@ test('new collection uses the three-role contract and legacy saved NPC responses
     assert.equal(policy({edits:[row]},input).edits.length,0);
     assert.equal(policy({edits:[row]},{...input,legacyNpcEdits:true}).edits.length,1);
 });
-test('strict JSON parser accepts exact JSON and a JSON fence without rewriting malformed values',()=>{
+test('complete JSON parser accepts wrappers and formatting differences without inventing missing content',()=>{
     assert.equal(parse('{"events":[]}', 'plan').events.length,0);
     const fenced=String.fromCharCode(96).repeat(3)+'json\n{"edits":[]}\n'+String.fromCharCode(96).repeat(3);
     assert.equal(parse(fenced,'Nexus').edits.length,0);
-    assert.throws(()=>parse('Here is my answer: {"events":[]}', 'plan'),/malformed/);
+    assert.equal(parse('Here is my answer: {"events":[]}', 'plan').events.length,0);
     assert.throws(()=>parse('{"events": [', 'plan'),/malformed/);
-    assert.throws(()=>parse('[]','plan'),/object/);
+    assert.throws(()=>parse('[]','plan'),/malformed/);
 });
 test('a broken batch wrapper does not discard ready scenes or accept a half-written object', () => {
     const ready={id:'first',scene:'She literally said "pick {this}" and left.'};

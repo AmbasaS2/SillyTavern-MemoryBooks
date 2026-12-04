@@ -107,7 +107,7 @@ export async function commitVerifiedWorldInfoBooks(states,{loadFresh,save,withLo
  * Existing writes are compensated only while the exact staged snapshot matches.
  */
 export async function commitPreparedSlothBooks(states,{loadFresh,list,save,withLocks,verifyOrigin,
-    verifyBeforeWrite,resetCache,verifyUnbound=async()=>{},link=async()=>{},verifyLinked=verifyOrigin}){
+    verifyBeforeWrite,resetCache,verifyUnbound=async()=>{},link=async()=>{},verifyLinked=verifyOrigin,equals=isEqual}){
     if(!Array.isArray(states)||!states.length||new Set(states.map(s=>s.name.normalize('NFKC').toLowerCase())).size!==states.length||
         states.some(s=>!s.name||!s.original?.entries||!s.staged?.entries))throw Error('Distinct, complete World Info snapshots are required.');
     const ordered=[...states].sort((a,b)=>a.name.localeCompare(b.name));
@@ -119,24 +119,24 @@ export async function commitPreparedSlothBooks(states,{loadFresh,list,save,withL
         verifyOrigin();
         await verifyUnbound();
         for(const state of ordered){
-            if(!isEqual(await read(state),expected(state)))throw Error('World Info changed before saving: '+state.name);
+            if(!equals(await read(state),expected(state)))throw Error('World Info changed before saving: '+state.name);
             if(!state.isNew)verifyBeforeWrite?.(state.name,state.original);
         }
         const attempted=[];
         let linking=false;
         try{
             for(const state of ordered){
-                if(!isEqual(await read(state),expected(state)))throw Error('World Info changed before saving: '+state.name);
+                if(!equals(await read(state),expected(state)))throw Error('World Info changed before saving: '+state.name);
                 if(!state.isNew)verifyBeforeWrite?.(state.name,state.original);
                 verifyOrigin();
                 attempted.push(state);
                 await save(state.name,state.staged);
-                if(!isEqual(await read(state),state.staged))throw Error('World Info save could not be verified: '+state.name);
+                if(!equals(await read(state),state.staged))throw Error('World Info save could not be verified: '+state.name);
             }
-            for(const state of ordered)if(!isEqual(await read(state),state.staged))throw Error('World Info changed during saving: '+state.name);
+            for(const state of ordered)if(!equals(await read(state),state.staged))throw Error('World Info changed during saving: '+state.name);
             verifyOrigin();await verifyUnbound();verifyOrigin();
             linking=true;await link();verifyLinked();
-            for(const state of ordered)if(!isEqual(await read(state),state.staged))throw Error('World Info save could not be verified: '+state.name);
+            for(const state of ordered)if(!equals(await read(state),state.staged))throw Error('World Info save could not be verified: '+state.name);
             verifyLinked();
             return {success:true,saved:ordered.map(s=>s.name)};
         }catch(cause){
@@ -144,16 +144,16 @@ export async function commitPreparedSlothBooks(states,{loadFresh,list,save,withL
             for(const state of attempted.reverse()){
                 try{
                     const now=await read(state);
-                    if(isEqual(now,expected(state))){
+                    if(equals(now,expected(state))){
                         if(!state.isNew)resetCache?.(state.name,state.original);
                         continue;
                     }
                     // A new file can be linked or edited elsewhere. ST has no
                     // atomic delete-if-unchanged operation; retain it on failure.
-                    if(state.isNew||!isEqual(now,state.staged)){uncertain.push(state.name);continue;}
+                    if(state.isNew||!equals(now,state.staged)){uncertain.push(state.name);continue;}
                     verifyBeforeWrite?.(state.name,state.staged);
                     await save(state.name,state.original);
-                    if(!isEqual(await read(state),state.original))uncertain.push(state.name);
+                    if(!equals(await read(state),state.original))uncertain.push(state.name);
                     else resetCache?.(state.name,state.original);
                 }catch{uncertain.push(state.name);}
             }

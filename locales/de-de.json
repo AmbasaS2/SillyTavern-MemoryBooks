@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothSavedWithoutKeywords": "Erinnerungen ohne Suchbegriffe wurden gespeichert. Der Abruf über Schlüsselwörter ist möglicherweise nicht möglich.",
+    "STMemoryBooks_SlothFailurePrepare": "Vorbereitung",
+    "STMemoryBooks_SlothFailureResponse": "KI-Antwort",
+    "STMemoryBooks_SlothFailureStage": "Speichervorbereitung",
+    "STMemoryBooks_SlothFailureSave": "Lorebook speichern",
+    "STMemoryBooks_SlothFailureReceipt": "Sammlungsverlauf speichern",
+    "STMemoryBooks_SlothFailureStageDetail": "Fehler bei {{stage}}. ({{type}})",
     "STMemoryBooks_SlothEntryAllocationFailed": "Lorebook-Eintrag konnte nicht erstellt werden. Nichts wurde gespeichert.",
     "STMemoryBooks_SlothNewMemoryKindInvalid": "Die KI hat den Typ einer neuen Nexus-Erinnerung nicht korrekt angegeben. Nichts wurde gespeichert.",
     "STMemoryBooks_SlothSingletonConflict": "Die KI wollte einen bereits vorhandenen Core- oder Continuity-Eintrag neu erstellen. Nichts wurde gespeichert.",

@@ -45,7 +45,7 @@ const comparableName = name => String(name).normalize('NFKC').toLowerCase();
 // names, check absence before each write, and keep any partially created books
 // for inspection. Do not delete a file another editor might have changed.
 export async function commitInitialNexusBooks(states, {
-    list, load, save, verifyOrigin, verifyUnbound, withLocks, link,
+    list, load, save, verifyOrigin, verifyUnbound, withLocks, link, equals=equal,
 }) {
     const names = states.map(state => state.name);
     if (names.length < 1 || names.length > 2 || new Set(names.map(comparableName)).size !== names.length ||
@@ -68,12 +68,12 @@ export async function commitInitialNexusBooks(states, {
                 verifyOrigin();
                 attempted.push(state.name);
                 await save(state.name, state.staged);
-                if (!equal(await load(state.name), state.staged)) {
+                if (!equals(await load(state.name), state.staged)) {
                     throw new Error('New lorebook could not be verified: ' + state.name);
                 }
             }
             for (const state of states) {
-                if (!equal(await load(state.name), state.staged)) {
+                if (!equals(await load(state.name), state.staged)) {
                     throw new Error('New lorebook changed before linking: ' + state.name);
                 }
             }
@@ -81,7 +81,7 @@ export async function commitInitialNexusBooks(states, {
             verifyOrigin();
             await link();
             for (const state of states) {
-                if (!equal(await load(state.name), state.staged)) {
+                if (!equals(await load(state.name), state.staged)) {
                     throw new Error('New lorebook changed during linking: ' + state.name);
                 }
             }

@@ -490,22 +490,23 @@ export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMod
         const key=str(row.kind).toLowerCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
         const role=({'core':'core','core memory':'core','continuity':'continuity','current continuity':'continuity',
             'lt':'lt','anchor':'lt','anchor memory':'lt','long term memory':'lt','long term':'lt'})[key];
-        if(role)return role;
+        if(typeof role==='string')return role;
         const title=str(row.title);
-        if(!key){
+        {
             const canonical=SINGLETON_ROLES.get(normalizedTitle(title));
             if(canonical==='core'||canonical==='continuity')return canonical;
             if(DETAIL_TITLE.test(title)&&!/^npc\b/i.test(title))return 'lt';
         }
-        return null;
+        return 'lt';
     };
     for(const row of edits){
         requireThat(plain(row),'Invalid Nexus staging input.');
         const action=str(row.action).toLowerCase();
-        requireThat(!row.find&&!row.section&&(!action||['update','create','new','add'].includes(action)),'A complete updated memory body is required.');
-        // No exact-span/append text is treated as a whole-body replacement.
         const creating=['create','new','add'].includes(action)||!originalEntries.length||(!action&&row.uid==null);
-        const body=str(row.content??(creating?row.text:undefined));
+        // A legacy partial text must never replace an existing full body.
+        // For a new record there is nothing to overwrite: keep its prose.
+        if(!creating)requireThat(!row.find&&!row.section&&(!action||action==='update'),'A complete updated memory body is required.');
+        const body=str(row.content??(creating||action==='update'&&!row.find&&!row.section?row.text:undefined));
         requireThat(body,'Nexus edit has empty text.');
         if(!creating){
             const uid=intUid(row.uid);
@@ -529,11 +530,9 @@ export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMod
             // A model may number its newly proposed memories. Only the host
             // allocates UIDs; never use those numbers as existing addresses.
             const role=newRole(row);
-            if(!role)reject('STMB_SLOTH_NEXUS_KIND','Invalid new Nexus entry kind.');
             if(singletons.has(role))reject('STMB_SLOTH_NEXUS_SINGLETON','Nexus singleton already exists; update its UID.');
             const title=role==='core'?'Core Memory':role==='continuity'?'Current Continuity':
-                'Anchor - '+str(row.title).replace(/^(?:anchor|lt)\s*\d*\s*[-–—:|]\s*/iu,'');
-            requireThat(role!=='lt'||str(row.title),'A new Nexus entry needs a title.');
+                'Anchor - '+(str(row.title).replace(/^(?:anchor|lt)\s*\d*\s*[-–—:|]\s*/iu,'')||body.split(/\r?\n/u)[0].slice(0,120)||'Memory');
             const key=keywords(row),previous=newSingletons.get(role);
             if(previous){
                 // New, explicitly typed fragments of the SAME singleton. This
@@ -559,8 +558,6 @@ export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMod
             if(role==='core'||role==='continuity')newSingletons.set(role,{entry,change,bodies:new Set([body])});
         }
     }
-    for(const change of changes)if(change.action==='create'&&modes[change.kind]==='keyword')
-        requireThat(getUidEntry(staged,change.uid).key.length,'A new keyword-triggered Nexus entry requires a recall keyword.');
     return {staged,changes};
 }
 
@@ -611,7 +608,7 @@ export function stageMemoryScenes(original,scenes,createEntry,{chatId='',olderMo
     const numbers=Object.values(staged.entries).map(e=>sceneNumberFromTitle(e.comment)).filter(number=>number!==null);
     let next=Math.max(0,...numbers)+1;const writes=[];
     for(const item of scenes){
-        const content=str(item?.content),title=slothUnnumberedSceneTitle(item?.title);
+        const content=str(item?.content),title=slothUnnumberedSceneTitle(item?.title)||'Scene';
         requireThat(content && title && /(?:\*\*Timeline\*\*|#{1,6}\s+Timeline)/i.test(content) &&
             /(?:\*\*Scene\*\*|#{1,6}\s+Scene)/i.test(content) &&
             /(?:\*\*Result\*\*|#{1,6}\s+Result)/i.test(content) &&
@@ -669,7 +666,7 @@ export function stageMemoryScenes(original,scenes,createEntry,{chatId='',olderMo
             ((entry.stmemorybooks===true && Array.isArray(entry.STMB_sourceRanges)) || isCompletedSceneEntry(entry))) ||
         entry.STMB_slothSceneMergedInto || entry.STMB_slothSceneMerge ||
         entry.STMB_slothSceneSplitArchive || entry.STMB_slothSceneSplitFrom));
-    const rotated=planNexusSceneRotation({entries},{olderMode});
+    const rotated=planNexusSceneRotation({entries},{olderMode,collection:true});
     Object.assign(staged.entries,rotated.proposedMemory.entries);
-    return {staged,writes,rotation:rotated.changes};
+    return {staged,writes,rotation:rotated.changes,keywordless:rotated.keywordless};
 }

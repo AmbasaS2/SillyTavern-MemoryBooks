@@ -205,7 +205,7 @@ export function stageNexusSceneMerge(memory, {
         archived.disable=true;archived.constant=false;archived.vectorized=false;archived.selective=false;
         archived[archiveField]={version:1,targetUid:surviving.uid};
     }
-    const rotated = planNexusSceneRotation(staged, { olderMode });
+    const rotated = planNexusSceneRotation(staged,{olderMode,collection:true});
     return {
         proposedMemory: rotated.proposedMemory, plan,
         rotation: rotated.changes, originalSnapshots: structuredClone(plan.sourceEntries),

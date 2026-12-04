@@ -35,7 +35,7 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
 function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
     failUpload=false,failRead=false,legacyDraft=false,invalidUid=false,cancelRange=false,hideAfter=true,keepRecent=0,
     oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,truncated=false,noComplete=false,
-    failBook='',sideFailure=false,sideEnabled=false,signalController=null,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false}={}) {
+    failBook='',sideFailure=false,sideEnabled=false,signalController=null,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,olderMode="vector",recallModes=null,initialScenes=null,realSide=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
     const chat=Array.from({length:initial?15:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
@@ -55,6 +55,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
     const response={events:[row([0,1]),...(brokenScene?[row([2,99],'The second letter')]:openTail?[{complete:false,segments:[2,3],reason:'Unfinished'}]:[])],edits:[good,bad]};
     if(initial){
         response.events=[row([0,2],'First'),row([3,5],'Second'),row([6,8],'Third'),row([9,12],'Fourth'),{complete:false,segments:[13,14]}];
+        if(initialScenes)response.events=initialScenes;
         response.edits=initialEdits??[
             {uid:12,kind:'core',content:'Core fact one.'},
             {uid:12,kind:'core_memory',content:'Core fact two.'},
@@ -95,7 +96,8 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
     const makeRun=()=>vm.runInNewContext([
         section(runtime,'const digestSlothSnapshot=','export function isSlothOperationBusy(').replace('export async','async'),
         section(runtime,'async function saveInitialNexusCollection(','export async function createSlothCompanion('),
-        section(runtime,'function formatWholeSlothFailure(','export async function runNexusCollector('),
+        ...(realSide?[section(runtime,'async function prepareSlothSideDestinations(','export async function runNexusSidePromptFollowup(')]:[]),
+        section(runtime,'function hasSlothKeywordlessWrites(','export async function runNexusCollector('),
         section(runtime,'function assertOrigin(','const legacyPairKey'),
         section(runtime,'const legacyPairKey','function readableSegments('),
         section(runtime,'async function readStoredSlothChat(','function assertSlothBookRoles('),
@@ -107,7 +109,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         getActiveSlothSummaryPreset:()=>({text:'Summary'}), recentSlothCollectionResult:null,
         createSlothCollectionRun,addSlothRequestMetric,recordSlothCollectionRun:run=>stats.push(clone(run)),
         getSceneMarkers:()=>markers,getStmbChatKey:()=>key,getCurrentStmbChatRef:()=>ref,
-        extension_settings:{STMemoryBooks:{moduleSettings:{slothHideAfter:hideAfter,slothHideRecent:keepRecent,slothAutoEnabled:true,slothAutoMode:'messages',slothAutoMessages:1}}},
+        extension_settings:{STMemoryBooks:{moduleSettings:{slothHideAfter:hideAfter,slothHideRecent:keepRecent,nexusOlderSceneMode:olderMode,nexusRecallModes:recallModes,slothAutoEnabled:true,slothAutoMode:'messages',slothAutoMessages:1}}},
         getNexusRoleResolutionForChatRef:role=>({state:linked?'ready':'mode-pending',name:linked?(role==='nexus'?'N':'M'):''}),
         canStartNexusSetup:()=>!linked,proposeNexusBookNames:async()=>({nexus:'N',memory:'M'}),
         listNexusSetupBooks:async()=>Object.keys(books),listSlothSideBooks:async()=>Object.keys(books).map(file_id=>({file_id})),
@@ -153,17 +155,33 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
             results.push(clone(result));
         },
         composeWholeSlothCollection:compose,stageMemoryScenes,stageWholeSlothNexus,isCompletedSceneEntry,
-        prepareSlothSideDestinations:async()=>{if(sideDestinationMissing)throw Error('The selected Side Prompt lorebook no longer exists.');return new Map();},
+        ...(!realSide?{prepareSlothSideDestinations:async()=>{if(sideDestinationMissing)throw Error('The selected Side Prompt lorebook no longer exists.');return new Map();},
         runReviewedSlothSidePrompts:async({baseStates})=>{
             assert.equal(bookWrites,0,'side generation finishes before any book is written');
             if(sideFailure)throw Error('Side model failed');
             const old=clone(books.S),staged=clone(old);staged.entries[0]={uid:0,comment:'Diary',content:'A complete note.'};
             return {states:[{name:'S',original:old,staged}],count:1,verifyDestinations:()=>{}};
+        }}:{}),
+        SLOTH_NPC_RECORDS_ID:'npc',SLOTH_QUOTES_ID:'quotes',
+        slothSideRunStoryKey:()=> 'fixture-story',getCharacterNexusRoles:()=>({}),
+        compileScene:()=>({messages:chat}),createSceneRequest:(start,end)=>({start,end}),
+        sidePromptName:p=>p.name,
+        resolveSlothSideBook:async(_ref,_books,selection)=>{
+            if(sideDestinationMissing)throw Error('The selected Side Prompt lorebook no longer exists.');
+            const name=selection.book||'NewSide';return {name,original:clone(books[name]??{entries:{}}),isNew:!books[name],autoLink:!books[name]};
         },
+        proposeReviewedSidePrompt:async(preset,name,original)=>{
+            assert.equal(bookWrites,0);if(sideFailure)throw Error('Side model failed');
+            return {text:'Complete '+preset.name,keywords:[],target:null,stage:(book,content,keys)=>{
+                const staged=clone(book),entry=create(staged);Object.assign(entry,{comment:preset.name,content,key:keys});return staged;
+            }};
+        },
+        reviewSlothSideDrafts:async rows=>rows.map(({draft,destination})=>({draft,destination,content:draft.text,keywords:draft.keywords})),
+        ensureSlothSideBookLink:async(_ref,_name,verify)=>verify(),sameSlothBranchSideOwner:()=>false,
         readUndoHistory:async()=>{throw Error('Optional undo storage unavailable');},
         readSlothBookCoverage,mergeSlothCoverageRanges,getSlothSourceConflict,
         fingerprintSlothChat,fingerprintSlothReviewedRanges,getSlothHideRanges,normalizeSlothVisibleTail,
-        getRunnableSlothSidePresets:()=>sideEnabled?[{id:"diary"}]:[],createWorldInfoEntry:(_name,book)=>allocatorFailure?undefined:create(book),
+        getRunnableSlothSidePresets:()=>sideEnabled?(realSide?[{id:"diary",name:"Diary",text:"Write.",recall:"disabled",destination:{book:"",create:true}},{id:"quotes",name:"Quotes",text:"Quote.",recall:"disabled",destination:{book:"S",create:false}}]:[{id:"diary"}]):[],createWorldInfoEntry:(_name,book)=>allocatorFailure?undefined:Object.assign(create(book),{key:[],keysecondary:[],constant:false,vectorized:false,selective:true,disable:false,position:0,outletName:"",order:100,group:""}),
         saveWorldInfo:async(name,book)=>{
             if(failBook===name&&book.entries[1]?.content==='The gate was closed.')throw Error('Synthetic save failure');
             books[name]=clone(book);bookWrites++;
@@ -350,4 +368,60 @@ test('invalid linked Side Prompt destination is rejected before the paid memory 
     await h.run({presentResult:true});
     assert.equal(h.calls,0);assert.equal(h.bookWrites,0);
     assert.match(h.results[0].message,/no longer exists/);
+});
+
+test('first collection keeps every authored memory despite missing separate result, title and keywords',async()=>{
+    const h=harness({initial:true,olderMode:'keyword',recallModes:{lt:'keyword'},initialScenes:[
+        {...row([0,2],'First'),keywords:[]},{...row([3,5],'Second'),result:undefined},
+        {...row([6,8],'Third'),title:undefined},{...row([9,12],'Fourth'),keywords:[]},
+        {complete:false,segments:[13,14]}
+    ],initialEdits:[
+        {kind:'core',content:'Core fact.'},
+        {kind:'continuity',content:'Current handoff.'},
+        {content:'New anchor body without a separate title.',keywords:[]}
+    ]});
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,true,JSON.stringify(h.results));
+    assert.equal(h.calls,1);assert.equal(Object.keys(h.books.M.entries).length,4);
+    assert.equal(h.books.N.entries[2].content,'New anchor body without a separate title.');
+    assert.deepEqual(h.books.N.entries[2].key,[]);
+    assert.ok(h.logs.some(x=>/without recall keywords/.test(x)));
+    assert.deepEqual(h.chat.map(m=>m.is_system),[...Array(13).fill(true),false,false]);
+});
+test('real linked side staging and mixed initial book commit share one save operation',async()=>{
+    const h=harness({initial:true,sideEnabled:true,realSide:true});
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,true,JSON.stringify(h.results));assert.equal(h.calls,1);
+    assert.equal(h.books.NewSide.entries[0].content,'Complete Diary');
+    assert.equal(h.books.S.entries[0].content,'Complete Quotes');
+    assert.equal(h.linked,true);assert.equal(h.fileWrites,0);
+});
+test('real side draft failure leaves all books unchanged, including first setup',async()=>{
+    const h=harness({initial:true,sideEnabled:true,realSide:true,sideFailure:true});
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,false);assert.equal(h.bookWrites,0);
+    assert.equal(h.books.N,undefined);assert.equal(h.books.M,undefined);
+});
+
+test('the complete reader rejects additional incomplete objects and does not salvage a paid partial response',()=>{
+    const body=JSON.stringify({scenes:[row([0,1])],nexusEdits:[]});
+    assert.equal(recovery.parseWholeSlothCollection(body).events.length,1);
+    assert.throws(()=>recovery.parseWholeSlothCollection(body+'\n{"events":['),/incomplete|unreadable/i);
+    assert.throws(()=>recovery.parseWholeSlothCollection('\x60\x60\x60json\n'+body+'\n\x60\x60\x60\n{"events":['),/incomplete|unreadable/i);
+});
+
+test('initial and mixed commits accept the same data with reordered object keys',async()=>{
+    const original={entries:{}},staged={entries:{0:{uid:0,comment:'title',content:'body',key:['a','b']}}};
+    const reordered={entries:{0:{key:['a','b'],content:'body',comment:'title',uid:0}}};
+    const equal=(a,b)=>JSON.stringify(a,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)===
+        JSON.stringify(b,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+    for(const kind of ['initial','mixed']){
+        let disk=null;
+        const states=[{name:'N',isNew:true,original,staged}];
+        const common={list:async()=>disk?['N']:[],save:async()=>{disk=structuredClone(reordered);},withLocks:async(_n,fn)=>fn(),verifyOrigin:()=>{},
+            verifyUnbound:async()=>{},link:async()=>{},equals:equal};
+        const result=kind==='initial'?await commitInitialNexusBooks(states,{...common,load:async()=>disk}):
+            await commitPreparedSlothBooks(states,{...common,loadFresh:async()=>disk});
+        assert.equal(result.success,true);
+    }
 });

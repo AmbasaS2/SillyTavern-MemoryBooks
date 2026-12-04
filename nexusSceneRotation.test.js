@@ -119,3 +119,20 @@ test('no edits for already-correct books', () => {
     }
     assert.deepEqual(planNexusSceneRotation(m).changes, []);
 });
+
+test('collection rotation preserves keywordless and unrelated old entries without rejecting new memories',()=>{
+    const source=book(1,2,3,4,5);
+    source.entries[1].constant=true;source.entries[1].vectorized=false;
+    source.entries[2].key=['letter'];
+    source.entries[99]={uid:99,comment:'Unrelated old note',content:'Keep me unchanged.'};
+    source.entries[100]={...scene(100,100),disable:true};
+    const before=structuredClone(source);
+    const result=planNexusSceneRotation(source,{olderMode:'keyword',collection:true});
+    assert.deepEqual(result.recentUids,[3,4,5]);
+    assert.deepEqual(result.keywordless,[1]);
+    assert.deepEqual(result.proposedMemory.entries[1],before.entries[1]);
+    assert.equal(result.proposedMemory.entries[2].vectorized,false);
+    assert.deepEqual(result.proposedMemory.entries[99],before.entries[99]);
+    assert.deepEqual(result.proposedMemory.entries[100],before.entries[100]);
+    assert.deepEqual(source,before);
+});

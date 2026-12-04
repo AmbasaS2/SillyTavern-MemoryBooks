@@ -232,7 +232,6 @@ export function stageSlothNpcChange(book,change,{ref,storyKey,createEntry,recall
         throw new Error('The NPC target changed before saving.');
     const entry=old||createEntry(staged);
     if(!entry||!Number.isSafeInteger(entry.uid)||entry.uid<0||(!old&&Object.values(book.entries).some(row=>row.uid===entry.uid)))throw Object.assign(new Error('Could not allocate an NPC UID.'),{code:'STMB_SLOTH_ENTRY_ALLOCATION'});
-    if(!old&&recall==='keyword'&&!keywords?.length)throw new Error('A new keyword-triggered NPC entry requires a recall keyword.');
     if(!old)Object.assign(entry,{comment:'NPC - '+change.name,key:keywords,keysecondary:[],
         constant:recall==='constant',vectorized:recall==='vector',selective:recall==='keyword'||recall==='vector',disable:recall==='disabled'});
     staged.entries[entry.uid]=withNpcMetadata({...entry,content},{name:change.name,aliases:change.aliases},

@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothSavedWithoutKeywords": "Les mémoires sans mots-clés ont aussi été enregistrées. La recherche par mots-clés pourrait ne pas les rappeler.",
+    "STMemoryBooks_SlothFailurePrepare": "Préparation",
+    "STMemoryBooks_SlothFailureResponse": "Réponse de l’IA",
+    "STMemoryBooks_SlothFailureStage": "Préparation des mémoires",
+    "STMemoryBooks_SlothFailureSave": "Enregistrement des livres de connaissances",
+    "STMemoryBooks_SlothFailureReceipt": "Enregistrement de la collecte",
+    "STMemoryBooks_SlothFailureStageDetail": "Un problème est survenu pendant {{stage}}. ({{type}})",
     "STMemoryBooks_SlothEntryAllocationFailed": "Impossible de créer l’entrée du livre de connaissances. Rien n’a été enregistré.",
     "STMemoryBooks_SlothNewMemoryKindInvalid": "L’IA n’a pas indiqué correctement le type de la nouvelle mémoire Nexus. Rien n’a été enregistré.",
     "STMemoryBooks_SlothSingletonConflict": "L’IA a tenté de créer un Core ou Continuity déjà existant. Rien n’a été enregistré.",
