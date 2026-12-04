@@ -1,0 +1,34 @@
+name: Verify whole collection correction
+on:
+  push:
+    branches: [fix/whole-memory-collection-20261204]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Apply reviewed patch
+        run: |
+          base64 -d .stmb-patch.b64 | gzip -d > /tmp/change.patch
+          echo "b2032988348ee64cbc4149c83556bf441361a6bd616f40bd586304d677ee2bc7  /tmp/change.patch" | sha256sum -c -
+          git apply --check /tmp/change.patch
+          git apply /tmp/change.patch
+          git diff --check
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: node --check index.build.js
+      - run: node --test
+      - name: Commit verified source and distribution
+        run: |
+          rm .stmb-patch.b64 .github/workflows/stmb-verify-whole-temp.yml
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Fix whole memory collection and remove failed-response recovery"
+          git push origin HEAD:fix/whole-memory-collection-20261204
