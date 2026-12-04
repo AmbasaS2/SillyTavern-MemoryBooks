@@ -1,6 +1,7 @@
 {
     "STMemoryBooks_Workshop_UndoUnavailableTitle": "Historique d’annulation indisponible",
     "STMemoryBooks_Workshop_UndoUnavailableHelp": "Impossible d’enregistrer l’historique d’annulation. Si vous continuez, vous risquez de ne pas pouvoir annuler cette modification de l’atelier. Enregistrer malgré tout les modifications vérifiées du lorebook ?",
+    "STMemoryBooks_Workshop_UndoUnavailableDetails": "L’historique d’annulation conserve séparément les souvenirs concernés dans leur état avant la modification de l’atelier, afin de pouvoir annuler celle-ci plus tard.\n\nCauses possibles :\n• Erreur de connexion ou panne temporaire du serveur\n• Espace insuffisant ou limite de taille de l’historique dépassée\n• Historique existant illisible ou de format invalide\n\nCe message seul ne signifie pas que la réponse de l’IA ou le contenu du lorebook est incorrect.",
     "STMemoryBooks_SlothRunSideDiscardTitle": "Annuler les Side Prompts ?",
     "STMemoryBooks_SlothRunSideDiscardBody": "Les Side Prompts créés lors de cette exécution ne seront pas enregistrés.",
     "STMemoryBooks_SlothRunSideDiscardAction": "Annuler l’exécution",
