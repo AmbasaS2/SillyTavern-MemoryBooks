@@ -24,12 +24,18 @@ export function getNexusCompanionPlan({ character, ref, key, settings, linkedBoo
     return { existing, existingRole, missingRole: existingRole === 'nexus' ? 'memory' : 'nexus' };
 }
 
-export function initialNexusBookNames(character, id) {
+export function initialNexusBookNames(character, existingNames = [], missingRole = null) {
     const label = String(character?.name || 'Character').normalize('NFC')
         .replace(/[<>:"/\\|?*\u0000-\u001F]/g, ' ').replace(/\s+/g, ' ').trim();
     const safeLabel = Array.from(label).slice(0, 36).join('') || 'Character';
-    if (!/^[a-f0-9]{12}$/.test(id)) throw new Error('Invalid first-collection identifier.');
-    return { nexus: `Nexus - ${safeLabel} - ${id}`, memory: `Memory - ${safeLabel} - ${id}` };
+    const used = new Set(existingNames.map(comparableName));
+    const roles = missingRole ? [missingRole] : ['nexus', 'memory'];
+    for (let number = 1; number <= used.size + 1; number++) {
+        const suffix = number === 1 ? '' : ' (' + number + ')';
+        const names = { nexus: 'Nexus - ' + safeLabel + suffix, memory: 'Memory - ' + safeLabel + suffix };
+        if (roles.every(role => !used.has(comparableName(names[role])))) return names;
+    }
+    throw new Error('Could not allocate distinct lorebook names.');
 }
 
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
