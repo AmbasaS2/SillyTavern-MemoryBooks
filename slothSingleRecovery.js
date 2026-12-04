@@ -154,6 +154,55 @@ export function normalizeSlothCollectionFormat(raw,{manualApproval=false}={}) {
     return next;
 }
 
+/** Live collection: accept a complete response only; do not salvage partial rows. */
+export function parseWholeSlothCollection(raw) {
+    const input=String(raw??'').replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
+    const first=input.indexOf('{');
+    const end=first>=0?objectEnd(input,first):-1;
+    if(end>first){
+        try{
+            const result=normalizeSlothCollectionFormat(parseCollectionJson(input.slice(first,end)));
+            if(record(result)&&Array.isArray(result.events)&&Array.isArray(result.edits??[])&&Array.isArray(result.deferred??[])&&
+                !result.recoveryUncertain&&!result.recoveredIncompleteEdits&&
+                !/[{}\[\]]/u.test(input.slice(end).replace(/\x60{3}/g,'')))
+                return {...result,edits:result.edits??[],deferred:result.deferred??[]};
+        }catch{/* Only complete recognizable formatting is normalized. */}
+    }
+    throw Object.assign(new Error('The AI response was incomplete or unreadable.'),{code:'STMB_SLOTH_MALFORMED_JSON'});
+}
+
+/** The model chooses incident boundaries and completion; the code checks actual IDs. */
+export function prepareWholeSlothScenes(raw,sourceIds) {
+    if(!record(raw)||!Array.isArray(raw.events)||!Array.isArray(raw.deferred??[])||
+        !sourceIds.length||sourceIds.some((id,i)=>!Number.isSafeInteger(id)||id<0||(i&&id<=sourceIds[i-1])))
+        throw new Error('Invalid original collection source.');
+    const allowed=new Set(sourceIds),events=[],deferred=[],scenes=[],openIds=new Set();
+    const add=(row,index,open)=>{
+        if(!record(row))throw new Error('The AI response was incomplete or unreadable.');
+        const range=sourceFor(row,sourceIds,allowed);
+        if(range.invalid)throw new Error('Scene source range is invalid.');
+        const item={id:'event-'+(index+1),title:text(row.title)||text(row.result),reason:text(row.reason),
+            result:text(row.result),segments:collectionRanges(range.ids),messageIds:range.ids,start:range.ids[0],end:range.ids.at(-1)};
+        if(open||row.complete===false){deferred.push({...item,explicitOpen:true});range.ids.forEach(id=>openIds.add(id));return;}
+        const body=text(row.scene),result=text(row.result);
+        if(!body||!result)throw new Error('Scene body or outcome is missing or invalid.');
+        const title=(item.title||result).slice(0,180),date=text(row.timeline).replace(/\s*\r?\n\s*/gu,' ')||'Unknown';
+        const keywords=[...new Set((Array.isArray(row.keywords)?row.keywords:[]).filter(k=>typeof k==='string').map(k=>k.trim()).filter(Boolean))].slice(0,16);
+        const event={...item,title,result:result.replace(/\s*\r?\n\s*/gu,' ')};
+        events.push(event);
+        scenes.push({...event,content:'**Timeline**: '+date+'\n\n**Scene**\n'+body+'\n\n**Result**\n'+event.result,keywords});
+    };
+    raw.events.forEach((row,i)=>add(row,i,false));
+    (raw.deferred??[]).forEach((row,i)=>add(row,raw.events.length+i,true));
+    events.sort((a,b)=>a.end-b.end);scenes.sort((a,b)=>a.end-b.end);
+    // Shared boundaries with an explicitly open incident stay visible; no
+    // extra validation-rejected or pending-response queue is created.
+    for(const scene of scenes)scene.collectedRanges=collectionRanges(scene.messageIds.filter(id=>!openIds.has(id)));
+    const covered=new Set(scenes.flatMap(s=>s.messageIds.filter(id=>!openIds.has(id))));
+    return {plan:{events,deferred,sourceIds,start:sourceIds[0],end:sourceIds.at(-1),fullyCollected:sourceIds.every(id=>covered.has(id))},
+        scenes,skippedScenes:0,pendingRanges:collectionRanges(sourceIds.filter(id=>!covered.has(id)))};
+}
+
 export function parseSingleSlothCollectionDraft(raw,phase='Single collection',options={}) {
     const input=String(raw??'').replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
     // The first recognized top-level object, including fenced/prose wrappers.

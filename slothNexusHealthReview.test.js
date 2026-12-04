@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-import {buildSlothHealthCatalog,buildSlothHealthReviewPrompt,validateSlothHealthReview,stageSlothHealthReviewChange,stageSlothHealthReviewBatch} from './slothNexusHealthReview.js';
+import {buildSlothHealthCatalog,buildSlothHealthReviewPrompt,validateSlothHealthReview,buildWholeSlothHealthReviewPrompt,validateWholeSlothHealthReview,stageSlothHealthReviewChange,stageSlothHealthReviewBatch} from './slothNexusHealthReview.js';
 
 const para='Mara attended the autumn lantern festival.';
 const rule='Mara retains the right to decide where to stay.';
@@ -142,9 +142,9 @@ test('health runtime never generates before consent and never writes before expl
     h=host({approve:false});assert.equal((await h.run()).saved,false);assert.equal(h.stats().requests,1);assert.equal(h.stats().writes,0);
     assert.equal(JSON.stringify(h.book()),h.original);
 });
-test('health runtime preserves pending recovery, refuses stale roles or snapshot and applies one approved transaction',async()=>{
-    let h=host({pending:true});await assert.rejects(h.run(),/pending collection recovery/);assert.equal(h.stats().requests,0);
-    h=host({latePending:true});await assert.rejects(h.run(),/pending collection recovery/);assert.equal(h.stats().writes,0);
+test('health runtime ignores retired response files, refuses stale roles or snapshot and applies one approved transaction',async()=>{
+    let h=host({pending:true});assert.equal((await h.run()).saved,true);assert.equal(h.stats().recoveryReads,0);
+    h=host({latePending:true});assert.equal((await h.run()).saved,true);assert.equal(h.stats().recoveryReads,0);
     h=host({stale:true});await assert.rejects(h.run(),/Nexus changed/);assert.equal(h.stats().previews,0);assert.equal(h.stats().writes,0);
     h=host({changeRole:true});await assert.rejects(h.run(),/roles changed/);assert.equal(h.stats().writes,0);
     h=host();assert.equal((await h.run()).saved,true);assert.equal(h.stats().requests,1);assert.equal(h.stats().writes,1);
@@ -157,10 +157,10 @@ test('health analysis uses exactly one guarded request; opening the original hea
     const segment=ai.slice(start,next<0?undefined:next).replace('export async','async');
     let calls=0;
     const analyze=vm.runInNewContext(segment+'\nsuggestSlothNexusHealthReview',{
-        buildSlothHealthReviewPrompt,validateSlothHealthReview,
+        buildWholeSlothHealthReviewPrompt,validateWholeSlothHealthReview,
         requester:(_p,_s,_sig,singleAttempt,_usage,verifyOrigin)=>{
             assert.equal(singleAttempt,true);
-            return async(prompt,phase)=>{calls++;verifyOrigin();assert.equal(phase,'Nexus health review');assert.doesNotMatch(prompt,/PROTECTED_SECRET/);return {findings:[move()]};};
+            return async(prompt,phase)=>{calls++;verifyOrigin();assert.equal(phase,'Nexus health review');assert.doesNotMatch(prompt,/PROTECTED_SECRET/);return {findings:[{...move(),refs:[{uid:1},{uid:2}],change:{type:"rewrite",edits:[{uid:1,content:rule},{uid:2,content:lt+"\n\n"+para}],disableUids:[]}}]};};
         }
     });
     const result=await analyze({catalog:buildSlothHealthCatalog(mk()),verifyOrigin:()=>{}});

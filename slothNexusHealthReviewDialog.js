@@ -21,7 +21,7 @@ function displayTitle(title){
     return slothDisplayAnchorTitle(value,tr('LTName','Anchor'));
 }
 function renderChange(change){
-    const mode=change.constant?tr('Constant','Always-on'):change.vectorized?tr('Vector','Vector'):tr('Keyword','Keyword');
+    const mode=change.disabled?translate('Do not inject','STMemoryBooks_SlothRecallDisabled'):change.constant?tr('Constant','Always-on'):change.vectorized?tr('Vector','Vector'):tr('Keyword','Keyword');
     return '<section class="stmb-workshop-full-entry" data-stmb-workshop-translation-group><h4>'+html(displayTitle(change.title))+' <small>'+html(mode)+'</small></h4>'+
         '<span class="stmb-workshop-muted">'+html(tr('Before','Before'))+'</span><div class="stmb-workshop-full-text"'+(change.before==null?'':' data-stmb-workshop-translate')+'>'+html(change.before??tr('NewEntry','New memory'))+'</div>'+
         '<span class="stmb-workshop-muted">'+html(tr('After','After'))+'</span><div class="stmb-workshop-full-text" data-stmb-workshop-translate>'+html(change.after)+'</div>'+
@@ -50,14 +50,14 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
         return '<article class="stmb-workshop-item'+(change?'':' stmb-workshop-advice')+'" data-stmb-workshop-translation-group>'+
             '<div class="stmb-workshop-item-header">'+(change?'<input type="checkbox" data-health-review-include="'+i+'" aria-label="'+html(title)+'">':'<i class="fa-solid fa-circle-info" aria-hidden="true"></i>')+
             '<strong>'+html(title)+'</strong>'+(!change?'<small class="stmb-workshop-muted">'+html(tr('Advice','Review only'))+'</small>':'')+'</div>'+
-            (change?'<div class="stmb-workshop-quote" data-stmb-workshop-translate>'+html(change.paragraph)+'</div>'+direction:
+            (change?'<div class="stmb-workshop-quote" data-stmb-workshop-translate>'+html(change.paragraph??finding.reason)+'</div>'+direction:
                 '<p class="stmb-workshop-muted">'+html(finding.changeUnavailable?tr('Unavailable','Manual review required.'):tr('AdviceDetail','Review the content manually.'))+'</p>')+
             details+'</article>';
     }
     const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-health-review">'+
         '<header class="stmb-workshop-heading"><i class="fa-solid fa-wrench" aria-hidden="true"></i><h3>'+html(tr('Title','AI memory review and cleanup'))+'</h3>'+
         '</header><p>'+html(summary)+'</p>'+
-        '<details class="stmb-workshop-more"><summary>'+html(tr('Reason','Details'))+'</summary><p>'+html(tr('Help','Review suggested changes to Nexus memories. Only selected changes are saved. Memories moved from Core to Anchor may not appear in every conversation turn. Other chats sharing the book may have pending recovery affected. AI suggestions can be wrong.'))+'</p></details>'+
+        '<details class="stmb-workshop-more"><summary>'+html(tr('Reason','Details'))+'</summary><p>'+html(tr('Help','Review suggested changes to Nexus memories. Only selected changes are saved. Memories moved from Core to Anchor may not appear in every conversation turn. Other chats sharing the book may be affected. AI suggestions can be wrong.'))+'</p></details>'+
         '<div class="stmb-workshop-metrics"><div><span>'+html(tr('Available','Changes'))+'</span><strong>'+count+'</strong></div><div><span>'+html(tr('ReviewOnly','Review only'))+'</span><strong>'+(rows.length-count)+'</strong></div></div>'+
         (rows.length?'<div class="stmb-workshop-list">'+rows.map(rowHtml).join('')+'</div><div data-health-review-plan></div>':
         '<p>'+html(tr('NoFindings','No suggested changes.'))+'</p>')+'</div>',
@@ -80,7 +80,7 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
             const findings=[...selected].sort((a,b)=>a-b).map(i=>rows[i]);
             const {changes}=stageSlothHealthReviewBatch(original,findings,{moduleSettings});
             prepared={findings,changes};
-            const moves=findings.some(f=>f.change?.type==='move');
+            const moves=findings.some(f=>f.kind==='core_to_lt');
             // Keep a single complete, exact preview, collapsed until requested.
             plan.innerHTML='<details class="stmb-workshop-preview"><summary>'+html(tr('FullPreview','View complete before/after'))+'</summary>'+
                 changes.map(renderChange).join('')+'</details>'+

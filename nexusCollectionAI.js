@@ -14,13 +14,13 @@ import { getTokenCountAsync } from '../../../tokenizers.js';
 import { getContext } from '../../../extensions.js';
 import { getSelectedConnectionProfile } from './connectionProfileRequest.js';
 import { normalizeSlothCollectionDraft, recoverSlothCollectionDraft } from './nexusCollectionDraft.js';
-import { parseSingleSlothCollectionDraft, normalizeSingleSlothPlan, finalizeSingleSlothScenes,
+import { parseSingleSlothCollectionDraft, normalizeSingleSlothPlan, finalizeSingleSlothScenes, parseWholeSlothCollection, prepareWholeSlothScenes,
     joinSlothRecoveryScenes, buildSlothPendingDraft, slothEditSignature, filterSlothLockedRetryRows } from './slothSingleRecovery.js';
 import { groupSlothSourceWindows, slothSourceRanges, validateNexusEventPlan, includeDeepSeekTailEvent, fitDeepSeekSceneBatch, stageNexusEdits,
     describeNexusCollectionEntry } from './nexusCollectionPolicy.js';
 import { validateSlothEventWindowEvidence, validateSlothNexusWindowEvidence } from './nexusEditEvidence.js';
 import { assertSlothNexusEvidence } from './slothNexusEvidence.js';
-import { buildSlothHealthReviewPrompt, validateSlothHealthReview } from './slothNexusHealthReview.js';
+import { buildSlothHealthReviewPrompt, validateSlothHealthReview, buildWholeSlothHealthReviewPrompt, validateWholeSlothHealthReview } from './slothNexusHealthReview.js';
 import { buildSlothRetconPrompt, validateSlothRetcon } from './slothWorkshopRetcon.js';
 import { buildNexusSceneMergeCatalog, validateNexusSceneMergeCandidates } from './nexusSceneMergeProposals.js';
 import { workshopDiscoveryRow, WORKSHOP_DISCOVERY_CHARS } from './slothWorkshopMaintenance.js';
@@ -164,7 +164,7 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
         const {text,full}=response;
         if(signal?.aborted)throw new Error('Collection cancelled.');
         if(full?.error)throw new Error(translate('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed'),{cause:full.error});
-        if(phase==='Side draft translation'||phase==='Memory revision'||phase==='Workshop draft translation'||phase.startsWith('Workshop Scene')||phase==='Existing Scene merge candidates'||phase==='Combined Scene draft'||phase==='Scene causal split plan'||phase==='Shorten saved Scene')assertProviderDidNotTruncate(full,text);
+        if(phase==='Single collection'||phase==='Side draft translation'||phase==='Memory revision'||phase==='Workshop draft translation'||phase.startsWith('Workshop Scene')||phase==='Existing Scene merge candidates'||phase==='Combined Scene draft'||phase==='Scene causal split plan'||phase==='Shorten saved Scene')assertProviderDidNotTruncate(full,text);
         onUsage(full?.usage,phase,estimate);
         return parse(text,phase);
     };
@@ -355,7 +355,7 @@ export async function analyzeSlothEvents({messages,profile,settings,characterCon
     return deepSeekFlash ? fitDeepSeekSceneBatch(validated,slothCollectionOutputLimit(settings)) : validated;
 }
 export async function composeSlothScene({event,messages,profile,settings,signal=null,characterContext=''}) {
-    const ask=requester(profile,settings,signal);
+    const ask=requester(profile,settings,signal,true);
     const idSet=new Set(event.messageIds),source=messages.filter(m=>idSet.has(m.id));
     const limit = Number(settings?.moduleSettings?.maxTokens) || Number(oai_settings?.openai_max_tokens) || 4000;
     const maxProse = Math.min(650,Math.max(32,Math.floor(limit*0.75)-80));
@@ -374,18 +374,10 @@ export async function composeSlothScene({event,messages,profile,settings,signal=
         'Closure: '+event.result,'Source spans: '+JSON.stringify(event.segments),
         'Character context: '+characterContext,'Evidence:',
     ].join('\n\n')+'\n\n';
-    const run = evidence => requestValidatedDraft(prompt+evidence,'Scene '+event.id,ask,
-        raw => validateSlothSceneResponse({title:event.title, content:raw.content, keywords:raw.keywords}, event.title),
-        error => {
-            const format='Return only JSON with title, content and keywords. Inside content use "**Timeline**: …", then a separate line "**Scene**" and its prose, then a separate line "**Result**" and a single plain result line.';
-            const revision=error.code==='STMB_SLOTH_SCENE_TOO_LONG'
-                ? 'The Scene exceeded 650 words. Rewrite it from the original source in about 400 words. Condense long exchanges and repeated reactions before cutting any causal action, promise, change in knowledge or final physical state. Keep the final meaningful utterance and its actual answer or lack of one.'
-                : 'The previous response failed validation: '+error.message+' Rewrite the same supported event in the required format.';
-            return [prompt+evidence,revision,format].join('\n\n');
-        });
-    const draft=await withFullSlothSource(source,prompt,settings,profile,run,
-        () => evidenceFor(source,ask,prompt,settings,profile,true));
-    return {...event,...draft};
+    const raw=await ask(prompt+compact(source),'Workshop Scene draft');
+    const body=typeof raw.content==='string'?raw.content.trim():'';
+    if(!body)throw new Error('A readable complete Scene body is required.');
+    return {...event,content:body,keywords:Array.isArray(raw.keywords)?raw.keywords.filter(x=>typeof x==='string'):[]};
 }
 
 const SCENE_LIST_SCHEMA = '{"scenes":[{"id":"given ID","timeline":"YYYY/MM/DD or Unknown","scene":"prose without headings","result":"one sentence","keywords":["cue"]}]}';
@@ -702,6 +694,127 @@ export async function composeApprovedSlothCollection(options) {
         skippedScenes: events.length - scenes.length, reviewFailed };
 }
 
+/** The live protocol carries complete replacement bodies, not exact-span edits. */
+function wholeSlothNexusGuidance({nexus,settings,initial,partialSource}){
+    const entries=Object.values(nexus.entries||{}).flatMap(e=>{
+        const info=describeNexusCollectionEntry(e);
+        return info.protected||info.roles.length&&!info.roles.some(k=>['core','continuity','lt'].includes(k))?[]:
+            [{uid:e.uid,title:e.comment,content:e.content,roles:info.roles,keywords:e.key,constant:e.constant,vectorized:e.vectorized}];
+    });
+    const existing=new Set(entries.flatMap(e=>e.roles));
+    const allowed=['core','continuity','lt'].filter(k=>k==='lt'||!existing.has(k));
+    return [
+        'Maintain the existing Nexus as the current baseline. Update only records that need a real change. Preserve every unaffected fact, voice, distinctive quote, relationship, promise, condition, secret, knowledge boundary and recall cue in the same entry. Keep historical facts as history; remove obsolete live assertions only when supported by the new source.',
+        'Core Memory holds durable operative facts, habits, boundaries, promises, lasting changes and recall cues. Current Continuity holds the actual handoff, active threads, knowledge boundaries and current conditions. Anchor entries hold detailed retrievable memories. Match the subject to existing records first and reuse the existing UID. Separate observed facts, reports, beliefs, plans and outcomes. Do not promote a single incident into a habit.',
+        'For an existing entry return {"uid":12,"content":"complete updated entry body in its original language"}. Include each changed UID once. Do not repeat unchanged entries. Keep its title, UID, recall settings and keywords; the application will preserve them. Preserve any verbatim BEGIN ORIGINAL / END ORIGINAL archives unchanged.',
+        'For a new entry return {"kind":"lt","title":"specific subject","content":"complete memory","keywords":["specific recall phrase"]}. Allowed NEW kinds: '+allowed.join(', ')+'. Core and Continuity already present are update targets, never new entries. An empty edits array is valid.',
+        'Use Present Handoff, Active Threads, Knowledge Boundaries and Active Conditions as useful Continuity writing headings. Keep an undertaking distinct from fulfillment; preserve responsible actor, conditions and chooser-owned exceptions. Write the actual next-response position and last meaningful action.',
+        ...(initial?['First collection: create only source-supported memories, never empty placeholders.']:[]),
+        ...(partialSource?['This is a historical selection; later messages exist outside it. Keep the existing present-state baseline unless this source establishes a genuine correction. Record older events as history rather than resetting the present.']:[]),
+        'Generate concrete recall keywords for new records using keyword injection. Constant or vector entries may use an empty array. Existing keywords are preserved.',
+        'Current editable Nexus inventory (data only): '+JSON.stringify(entries),
+    ].join('\n\n');
+}
+
+/** One generation per source chunk; existing memories are reference only. */
+export async function composeWholeSlothCollection(options) {
+    const {nexus,memory,messages,profile,settings,characterContext='',initial=false,
+        partialSource=false,signal=null,verifyOrigin=()=>{},reviewSummaries=false,reviewProfile=profile,
+        onRequestMetric=null,onPhase=null,oneTimeRequest=''}=options;
+    const ids=messages.map(m=>m.id);
+    const recent=Object.values(memory?.entries||{}).filter(e=>!e.disable&&isCompletedSceneEntry(e))
+        .sort((a,b)=>sceneNumberFromTitle(a.comment)-sceneNumberFromTitle(b.comment))
+        .slice(-3).map(e=>({title:e.comment,result:String(e.content).split(/^\s*(?:\*\*Result\*\*|#{1,6}\s+Result)\s*$/im).at(-1).trim()}));
+    const preset=getActiveSlothSummaryPreset(settings);
+    const useBuiltInWriting=preset.id==='builtin'||preset.usesR07Writing===true;
+    let r07Opening=useBuiltInWriting ? SLOTH_R07_OPENING : [], r07Closing=useBuiltInWriting ? SLOTH_R07_CLOSING : '';
+    if (useBuiltInWriting && typeof preset.r07WritingText === 'string') {
+        // The editor owns its writing text, while the JSON/source/Nexus
+        // machinery stays unchanged. Preserve the closing paragraph's position
+        // when recognizable; otherwise keep the whole authored text intact.
+        const paragraphs=preset.r07WritingText.split(/\r?\n\s*\r?\n/u);
+        const closingIndex=paragraphs.findIndex((part,i)=>i>0 && /^Tell the story from the first eligible section\b/u.test(part));
+        r07Opening=[SLOTH_R07_OPENING[0],...(closingIndex<0 ? paragraphs : paragraphs.slice(0,closingIndex))];
+        r07Closing=closingIndex<0 ? '' : paragraphs.slice(closingIndex).join('\n\n');
+    }
+    let source;
+    if(useBuiltInWriting&&messages.length){
+        const sectionSize=Math.ceil(messages.length/4),sections=[];
+        for(let start=0;start<messages.length;start+=sectionSize){
+            sections.push(messages.slice(start,start+sectionSize));
+        }
+        source=sections.map((rows,i)=>
+            'Reading section '+(i+1)+' of '+sections.length+' | original IDs '+rows[0].id+'–'+rows.at(-1).id+'\n'+compact(rows)
+        ).join('\n\n');
+    }else{
+        source=compact(messages);
+    }
+    const focus=typeof oneTimeRequest==='string'?oneTimeRequest.trim():'';
+    const prompt=[
+        ...(useBuiltInWriting ? r07Opening : [
+            DEFAULT_SLOTH_COLLECTION_PROMPTS.plan.replace(
+                /For each complete event, select the original message[^\n]*?defer the incident from its beginning\./u,
+                'Describe the actual completed outcome in context. Defer an incident when its driving question has no outcome.').replace(
+                'keep the evidence quote in its original language.',
+                'keep distinctive dialogue in its original language.').replace(
+                'Use whole messages and assign each original ID exactly once. When one message closes an incident and briefly opens another, assign it to the action it primarily carries and do not list it twice.',
+                'Use actual original message IDs as evidence. A message that closes one incident and opens another may belong to both. Keep both causal boundaries; distinguish completed outcomes from unfinished incidents.'),
+            preset.text,
+        ]),
+        'Perform causal event classification, complete Scene writing, and Nexus memory updates in this ONE response. Return only one complete JSON object.',
+        'Schema: {"events":[{"title":"title","complete":true,"reason":"causal boundary","segments":[[1,2]],"timeline":"YYYY/MM/DD or Unknown","scene":"full connected prose","result":"observed outcome","keywords":["recall cue"]},{"title":"open incident","complete":false,"reason":"why still open","segments":[[2,3]]}],"edits":[]}.',
+        'Return one row per causal incident in events. Complete events contain their own Scene and Result. Open incidents have complete:false; leave their outcome pending. Use inclusive source ranges with real original IDs. Shared boundary messages are allowed when they support distinct incidents. Do not duplicate the same incident. Keep all essential details and return complete JSON within the output budget.',
+        'Use only the assigned original messages as evidence for each Scene. Existing memories and the character card are disambiguation and continuity context, not source material. Prioritize consequential actions, responses and choices over incidental detail: preserve prior notice, consent or refusal, each person’s decision and responsibility, and the specific act acknowledged in an apology with its actual response. Retain distinctive dialogue and source-grounded emotional texture. For every number or frequency that matters, keep its original unit, counted action or object and speaker; use the same source-supported wording in Scene, Result and Nexus. A thousand occasions is not a thousand objects. Check proposed Nexus claims directly against the source, rather than deriving them from a paraphrased Scene.',
+        SCENE_KEYWORD_GUIDANCE,
+        'Character context (reference only): '+characterContext,
+        (useBuiltInWriting
+            ? "Earlier Scene titles and outcomes (background reference; titles do not establish source coverage. Collect consequential episodes shown in the eligible original turns even if a recap overlaps): "
+            : 'Recent saved Scene titles and outcomes (reference only; do not collect them again): ') + JSON.stringify(recent),
+        wholeSlothNexusGuidance({nexus,settings,initial,partialSource}),
+        'Ground all memory changes in the actual story. Return all completed events and explicit open incidents in this response. No separate proof quotations or patch instructions. Consider every selected source message before answering; use real incident ranges and explicitly classify unfinished incidents. Do not stop after the first part of the supplied source.',
+        ...(focus ? ['One-time collection focus (a writing preference, not source evidence). Use it to select and emphasize source-backed details while following the same source, coverage, and JSON rules: '+JSON.stringify(focus)] : []),
+        'Original source messages (use each record’s id as its original message number):',source,
+        ...(useBuiltInWriting && r07Closing ? [r07Closing] : []),
+    ].join('\n\n');
+    let inputTokens=null,inputTokensExact=false;
+    const ask=requester(profile,settings,signal,true,(usage,phase,estimate)=>{
+        if(phase!=='Single collection')return;
+        const count=usage?.prompt_tokens??usage?.input_tokens;
+        if(Number.isFinite(count)&&count>=0){inputTokens=count;inputTokensExact=true;}
+        else if(Number.isFinite(estimate?.input))inputTokens=estimate.input;
+    },verifyOrigin,onRequestMetric);
+    onPhase?.('Waiting for response','STMemoryBooks_SlothMiniWaiting');
+    const raw=await ask(prompt,'Single collection',parseWholeSlothCollection);
+    verifyOrigin();
+    const result=prepareWholeSlothScenes(raw,ids);
+    if(reviewSummaries&&result.scenes.length){
+        onPhase?.('Reviewing summaries','STMemoryBooks_SlothMiniReviewing');
+        if(reviewProfile===null)throw new Error('Missing summary review profile.');
+        const reviewAsk=reviewProfile===profile?ask:requester(reviewProfile,settings,signal,true,()=>{},verifyOrigin,onRequestMetric);
+        const response=await reviewAsk([
+            'Review these drafted memories against the assigned chat messages. Correct major factual omissions or distortions only. Preserve all unrelated information and voice. Return {"repairs":[{"id":"event-1","timeline":"date or Unknown","scene":"complete revised body","result":"actual outcome","keywords":[]}]} or an empty repairs array. No proof quotations are required.',
+            getActiveSlothSummaryPreset(settings).text,
+            'Drafts: '+JSON.stringify(result.scenes),
+            'Original messages: '+compact(messages)
+        ].join('\n\n'),'Summary review');
+        if(!Array.isArray(response.repairs))throw Error('Summary review did not return a repairs array.');
+        const seen=new Set();
+        for(const row of response.repairs){
+            const scene=result.scenes.find(item=>item.id===row?.id);
+            if(!scene||seen.has(row.id)||typeof row.scene!=='string'||!row.scene.trim()||typeof row.result!=='string'||!row.result.trim())
+                throw Error('The AI response was incomplete or unreadable.');
+            seen.add(row.id);
+            const replacement=prepareWholeSlothScenes({events:[{...row,title:scene.title,segments:scene.segments}],deferred:[]},scene.messageIds).scenes[0];
+            scene.content=replacement.content;
+            if(Array.isArray(row.keywords))scene.keywords=replacement.keywords;
+        }
+        verifyOrigin();
+    }
+    if(inputTokens===null)try{const count=await getTokenCountAsync(prompt);if(Number.isFinite(count)&&count>=0)inputTokens=count;}catch{}
+    return {...result,edits:raw.edits,skippedNexusEdits:0,reviewFailed:false,inputTokens,inputTokensExact,
+        collectionProposals:{scenes:result.scenes.length,nexusEdits:raw.edits.length}};
+}
+
 /** One generation per source chunk; existing memories are reference only. */
 export async function composeSingleSlothCollection(options) {
     const {nexus,memory,messages,profile,settings,characterContext='',initial=false,
@@ -844,24 +957,11 @@ export async function retryApprovedSlothScenes({events,messages,profile,settings
 export async function compressSlothScene({entry,amount,focus,details,profile,settings,verifyOrigin,signal=null}) {
     const {scene}=getCompressibleScene(entry);
     const {target,instructions,voiceCues}=getSlothCompressionInstructions(scene,amount,focus,details);
-    const ask=requester(profile,settings,signal);
-    const prompt=instructions+'\n\nSaved Scene:\n'+scene;
-    let previousDraft='';
-    const draft = async suffix => {
-        verifyOrigin();
-        const response=await ask(prompt+suffix+'\n\nRebuild the body in short, information-dense sentences. Target '+target+' characters. Return {"scene":"..."}.','Shorten saved Scene');
-        verifyOrigin();
-        if (typeof response.scene==='string'&&response.scene.length<=scene.length) previousDraft=response.scene;
-        return stageSlothSceneCompression(entry,response,target,voiceCues);
-    };
-    try { return await draft(''); }
-    catch (error) {
-        if (!['STMB_SLOTH_COMPRESSION_FORMAT','STMB_SLOTH_COMPRESSION_VOICE','STMB_SLOTH_MALFORMED_JSON'].includes(error.code)) throw error;
-        const details=error.actualLength ? `The previous response was ${error.actualLength} characters. ` : error.message+' ';
-        const revision=previousDraft ? '\n\nPrevious draft to revise (verify against the source above):\n'+previousDraft : '';
-        return await draft(revision+`\n\n${details}Retry with one JSON object. Aim for ${target} characters. ` +
-            'Combine related clauses and remove repeated or routine details. If an exact selected quote was lost, replace a less useful clause with it. Retain named knowledge limits, exact meaningful release, unused options, final physical state, and the last utterance and its speaker.');
-    }
+    const ask=requester(profile,settings,signal,true);
+    verifyOrigin();
+    const response=await ask(instructions+'\n\nSaved Scene:\n'+scene,'Shorten saved Scene');
+    verifyOrigin();
+    return stageSlothSceneCompression(entry,response,target,voiceCues);
 }
 
 /**
@@ -930,12 +1030,12 @@ export async function composeSlothMergedScene({candidate,profile,settings,signal
         'Complete original Scene texts:',JSON.stringify(originals),
     ].join('\n\n');
     const result=await ask(prompt,'Combined Scene draft');
-    if(result.possible!==true || typeof result.title!=='string' ||
-        typeof result.content!=='string' || !Array.isArray(result.keywords) ||
-        !result.keywords.every(word=>typeof word==='string')) {
+    if(result.possible===false)return null;
+    if(typeof result.title!=='string' ||
+        typeof result.content!=='string' || !result.content.trim()) {
         throw new Error('AI could not establish a safe, completed causal Scene. No data saved.');
     }
-    return {title:result.title,content:result.content,keywords:result.keywords};
+    return {title:result.title,content:result.content,keywords:Array.isArray(result.keywords)?result.keywords.filter(k=>typeof k==='string'):[]};
 }
 
 
@@ -1041,10 +1141,8 @@ export async function suggestSlothSceneSplit({
         'knowledge limits, secrets, relationships and completion outcomes.',
         'Return STRICT JSON {"parts":[{"title":"short unnumbered event title",',
         '"complete":true,"reason":"why this incident is independently complete",',
-        '"result":"one observed completed outcome","segments":[[first,last],...],',
-        '"evidence":[{"messageId":NUMBER,"quote":"exact 8-400 char quote from',
-        'one original message of THIS incident"}]}]}.',
-        'Write reasons in English. Each incident needs a concrete direct quote; not a paraphrase or an invented ending.',
+        '"result":"one observed completed outcome","segments":[[first,last],...]}]}.',
+        'Write reasons in English, grounded in the source. No proof quotations required.',
         'All ranges must use only these exact source message IDs: '+JSON.stringify(plan.sourceIds),
         'Existing Scene title:',plan.sourceTitle,
         'Full previous Scene body (context, not independent proof):',plan.sourceContent,
@@ -1057,11 +1155,11 @@ export async function suggestSlothSceneSplit({
 
 // User-triggered maintenance only, not part of collection statistics.
 export async function suggestSlothNexusHealthReview({catalog,profile,settings,signal,verifyOrigin}){
-    const prompt=buildSlothHealthReviewPrompt(catalog);
+    const prompt=buildWholeSlothHealthReviewPrompt(catalog);
     const ask=requester(profile,settings,signal,true,()=>{},verifyOrigin);
     const raw=await ask(prompt,'Nexus health review');
     verifyOrigin();
-    return validateSlothHealthReview(catalog,raw);
+    return validateWholeSlothHealthReview(catalog,raw);
 }
 
 // Explicit story revision uses the Workshop connection and the same bounded

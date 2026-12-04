@@ -31,7 +31,7 @@ function firstSourceIndexAtOrAfter(messages, id) {
 
 export async function showSlothCollectionPreflight(messages, {
     roleNames, profileName, promptName, hideAfter, keepRecent, reviewSummaries, createOnSave,
-    interactiveRange, chatLength, markedRange, loadRange, prepareRange, show, recoveryScope=false,
+    interactiveRange, chatLength, markedRange, loadRange, prepareRange, show,
 }) {
     const title = interactiveRange ? tr('SlothMiniPartial', 'Collect a range') : tr('SlothCollectionTitle', 'Collect memories');
     const root = document.createElement('div');
@@ -44,8 +44,7 @@ export async function showSlothCollectionPreflight(messages, {
             (markedRange ? '<button type="button" class="menu_button stmb-mini-marked" data-stmb-run-marked>' +
                 html(tr('SlothMiniMarked', 'Use marked scene') + ' ' + ranges([markedRange])) + '</button>' : '')
         : '') +
-        '<small>' + html(recoveryScope ? tr('SlothRecoveryRetryHelp', 'Retry the original collection range. Already saved memories are preserved; only unresolved items are regenerated.') :
-            label('RangeHelp', 'Collected messages are skipped. Unfinished events stay in the chat.')) + '</small>' +
+        '<small>' + html(label('RangeHelp', 'Collected messages are skipped. Unfinished events stay in the chat.')) + '</small>' +
         '</section>' +
         summary(pair(label('Destination', 'Save to'), createOnSave
             ? label('CreateDestination', 'Created and linked on the first save')
@@ -64,7 +63,7 @@ export async function showSlothCollectionPreflight(messages, {
     const rangeSummary = root.querySelector('[data-stmb-run-source]');
     const focus = root.querySelector('[data-stmb-run-focus]');
     let selection = null, confirmed = null, confirmedRange = null, checking = false;
-    let available = messages, rangeReady = !loadRange, retainedResponse = false, rangeError = '';
+    let available = messages, rangeReady = !loadRange, rangeError = '';
     const display = (rows, note = '') => {
         rangeSummary.innerHTML = '<div><small>' + html(label('Source', 'Messages to collect')) +
             '</small><strong>' + html(rows ? sourceRange(rows) : '—') + '</strong></div>' +
@@ -79,7 +78,7 @@ export async function showSlothCollectionPreflight(messages, {
         onClosing: ({ result }) => {
             if (result !== POPUP_RESULT.AFFIRMATIVE || !rangeInput) return true;
             const range = parseSlothMiniRange(rangeInput.value, chatLength);
-            if (!range || !rangeReady || retainedResponse) return false;
+            if (!range || !rangeReady) return false;
             if (confirmedRange === range.join('-')) return true;
             if (!checking && selection?.length) void prepareSelection(range, selection);
             return false;
@@ -89,7 +88,7 @@ export async function showSlothCollectionPreflight(messages, {
     const ok = popup.dlg.querySelector('.popup-button-ok');
     const isOpen = () => popup.dlg.open && !popup.dlg.hasAttribute('closing');
     const syncRangeButton = () => {
-        const disabled = checking || !rangeReady || !selection?.length || retainedResponse;
+        const disabled = checking || !rangeReady || !selection?.length;
         ok.toggleAttribute('disabled', disabled);
         ok.setAttribute('aria-disabled', String(disabled));
     };
@@ -104,8 +103,7 @@ export async function showSlothCollectionPreflight(messages, {
             if (!isOpen() || rangeInput.value !== originalInput) return;
             confirmed = prepared;
             confirmedRange = range.join('-');
-            if (prepared.chunks.length === 1) await popup.completeAffirmative();
-            else display(prepared.chunks[0], label('Chunked', 'This request uses the first part. The rest remains eligible for collection.'));
+            await popup.completeAffirmative();
         } catch (error) {
             confirmed = null;
             confirmedRange = null;
@@ -122,9 +120,7 @@ export async function showSlothCollectionPreflight(messages, {
         selection = rangeReady && range ? available.slice(firstSourceIndexAtOrAfter(available, range[0]),
             firstSourceIndexAtOrAfter(available, range[1] + 1)) : [];
         syncRangeButton();
-        display(rangeReady ? selection : null, rangeError || (!rangeReady ? tr('SlothMiniPreparing', 'Preparing') : retainedResponse
-            ? tr('SlothMiniRecoverFirst', 'Review the previous collection response with Collect memories first.')
-            : range && !selection.length ? tr('SlothNoSource', 'No new visible messages need collection.') : ''));
+        display(rangeReady ? selection : null, rangeError || (!rangeReady ? tr('SlothMiniPreparing', 'Preparing') : range && !selection.length ? tr('SlothNoSource', 'No new visible messages need collection.') : ''));
     };
     if (rangeInput) {
         rangeInput.addEventListener('input', updateRange);
@@ -143,7 +139,6 @@ export async function showSlothCollectionPreflight(messages, {
             const loaded = await loadRange(hydration.signal);
             if (!isOpen()) return;
             available = loaded.messages;
-            retainedResponse = loaded.retainedResponse;
             rangeReady = true;
         } catch (error) {
             if (!isOpen()) return;
@@ -262,8 +257,8 @@ export function renderSlothRecoveryIssues(issues) {
 
 export async function showSlothCollectionResult(result) {
     const { status, message, scenes = [], reused = 0, nexusChanges = [], savedRanges = [],
-        remainingRanges = [], remainingCount = 0, remainingInRange = remainingCount, hiddenMessages, hiddenRanges = [], hideAfter, recovery, pendingReview=false, elapsed,
-        skippedScenes = 0, skippedNexusEdits = 0, recoveryIssues = [], undoId = '', canRetry = false, recoveryActionAvailable = true } = result;
+        remainingRanges = [], remainingCount = 0, remainingInRange = remainingCount, hiddenMessages, hiddenRanges = [], hideAfter, elapsed,
+        skippedScenes = 0, skippedNexusEdits = 0, undoId = '', canRetry = false } = result;
     const title = label('Result', 'Collection result');
     const statusText = ({
         saved: label('SavedToBooks', 'Saved to lorebooks'),
@@ -307,21 +302,17 @@ export async function showSlothCollectionResult(result) {
             .replace('{{count}}', number(skippedScenes))) + '</small>' : '') +
         (skippedNexusEdits ? '<small>' + html(tr('SlothCollectionSkippedNexus', 'Skipped {{count}} Nexus changes that could not be verified.')
             .replace('{{count}}', number(skippedNexusEdits))) + '</small>' : '') +
-        renderSlothRecoveryIssues(recoveryIssues) +
-        (pendingReview ? '<p>' + html(tr('SlothPendingResult','Pending items are retained. Review them to retry or save without another AI request. Uncollected messages remain available.')) + '</p>' : '') +
-        (recovery ? '<p>' + html(tr('SlothPaidDraftFailed', 'The received AI response was retained. Press collect again to review or reuse it without another AI request.')) + '</p>' : '') +
         '<div class="stmb-collection-result-actions"><button type="button" class="menu_button" data-stmb-run-result="2">' +
         icon('chart-column') + '<span>' + html(tr('SlothStatsTitle', 'Collection statistics')) + '</span></button>' +
         (undoId ? '<button type="button" class="menu_button" data-stmb-run-result="3">' +
             icon('rotate-left') + '<span>' + html(label('Undo', 'Undo this collection')) + '</span></button>' : '') + '</div>';
     const popup = markStmbPopup(new Popup(root, POPUP_TYPE.TEXT, '', {
         wide: false, allowVerticalScrolling: true, okButton: tr('Confirm', 'OK'),
-        customButtons: (recovery||pendingReview) && recoveryActionAvailable ? [{text: pendingReview?tr('SlothPendingReview','Review pending items'):label('Recover', 'Review recovery'), result: 4}]
-            : canRetry ? [{text: label('Retry', 'Retry the same request'), result: 5}] : [],
+        customButtons: canRetry ? [{text: label('Retry', 'Retry the same request'), result: 5}] : [],
     }));
     popup.dlg.classList.add('stmb-mini-collection-popup', 'stmb-collection-result-popup');
     for (const button of root.querySelectorAll('[data-stmb-run-result]')) {
         button.addEventListener('click', () => void popup.complete(Number(button.dataset.stmbRunResult)));
     }
-    return ({2: 'stats', 3: 'undo', 4: 'recover', 5: 'retry'})[await popup.show()];
+    return ({2: 'stats', 3: 'undo', 5: 'retry'})[await popup.show()];
 }

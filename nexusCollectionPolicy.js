@@ -475,6 +475,59 @@ export function stageNexusEdits(original, edits, createEntry, {detailRecallMode=
     return {staged,changes};
 }
 
+/** Stage the whole live AI response; content decisions belong to the model.
+ * Existing UID is the sole update address. No role, title or exact-span gate.
+ */
+export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMode='vector',recallModes}={}){
+    requireThat(plain(original?.entries)&&Array.isArray(edits)&&typeof createEntry==='function','Invalid Nexus staging input.');
+    const staged=structuredClone(original),changes=[],updated=new Set();
+    const modes=getNexusRecallModes({nexusDetailRecallMode:detailRecallMode,nexusRecallModes:recallModes});
+    const used=new Set(Object.values(staged.entries).map(e=>intUid(e.uid)));
+    const singletons=new Set(Object.values(staged.entries).flatMap(e=>describeNexusCollectionEntry(e).roles).filter(k=>k==='core'||k==='continuity'));
+    for(const row of edits){
+        requireThat(plain(row),'Invalid Nexus staging input.');
+        requireThat(!row.find&&!row.section&&(!row.action||['update','create'].includes(row.action)),'A complete updated memory body is required.');
+        const body=str(row.content);
+        requireThat(body,'Nexus edit has empty text.');
+        if(row.uid!==undefined&&row.uid!==null){
+            const uid=intUid(row.uid);
+            requireThat(uid!==null&&!updated.has(uid),'Nexus edit needs an existing unique UID.');
+            const entry=getUidEntry(staged,uid),info=describeNexusCollectionEntry(entry);
+            requireThat(!info.protected&&(!info.roles.length||info.roles.some(k=>['core','continuity','lt'].includes(k))),
+                'Special/disabled Nexus entry cannot be edited.');
+            const before=String(entry.content??'');
+            updated.add(uid);
+            if(body===before)continue;
+            // Keep literal legacy archive blocks unchanged. These are original
+            // source data, not writing-format or semantic checks.
+            const archives=text=>[...String(text).matchAll(/=== BEGIN ORIGINAL [^\r\n]+ ===[\s\S]*?=== END ORIGINAL [^\r\n]+ ===/gu)].map(m=>m[0]);
+            requireThat(JSON.stringify(archives(before))===JSON.stringify(archives(body)),'Original source archive must remain unchanged.');
+            entry.content=body;delete entry.STMB_slothRetcon;
+            changes.push({action:'update',kind:info.roles[0]??'lt',uid,title:entry.comment,before,after:body});
+        }else{
+            const kind=str(row.kind).toLowerCase();
+            requireThat(['core','continuity','lt','anchor'].includes(kind),'Invalid Nexus entry kind.');
+            const role=kind==='anchor'?'lt':kind;
+            let title=role==='core'?'Core Memory':role==='continuity'?'Current Continuity':str(row.title);
+            if(role==='lt'){
+                requireThat(title,'A new Nexus entry needs a title.');
+                title='Anchor - '+title.replace(/^(?:anchor|lt)\s*\d*\s*[-–—:|]\s*/iu,'');
+            }else requireThat(!singletons.has(role),'Nexus singleton already exists; update its UID.');
+            const mode=modes[role],key=[...new Set((Array.isArray(row.keywords)?row.keywords:typeof row.keywords==='string'?[row.keywords]:[]).map(str).filter(Boolean))].slice(0,16);
+            requireThat(mode!=='keyword'||key.length,'A new keyword-triggered Nexus entry requires a recall keyword.');
+            const entry=createEntry(staged),uid=intUid(entry?.uid);
+            requireThat(uid!==null&&!used.has(uid),'World Info entry constructor failed.');
+            used.add(uid);singletons.add(role);
+            Object.assign(entry,{comment:title,content:body,key,disable:mode==='disabled',position:0,constant:mode==='constant',
+                vectorized:mode==='vector',selective:mode==='vector'||mode==='keyword'||role==='lt'});
+            if(role==='lt')entry.STMB_slothNexusKind='lt';
+            if(mode==='disabled')entry.STMB_slothRecallMode='disabled';
+            changes.push({action:'create',kind:role,uid,title,before:'',after:body});
+        }
+    }
+    return {staged,changes};
+}
+
 /** Apply the current type settings to existing recognized entries only. */
 export function stageNexusRecallSettings(original,moduleSettings,{selectedKinds=null}={}) {
     requireThat(plain(original?.entries),'Invalid Nexus recall settings input.');

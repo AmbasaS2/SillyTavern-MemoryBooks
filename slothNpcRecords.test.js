@@ -50,8 +50,9 @@ test('one reviewed response can update an established UID and create a different
     assert.equal(saved.entries[5].constant,true);
     assert.deepEqual(saved.entries[5].key,['wick']);
     assert.equal(saved.entries[9].comment,'NPC - Kato');
-    assert.throws(()=>readSlothNpcChanges(JSON.stringify({records:[{...rows[1],name:'Captain'}]}),args),/multiple records/);
-    assert.throws(()=>readSlothNpcChanges(JSON.stringify({records:[{...rows[0],evidence:[{id:1,quote:'invented'}]}]}),args),/evidence/);
+    assert.equal(readSlothNpcChanges(JSON.stringify({records:[{...rows[1],name:'Captain'}]}),args).length,1);
+    assert.equal(readSlothNpcChanges(JSON.stringify({records:[{...rows[0],evidence:[]}]}),args).length,1);
+    assert.throws(()=>readSlothNpcChanges(JSON.stringify({records:[{...rows[0],uid:999}]}),args),/UID/);
 });
 
 test('a linked copy replaces the migrated source in this story only',()=>{

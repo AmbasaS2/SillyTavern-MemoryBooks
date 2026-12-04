@@ -524,12 +524,6 @@ export const settingsTemplate = Handlebars.compile(`
                 </span>
                 <i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i>
               </button>
-              <div class="stmb-sloth-warning stmb-workshop-recovery" id="stmb-sloth-workshop-recovery" hidden>
-                <p><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_SlothWorkshopRecoverHelp">A collection needs recovery. Finish it before editing the affected memories.</span></p>
-                <button type="button" class="stmb-workshop-action stmb-workshop-recover-action" data-stmb-sloth-recovery><i class="fa-solid fa-life-ring" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopRecover">Recover collection</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
-              </div>
-              <p id="stmb-sloth-workshop-conflict" class="stmb-sloth-warning" {{#unless slothSourceConflict}}hidden{{/unless}} data-i18n="STMemoryBooks_SlothSourceConflict">Review invalid source ranges in Memory Workshop before continuing.</p>
-              <p id="stmb-sloth-workshop-undo" class="stmb-sloth-warning" {{#unless slothUndoPending}}hidden{{/unless}} data-i18n="STMemoryBooks_SlothUndoPending">Finish the interrupted undo in Memory Workshop first.</p>
               <div class="stmb-workshop-grid">
               <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-ai-heading">
                 <h4 id="stmb-workshop-ai-heading" data-i18n="STMemoryBooks_SlothWorkshopEditing">Memory editing</h4>

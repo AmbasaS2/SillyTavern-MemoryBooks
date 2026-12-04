@@ -36,15 +36,14 @@ test('AI candidates remain proposals, with noncontiguous source and intervening 
     assert.ok(accepted[0].plan.independentUids.includes(2));
     assert.ok(accepted[0].plan.independentUids.includes(4));
 });
-test('foreign AU, invented UID, duplicate pair, no causal evidence fail closed',()=>{
+test('foreign AU, invented UID and duplicate pair fail closed; reason formatting is advisory',()=>{
     const original=book(),c=buildNexusSceneMergeCatalog(original,['chat-A']);
     for(const candidates of [
         [{...answer.candidates[0],uids:[1,4]}],
         [{...answer.candidates[0],uids:[1,999]}],
         [answer.candidates[0],{...answer.candidates[0],uids:[1,3]}],
-        [{...answer.candidates[0],evidence:[]}],
-        [{...answer.candidates[0],reason:'unsupported'}],
     ]) assert.throws(()=>validateNexusSceneMergeCandidates(original,c,{candidates}));
+    assert.equal(validateNexusSceneMergeCandidates(original,c,{candidates:[{...answer.candidates[0],evidence:[],reason:'short'}]}).length,1);
     assert.deepEqual(validateNexusSceneMergeCandidates(original,c,{candidates:[]}),[]);
 });
 test('missing chat identity, malformed original, oversized payload and invalid archive block scan',()=>{

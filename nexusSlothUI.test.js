@@ -182,7 +182,7 @@ test('Memory Workshop groups existing actions and all settings drawers start clo
     assert.ok(start>panel.indexOf('<details id="stmb-sloth-advanced"'));
     assert.equal((block.match(/class="stmb-workshop-action"/g)||[]).length,11);
     assert.equal((block.match(/class="stmb-workshop-overview"/g)||[]).length,1);
-    assert.match(block,/id="stmb-sloth-workshop-recovery" hidden/);
+    assert.doesNotMatch(block,/id="stmb-sloth-workshop-recovery"/);
     assert.match(file('./index.js'),/replace\(oldMaintenance,newMaintenance,content\.querySelector\('#stmb-sloth-panel'\)\);/);
     assert.deepEqual([...block.matchAll(/data-stmb-sloth-action="([^"]+)"/g)].map(m=>m[1]),[
         'nexus-health','nexus-health-review','retcon','merge','split','compress','recall-apply','legacy-coverage','npc-migrate','undo-latest','retcon-restore','collection-stats']);
@@ -317,7 +317,7 @@ test('NPC Workshop opens its first read-only popup before server validation',()=
     const first=body.indexOf('await showCollectionPopup(first)');
     assert.ok(first>0);
     assert.doesNotMatch(body.slice(body.indexOf('        // Opening the first dialog'),first),/\bawait\b/);
-    for(const required of ['await readCurrentSlothChatForWrite(ref)','await refreshSlothPaidDraft(ref)','await verifyDisk(name)','await listSlothSideBooks()']){
+    for(const required of ['await readCurrentSlothChatForWrite(ref)','await verifyDisk(name)','await listSlothSideBooks()']){
         assert.ok(body.indexOf(required,first)>first,required);
     }
     assert.ok(body.indexOf('await listSlothSideBooks()',first)<body.indexOf('await loadServerWorld(name)',first));

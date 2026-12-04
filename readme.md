@@ -178,7 +178,7 @@ Completed events → saved to Memory
 New facts and current state → Nexus updates
 
 Unfinished events stay in the chat.<br />
-If the save is partial or needs attention, check the Memory Books guidance and recovery state.
+If collection fails, Memory Books shows the reason and offers a new collection request.
 
 ### 🦥 Memory Books mini menu next to the chat input
 
@@ -398,7 +398,7 @@ Memories moved from Core to Anchor may not be injected every turn.
 After explicit consent, eligible active Nexus memories are sent to the Memory Workshop AI.<br />
 Collection AI is used if a separate AI is not selected.<br />
 Original chat messages are not sent; protected, disabled and archived entries are excluded.<br />
-Pending recovery or changes to the source, destination or settings prevent unsafe saves.<br />
+Changes to the source, destination or settings prevent unsafe saves.<br />
 Check semantic accuracy yourself.
 
 </details>
@@ -484,7 +484,7 @@ Select the icon next to the role.
 Undo the latest verified and saved collection.<br />
 Messages hidden by that collection are restored too.
 
-First setup, partial saves, externally modified lorebooks or newly linked books may prevent undo.
+First setup, unverified saves, externally modified lorebooks or newly linked books may prevent undo.
 
 Automatic rollback on message deletion is a separate Advanced settings feature that runs only after verified deletion from the end of the chat.<br />
 Finish any interrupted undo first.
@@ -537,7 +537,7 @@ Collection history on the home screen, or Collection settings → **Recent colle
 - **AI usage:** input, output and cache tokens, and cost
 - **Collection time:** elapsed time and AI request count
 - **Save results:** new event count and Nexus entries created or updated
-- **Collection status:** save success/failure and recovery status
+- **Collection status:** save success/failure
 
 The latest 30 collection records are kept in the current browser. (These are memory collection AI statistics, not RP model usage!)
 
@@ -547,9 +547,9 @@ The latest 30 collection records are kept in the current browser. (These are mem
 - Provider-reported values and estimates are separate.<br />Unmeasured values are not zero; cache tokens are not counted twice.
 - Clear local statistics deletes only this browser's statistics.<br />Memories, settings and recovery records stay intact. No original chat text or credentials are stored in statistics.
 - You can distinguish collection, summary review and Side Prompt requests.
-- Recognizable response formatting is repaired without another AI request. Valid memories save first; remaining invalid items are retained in the latest optional pending response.<br />Open the result or recent collection result to review, save as written (no AI call, valid source and destination required), or retry pending items with a new AI request. A new collection response replaces the latest pending record; normal collection is not blocked.
-- Collection checks source ranges, exact stored-text targets and data integrity. The model judges story facts; literal proof quotations are not required for Scene or Nexus changes.
-- UID, book roles, duplicate, section, source range, concurrent modification, save and recovery checks remain in place.<br />Both books are not guaranteed to save or cancel together.<br />Keep separate backups.
+- Recognizable response formatting is normalized without another AI request. All selected memory and Side Prompt drafts are prepared before saving. Failed AI responses are discarded; collection failure shows its reason and offers a new collection request.
+- Collection checks source ranges, existing memory targets and data integrity. The model judges story facts; literal proof quotations are not required for Scene or Nexus changes.
+- UID, book ownership, source range, concurrent modification and verified storage checks remain in place. If a server write fails, the extension attempts safe restoration and reports any unverified restoration.<br />Keep separate backups.
 
 </details>
 
@@ -701,7 +701,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 <summary>✍️ 프롬프트와 요약 검증 (선택)</summary>
 
 - 요약 검증 및 재시도: 기본 꺼짐.<br />큰 누락이나 왜곡을 점검하며 AI 요청이 최대 한 번 더 발생할 수 있어요.
-- 요약 검증 AI: 고급 설정 → AI 설정에서 지정합니다.<br />수집 AI 사용이 기본값이며 별도 프로필을 지정할 수 있습니다.<br />검증 AI를 바꿔도 첫 수집 AI는 바뀌지 않아요.<br />보류 응답을 재사용할 때는 추가 검증 요청이 발생하지 않습니다.
+- 요약 검증 AI: 고급 설정 → AI 설정에서 지정합니다.<br />수집 AI 사용이 기본값이며 별도 프로필을 지정할 수 있습니다.<br />검증 AI를 바꿔도 첫 수집 AI는 바뀌지 않아요.
 - 사용자 지정 프롬프트도 그대로 쓸 수 있습니다.
 - 프롬프트 라이브러리: 전체 보기 / 복제 / 수정 / 저장 / 이름 변경 / 호환 JSON 가져오기/내보내기.
 </details>
@@ -753,7 +753,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 새로 알아야 할 사실과 현재 상태 → Nexus 갱신
 
-아직 끝나지 않은 사건은 채팅에 남습니다.<br />부분 저장이나 확인이 필요한 상태에서는 메모리북의 안내와 복구 상태를 확인하세요.
+아직 끝나지 않은 사건은 채팅에 남습니다.<br />수집에 실패하면 실패 사유를 안내하고 다시 수집할 수 있습니다.
 
 ### 🦥 입력창의 메모리북 미니 메뉴
 
@@ -931,7 +931,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 <details>
 <summary>💡 분석의 데이터와 안전장치</summary>
 
-명시적으로 승인하면 분석 대상에 해당하는 활성 Nexus 기억을 기억 정비소 AI에 전달합니다.<br />별도로 지정하지 않았다면 수집 AI를 사용합니다.<br />채팅 원문은 보내지 않고 보호/비활성/아카이브 항목을 제외합니다.<br />복구 대기나 원본, 대상, 설정 변경 시 안전하지 않은 저장을 막아요.<br />의미의 정확성은 직접 확인해 주세요.
+명시적으로 승인하면 분석 대상에 해당하는 활성 Nexus 기억을 기억 정비소 AI에 전달합니다.<br />별도로 지정하지 않았다면 수집 AI를 사용합니다.<br />채팅 원문은 보내지 않고 보호/비활성/아카이브 항목을 제외합니다.<br />원본, 대상, 설정 변경 시 안전하지 않은 저장을 막습니다.<br />의미의 정확성은 직접 확인해 주세요.
 </details>
 
 ### 🪄 기억 조작
@@ -998,7 +998,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 
 마지막으로 검증 및 저장된 수집을 되돌릴 수 있습니다.<br />해당 수집으로 숨긴 메시지도 복원됩니다.
 
-최초 설정, 부분 저장, 외부에서 수정한 로어북이나 새로 연결한 책이 있다면 되돌리기가 제한될 수 있어요.
+최초 설정, 저장 확인 실패, 외부에서 수정한 로어북이나 새로 연결한 책이 있다면 되돌리기가 제한될 수 있어요.
 
 고급 설정의 메시지 삭제 시 자동 롤백은 채팅 끝부분의 정확한 삭제가 확인되었을 때 자동으로 되돌리는 별도 기능입니다.<br />중단된 되돌리기가 있다면 먼저 완료하세요.
 
@@ -1043,7 +1043,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 - <b>AI 사용량:</b> 입력/출력/캐시 토큰 및 비용
 - <b>수집 시간:</b> 소요 시간 및 AI 요청 횟수
 - <b>저장 결과:</b> 새로 저장한 사건 수, 생성하거나 갱신한 Nexus 항목 수
-- <b>수집 상태:</b> 저장 성공/실패 및 복구 여부
+- <b>수집 상태:</b> 저장 성공/실패
 
 최근 30회의 수집 기록을 현재 브라우저에 보관합니다. (롤플 모델이 아닌 기억 수집용 AI의 사용량입니다!)
 
@@ -1053,9 +1053,9 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 - 공급자가 보고한 값과 추정값은 별개입니다.<br />측정하지 못한 값은 0으로 취급하지 않으며 캐시 토큰은 중복 합산하지 않습니다.
 - 로컬 통계 삭제는 이 브라우저의 통계만 삭제합니다.<br />기억, 설정, 복구 기록은 유지되고 통계에 채팅 본문이나 인증정보를 저장하지 않습니다.
 - 기억 수집, 요약 검증, 사이드 프롬프트 요청을 구분해 볼 수 있어요.
-- 알아볼 수 있는 양식 오류는 AI 재호출 없이 보정합니다. 저장 가능한 기억은 먼저 저장하고 남은 항목은 최신 보류 응답으로 유지합니다.<br />수집 결과/최근 수집 결과에서 보류 항목을 확인하고 그대로 저장(AI 호출 없음, 유효한 원문·대상 필요)하거나 다시 수집할 수 있습니다. 새 수집 응답이 오면 최신 보류 응답이 대체되며 일반 수집을 막지 않습니다.
+- 알아볼 수 있는 양식 오류는 AI 재호출 없이 정리합니다. 선택한 기억과 사이드 프롬프트 전체를 작성한 뒤 저장합니다. 실패한 AI 응답은 보관하지 않으며 수집에 실패하면 사유와 다시 수집할 방법을 안내합니다.
 - 수집은 원문 범위, 정확한 저장 대상과 데이터 구조를 확인합니다. 기억 내용은 AI가 판단하며 Scene이나 Nexus 변경에 별도 인용 근거를 요구하지 않아요.
-- UID, 책 역할, 중복, 섹션, 원문 범위, 동시 수정, 저장 및 복구 검증은 유지됩니다.<br />두 책이 반드시 함께 저장되거나 함께 취소되는 것은 아닙니다.<br />별도 백업을 권장합니다.
+- UID, 로어북 소속, 원문 범위, 동시 수정 및 실제 저장 확인은 유지됩니다. 서버 저장 실패 시 안전한 원상복구를 시도하며 복원 여부를 확인하지 못하면 안내합니다.<br />별도 백업을 권장합니다.
 </details>
 
 ## 🧩 함께 쓰면 좋은 확장

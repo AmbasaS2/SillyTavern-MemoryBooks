@@ -50,12 +50,6 @@ export function validateNexusSceneMergeCandidates(memory, catalog, response) {
             candidate.uids.every(Number.isSafeInteger) && new Set(candidate.uids).size===candidate.uids.length &&
             candidate.uids.every(uid => allowed.has(uid)),
         'Scene merge proposal contains an unknown or invalid group.');
-        assert(typeof candidate.reason === 'string' && candidate.reason.trim().length >= 12 &&
-            candidate.reason.length <= 1200 && Array.isArray(candidate.evidence) &&
-            candidate.evidence.length >= 1 && candidate.evidence.length <= 16 &&
-            candidate.evidence.every(line => typeof line === 'string' &&
-                !!line.trim() && line.length <= 400),
-        'Scene merge proposal is missing a specific causal reason and evidence.');
         const plan = inspectNexusSceneMerge(memory, candidate.uids);
         assert(plan.sourceUids.every(uid=>allowed.get(uid).chatId===plan.chatId),
         'Scene merge proposal crosses a source chat or AU.');
@@ -65,8 +59,8 @@ export function validateNexusSceneMergeCandidates(memory, catalog, response) {
         return {
             sourceUids: plan.sourceUids,
             titles: plan.sourceUids.map(uid => allowed.get(uid).title),
-            reason: candidate.reason.trim(),
-            evidence: candidate.evidence.map(line => line.trim()),
+            reason: String(candidate.reason??'').trim(),
+            evidence: Array.isArray(candidate.evidence)?candidate.evidence.filter(line=>typeof line==='string').map(line=>line.trim()):[],
             plan,
         };
     });

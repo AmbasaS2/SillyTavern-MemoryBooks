@@ -49,18 +49,7 @@ export function getSlothCompressionInstructions(scene, amount, focus, details=''
 export function stageSlothSceneCompression(entry, response, target, voiceCues=[]) {
     const original = getCompressibleScene(entry);
     const body = typeof response?.scene === 'string' ? response.scene.trim() : '';
-    if (!original || Object.keys(response ?? {}).length !== 1 ||
-        body.length < Math.floor(target * 0.52) || body.length > Math.ceil(target * 1.35) ||
-        body.length >= Math.ceil(original.scene.length * 0.9) || /^(?:\*\*(?:Timeline|Scene|Result)\*\*|#{1,6}\s+(?:Timeline|Scene|Result)\b)/im.test(body)) {
-        throw Object.assign(new Error('The shortened scene did not match the requested length or format.'), {
-            code:'STMB_SLOTH_COMPRESSION_FORMAT', actualLength:body.length,
-        });
-    }
-    const normalizeVoice = value => value.replace(/[‘’]/g,"'").replace(/\s+/gu,' ');
-    const normalizedBody=normalizeVoice(body);
-    if (voiceCues.length && !voiceCues.some(cue=>normalizedBody.includes(normalizeVoice(cue).replace(/[.,!?…]+$/u,'')))) {
-        throw Object.assign(new Error('The draft dropped every selected short voice cue.'),{code:'STMB_SLOTH_COMPRESSION_VOICE'});
-    }
+    if (!original || !body) throw Object.assign(new Error('A readable nonempty Scene body is required.'), {code:'STMB_SLOTH_COMPRESSION_FORMAT'});
     return {
         ...entry,
         content: original.before + body + original.after,
