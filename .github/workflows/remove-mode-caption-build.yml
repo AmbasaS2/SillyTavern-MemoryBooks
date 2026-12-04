@@ -69,7 +69,7 @@ jobs:
           """
           edit('slothReminderAndHelp.test.js',test)
           # Keep testing HTML escaping with a live profile option rather than the deleted caption tooltip.
-          edit('settingsTemplatePrecompile.test.js',lambda s:replace(replace(s,"        slothCharacterName: '<A & B>',\n",''),"profiles: [{ name: 'Profile & Co' }]","profiles: [{ name: '<A & B>' }]"))
+          edit('settingsTemplatePrecompile.test.js',lambda s:replace(replace(s,"        slothCharacterName: '<A & B>',\n",''),"profiles: [{ name: 'Profile & Co' }]","profiles: [{ name: 'Profile & Co' }],\n        slothProfiles: [{ name: '<A & B>' }]"))
           for lang,label in [('ko','사용 모드 · 현재 캐릭터'),('en','Usage mode / Current character')]:
               p='assets/readme/notion-guide/'+lang+'/02-mode.svg'
               edit(p,lambda s:drop_lines(s,r'<text\b[^>]*>'+re.escape(label)+r'</text>',1))
