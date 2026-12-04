@@ -2228,7 +2228,7 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 }
 
 /* Character mode selection; inactive Sloth settings cannot be interacted with. */
-.popup.stmb-popup .stmb-mode-control { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin:2px 0 0; text-align:start; font-size:.85em; }
+.popup.stmb-popup .stmb-mode-control { display:none; }
 .popup.stmb-popup .stmb-mode-help:not([hidden]) { display:block; margin:0 0 6px; text-align:start; opacity:.8; }
 .popup.stmb-popup .stmb-mode-help[hidden] { display:none; }
 .popup.stmb-popup #stmb-mode-help-toggle { display:inline-flex; align-items:center; justify-content:center; min-width:16px; min-height:24px; padding:0 1px; margin:0; border:0; background:transparent; box-shadow:none; color:inherit; font-size:.8em; cursor:pointer; }
