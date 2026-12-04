@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothRunSideDiscardTitle": "サイドプロンプトをキャンセルしますか？",
+    "STMemoryBooks_SlothRunSideDiscardBody": "今回作成したサイドプロンプトの内容は保存されません。",
+    "STMemoryBooks_SlothRunSideDiscardAction": "実行をキャンセル",
+    "STMemoryBooks_SlothUndoNoRecord": "最新の収集を元に戻す記録がありません。以前のバージョンでは記録が作成されていない場合があります。",
+    "STMemoryBooks_SlothStatsNewScenes": "新規保存シーン",
+    "STMemoryBooks_SlothStatsCacheHelp": "キャッシュ読み取りはAIが処理済みの入力を再利用した量です。書き込みは再利用のために保存した入力の量です。入力トークンに含まれている場合があります。",
+    "STMemoryBooks_SlothStatsTechnicalDetails": "収集の詳細",
     "STMemoryBooks_SlothRunDiscardTitle": "記憶の収集をキャンセルしますか？",
     "STMemoryBooks_SlothRunDiscardBody": "今回作成した記憶とサイドプロンプトの変更は保存されません。",
     "STMemoryBooks_SlothRunDiscardHide": "元のチャットは変更されず、メッセージも非表示になりません。",

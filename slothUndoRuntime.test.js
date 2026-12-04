@@ -12,7 +12,7 @@ const snapshot=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==='object'&&!Array.isArra
 const source=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
 const runtime=source.slice(source.indexOf('export async function runSlothUndoLatest('),source.indexOf('export async function runSlothTrackers(')).replace('export async function','async function');
 const roles={nexus:'N',memory:'M'},chatKey='chat',clone=structuredClone;
-function fixture({automatic=false,failReceipt=false,cancel=false,hide=false,failUnhide=false}={}){
+function fixture({automatic=false,failReceipt=false,cancel=false,hide=false,failUnhide=false,prepared=false,missing=false}={}){
     const ref={type:'character',fileName:'c'},chat=Array.from({length:6},(_,i)=>({mes:'m'+i,name:'A',is_user:true}));
     const original={N:{entries:{1:{uid:1,content:'before'}}},M:{entries:{2:{uid:2,content:'old',STMB_chatId:'c',STMB_sourceRanges:[[0,1]]}}},S:{entries:{7:{uid:7,content:'side before'}}}};
     const after=clone(original);after.N.entries[1].content='after';after.M.entries[3]={uid:3,content:'new',STMB_chatId:'c',STMB_sourceRanges:[[2,5]]};after.S.entries[7].content='side after';
@@ -21,9 +21,11 @@ function fixture({automatic=false,failReceipt=false,cancel=false,hide=false,fail
     if(hide)chat[1].is_system=true;
     const state=name=>({name,original:original[name],staged:after[name]});
     let journal=createSlothUndoJournal({id:'one',chatKey,roles,states:[state('N'),state('M')],chat,sourceIds:[2,3,4,5],markers,chatIds:['c'],hideRanges:hide?[[2,2],[4,4]]:[]},hash);
-    journal=readySlothUndoJournal(appendSlothUndoBook(journal,state('S'),hash),receipt,hash);
+    journal=appendSlothUndoBook(journal,state('S'),hash);
+    if(!prepared)journal=readySlothUndoJournal(journal,receipt,hash);
     if(hide)for(const id of journal.hiddenIds)chat[id].is_system=true;
     markers={...markers,slothCollection:receipt};
+    if(missing)journal=null;
     if(automatic){chat.splice(4);markers.slothSourceConflict={version:1,chatKey,from:4,reason:'delete',books:roles,rebase:makeSlothDeletionRebase({exact:true,start:4,end:5,count:2,previousLength:6,currentLength:4},chat,hash,'del',{memoryBook:after.M,chatIds:['c'],markers})};}
     let persisted=clone(markers),storedChat=clone(chat),books=clone(after),writes=[],events=[],localConflict=false,failAfterFirst=false;
     const stored=()=>[{chat_metadata:{STMemoryBooks:clone(persisted)}},...clone(storedChat)];
@@ -41,14 +43,14 @@ function fixture({automatic=false,failReceipt=false,cancel=false,hide=false,fail
             if(failUnhide&&start===4){failUnhide=false;throw Error('Hide write failed');}
             for(let id=start;id<=end;id++){chat[id].is_system=false;storedChat[id].is_system=false;}
         },
-        validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers,commitVerifiedWorldInfoBooks,normalizeSlothWriteMarkers:v=>v||{},
+        readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers,commitVerifiedWorldInfoBooks,normalizeSlothWriteMarkers:v=>v||{},
         readCurrentSlothChatForWrite:async()=>{if(snapshot(storedChat)!==snapshot(chat))throw conflict();return stored();},readStoredSlothChat:async()=>stored(),
         listSlothSideBooks:async()=>Object.keys(books).map(file_id=>({file_id})),loadServerWorld:async name=>clone(books[name]),
         saveWorldInfo:async(name,book)=>{assert.equal(persisted.slothUndoPending?.id,'one');writes.push(name);books[name]=clone(book);if(failAfterFirst&&writes.length===1)storedChat[0].mes='external';},
         withBothWriteLanes:async(_names,fn)=>fn(),assertReviewedCache:()=>{if(localConflict)throw Error('local conflict');},
         worldInfoCache:new Map(),patchVerifiedSlothMetadata:async(_ref,patcher)=>{check();const next=await patcher(clone(markers));check();if(failReceipt&&!next.slothUndoPending){failReceipt=false;throw Error('receipt save failed');}markers=clone(next);persisted=clone(next);events.push(next.slothUndoPending?'pending':'receipt');},
         Popup:class{async show(){return cancel?0:1;}},markStmbPopup:x=>x,html:x=>x,t:x=>x,POPUP_TYPE:{CONFIRM:1},POPUP_RESULT:{AFFIRMATIVE:1},
-        invalidateSlothAutomaticProgress(){},reloadEditor(){},toastr:{success(){}}
+        invalidateSlothAutomaticProgress(){},reloadEditor(){},toastr:{success(){},info(){}}
     };
     const run=runInNewContext(runtime+'\nrunSlothUndoLatest;',env);
     return {run:()=>run({automatic}),get books(){return books;},get markers(){return markers;},get journal(){return journal;},
@@ -81,4 +83,10 @@ test('runtime: verified deletion may undo automatically; failed receipt remains 
 });
 test('runtime: persisted source changing during multi-book writes triggers conditional compensation',async()=>{
     const f=fixture();f.failForward();await assert.rejects(f.run(),/rolled back|no writes/);assert.deepEqual(f.books,f.after);assert.equal(f.markers.slothUndoPending.id,'one');assert.equal(f.journal.phase,'undoing');
+});
+
+test('verified prepared inverse can finish undo; a missing historical record is not fabricated',async()=>{
+    const prepared=fixture({prepared:true});
+    assert.equal((await prepared.run()).saved,true);assert.deepEqual(prepared.books,prepared.original);
+    const missing=fixture({missing:true});assert.equal((await missing.run()).reason,'no-undo-record');assert.equal(missing.writes.length,0);
 });

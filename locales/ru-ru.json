@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothRunSideDiscardTitle": "Отменить Side Prompts?",
+    "STMemoryBooks_SlothRunSideDiscardBody": "Side Prompts, созданные в этом запуске, не будут сохранены.",
+    "STMemoryBooks_SlothRunSideDiscardAction": "Отменить запуск",
+    "STMemoryBooks_SlothUndoNoRecord": "Нет записи для отмены последнего сбора. Старые версии могли её не создать.",
+    "STMemoryBooks_SlothStatsNewScenes": "Новые сохранённые сцены",
+    "STMemoryBooks_SlothStatsCacheHelp": "Чтение кеша — объём ранее обработанного ввода, повторно использованного ИИ. Запись кеша сохраняет ввод для повторного использования. Токены кеша могут уже входить во входные токены.",
+    "STMemoryBooks_SlothStatsTechnicalDetails": "Подробности сбора",
     "STMemoryBooks_SlothRunDiscardTitle": "Отменить сбор воспоминаний?",
     "STMemoryBooks_SlothRunDiscardBody": "Воспоминания и изменения Side Prompts из этого сбора не будут сохранены.",
     "STMemoryBooks_SlothRunDiscardHide": "Исходный чат останется без изменений. Сообщения не будут скрыты.",

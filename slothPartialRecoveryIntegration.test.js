@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import { isSlothRoleSyncPending } from './nexusAuxLinks.js';
-import { getInheritedSlothUndoOrigin,hasLocalSlothUndoPending } from './slothUndoJournal.js';
+import { getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers } from './slothUndoJournal.js';
 import {stageMemoryScenes,stageNexusEdits,stageWholeSlothNexus,describeNexusCollectionEntry,getSlothHideRanges,normalizeSlothVisibleTail,
     fingerprintSlothChat,fingerprintSlothReviewedRanges,slothSourceRanges} from './nexusCollectionPolicy.js';
 import {isCompletedSceneEntry,sceneNumberFromTitle} from './nexusSceneRotation.js';
 import {readSlothBookCoverage,mergeSlothCoverageRanges} from './slothMemoryBoundary.js';
-import {getSlothSourceConflict} from './slothSourceIntegrity.js';
+import {getSlothSourceConflict,verifiedSlothDeletionRebase} from './slothSourceIntegrity.js';
 import {validateSlothSceneResponse} from './nexusSlothScenePrompt.js';
 import {commitSlothBooks,commitVerifiedWorldInfoBooks,commitPreparedSlothBooks} from './nexusCollectionCommit.js';
 import {commitInitialNexusBooks} from './nexusInitialSetup.js';
@@ -35,7 +35,7 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
 function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
     failUpload=false,failRead=false,legacyDraft=false,invalidUid=false,cancelRange=false,hideAfter=true,keepRecent=0,
     oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,truncated=false,noComplete=false,
-    failBook='',sideFailure=false,sideEnabled=false,signalController=null,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,olderMode="vector",recallModes=null,initialScenes=null,realSide=false,cancelReview=false,editDuringReview=false}={}) {
+    failBook='',sideFailure=false,sideEnabled=false,signalController=null,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,olderMode="vector",recallModes=null,initialScenes=null,realSide=false,cancelReview=false,editDuringReview=false,undoEnabled=false,nexusOnly=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
     const chat=Array.from({length:initial?15:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
@@ -49,7 +49,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
     let linked=!initial;
     let markers={},calls=0,dialogs=0;
     const confirmedRanges=[];
-    const logs=[],stats=[],prompts=[],results=[],reviews=[];
+    const logs=[],stats=[],prompts=[],results=[],reviews=[],successes=[];let recentResult=null;
     const good={uid:1,content:'The gate was closed.'};
     const bad={uid:invalidUid?99:2,content:'The letter was received.'};
     const response={events:[row([0,1]),...(brokenScene?[row([2,99],'The second letter')]:openTail?[{complete:false,segments:[2,3],reason:'Unfinished'}]:[])],edits:[good,bad]};
@@ -64,6 +64,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
             {kind:'lt',title:'Letter',content:'A different letter.'}
         ];
     }
+    if(nexusOnly)response.events=[];
     if(noComplete){response.events=[];response.edits=[];}
     if(legacyDraft){
         const digest=value=>{const json=typeof value==='string'?value:JSON.stringify(value);return [json.length,stableHashString(json)];};
@@ -101,11 +102,14 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         section(runtime,'function assertOrigin(','const legacyPairKey'),
         section(runtime,'const legacyPairKey','function readableSegments('),
         section(runtime,'async function readStoredSlothChat(','function assertSlothBookRoles('),
+        section(runtime,'function assertSlothBookRoles(','export function getSlothCollectionBoundary('),
         section(runtime,'export async function runNexusCollector(','function isVisibleSceneMessage(').replace('export async','async'),
-        'runNexusCollector',
+        ...(undoEnabled?[section(runtime,'const undoFileKey=','export async function runSlothUndoLatest('),
+            section(runtime,'export async function runSlothUndoLatest(','// Use the same reviewed Side Prompt transaction').replace('export async','async')]:[]),
+        '({run:runNexusCollector,undo:typeof runSlothUndoLatest==="function"?runSlothUndoLatest:null,getRecent:()=>recentSlothCollectionResult})',
     ].join('\n'),{
         ...recovery,createSlothRecoveryStore,selectSlothRecoveryRecord,sha256,structuredClone:clone,chat,stableHashString,stringify:JSON.stringify,collectorBusy:false,isSlothRoleSyncPending,
-        getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,
+        getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers,verifiedSlothDeletionRebase,
         getActiveSlothSummaryPreset:()=>({text:'Summary'}), recentSlothCollectionResult:null,
         createSlothCollectionRun,addSlothRequestMetric,recordSlothCollectionRun:run=>stats.push(clone(run)),
         getSceneMarkers:()=>markers,getStmbChatKey:()=>key,getCurrentStmbChatRef:()=>ref,
@@ -186,7 +190,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         },
         reviewSlothSideDrafts:async rows=>rows.map(({draft,destination})=>({draft,destination,content:draft.text,keywords:draft.keywords})),
         ensureSlothSideBookLink:async(_ref,_name,verify)=>verify(),sameSlothBranchSideOwner:()=>false,
-        readUndoHistory:async()=>{throw Error('Optional undo storage unavailable');},
+        ...(!undoEnabled?{readUndoHistory:async()=>{throw Error('Optional undo storage unavailable');}}:{}),
         readSlothBookCoverage,mergeSlothCoverageRanges,getSlothSourceConflict,
         fingerprintSlothChat,fingerprintSlothReviewedRanges,getSlothHideRanges,normalizeSlothVisibleTail,
         getRunnableSlothSidePresets:()=>sideEnabled?(realSide?[{id:"diary",name:"Diary",text:"Write.",recall:"disabled",destination:{book:"",create:true}},{id:"quotes",name:"Quotes",text:"Quote.",recall:"disabled",destination:{book:"S",create:false}}]:[{id:"diary"}]):[],createWorldInfoEntry:(_name,book)=>allocatorFailure?undefined:Object.assign(create(book),{key:[],keysecondary:[],constant:false,vectorized:false,selective:true,disable:false,position:0,outletName:"",order:100,group:""}),
@@ -196,28 +200,33 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
             if(editAfterBookCommit&&bookWrites===2)diskChat.at(-1).mes='External edit after book commit.';
         },
         commitSlothBooks,commitVerifiedWorldInfoBooks,commitPreparedSlothBooks,commitSlothNexusMigration,withStmbWriteLane:async(_key,task)=>task(),withBothWriteLanes:async(_names,task)=>task(),
-        assertReviewedCache:()=>{},worldInfoCache:new Map(),hideChatMessageRange:async(a,b)=>{
-            for(let i=a;i<=b;i++)chat[i].is_system=true;
+        assertReviewedCache:()=>{},worldInfoCache:new Map(),hideChatMessageRange:async(a,b,unhide=false)=>{
+            for(let i=a;i<=b;i++)chat[i].is_system=!unhide;
             diskChat=clone(chat);
         },
         reloadEditor:()=>{},invalidateSlothAutomaticProgress:()=>{},settleSlothAutoAttempt:async()=>{},
-        setSlothCollectionProgress:()=>{},t:s=>s,toastr:{info:s=>logs.push(s),warning:s=>logs.push(s),success:s=>logs.push(s)},console:{warn(){}},
+        setSlothCollectionProgress:()=>{},t:s=>s,html:s=>s,toastr:{info:s=>logs.push(s),warning:s=>logs.push(s),success:s=>{logs.push(s);successes.push(s);}},console:{warn(){}},
+        markStmbPopup:x=>x,Popup:class{async show(){return 1;}},POPUP_TYPE:{CONFIRM:1},POPUP_RESULT:{AFFIRMATIVE:1},getSlothRecentCollectionResult:()=>true,
     });
     const session=makeRun();
-    return {get linked(){return linked;},chat,books,logs,stats,confirmedRanges,prompts,results,reviews,run:(options={})=>makeRun()(options),runAutomatic:()=>makeRun()({automaticChatKey:key}),runSameSession:()=>session({}),allowUpload:()=>{failUpload=false;},
+    return {get linked(){return linked;},chat,books,logs,stats,confirmedRanges,prompts,results,reviews,successes,
+        run:async(options={})=>{const run=makeRun();const result=await run.run(options);recentResult=run.getRecent();return result;},
+        undo:()=>session.undo(),get recent(){return recentResult?.result;},
+        get journal(){const raw=files.get(slothRecoveryFileName('sloth-undo:'+key,sha256));return raw?JSON.parse(JSON.parse(raw).record.raw):null;},
+        runAutomatic:()=>makeRun().run({automaticChatKey:key}),runSameSession:()=>session.run({}),allowUpload:()=>{failUpload=false;},
         get diskChat(){return diskChat;},get metadataWrites(){return metadataWrites;},get recoveryRecord(){return recoveryRecord();},
         get fileWrites(){return fileWrites;},get bookWrites(){return bookWrites;},get markers(){return markers;},get calls(){return calls;},get dialogs(){return dialogs;}};
 }
 
 test('whole collection stores every prepared Scene and Nexus body in a single operation, never an AI response file',async()=>{
     const h=harness();const result=await h.run({presentResult:true});
-    assert.equal(result.saved,true);assert.equal(h.calls,1);assert.equal(h.results[0].status,'saved');
+    assert.equal(result.saved,true);assert.equal(h.calls,1);assert.equal(h.results.length,0);assert.equal(h.recent.status,'saved');
     assert.equal(Object.keys(h.books.M.entries).length,1);
     assert.equal(h.books.N.entries[1].content,'The gate was closed.');
     assert.equal(h.books.N.entries[2].content,'The letter was received.');
     assert.equal(h.recoveryRecord,null);assert.equal(h.fileWrites,0);
     assert.equal(h.metadataWrites,1);assert.ok(h.chat.every(m=>m.is_system));
-    assert.equal(h.results[0].recovery,undefined);
+    assert.equal(h.recent.recovery,undefined);assert.deepEqual(h.successes,['Saved to lorebooks']);
 });
 test('malformed or truncated response, invalid UID, and invalid range each fail before the first book write',async()=>{
     for(const settings of [{truncated:true},{invalidUid:true},{brokenScene:true}]){
@@ -242,7 +251,7 @@ test('explicit unfinished tail is normal; exact full range and one-time focus re
     const result=await h.run({interactiveRange:true,presentResult:true});
     assert.equal(result.saved,true);assert.equal(h.calls,1);assert.deepEqual(h.confirmedRanges,[[0,1,2,3]]);
     assert.match(h.prompts[0],/One-time collection focus.*Keep the letter and its seal/);
-    assert.equal(h.results[0].status,'saved');assert.deepEqual(h.results[0].remainingRanges,[[2,3]]);
+    assert.equal(h.results.length,0);assert.equal(h.recent.status,'saved');assert.deepEqual(h.recent.remainingRanges,[[2,3]]);
     assert.deepEqual(h.chat.map(m=>m.is_system),[true,true,false,false]);assert.equal(h.fileWrites,0);
 });
 test('empty collection is normal and never writes a failed response',async()=>{
@@ -442,7 +451,7 @@ test('manual review displays original Scene and Nexus changes, then approves the
     assert.equal(h.reviews[0].nexusChanges.length,2);
     assert.equal(h.reviews[0].nexusChanges[0].before,'The gate was open.');
     assert.equal(h.reviews[0].nexusChanges[0].after,'The gate was closed.');
-    assert.equal(h.results[0].status,'saved');
+    assert.equal(h.results.length,0);assert.equal(h.recent.status,'saved');
 });
 test('cancel at the manual preview discards everything, including initial books and approved Side Prompt drafts',async()=>{
     for(const initial of [false,true]){
@@ -463,4 +472,27 @@ test('source changes while approving cannot write stale memories; automatic coll
     assert.equal(h.results[0].status,'failed');
     const auto=harness();assert.equal((await auto.runAutomatic()).saved,true);
     assert.equal(auto.reviews.length,0);
+});
+
+test('a successful initial collection, including a new side book, is undoable without deleting its books or paying for AI again',async()=>{
+    const h=harness({initial:true,sideEnabled:true,realSide:true,undoEnabled:true});
+    assert.equal((await h.run({presentResult:true})).saved,true);
+    assert.ok(h.markers.slothCollection.undoTransactionId);
+    assert.equal(h.journal.phase,'ready');
+    assert.equal(h.journal.books.length,4);
+    assert.deepEqual(h.successes,['Saved to lorebooks']);
+    assert.equal(h.results.length,0);
+    const headers=Object.fromEntries(['N','M','NewSide'].map(n=>[n,h.books[n].extensions]));
+    assert.equal((await h.undo()).saved,true);
+    for(const name of ['N','M','NewSide','S'])assert.deepEqual(h.books[name].entries,{});
+    for(const name of Object.keys(headers))assert.deepEqual(h.books[name].extensions,headers[name]);
+    assert.equal(h.linked,true);assert.ok(h.chat.every(m=>!m.is_system));
+    assert.equal(h.markers.slothCollection,undefined);assert.equal(h.journal.phase,'undone');assert.equal(h.calls,1);
+});
+test('Nexus-only collection records an inverse and restores its original content without a new AI call',async()=>{
+    const h=harness({nexusOnly:true,undoEnabled:true}),original=clone(h.books);
+    assert.equal((await h.run({presentResult:true})).saved,true);
+    assert.equal(h.journal.phase,'ready');assert.equal(h.journal.hiddenIds.length,0);
+    assert.equal((await h.undo()).saved,true);
+    assert.deepEqual(h.books,original);assert.equal(h.calls,1);
 });

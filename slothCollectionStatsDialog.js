@@ -43,29 +43,41 @@ function usage(g){
         (g.blockedEstimate?pair(tr('BlockedInput','Blocked input estimate'),
             '~'+num(g.blockedEstimate.value)+' '+(g.blockedEstimate.kind==='bytes'?tr('Bytes','bytes (estimate)'):tr('Tokens','tokens'))):'');
 }
-function renderRun(run){
+export function renderRun(run){
     const c=run.counts,s=run.source,total=totalSlothRequestMetrics(run.groups);
     const range=s.ranges.map(([a,b])=>a===b?String(a):a+'–'+b).join(', ')+(s.rangeCount>s.ranges.length?' …':'');
     const options=[triggerLabel(run.trigger),run.initial?tr('Initial','Initial setup'):'',run.partialSource?tr('Chunk','Chunked source'):'',run.reviewSummaries?tr('Review','Summary review'):''].filter(Boolean).join(' · ');
+    const details=translate('Details','STMemoryBooks_SlothRetconDetails');
     return '<div class="stmb-stats-card">'+pair(tr('Status','Status'),statusLabel(run.status))+
-        pair(tr('Method','Method'),tr('Single','Single collection')+' · '+options)+
-        pair(tr('Range','Message ranges'),range||'—')+
+        pair(tr('Method','Method'),options)+pair(tr('Range','Message ranges'),range||'—')+
         pair(tr('Messages','Source messages'),num(s.messageCount))+
-        pair(tr('Elapsed','Total elapsed time'),time(run.elapsedMs))+
-        (run.evidencePolicyVersion==null?'':pair(tr('EvidencePolicy','Evidence policy'),num(run.evidencePolicyVersion)))+'</div>'+
-        '<div class="stmb-stats-card"><h4>'+html(tr('Usage','AI usage'))+'</h4>'+usage(total)+
-        SLOTH_STATS_PHASES.filter(p=>run.groups[p].requests||run.groups[p].blocked).map(p=>'<details class="stmb-stats-phase"><summary>'+html(phaseLabel(p))+'</summary>'+usage(run.groups[p])+'</details>').join('')+'</div>'+
+        pair(tr('Elapsed','Total elapsed time'),time(run.elapsedMs))+'</div>'+
         '<div class="stmb-stats-card"><h4>'+html(tr('Results','Collection results'))+'</h4>'+
+        pair(tr('NewScenes','New Scenes'),num(c.sceneCreated))+
+        pair(tr('NexusSaved','Nexus entries created / updated'),num(c.nexusCreated)+' / '+num(c.nexusUpdated))+
+        pair(tr('SideSaved','Side Prompts saved'),num(c.sideSaved))+
+        pair(tr('Pending','Pending source messages'),num(c.pendingMessages))+'</div>'+
+        '<div class="stmb-stats-card"><h4>'+html(tr('Usage','AI usage'))+'</h4>'+
+        (total.models.length?pair(tr('Models','Models'),total.models.join(', ')):'')+
+        pair(tr('Requests','Requests'),num(total.requests))+
+        pair(tr('RequestTime','Request time'),time(total.durationMs))+
+        pair(tr('Input','Input tokens'),metric(total.values.input))+
+        pair(tr('Output','Output tokens'),metric(total.values.output))+
+        pair(tr('Cost','Reported cost (USD)'),metric(total.values.usd,true))+
+        '<details class="stmb-stats-phase"><summary>'+html(details)+'</summary>'+
+        '<p>'+html(tr('CacheHelp','Cache read means previously processed input reused by the AI. Cache write means input stored for reuse. Cached tokens may already be included in input tokens.'))+'</p>'+
+        usage(total)+
+        SLOTH_STATS_PHASES.filter(p=>run.groups[p].requests||run.groups[p].blocked).map(p=>'<details class="stmb-stats-phase"><summary>'+html(phaseLabel(p))+'</summary>'+usage(run.groups[p])+'</details>').join('')+
+        '</details></div>'+
+        '<details class="stmb-stats-card stmb-stats-phase"><summary>'+html(tr('TechnicalDetails','Collection details'))+'</summary>'+
+        (run.evidencePolicyVersion==null?'':pair(tr('EvidencePolicy','Evidence policy'),num(run.evidencePolicyVersion)))+
         pair(tr('SceneProposed','Scenes proposed / accepted'),num(c.sceneProposed)+' / '+num(c.sceneAccepted))+
         pair(tr('SceneSaved','Scenes created / reused'),num(c.sceneCreated)+' / '+num(c.sceneReused))+
         pair(tr('NexusProposed','Nexus edits proposed / accepted'),num(c.nexusProposed)+' / '+num(c.nexusAccepted))+
-        pair(tr('NexusSaved','Nexus entries created / updated'),num(c.nexusCreated)+' / '+num(c.nexusUpdated))+
         pair(tr('NexusEdits','Verified Nexus edits saved'),num(c.nexusEditsSaved))+
         (c.sceneHeld==null&&c.nexusHeld==null?'':pair(tr('HeldCounts','Scenes / Nexus edits held'),num(c.sceneHeld)+' / '+num(c.nexusHeld)))+
-        pair(tr('Pending','Pending source messages'),num(c.pendingMessages))+
-        pair(tr('SideSaved','Side Prompts saved'),num(c.sideSaved))+
         pair(tr('Receipt','Collection receipt'),yesno(run.receiptVerified))+
-        (run.recoveryVerified==null?'':pair(tr('RecoveryReceipt','Recovery record'),yesno(run.recoveryVerified)))+'</div>';
+        (run.recoveryVerified==null?'':pair(tr('RecoveryReceipt','Recovery record'),yesno(run.recoveryVerified)))+'</details>';
 }
 export async function showSlothCollectionStats(){
     let rows=readSlothCollectionHistory();

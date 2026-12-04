@@ -120,7 +120,8 @@ function host({consent=true,approve=true,pending=false,latePending=false,stale=f
         suggestSlothNexusHealthReview:async({catalog})=>{
             requests++;
             if(stale)book.entries[1].content+=' External edit.';
-            return validateSlothHealthReview(catalog,{findings:[move()]});
+            return validateWholeSlothHealthReview(catalog,{findings:[{...move(),refs:[{uid:1},{uid:2}],change:{type:"rewrite",
+                edits:[{uid:1,content:rule},{uid:2,content:lt+"\n\n"+para}],disableUids:[]}}]});
         },
         showSlothHealthReviewFindings:async({review,original,moduleSettings})=>{
             previews++;if(!approve)return null;

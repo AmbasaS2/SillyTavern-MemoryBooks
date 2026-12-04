@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothRunSideDiscardTitle": "要取消侧边提示词执行吗？",
+    "STMemoryBooks_SlothRunSideDiscardBody": "本次生成的侧边提示词内容不会保存。",
+    "STMemoryBooks_SlothRunSideDiscardAction": "取消执行",
+    "STMemoryBooks_SlothUndoNoRecord": "最近收集没有撤销记录。旧版本可能没有创建记录。",
+    "STMemoryBooks_SlothStatsNewScenes": "新保存的 Scene",
+    "STMemoryBooks_SlothStatsCacheHelp": "缓存读取是 AI 重用已处理输入的数量。缓存写入是为重用而保存的输入数量。缓存令牌可能已包含在输入令牌中。",
+    "STMemoryBooks_SlothStatsTechnicalDetails": "收集详情",
     "STMemoryBooks_SlothRunDiscardTitle": "要取消记忆收集吗？",
     "STMemoryBooks_SlothRunDiscardBody": "本次生成的记忆和侧边提示词更改将不会保存。",
     "STMemoryBooks_SlothRunDiscardHide": "原始聊天将保持不变，不会隐藏消息。",

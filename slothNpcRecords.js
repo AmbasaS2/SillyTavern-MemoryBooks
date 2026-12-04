@@ -1,5 +1,6 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
+import {parseCompleteSlothObject} from './slothSingleRecovery.js';
 import { describeNexusCollectionEntry } from './nexusCollectionPolicy.js';
 import { stableHashString } from './clipReviewPolicy.js';
 import { getNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
@@ -198,8 +199,7 @@ export function buildSlothNpcPrompt({records,source,fromLorebook=false}){
 }
 
 export function readSlothNpcChanges(raw,{records,source}){
-    const value=String(raw??'').replace(/<think>[\s\S]*?<\/think>/gi,'').trim().replace(/^\x60{3}(?:json)?\s*\n([\s\S]*?)\n\x60{3}$/iu,'$1');
-    const {records:rows}=JSON.parse(value);
+    const {records:rows}=parseCompleteSlothObject(raw);
     if(!Array.isArray(rows))throw new Error('The NPC response did not contain a records array.');
     const targets=new Map(),out=[];
     for(const row of rows){
