@@ -1,6 +1,7 @@
 {
     "STMemoryBooks_Workshop_UndoUnavailableTitle": "元に戻すための履歴を保存できません",
     "STMemoryBooks_Workshop_UndoUnavailableHelp": "元に戻すための履歴を保存できませんでした。続行すると、今回の編集を元に戻せなくなる可能性があります。確認済みのロアブックの変更を保存しますか？",
+    "STMemoryBooks_Workshop_UndoUnavailableDetails": "元に戻すための履歴には、編集前の対象記憶を別に保存し、後から編集を取り消せるようにします。\n\n次のような場合、履歴を保存できないことがあります。\n• サーバーへの接続エラーや一時的な障害\n• 保存容量の不足や履歴のサイズ上限超過\n• 既存の履歴を読み込めない、または形式に問題がある場合\n\nこの通知だけで、AIの応答やロアブックの本文に問題があるという意味ではありません。",
     "STMemoryBooks_SlothRunSideDiscardTitle": "サイドプロンプトをキャンセルしますか？",
     "STMemoryBooks_SlothRunSideDiscardBody": "今回作成したサイドプロンプトの内容は保存されません。",
     "STMemoryBooks_SlothRunSideDiscardAction": "実行をキャンセル",

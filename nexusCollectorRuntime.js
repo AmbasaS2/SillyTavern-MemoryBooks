@@ -2292,7 +2292,8 @@ async function saveWorkshopWithoutUndo(error,commit,verifyOrigin){
     verifyOrigin();
     console.warn('🦥 STMemoryBooks','Workshop history unavailable.',error);
     const popup=workshopDialog(workshopHeader(workshopText('UndoUnavailableTitle','Undo history unavailable'),'triangle-exclamation')+
-        '<p>'+html(workshopText('UndoUnavailableHelp','The undo record could not be saved. If you continue, you may not be able to undo this Workshop change. Save the reviewed lorebook changes anyway?'))+'</p>',
+        '<p>'+html(workshopText('UndoUnavailableHelp','The undo record could not be saved. If you continue, you may not be able to undo this Workshop change. Save the reviewed lorebook changes anyway?'))+'</p>'+
+        workshopDetails(workshopText('UndoUnavailableDetails',"The undo record separately preserves the affected memories as they were before the Workshop change, so you can undo it later.\n\nThe record may be unavailable for reasons such as:\n• A connection error or temporary server outage\n• Insufficient storage space or an undo-record size limit\n• An existing undo record that cannot be read or has an invalid format\n\nThis notice alone does not mean the AI response or lorebook content is incorrect.")),
         t('Save','STMemoryBooks_Save'),{wide:false});
     if(await showCollectionPopup(popup)!==POPUP_RESULT.AFFIRMATIVE)return {success:false,cancelled:true};
     verifyOrigin();

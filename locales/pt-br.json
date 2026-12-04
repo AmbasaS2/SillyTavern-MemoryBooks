@@ -1,6 +1,7 @@
 {
     "STMemoryBooks_Workshop_UndoUnavailableTitle": "Histórico de desfazer indisponível",
     "STMemoryBooks_Workshop_UndoUnavailableHelp": "Não foi possível salvar o registro de desfazer. Se continuar, talvez não seja possível desfazer esta alteração da oficina. Salvar mesmo assim as alterações revisadas do livro de lore?",
+    "STMemoryBooks_Workshop_UndoUnavailableDetails": "O registro de desfazer conserva separadamente as memórias afetadas como estavam antes da alteração da oficina, para permitir desfazê-la depois.\n\nPossíveis causas:\n• Erro de conexão ou falha temporária do servidor\n• Espaço insuficiente ou limite de tamanho do registro de desfazer excedido\n• Registro existente ilegível ou com formato inválido\n\nEste aviso por si só não significa que a resposta da IA ou o conteúdo do livro de lore esteja incorreto.",
     "STMemoryBooks_SlothRunSideDiscardTitle": "Cancelar Side Prompts?",
     "STMemoryBooks_SlothRunSideDiscardBody": "Os Side Prompts criados nesta execução não serão salvos.",
     "STMemoryBooks_SlothRunSideDiscardAction": "Cancelar execução",

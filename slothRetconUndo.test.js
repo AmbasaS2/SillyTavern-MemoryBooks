@@ -61,15 +61,16 @@ test('one subsequent revision replaces the previous inverse rather than accumula
 
 
 function runtimeStore(initial=null,{failWrite=false,failRead=false,conflictWrite=false,acceptWithoutUndo=false,books=[]}={}){
-    let record=initial,revision=initial?'initial':null,reads=0,writes=0,commits=0,prompts=0;
+    let record=initial,revision=initial?'initial':null,reads=0,writes=0,commits=0,prompts=0,lastPopup='';
     const source=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
     const code=source.slice(source.indexOf('function workshopEnvelope('),source.indexOf('async function commitWorkshopBooks('));
-    const run=vm.runInNewContext(code+'\npersistWorkshopChange',{
+    const details=source.slice(source.indexOf('function workshopDetails('),source.indexOf('function workshopScopeText('));
+    const run=vm.runInNewContext(details+'\n'+code+'\npersistWorkshopChange',{
         makeWorkshopRecord,readWorkshopHistory,appendWorkshopHistory,inspectWorkshopRecord,workshopHistoryKey,
         slothSideStoryKey:()=>story,sha256:hash,stringify:JSON.stringify,Date,
         workshopText:(_k,s)=>s,console:{warn(){}},recoveryLane:async(_key,task)=>task(),
         workshopDialog:body=>body,workshopHeader:title=>title,html:s=>s,t:s=>s,POPUP_RESULT:{AFFIRMATIVE:1},
-        showCollectionPopup:async()=>{prompts++;return acceptWithoutUndo?1:0;},
+        showCollectionPopup:async popup=>{prompts++;lastPopup=popup;return acceptWithoutUndo?1:0;},
         getSlothSideDestination:()=>({}),extension_settings:{STMemoryBooks:{}},SLOTH_NPC_RECORDS_ID:'npc',
         loadServerWorld:async name=>books.find(b=>b.name===name).original,
         slothRecoveryStore:{read:async()=>{reads++;if(failRead)throw Error('read failed');return {record,revision};},replace:async(_key,next,expected)=>{
@@ -79,7 +80,7 @@ function runtimeStore(initial=null,{failWrite=false,failRead=false,conflictWrite
         }}
     });
     return {run:(states,staged,task=async()=>{})=>run(ref,{nexus:'Core',memory:'Memory'},'retcon',staged,async()=>{commits++;await task();},()=>{}),
-        stats:()=>({record,reads,writes,commits,prompts})};
+        stats:()=>({record,reads,writes,commits,prompts,lastPopup})};
 }
 test('Workshop inverse is durable before save and marked ready only after commit',async()=>{
     const {states,staged,current}=fixture(),h=runtimeStore();
@@ -125,4 +126,16 @@ test('undo storage failure asks once; explicit approval saves once without guara
     const failed=runtimeStore(null,{failWrite:true,acceptWithoutUndo:true});
     await assert.rejects(failed.run(states,staged,async()=>{throw Error('real save failed');}),/real save failed/);
     assert.equal(failed.stats().prompts,1);assert.equal(failed.stats().commits,1);
+});
+
+test('undo warning explains possible causes in native collapsed details',async()=>{
+    const {states,staged}=fixture(),h=runtimeStore(null,{failWrite:true});
+    await h.run(states,staged);
+    const popup=h.stats().lastPopup;
+    assert.match(popup,/<details class="stmb-workshop-more"><summary>Details<\/summary>/);
+    assert.match(popup,/temporary server outage/);
+    assert.match(popup,/undo-record size limit/);
+    assert.match(popup,/invalid format/);
+    assert.match(popup,/does not mean the AI response or lorebook content is incorrect/);
+    assert.equal(h.stats().commits,0);
 });

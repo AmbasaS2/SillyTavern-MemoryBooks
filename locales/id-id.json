@@ -1,6 +1,7 @@
 {
     "STMemoryBooks_Workshop_UndoUnavailableTitle": "Riwayat pembatalan tidak tersedia",
     "STMemoryBooks_Workshop_UndoUnavailableHelp": "Catatan pembatalan tidak dapat disimpan. Jika dilanjutkan, perubahan lokakarya ini mungkin tidak dapat dibatalkan. Tetap simpan perubahan lorebook yang telah ditinjau?",
+    "STMemoryBooks_Workshop_UndoUnavailableDetails": "Catatan pembatalan menyimpan secara terpisah ingatan yang terdampak sebelum perubahan lokakarya, agar perubahan dapat dibatalkan nanti.\n\nKemungkinan penyebab:\n• Kesalahan koneksi atau gangguan sementara pada server\n• Ruang penyimpanan tidak cukup atau batas ukuran catatan terlampaui\n• Catatan pembatalan yang ada tidak dapat dibaca atau formatnya tidak valid\n\nPemberitahuan ini saja tidak berarti respons AI atau isi lorebook salah.",
     "STMemoryBooks_SlothRunSideDiscardTitle": "Batalkan Side Prompt?",
     "STMemoryBooks_SlothRunSideDiscardBody": "Konten Side Prompt yang dibuat pada eksekusi ini tidak akan disimpan.",
     "STMemoryBooks_SlothRunSideDiscardAction": "Batalkan eksekusi",

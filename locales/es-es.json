@@ -1,6 +1,7 @@
 {
     "STMemoryBooks_Workshop_UndoUnavailableTitle": "Historial de deshacer no disponible",
     "STMemoryBooks_Workshop_UndoUnavailableHelp": "No se pudo guardar el registro para deshacer. Si continúa, es posible que no pueda deshacer este cambio del taller. ¿Guardar de todos modos los cambios revisados del libro de lore?",
+    "STMemoryBooks_Workshop_UndoUnavailableDetails": "El registro para deshacer conserva por separado los recuerdos afectados tal como estaban antes del cambio del taller, para poder revertirlo más adelante.\n\nPosibles causas:\n• Error de conexión o fallo temporal del servidor\n• Espacio insuficiente o límite de tamaño del registro para deshacer superado\n• No se puede leer un registro existente o su formato no es válido\n\nEste aviso por sí solo no significa que la respuesta de la IA o el contenido del libro de lore sean incorrectos.",
     "STMemoryBooks_SlothRunSideDiscardTitle": "¿Cancelar los Side Prompts?",
     "STMemoryBooks_SlothRunSideDiscardBody": "Los Side Prompts creados en esta ejecución no se guardarán.",
     "STMemoryBooks_SlothRunSideDiscardAction": "Cancelar ejecución",
