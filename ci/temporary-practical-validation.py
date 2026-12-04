@@ -4,3 +4,6 @@ for r in p['edits']:
  f=pathlib.Path(r['path']);s=f.read_bytes().decode('utf-8');assert s.count(r['old'])==r['count'],(r['path'],r['old'][:120],s.count(r['old']));f.write_bytes(s.replace(r['old'],r['value']).encode('utf-8'))
 for name,addition in p['append'].items():
  f=pathlib.Path(name);f.write_bytes(f.read_bytes()+addition.encode('utf-8'))
+
+for name,old,new in json.loads("[[\"slothFinalWriting.test.js\",\"assert.match(single,/evidencePolicyVersion=4/);\",\"assert.match(single,/evidencePolicyVersion=5/);\"],[\"slothNexusEvidence.test.js\",\"    assert.match(text,/For Core changes, Current Continuity retirement/);\",\"    assert.match(text,/When replacing an existing Core or Anchor fact, retiring a Current Continuity line/);\\n    assert.match(text,/Ordinary additions, new entries, and routine current-state updates need grounded content, not separate evidence citations/);\"]]"):
+ f=pathlib.Path(name);s=f.read_bytes().decode('utf-8');assert s.count(old)==1,(name,old);f.write_bytes(s.replace(old,new).encode('utf-8'))
