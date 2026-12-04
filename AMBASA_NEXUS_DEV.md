@@ -1,5 +1,9 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-12-04 — Readable automatic Nexus/Memory book names
+
+First setup uses Nexus - Character and Memory - Character; the first unused shared suffix (2), (3), etc. is selected only if either name conflicts. Missing companion creation checks only the role being created. Compare against the fresh server book list using the existing case-insensitive NFKC comparison; reuse the initial preflight list request and retain the existing pre-write absence, ownership/link and read-back checks. Never rename or overwrite existing books; explicit independent branch and Side Prompt naming remain unchanged. No new background work, observers, polling, AI calls or runtime settings. Existing exact draft-binding checks remain; a pre-update unsaved first-setup draft bound to old random names may need explicit recovery rather than automatic reuse. Server World Info has no atomic create-if-absent API, so independent clients still have a narrow concurrent-create race. Node 22: 1010/1010 tests; Bun 1.4.5 distribution build and syntax check passed. Actual installed PC/mobile verification remains separate. Rollback: 8734eaa81774c34df9a708bca00de92cab379772.
+
 ## 2026-12-04 — v6 — Collection without literal-proof gates; ordinary memory revision
 
 This is the controlling v6 implementation policy. It supersedes conflicting validation/canon requirements in the two implemented v5 notes below. Existing runtime baseline: `efb20593b8f6cb04f366ea0f349d90870e7c61f8`.

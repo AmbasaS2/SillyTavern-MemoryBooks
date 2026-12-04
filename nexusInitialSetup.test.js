@@ -29,7 +29,7 @@ test('the missing book can be made after assigning the role of an existing linke
 });
 
 function harness(){
-    const names=initialNexusBookNames(character,'0123456789ab');
+    const names=initialNexusBookNames(character,[]);
     const drafts=[{name:names.nexus,staged:{entries:{1:{content:'An established promise'}}}},
         {name:names.memory,staged:{entries:{}}}];
     const books=new Map([['Unrelated',{entries:{1:{content:'Preserve exactly'}}}]]);
@@ -121,4 +121,20 @@ test('unprepared branches use the ordinary setup and companion paths; existing e
  const settings={...assigned,nexusChatRoleOverrides:{[branchKey]:{version:1,avatar,nexus:'Branch N',memory:'Branch M',branchPending:true}}};
  assert.equal(canInitializeNexusBooks({...ctx,settings}),false);
  assert.equal(getNexusCompanionPlan({...ctx,settings,linkedBooks:['B']}),null);
+});
+
+test('first setup uses readable names and one shared suffix only if either name is taken',()=>{
+    const chatCity={name:'ChatCity'};
+    assert.deepEqual(initialNexusBookNames(chatCity,[]),{nexus:'Nexus - ChatCity',memory:'Memory - ChatCity'});
+    assert.deepEqual(initialNexusBookNames(chatCity,['Memory - ChatCity']),{nexus:'Nexus - ChatCity (2)',memory:'Memory - ChatCity (2)'});
+    assert.deepEqual(initialNexusBookNames(chatCity,['nexus - chatcity','Ｍｅｍｏｒｙ - ChatCity (2)']),{nexus:'Nexus - ChatCity (3)',memory:'Memory - ChatCity (3)'});
+    assert.deepEqual(initialNexusBookNames(chatCity,['Nexus - ChatCity - bd0b8ebf32f4']),{nexus:'Nexus - ChatCity',memory:'Memory - ChatCity'});
+    assert.deepEqual(initialNexusBookNames({name:'Mira / Vue'},[]),{nexus:'Nexus - Mira Vue',memory:'Memory - Mira Vue'});
+});
+
+test('creating a missing companion considers only the role being created',()=>{
+    const chatCity={name:'ChatCity'};
+    assert.equal(initialNexusBookNames(chatCity,['Nexus - ChatCity'],'memory').memory,'Memory - ChatCity');
+    assert.equal(initialNexusBookNames(chatCity,['Nexus - ChatCity','Memory - ChatCity'],'memory').memory,'Memory - ChatCity (2)');
+    assert.equal(initialNexusBookNames(chatCity,['Memory - ChatCity'],'nexus').nexus,'Nexus - ChatCity');
 });

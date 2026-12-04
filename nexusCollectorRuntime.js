@@ -291,10 +291,8 @@ export function getSlothCompanion(ref, settings) {
     return plan && getNexusRoleResolutionForChatRef(plan.existingRole, ref, settings).state === 'ready' ? plan : null;
 }
 
-function proposeNexusBookNames(character) {
-    const id=Array.from(crypto.getRandomValues(new Uint8Array(6)),
-        v=>v.toString(16).padStart(2,'0')).join('');
-    return initialNexusBookNames(character,id);
+async function proposeNexusBookNames(character, avatar, missingRole = null) {
+    return initialNexusBookNames(character, await listNexusSetupBooks(avatar), missingRole);
 }
 
 async function requestNexusSetupData(url) {
@@ -380,7 +378,7 @@ export async function createSlothCompanion() {
         if (!companion) return {saved:false};
         const {character} = setupContext(ref, settings);
         const {existing, existingRole, missingRole} = companion;
-        const name = proposeNexusBookNames(character)[missingRole];
+        const name = (await proposeNexusBookNames(character, ref.avatarUrl, missingRole))[missingRole];
         const checkOrigin = () => {
             if (getStmbChatKey() !== getStmbChatKey(ref) ||
                 stringify(getSlothCompanion(ref, settings)) !== stringify(companion)) {
@@ -388,6 +386,7 @@ export async function createSlothCompanion() {
                     'STMemoryBooks_SlothInvalidChoice'));
             }
         };
+        checkOrigin();
         const staged = {entries:{},extensions:{stmbNexusSetup:{version:1,avatar:ref.avatarUrl,
             role:missingRole,pairedBook:existing}}};
         const roleNames = {[existingRole]:existing,[missingRole]:name};
@@ -2799,8 +2798,12 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             throw new Error(t('Assign two existing, linked, different Nexus and Memory lorebooks first.','STMemoryBooks_Runtime_AssignTwoExistingLinkedDifferentNexusAndMemoryLorebooksFirst'));
         }
         const character=getActiveNexusRoleContext(settings).character;
-        const roleNames=initial?proposeNexusBookNames(character):
+        const roleNames=initial?await proposeNexusBookNames(character,ref.avatarUrl):
             {memory:roles.memory.name,nexus:roles.nexus.name};
+        if(initial){
+            signal?.throwIfAborted();
+            if(getStmbChatKey()!==getStmbChatKey(ref)||!canStartNexusSetup(ref,settings))throw slothWriteConflict();
+        }
         if(!interactiveRange)await assertInheritedSlothUndoClear(ref,getSceneMarkers());
         // The automatic checkpoint throttles attempts; it is not a collection
         // receipt. A paid failed draft pauses auto requests until reviewed.
@@ -2986,9 +2989,6 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             signal?.throwIfAborted();
             checkOrigin();
         };
-        if(initial){
-            await listNexusSetupBooks(ref.avatarUrl);
-        }
         checkBeforeSave();
         // Check the authoritative pending range before spending time splitting the
         // source. An identical preflight needs neither a second count nor a join.
