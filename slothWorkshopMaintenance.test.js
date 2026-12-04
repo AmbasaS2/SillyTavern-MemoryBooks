@@ -84,7 +84,7 @@ test('excerpt discovery submits bounded text but selects and drafts from full au
     assert.match(requests[0].prompt,/provisional groups/);
     assert.equal(candidates[0].plan.sourceEntries[0].content,memory.entries[0].content);
     assert.equal(candidates[0].plan.sourceEntries[1].content,memory.entries[35].content);
-    await assert.rejects(api.composeSlothMergedScene({candidate:candidates[0]}),/could not establish/);
+    assert.equal(await api.composeSlothMergedScene({candidate:candidates[0]}),null);
     assert.equal(requests.length,2);assert.match(requests[1].prompt,/Independently verify the complete original texts/);
     const originals=JSON.parse(requests[1].prompt.split('Complete original Scene texts:\n\n').at(-1));
     assert.equal(originals[0].content,memory.entries[0].content);

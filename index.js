@@ -85,8 +85,7 @@ import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCo
   runNexusSidePromptFollowup, runSlothSceneCompression, queueSlothSideRename, retrySlothSideRenames, applySlothNexusRecallSettings, reviewSlothLegacyCoverage, showSlothNexusHealth, runSlothNexusHealthReview, runSlothRetcon, runSlothRetconRestore,
   beginSlothLorebookRename, observeSlothLorebookSave, finishSlothLorebookRename, finishPendingSlothLorebookRenames, hasPendingSlothLorebookRenames,
   hasPendingSlothSideRename, SLOTH_RENAME_RETRIED_EVENT,
-  getSlothAutomaticProgress, invalidateSlothAutomaticProgress, isSlothOperationBusy, hasSlothPaidDraft,
-  refreshSlothPaidDraft, isSlothRecoveryUnavailable, getSlothCollectionBoundary, setSlothCollectionBoundary, runSlothUndoLatest, runSlothTrackers, prepareSlothBranch, migrateSlothNpcBook, bindExistingSlothNpcBook,
+  getSlothAutomaticProgress, invalidateSlothAutomaticProgress, isSlothOperationBusy, discardLegacySlothResponse, getSlothCollectionBoundary, setSlothCollectionBoundary, runSlothUndoLatest, runSlothTrackers, prepareSlothBranch, migrateSlothNpcBook, bindExistingSlothNpcBook,
   getSlothRecentCollectionResult, reopenSlothCollectionResult } from './nexusCollectorRuntime.js';
 import { SLOTH_NPC_RECORDS_ID,getSlothNpcBookOptionsGuard,isSlothNpcBoundBook,hasSlothNpcChatBinding } from './slothNpcRecords.js';
 import { createSlothMiniMenu, parseSlothMiniRange, parseSlothMiniStart } from './slothMiniMenu.js';
@@ -1667,12 +1666,10 @@ async function maybePromptContextSettingForChatOpen() {
   }
 }
 
-function refreshSlothRecoveryForCurrentChat() {
+function clearLegacySlothResponseForCurrentChat() {
   const ref=getCurrentStmbChatRef(),key=getStmbChatKey(ref);
-  if(ref?.type!=='character'||!ref.avatarUrl||!ref.fileName||
-      getMemoryBooksMode(extension_settings.STMemoryBooks,ref,key)!=='sloth')return;
-  void refreshSlothPaidDraft(ref).catch(error=>console.warn('🦥 STMemoryBooks', 'Sloth recovery lookup failed:',error))
-    .finally(()=>{if(getStmbChatKey()===key)syncSlothAutomaticStatus();});
+  if(ref?.type==='character'&&ref.avatarUrl&&ref.fileName&&getMemoryBooksMode(extension_settings.STMemoryBooks,ref,key)==='sloth')
+    void discardLegacySlothResponse(ref);
 }
 
 async function handleChatChanged(chatId) {
@@ -1684,7 +1681,7 @@ async function handleChatChanged(chatId) {
     cancelSlothCollectionFrom(inlineSidePrompt.button);
   }
   slothBoundaryResolver.invalidate();
-  refreshSlothRecoveryForCurrentChat();
+  clearLegacySlothResponseForCurrentChat();
   invalidateSlothAutomaticProgress();
   syncSlothAutomaticStatus();
   invalidateTrackerCheckpoints();
@@ -12601,8 +12598,6 @@ function syncSlothHomeStatus(panel,{settings,ref,nexus,memory,automatic,automati
   setState(panel.querySelector('#stmb-sloth-advanced-clear-boundary'),'hidden',!boundary);
   const conflict = getSlothSourceConflict(markers,key);
   const undoPending = hasLocalSlothUndoPending(markers,ref);
-  const recovery = openChat && hasSlothPaidDraft(ref);
-  const recoveryUnavailable = openChat && isSlothRecoveryUnavailable(ref);
   const invalidBoundary = boundary && !boundary.valid;
   const ranges = context ? slothBoundaryResolver.coverage(context) : setup && !conflict ? [] : null;
   const pending = ranges && !invalidBoundary ? summarizeSlothUncollectedMessages(chat,ranges,boundary?.start??0) : null;
@@ -12650,14 +12645,14 @@ function syncSlothHomeStatus(panel,{settings,ref,nexus,memory,automatic,automati
   const unit = automaticMode === 'tokens' ? translate('Tokens','STMemoryBooks_Tokens')
     : translate('Messages','STMemoryBooks_SlothAutoMessageUnit');
   setText('stmb-sloth-auto-summary',automatic ? threshold.toLocaleString()+' '+unit : translate('Off','STMemoryBooks_SlothHomeAutoOff'));
-  const canCollect = openChat && (context || setup) && !conflict && !undoPending && !recoveryUnavailable;
+  const canCollect = openChat && (context || setup) && !conflict && !undoPending;
   const collect = home.querySelector('#stmb-sloth-home-collect');
   if (!collect.hasAttribute('aria-busy')) {
-    setState(collect,'disabled',!canCollect || !(recovery || (pending?.count && profile)));
+    setState(collect,'disabled',!canCollect || !(pending?.count && profile));
   }
   const partial = home.querySelector('#stmb-sloth-home-partial');
   if (!partial.hasAttribute('aria-busy')) {
-    setState(partial,'disabled',!canCollect || !chat.length || !profile || recovery);
+    setState(partial,'disabled',!canCollect || !chat.length || !profile);
   }
   setState(home.querySelector('#stmb-sloth-home-workshop'),'hidden',!context);
   const workshop = panel.querySelector('#stmb-manage-memories');
@@ -12676,9 +12671,6 @@ function syncSlothHomeStatus(panel,{settings,ref,nexus,memory,automatic,automati
         translate('{{count}} always on','STMemoryBooks_SlothWorkshopAlwaysOnCount').replace('{{count}}',counts.alwaysOn.toLocaleString()));
     }
     setState(sceneSummary,'hidden',!counts);
-    const workshopRecovery = workshop.querySelector('#stmb-sloth-workshop-recovery');
-    setState(workshopRecovery,'hidden',!recovery || undoPending || !!conflict || recoveryUnavailable);
-    setState(workshopRecovery.querySelector('button'),'disabled',collect.disabled);
     setState(workshop.querySelector('#stmb-sloth-workshop-conflict'),'hidden',!conflict);
     setState(workshop.querySelector('#stmb-sloth-workshop-undo'),'hidden',!undoPending);
   }
@@ -12690,11 +12682,6 @@ function syncSlothHomeStatus(panel,{settings,ref,nexus,memory,automatic,automati
       translate('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict');
     drawer = context ? 'stmb-manage-memories' : 'stmb-sloth-lorebooks';
     action = context ? translate('Memory Workshop','STMemoryBooks_SlothManageBooks') : translate('Lorebook setup','STMemoryBooks_SlothRolesTitle');
-  } else if (recoveryUnavailable) {
-    warning = translate('Could not verify the recovery file. Collection stopped before another AI request.','STMemoryBooks_SlothRecoveryReadFailed');
-  } else if (recovery) {
-    warning = translate('Review the previous collection response with Collect memories first.','STMemoryBooks_SlothMiniRecoverFirst');
-    if (canCollect) action = translate('Previous collection response','STMemoryBooks_SlothPaidDraftTitle');
   } else if (nexus.state === 'branch-pending' || memory.state === 'branch-pending') {
     warning = translate('Finish the pending lorebook copy before choosing a different option.','STMemoryBooks_SlothBranchFinishPending');
     action = translate('Chat lorebooks and branches','STMemoryBooks_SlothChatBooksSettings');
@@ -12718,11 +12705,10 @@ function syncSlothHomeStatus(panel,{settings,ref,nexus,memory,automatic,automati
   }
   const notice = home.querySelector('#stmb-sloth-home-notice');
   setState(notice,'hidden',!warning);
-  notice.classList.toggle('stmb-sloth-home-alert',!setup || !!action || recoveryUnavailable);
+  notice.classList.toggle('stmb-sloth-home-alert',!setup || !!action);
   setText('stmb-sloth-home-warning',warning);
   const resolve = home.querySelector('#stmb-sloth-home-resolve');
   setState(resolve,'hidden',!action);
-  resolve.toggleAttribute('data-stmb-sloth-recovery',!!action && !drawer);
   if (drawer && resolve.dataset.stmbSlothDrawer !== drawer) resolve.dataset.stmbSlothDrawer = drawer;
   if (!drawer && resolve.dataset.stmbSlothDrawer) delete resolve.dataset.stmbSlothDrawer;
   setText(resolve.id,action);
@@ -12759,14 +12745,6 @@ function syncSlothAutomaticStatus() {
       const attempt=getSceneMarkers()?.slothAutomatic;
       if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey(ref))){
         message=translate('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict');
-        reading=null;
-      } else if (isSlothRecoveryUnavailable(ref)) {
-        message=translate('Recovery file could not be checked. Automatic collection is paused.',
-          'STMemoryBooks_SlothRecoveryUnavailable');
-        reading=null;
-      } else if (hasSlothPaidDraft(ref)) {
-        message=translate('Previous response needs recovery. Automatic requests are paused; collect manually to review it.',
-          'STMemoryBooks_SlothAutoRecovery');
         reading=null;
       } else if (attempt?.chatKey===getStmbChatKey(ref)&&attempt.status==='failed'&&!reading) {
         message=translate('The last automatic attempt failed; uncollected messages are still available.',
@@ -13263,10 +13241,6 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       (destination.querySelector(':scope > summary') ?? destination).focus();
       return;
     }
-    if (e.target.closest?.('[data-stmb-sloth-recovery]')) {
-      popupElement.querySelector('#stmb-sloth-home-collect')?.click();
-      return;
-    }
     if (e.target.closest?.('#stmb-sloth-reconnect-role-books')) {
       const ref = getCurrentStmbChatRef();
       const sloth = getActiveNexusRoleContext(settings);
@@ -13333,7 +13307,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       await refreshPopupContent({loadOriginal:next === 'original'});
       syncMemoryBooksModeUi(popupElement, settings);
       await activateTab(next);
-      if (next === 'sloth') refreshSlothRecoveryForCurrentChat();
+      if (next === 'sloth') clearLegacySlothResponseForCurrentChat();
       void refreshMemoryTierMacroCache();
       return;
     }
@@ -17035,7 +17009,7 @@ async function init() {
   initializeLorebookRegenerationObserver();
   registerMemoryTierMacros();
   void retrySlothSideRenames();
-  refreshSlothRecoveryForCurrentChat();
+  clearLegacySlothResponseForCurrentChat();
   await refreshMemoryTierMacroCache();
   registerStmbJobExecutor("memory", executeQueuedMemoryJob);
   registerStmbJobExecutor("memoryAssistance", executeQueuedMemoryAssistanceJob);

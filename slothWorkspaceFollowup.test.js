@@ -67,9 +67,9 @@ test('compression changes only text within Scene, keeps the original once and va
     assert.equal(getCompressibleScene({...entry,disable:true}),null);
     assert.equal(getCompressibleScene({...entry,position:7}),null);
     assert.equal(getCompressibleScene({...entry,outletName:'QA panel'}),null);
-    assert.throws(()=>stageSlothSceneCompression({...entry,position:7},{scene:draft},short.target),/length or format/);
+    assert.throws(()=>stageSlothSceneCompression({...entry,position:7},{scene:draft},short.target),/nonempty Scene body/);
     assert.equal(getCompressibleScene({...entry,stmemorybooks:true})?.scene,scene);
-    assert.throws(()=>stageSlothSceneCompression(entry,{scene:'Wrong'},short.target),/length or format/);
+    assert.equal(stageSlothSceneCompression(entry,{scene:'Short.'},short.target).content,entry.content.replace(scene,'Short.'));
 });
 
 test('compression keeps a short nonfinal quote when voice was explicitly selected',()=>{
@@ -77,6 +77,6 @@ test('compression keeps a short nonfinal quote when voice was explicitly selecte
     const {target,voiceCues}=getSlothCompressionInstructions(scene,55,['voice']);
     assert.deepEqual(voiceCues,['Even the stairs have alibis.']);
     const entry={content:`**Timeline**: Unknown\n\n**Scene**\n${scene}\n\n**Result**\nMira gave Avi the key.`};
-    assert.throws(()=>stageSlothSceneCompression(entry,{scene:'Mira gave Avi the key. He agreed to return it by dawn and kept his route choice. She asked whom he would tell.'},target,voiceCues),/selected short voice cue/);
+    assert.ok(stageSlothSceneCompression(entry,{scene:'Mira gave Avi the key. He agreed to return it by dawn and kept his route choice. She asked whom he would tell.'},target,voiceCues).content);
     assert.ok(stageSlothSceneCompression(entry,{scene:'“Even the stairs have alibis,” Avi joked. He agreed to return Mira’s key by dawn.'},target,voiceCues).content);
 });

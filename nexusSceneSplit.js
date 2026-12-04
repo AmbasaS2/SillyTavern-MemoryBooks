@@ -155,21 +155,21 @@ export function validateNexusSceneSplitProposal(plan,raw,messages) {
     const mapped=sourceMap(messages);
     assert(plan.sourceIds.every(id=>mapped.has(id)),
         'Some archived source messages are hidden or absent from the current chat.');
-    const analysis=validateNexusEventPlan({
-        events:raw.parts.map(item=>({
-            title:item?.title,reason:item?.reason,
-            result:item?.result,complete:item?.complete,segments:item?.segments,
-        })),deferred:[],
-    },plan.sourceIds);
-    const seenTitles=new Set();
-    const parts=analysis.events.map((part,index)=>{
-        const original=raw.parts[Number(part.id.slice('event-'.length))-1],
-            title=part.title.trim();
-        assert(!sceneNumberFromTitle(title) && !seenTitles.has(title.toLowerCase()),
-            'Split parts need distinct, unnumbered event titles.');
-        seenTitles.add(title.toLowerCase());
-        return {...part,evidence:evidenceForSplit(original,mapped,part.messageIds,index+1)};
+    const remaining=new Set(plan.sourceIds);
+    const parts=raw.parts.map((item,i)=>{
+        assert(record(item)&&item.complete!==false&&typeof item.title==='string'&&item.title.trim()&&typeof item.result==='string'&&item.result.trim()&&Array.isArray(item.segments)&&item.segments.length,'Invalid split part.');
+        const ids=[];
+        for(const pair of item.segments){
+            assert(Array.isArray(pair)&&pair.length===2&&pair.every(integer)&&pair[0]<=pair[1]&&pair[1]-pair[0]<plan.sourceIds.length,'Invalid split source range.');
+            for(let id=pair[0];id<=pair[1];id++){
+                assert(remaining.delete(id),'Split range is repeated or outside the original source.');
+                ids.push(id);
+            }
+        }
+        ids.sort((a,b)=>a-b);
+        return {...item,id:'event-'+(i+1),title:item.title.trim(),reason:String(item.reason??''),messageIds:ids,start:ids[0],end:ids.at(-1),evidence:[]};
     });
+    assert(!remaining.size,'Split ranges do not cover the original source.');
     // The final response of each incident determines its narrative completion
     // order; source ranges can interleave but must never overlap.
     parts.sort((a,b)=>a.end-b.end);

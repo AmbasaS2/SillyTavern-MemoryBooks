@@ -101,3 +101,67 @@ export async function commitVerifiedWorldInfoBooks(states,{loadFresh,save,withLo
         }
     });
 }
+
+/** One staged operation across existing/new books. Creation has no atomic
+ * delete-if-unchanged endpoint; never delete a possibly linked new file.
+ * Existing writes are compensated only while the exact staged snapshot matches.
+ */
+export async function commitPreparedSlothBooks(states,{loadFresh,list,save,withLocks,verifyOrigin,
+    verifyBeforeWrite,resetCache,verifyUnbound=async()=>{},link=async()=>{},verifyLinked=verifyOrigin}){
+    if(!Array.isArray(states)||!states.length||new Set(states.map(s=>s.name.normalize('NFKC').toLowerCase())).size!==states.length||
+        states.some(s=>!s.name||!s.original?.entries||!s.staged?.entries))throw Error('Distinct, complete World Info snapshots are required.');
+    const ordered=[...states].sort((a,b)=>a.name.localeCompare(b.name));
+    const names=async()=>new Set((await list()).map(n=>n.normalize('NFKC').toLowerCase()));
+    const exists=(set,state)=>set.has(state.name.normalize('NFKC').toLowerCase());
+    const read=async state=>exists(await names(),state)?await loadFresh(state.name):null;
+    const expected=state=>state.isNew?null:state.original;
+    return withLocks(ordered.map(s=>s.name),async()=>{
+        verifyOrigin();
+        await verifyUnbound();
+        for(const state of ordered){
+            if(!isEqual(await read(state),expected(state)))throw Error('World Info changed before saving: '+state.name);
+            if(!state.isNew)verifyBeforeWrite?.(state.name,state.original);
+        }
+        const attempted=[];
+        let linking=false;
+        try{
+            for(const state of ordered){
+                if(!isEqual(await read(state),expected(state)))throw Error('World Info changed before saving: '+state.name);
+                if(!state.isNew)verifyBeforeWrite?.(state.name,state.original);
+                verifyOrigin();
+                attempted.push(state);
+                await save(state.name,state.staged);
+                if(!isEqual(await read(state),state.staged))throw Error('World Info save could not be verified: '+state.name);
+            }
+            for(const state of ordered)if(!isEqual(await read(state),state.staged))throw Error('World Info changed during saving: '+state.name);
+            verifyOrigin();await verifyUnbound();verifyOrigin();
+            linking=true;await link();verifyLinked();
+            for(const state of ordered)if(!isEqual(await read(state),state.staged))throw Error('World Info save could not be verified: '+state.name);
+            verifyLinked();
+            return {success:true,saved:ordered.map(s=>s.name)};
+        }catch(cause){
+            const uncertain=[];
+            for(const state of attempted.reverse()){
+                try{
+                    const now=await read(state);
+                    if(isEqual(now,expected(state))){
+                        if(!state.isNew)resetCache?.(state.name,state.original);
+                        continue;
+                    }
+                    // A new file can be linked or edited elsewhere. ST has no
+                    // atomic delete-if-unchanged operation; retain it on failure.
+                    if(state.isNew||!isEqual(now,state.staged)){uncertain.push(state.name);continue;}
+                    verifyBeforeWrite?.(state.name,state.staged);
+                    await save(state.name,state.original);
+                    if(!isEqual(await read(state),state.original))uncertain.push(state.name);
+                    else resetCache?.(state.name,state.original);
+                }catch{uncertain.push(state.name);}
+            }
+            if(linking&&ordered.some(s=>s.autoLink||s.isNew))uncertain.push('character links');
+            const error=new Error(uncertain.length?'The save failed and restoration could not be verified: '+[...new Set(uncertain)].join(', '):
+                'The save failed. No changes remain in the affected lorebooks.',{cause});
+            error.partialRecovery=!!uncertain.length;
+            throw error;
+        }
+    });
+}

@@ -96,11 +96,11 @@ test('knowledge deltas cannot reverse an exact cited fact, and verified repeat u
 test('Nexus-only collection stages the changed book and leaves Memory and Hide alone',()=>{
     const code=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
     const collector=code.slice(code.indexOf('export async function runNexusCollector'),code.indexOf('function isVisibleSceneMessage'));
-    assert.match(collector,/if\(scenes.length\|\|initial\) \{[\s\S]*stageMemoryScenes/);
-    assert.match(collector,/if\(edits.length\|\|initial\) \{[\s\S]*stageNexusEdits/);
+    assert.match(collector,/if\(scenes.length\|\|createMain\) \{[\s\S]*stageMemoryScenes/);
+    assert.match(collector,/if\(edits.length\|\|createMain\) \{[\s\S]*stageWholeSlothNexus/);
     assert.match(collector,/if\(scenes.length\|\|edits.length\)\{\s*try \{\s*await updateCollectedLedger\(prior,scenes,/);
-    assert.match(collector,/states.length===1\?await commitSlothNexusMigration/);
-    assert.match(collector,/operation:scenes.length\?'Memory Scene save':'Nexus current-state update'/);
+    assert.match(collector,/await savePreparedSlothOperation/);
+
     assert.match(collector,/slothHideAfter\s*===\s*true[\s\S]*hideAfter\?getSlothHideRanges\(scenes,chat,keepRecent\):\[\]/);
     assert.doesNotMatch(collector,/await planApproval/);
     const prompt=readFileSync(new URL('./nexusCollectionAI.js',import.meta.url),'utf8');
@@ -110,7 +110,7 @@ test('Nexus-only collection stages the changed book and leaves Memory and Hide a
 });
 test('approved collection can save Memory alone and hides only the saved scenes',()=>{
     const runtime=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
-    assert.match(runtime,/const \{plan,scenes,edits,skippedNexusEdits,reviewFailed,skippedScenes\}=collection;[\s\S]*if\(scenes.length\|\|initial\)[\s\S]*if\(edits.length\|\|initial\)/);
+    assert.match(runtime,/const \{scenes,edits,skippedNexusEdits=0,reviewFailed=false,skippedScenes=0\}=collection;[\s\S]*if\(scenes.length\|\|createMain\)[\s\S]*if\(edits.length\|\|createMain\)/);
     assert.match(runtime,/commitSlothBooks/);
     assert.match(runtime,/getSlothHideRanges\(scenes,chat,approval.keepRecent\)/);
 });

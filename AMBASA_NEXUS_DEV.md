@@ -1,5 +1,22 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-12-04 · 수집 실패 루프 제거 및 AI/코드 책임 분리 (최우선 확정)
+
+사용자 승인 사항이며 아래의 v5/v6 보류·부분 저장·응답 복구 방침보다 우선합니다. 구현 및 실제 설치 검증 상태는 별도로 기록합니다.
+
+- 기억 수집, 사이드 프롬프트, 기억 정비소에서 의미·중요도·중복·인과·인물 동일성·갱신 내용을 AI가 판단합니다. 기존 대상과 본문 및 신규 채팅을 제공하고, 기존 항목은 UID와 변경 후 전체 본문만 요청합니다. 관련 없는 사실, 대사, 추억, 관계·조건은 보존하고 변화가 없는 항목은 출력하지 않습니다. 신규 항목의 유형·제목·본문·키워드는 AI가 작성하며 UID와 주입 설정은 코드가 관리합니다.
+- 기존 문장 일치·기억 유형 중복 지정·일반 기억 제목 중복 금지·Continuity 소제목 강제·과거 범위라는 이유만으로 Continuity 갱신을 금지하는 제한을 제거합니다. 기존 Core/Continuity가 있다면 신규 생성 대상으로 제공하지 않습니다. 과거 범위와 현재 기억을 함께 설명해 옛 상태를 현재로 덮어쓰지 않도록 지시합니다. 상시/벡터 기억의 빈 키워드 배열은 정상입니다. 키워드 주입에는 실제 키워드가 필요하며 기존 키워드를 보존하고 코드는 의미를 추측하거나 주입 방식을 바꾸지 않습니다.
+- Scene의 기존 작성 품질 지침·완결 사건 정책·Timeline/Scene/Result·최신 Scene 회전을 보존합니다. 작성 필드를 정규화해 서식을 조립합니다. 실제 메시지 범위·소속·저장 확인만 엄격히 검사합니다. 명시적으로 미완결인 사건과 새 기억 없음은 정상이며 실패 항목을 미완결로 바꾸거나 숨기지 않습니다.
+- NPC의 필수 인용문 일치·이름/별칭 인용 검사·의미 기반 중복 거부를 제거합니다. 기존 UID와 서사 소속은 검증합니다. 일기/명대사/커스텀 작성과 번역·검토·선택은 유지합니다.
+- 기억 정비소의 조작·정리·병합·분할·압축·NPC 정리는 AI가 작성한 수정안을 사용자가 검토·승인한 후 저장합니다. 소제목·인용·길이·정해진 단어 등 품질을 다시 강제 심사하지 않습니다. 실제 대상·보호 대상·원문 범위·동시 수정·저장 및 되돌리기 안전성은 유지합니다.
+- 선택한 작업 전체(동반 사이드 프롬프트 포함)를 저장 전에 작성하고 준비합니다. 일부 결과만 저장하는 의도적 부분 성공을 없애며, 사용자가 직접 선택에서 제외한 항목은 실패가 아닙니다. 범위를 몰래 첫 구간으로 축소하지 않습니다. 실제 저장 실패는 원상복구를 시도하고 복원이 확인되지 않으면 사실대로 안내합니다. ST 서버의 다중 파일·채팅 메타데이터 쓰기는 원자적 트랜잭션이 아닙니다.
+- 실패한 AI 응답을 저장·재사용·보류·재처리하지 않습니다. 기존 응답 복구 UI·검증 탈락 목록·JSON 편집·부분 성공 경로를 제거합니다. 실패 사유와 새 수집 제안만 표시하며 자동 추가 AI 호출을 만들지 않습니다. 과거 응답이 다음 수집이나 정비소를 차단하지 않게 합니다. 기존 성공한 기억·채팅 원문·독립적인 되돌리기 저널·실제 저장 확인은 보존합니다.
+- 확장 내 한국어 안내는 존댓말을 사용합니다. README/공개 Notion 안내는 잘못된 부분 저장·보류·응답 복구 문구만 국소 정정합니다. 새 설정·상시 감시·옵저버·폴링·타이머를 추가하지 않습니다. 전체 본문 수정은 토큰과 내용 누락 위험이 있으므로 프롬프트에서 원문 보존을 분명히 요청합니다.
+
+기준 커밋: 0692add1fd57e5822c92c5aa37f7eb0f0329bb44. 이 섹션은 확정 구현 기준이며, 구현 완료 여부는 테스트와 실제 반영 결과로 구분합니다.
+
+구현 검증: Node 22 전체 998/998 통과, Bun 1.4.5 배포 빌드 및 JS 구문 검사 통과. 실패 응답·이전 보류 데이터 무시/정리, 전체 준비 후 저장, 기존 파일 보상 복원, 새 파일 링크 실패 및 동시 수정·Hide 검증을 포함합니다. 일반 수집은 선택 전체를 한 번에 작성하며 컨텍스트 한도 초과 시 호출 전에 실패를 안내합니다. 별도의 명시적 /stmb-catchup interval 명령은 사용자가 정한 구간마다 독립 수집하는 기존 계약을 유지합니다. 열린 채팅의 이전 응답 파일은 기존 진입/수집 경로에서 최선 노력으로 정리하고 저장된 기억 및 되돌리기 저널은 삭제하지 않습니다. 실제 설치 PC/모바일 및 라이브 AI 검증은 미실시입니다. 서버 장애로 신규 파일 삭제·링크 또는 채팅 영수증 확인이 불가능하면 성공으로 표시하지 않으며 실제 저장 파일이 남을 수 있습니다. 롤백: 기준 커밋 0692add.
+
 ## 2026-12-04 — Standalone Side Prompt selection and shared progress
 
 Separate one-time standalone execution from the persistent per-character collection checkbox. A standalone run lists prompts with a configured destination (or permitted dedicated-book creation), including unchecked prompts; select only this run's items, initially unchecked unless a slash command explicitly names them. Never modify the persistent check or tracker interval from this selection. Manual full/range memory collection retains checked follow-ups without a tracker interval; checked interval-based trackers retain their independent existing schedule, and regular automatic memory collection does not trigger interactive follow-ups. The mini menu, Sloth home and Side Prompt settings use one selection dialog; after confirmed source verification, dismiss only the owning settings dialog and reuse shared mini-menu/chat-top-bar progress/cancel, then show the existing reviewed draft/translation/edit/save popup. Preserve source identity, destination and branch guards, independent side-only roles, and unchanged collection coverage/Hide. Selection labels use ordinary checkboxes without checked-text strike-through or dimming. No new observer, polling, timer, global listener, runtime setting or extra AI request. Updated relevant README passages and 11 non-English locales; old inline execution illustration omitted. Node 22: 1014/1014 tests; Bun 1.4.5 build and JS syntax passed. Isolated Chrome 153 computed-style/overflow fixture passed at constrained popup widths 210/320/390/768px, including a conflicting checked-label theme rule. Installed mobile/PC and live model verification remain separate. Rollback: ea50b8e0f43130049667be66eda251d93f363ece.

@@ -180,34 +180,19 @@ test('a draft with overlapping message ownership gets one corrective request, pr
     assert.equal(attempts,1);
 });
 
-test('a usable single Scene keeps its keywords locally after recovering from an overlong draft', async () => {
-    const draftStart = source.indexOf('async function requestValidatedDraft(');
-    const draftEnd = source.indexOf('\nasync function windowEvidence(', draftStart);
-    const sceneStart = source.indexOf('async function composeSlothScene(');
-    const sceneEnd = source.indexOf('\nconst SCENE_LIST_SCHEMA', sceneStart);
-    const makeDraft = prose => ({title: 'The letter', keywords: ['bell', 'gate', 'letter', 'palm', 'answer'],
-        content: `**Timeline**: Unknown\n\n**Scene**\n${prose}\n\n**Result**\nShe gave him the letter.`});
-    const corrected = {...makeDraft('She handed him the letter and kept her palm against his shoulder.'),
-        keywords:[' bell ', 'Bell', 'the letter tucked underneath the faded green ribbon']};
-    const requests = [];
-    const compose = vm.runInNewContext(source.slice(draftStart, draftEnd) + '\n' + source.slice(sceneStart, sceneEnd) + '\ncomposeSlothScene', {
-        SLOTH_SCENE_OUTPUT_CONTRACT: 'Required shape', getActiveSlothSummaryPreset: () => ({text: 'Writing guidance'}),
-        oai_settings:{},
-        withFullSlothSource: async (messages,_prompt,_settings,_profile,run) => run(messages.map(message => message.mes).join('\n')),
-        validateSlothSceneResponse, SCENE_KEYWORD_GUIDANCE: 'Writing guidance for keywords',
-        requester: () => async prompt => {
-            requests.push(prompt);
-            return requests.length === 1 ? makeDraft('word '.repeat(651)) : corrected;
-        },
+test('a readable long Scene is returned for review without an automatic retry', async () => {
+    const sceneStart=source.indexOf('async function composeSlothScene('),sceneEnd=source.indexOf('\nconst SCENE_LIST_SCHEMA',sceneStart);
+    const content='**Timeline**: Unknown\n\n**Scene**\n'+'word '.repeat(651)+'\n\n**Result**\nShe gave him the letter.';
+    const requests=[];
+    const compose=vm.runInNewContext(source.slice(sceneStart,sceneEnd)+'\ncomposeSlothScene',{
+        SLOTH_SCENE_OUTPUT_CONTRACT:'Required shape',getActiveSlothSummaryPreset:()=>({text:'Writing guidance'}),oai_settings:{},
+        SCENE_KEYWORD_GUIDANCE:'Keywords',compact:JSON.stringify,
+        requester:()=>async prompt=>{requests.push(prompt);return {content,keywords:['bell','gate']};},
     });
-    const event = {id: 'test', messageIds: [2], segments: [[2, 2]], title: 'The letter', result: 'She handed it over.'};
-    const messages = [{id: 1, mes: 'Outside the approved range'}, {id: 2, mes: 'Her palm stayed on his shoulder.'}];
-    const result = await compose({event, messages});
-    assert.equal(result.content, corrected.content);
-    assert.deepEqual(result.keywords, ['bell', 'the letter tucked underneath the faded green ribbon']);
-    assert.equal(requests.length, 2);
-    assert.match(requests[1], /Her palm stayed on his shoulder\.[\s\S]*about 400 words[\s\S]*final physical state/);
-    assert.doesNotMatch(requests[1], /Outside the approved range/);
+    const event={id:'test',messageIds:[2],segments:[[2,2]],title:'The letter',result:'She handed it over.'};
+    const result=await compose({event,messages:[{id:1,mes:'Outside the approved range'},{id:2,mes:'Her palm stayed on his shoulder.'}]});
+    assert.equal(result.content,content);assert.deepEqual(Array.from(result.keywords),['bell','gate']);
+    assert.equal(requests.length,1);assert.doesNotMatch(requests[0],/Outside the approved range/);
 });
 
 test('long source falls back only for a provider input-capacity error', async () => {

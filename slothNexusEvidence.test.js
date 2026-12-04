@@ -61,14 +61,11 @@ test('new sensitive failures remain pending independently and legacy drafts reta
     const legacy=filter(raw,{messages,nexus});
     assert.equal(legacy.edits.length,3);
 });
-test('evidence policy is stored before parsing and follows whole and partial recovery',()=>{
+test('live collection does not retain or replay failed AI responses',()=>{
     const text=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
-    assert.match(text,/rememberPaidSlothDraft\(ref,draftBinding,raw,\{\s*\.\.\.\(partialReplay\?[\s\S]*?evidencePolicyVersion:6,nexusEditContract:'core-continuity-lt'\}/);
-    assert.doesNotMatch(text,/strictNexusEvidence:!manualApproval/);
-    assert.match(text,/evidencePolicyVersion:6/);
-    assert.match(text,/rememberPaidSlothDraft\(ref,draftBinding,rawDraft,\{[\s\S]*?evidencePolicyVersion:6/);
-    assert.match(text,/originalRaw:previousDraft\.originalRaw\?\?previousDraft\.raw/);
-    assert.match(text,/originalRaw:activeDraft\.originalRaw\?\?activeDraft\.raw/);
+    assert.doesNotMatch(text,/rememberPaidSlothDraft|choosePaidSlothDraft|refreshSlothPaidDraft/);
+    assert.match(text,/await composeWholeSlothCollection/);
+    assert.match(text,/await discardLegacySlothResponse\(ref\)/);
 });
 
 test('v2 preserves structural evidence checks while deferring model-tagged LT sensitivity; v1 replay is unchanged',()=>{

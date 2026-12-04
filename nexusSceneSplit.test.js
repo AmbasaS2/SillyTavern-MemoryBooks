@@ -104,9 +104,8 @@ test('missing, repeated, stolen, cross-AU or invented sources cannot be split',(
         {parts:[raw.parts[0],{...raw.parts[1],segments:[[36,38]]}]},
         {parts:[raw.parts[0],{...raw.parts[1],segments:[[31,38]]}]},
         {parts:[raw.parts[0],{...raw.parts[1],segments:[[35,39]]}]},
-        {parts:[{...raw.parts[0],evidence:[{messageId:36,quote:'We met the friend at a cafe after lunch.'}]},raw.parts[1]]},
-        {parts:[{...raw.parts[0],evidence:[{messageId:30,quote:'This never happened in chat.'}]},raw.parts[1]]},
     ])assert.throws(()=>validateNexusSceneSplitProposal(plan,bad,messages));
+    assert.equal(validateNexusSceneSplitProposal(plan,{parts:raw.parts.map(p=>({...p,evidence:[]}))},messages).parts.length,2);
     assert.throws(()=>inspectNexusSceneSplit(book(),['wrong-AU']),/another chat/);
     const hidden=messages.filter(m=>m.id!==37);
     assert.throws(()=>validateNexusSceneSplitProposal(plan,raw,hidden),/hidden or absent/);

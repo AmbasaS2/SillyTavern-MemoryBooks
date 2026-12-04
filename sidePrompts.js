@@ -1714,7 +1714,7 @@ export async function proposeReviewedNpcRecords(preset,destination,source,profil
         const raw=await runSidePromptAttempt({taskLabel:'SidePrompts:npcRecords',finalPrompt:buildSlothNpcPrompt({records,source,fromLorebook}),
             conn:resolveSidePromptConnection(profile),runEpoch:task.epoch,signal,onRequestMetric});
         return readSlothNpcChanges(raw,{records,source}).map(change=>({
-            label:change.name,text:change.text,keywords:normalizeSlothSideKeywords(change.keywords.length?change.keywords:[change.name]),
+            label:change.name,text:change.text,keywords:normalizeSlothSideKeywords(change.keywords.length?change.keywords:(change.uid!==null?destination.original.entries[change.uid]?.key??[]:[])),
             evidence:change.evidence,
             target:change.uid===null?null:destination.original.entries[change.uid],
             stage:(book,content,keywords)=>stageSlothNpcChange(book,change,{ref,storyKey,
@@ -1791,6 +1791,7 @@ export async function proposeReviewedSidePrompt(preset, lorebookName, original, 
             throw new Error('The Side Prompt returned empty content.');
         }
         if (text.trim() === SLOTH_NO_SIDE_DETAILS || (preset.builtin && text.trim() === prior.trim())) return null;
+        if(recallMode==='keyword'&&target&&Array.isArray(target.key))keywords=normalizeSlothSideKeywords([...target.key,...keywords]);
         const title = getUnifiedSidePromptTitle(tpl);
         return {
             text,keywords,target,
