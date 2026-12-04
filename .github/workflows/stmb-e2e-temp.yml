@@ -1,0 +1,31 @@
+name: Sloth E2E fix verification
+on:
+  push:
+    branches: [fix/20261204-real-host-swipe-defaults]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: |
+          base64 -d .stmb-e2e-patch.b64 | gzip -d > /tmp/stmb-e2e.patch
+          echo 'd450cddbde8b0c969169b0def6cc6eb3c1b876268dcbc5733ce65e62ef31f1ce  /tmp/stmb-e2e.patch' | sha256sum -c -
+          git apply --check /tmp/stmb-e2e.patch
+          git apply /tmp/stmb-e2e.patch
+          bun install --frozen-lockfile --ignore-scripts
+          bun run build
+          node --check index.build.js
+          node --test
+          git diff --check
+          git rm .stmb-e2e-patch.b64 .github/workflows/stmb-e2e-temp.yml
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Verify real-host swipe normalization regression and build'
+          git push origin HEAD:fix/20261204-real-host-swipe-defaults
