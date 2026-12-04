@@ -35,12 +35,16 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
 function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
     failUpload=false,failRead=false,legacyDraft=false,invalidUid=false,cancelRange=false,hideAfter=true,keepRecent=0,
     oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,truncated=false,noComplete=false,
-    failBook='',sideFailure=false,sideEnabled=false,signalController=null,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,sideTargetFailure=false,summaryReviewResponse=null,missingReviewProfile=false,olderMode="vector",recallModes=null,initialScenes=null,realSide=false,cancelReview=false,editDuringReview=false,undoEnabled=false,nexusOnly=false}={}) {
+    failBook='',sideFailure=false,sideEnabled=false,signalController=null,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,sideTargetFailure=false,summaryReviewResponse=null,missingReviewProfile=false,olderMode="vector",recallModes=null,initialScenes=null,realSide=false,legacySwipeDefaults=false,externalSwipeEdit=false,cancelReview=false,editDuringReview=false,undoEnabled=false,nexusOnly=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
     const chat=Array.from({length:initial?15:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
     if(extraHidden)chat.push({name:'A',mes:'Previously hidden message',is_system:true});
     let diskChat=clone(chat),diskMarkers={},metadataWrites=0,bookWrites=0,fileWrites=0;
+    if(legacySwipeDefaults){
+        for(const message of chat){message.swipes=[message.mes];message.swipe_id=0;message.swipe_info=[{extra:{}}];}
+        if(externalSwipeEdit)diskChat[0].swipes=['An externally changed alternative.'];
+    }
     const files=new Map(),fileName=slothRecoveryFileName(key,sha256);
     const recoveryRecord=()=>files.has(fileName)?JSON.parse(files.get(fileName)).record:null;
     const books={N:{entries:{1:{uid:1,comment:'LT 01 | The gate',content:'The gate was open.'},
@@ -531,4 +535,13 @@ test('live summary review accepts body aliases and identical duplicates, preserv
     const saved=Object.values(h.books.M.entries)[0];
     assert.match(saved.content,/2026\/12\/04/);assert.match(saved.content,/The letter was delivered to A/);
     assert.match(saved.content,/The letter arrived/);assert.deepEqual(saved.key,['letter']);
+});
+
+test('host-generated default swipes on legacy stored messages are not external edits',async()=>{
+    const h=harness({legacySwipeDefaults:true});
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,true);assert.equal(h.calls,1);
+    const conflict=harness({legacySwipeDefaults:true,externalSwipeEdit:true});
+    const blocked=await conflict.run({presentResult:true});
+    assert.equal(blocked.saved,false);assert.equal(conflict.calls,0);assert.equal(conflict.bookWrites,0);
 });
