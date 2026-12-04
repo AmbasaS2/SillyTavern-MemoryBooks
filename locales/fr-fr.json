@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_SlothRunDiscardTitle": "Annuler la collecte de mémoires ?",
+    "STMemoryBooks_SlothRunDiscardBody": "Les mémoires et les modifications des Side Prompts de cette collecte ne seront pas enregistrées.",
+    "STMemoryBooks_SlothRunDiscardHide": "La conversation originale restera inchangée. Aucun message ne sera masqué.",
+    "STMemoryBooks_SlothRunContinueReview": "Continuer la vérification",
+    "STMemoryBooks_SlothRunReviewTitle": "Vérifier les mémoires collectées",
+    "STMemoryBooks_SlothRunReviewPending": "Prêt à enregistrer",
+    "STMemoryBooks_SlothRunReviewHelp": "Rien n’a encore été enregistré. Les traductions servent uniquement à la prévisualisation ; le texte original est enregistré. Annuler abandonne cette collecte.",
+    "STMemoryBooks_SlothRunProposedRange": "Plages à enregistrer",
     "STMemoryBooks_SlothSavedWithoutKeywords": "Les mémoires sans mots-clés ont aussi été enregistrées. La recherche par mots-clés pourrait ne pas les rappeler.",
     "STMemoryBooks_SlothFailurePrepare": "Préparation",
     "STMemoryBooks_SlothFailureResponse": "Réponse de l’IA",

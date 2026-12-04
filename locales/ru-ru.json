@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_SlothRunDiscardTitle": "Отменить сбор воспоминаний?",
+    "STMemoryBooks_SlothRunDiscardBody": "Воспоминания и изменения Side Prompts из этого сбора не будут сохранены.",
+    "STMemoryBooks_SlothRunDiscardHide": "Исходный чат останется без изменений. Сообщения не будут скрыты.",
+    "STMemoryBooks_SlothRunContinueReview": "Продолжить просмотр",
+    "STMemoryBooks_SlothRunReviewTitle": "Проверить собранные воспоминания",
+    "STMemoryBooks_SlothRunReviewPending": "Готово к сохранению",
+    "STMemoryBooks_SlothRunReviewHelp": "Данные ещё не сохранены. Перевод предназначен для просмотра; сохраняется исходный текст. Отмена отменяет этот сбор.",
+    "STMemoryBooks_SlothRunProposedRange": "Диапазоны для сохранения",
     "STMemoryBooks_SlothSavedWithoutKeywords": "Воспоминания без ключевых слов также сохранены. Поиск по ключевым словам может их не вызвать.",
     "STMemoryBooks_SlothFailurePrepare": "Подготовка",
     "STMemoryBooks_SlothFailureResponse": "Обработка ответа ИИ",

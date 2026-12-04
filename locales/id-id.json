@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_SlothRunDiscardTitle": "Batalkan pengumpulan memori?",
+    "STMemoryBooks_SlothRunDiscardBody": "Memori dan perubahan Side Prompt dari pengumpulan ini tidak akan disimpan.",
+    "STMemoryBooks_SlothRunDiscardHide": "Chat asli tidak akan berubah. Tidak ada pesan yang disembunyikan.",
+    "STMemoryBooks_SlothRunContinueReview": "Lanjutkan peninjauan",
+    "STMemoryBooks_SlothRunReviewTitle": "Tinjau memori yang dikumpulkan",
+    "STMemoryBooks_SlothRunReviewPending": "Siap disimpan",
+    "STMemoryBooks_SlothRunReviewHelp": "Belum disimpan. Terjemahan hanya pratinjau; teks asli yang disimpan. Pembatalan membuang hasil pengumpulan ini.",
+    "STMemoryBooks_SlothRunProposedRange": "Rentang yang akan disimpan",
     "STMemoryBooks_SlothSavedWithoutKeywords": "Memori tanpa kata kunci tetap disimpan. Memori tersebut mungkin tidak dapat dipanggil melalui pencarian kata kunci.",
     "STMemoryBooks_SlothFailurePrepare": "Persiapan",
     "STMemoryBooks_SlothFailureResponse": "Pemrosesan respons AI",

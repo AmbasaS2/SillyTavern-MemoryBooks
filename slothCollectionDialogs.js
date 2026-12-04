@@ -255,12 +255,34 @@ export function renderSlothRecoveryIssues(issues) {
     return '<details><summary>'+html(tr('SlothRecoveryIssueTitle','Validation details'))+' ('+html(String(issues.length))+')</summary><ul>'+rows+'</ul></details>';
 }
 
-export async function showSlothCollectionResult(result) {
+// Keep the review popup and its translation session alive if the user
+// backs out of cancellation. Never await nested UI in the host close hook:
+// Popup.complete keeps mutable result state until that hook returns.
+export async function confirmSlothCollectionDiscard(signal) {
+    if(signal?.aborted)return true;
+    const root=document.createElement('div');
+    root.className='stmb-sloth-review stmb-sloth-confirm-review stmb-collection-discard';
+    root.innerHTML=heading(label('DiscardTitle','Cancel memory collection?'),'circle-question')+
+        '<p>'+html(label('DiscardBody','The memories and Side Prompt changes from this collection will not be saved.'))+'</p>'+
+        '<p>'+html(label('DiscardHide','The original chat will remain unchanged. No messages will be hidden.'))+'</p>';
+    const confirmation=markStmbPopup(new Popup(root,POPUP_TYPE.CONFIRM,'',{
+        wide:false,allowVerticalScrolling:true,
+        okButton:tr('SlothCancelCollection','Cancel memory collection'),
+        cancelButton:label('ContinueReview','Continue reviewing'),
+        defaultResult:POPUP_RESULT.NEGATIVE,
+    }));
+    const close=()=>{void confirmation.completeCancelled();};
+    signal?.addEventListener('abort',close,{once:true});
+    try{return await confirmation.show()===POPUP_RESULT.AFFIRMATIVE||!!signal?.aborted;}
+    finally{signal?.removeEventListener('abort',close);}
+}
+
+export async function showSlothCollectionResult(result, { review = false, signal, show = popup => popup.show() } = {}) {
     const { status, message, scenes = [], reused = 0, nexusChanges = [], savedRanges = [],
         remainingRanges = [], remainingCount = 0, remainingInRange = remainingCount, hiddenMessages, hiddenRanges = [], hideAfter, elapsed,
-        skippedScenes = 0, skippedNexusEdits = 0, undoId = '', canRetry = false } = result;
-    const title = label('Result', 'Collection result');
-    const statusText = ({
+        skippedScenes = 0, skippedNexusEdits = 0, undoId = '', canRetry = false, sideCount = 0 } = result;
+    const title = review ? label('ReviewTitle', 'Review collected memories') : label('Result', 'Collection result');
+    const statusText = review ? label('ReviewPending', 'Ready to save') : ({
         saved: label('SavedToBooks', 'Saved to lorebooks'),
         recovered: tr('SlothStatsRecovered', 'Recovered'),
         partial: label('Partial', 'Partially completed'),
@@ -271,48 +293,71 @@ export async function showSlothCollectionResult(result) {
         uncertain: tr('SlothStatsUncertain', 'Save unverified'),
         blocked: tr('SlothStatsBlocked', 'Blocked before sending'),
     })[status];
-    const sceneRows = scenes.map(entry => '<details><summary><span>' + html(entry.comment) + '</span>' +
+    const sceneRows = scenes.map(entry => '<details data-stmb-workshop-translation-group><summary><span data-stmb-workshop-translate>' + html(entry.comment) + '</span>' +
         (entry.STMB_sourceRanges?.length ? '<small>' + html(ranges(entry.STMB_sourceRanges)) + '</small>' : '') +
-        '</summary><pre>' + html(entry.content) + '</pre></details>').join('');
-    const nexusRows = nexusChanges.map(change => '<details><summary>' + html(change.title) + '</summary>' +
-        (change.before ? '<h4>' + html(tr('SlothHealthReviewBefore', 'Before')) + '</h4><pre>' + html(change.before) + '</pre>' : '') +
-        '<h4>' + html(tr('SlothHealthReviewAfter', 'After')) + '</h4><pre>' + html(change.after) + '</pre></details>').join('');
+        '</summary><pre data-stmb-workshop-translate>' + html(entry.content) + '</pre></details>').join('');
+    const nexusRows = nexusChanges.map(change => '<details data-stmb-workshop-translation-group><summary><span data-stmb-workshop-translate>' + html(change.title) + '</span></summary>' +
+        (change.before ? '<h4>' + html(tr('SlothHealthReviewBefore', 'Before')) + '</h4><pre data-stmb-workshop-translate>' + html(change.before) + '</pre>' : '') +
+        '<h4>' + html(tr('SlothHealthReviewAfter', 'After')) + '</h4><pre data-stmb-workshop-translate>' + html(change.after) + '</pre></details>').join('');
     const metric = (text, count) => '<div><small>' + html(text) + '</small><strong>' + html(number(count)) + '</strong></div>';
     const complete = hiddenMessages !== undefined;
     const root = document.createElement('div');
     root.className = 'stmb-sloth-review stmb-mini-input stmb-collection-result';
     root.innerHTML = heading(title, 'book') + '<div class="stmb-collection-result-state" data-status="' + html(status) + '"><strong>' +
-        icon(['saved', 'recovered'].includes(status) ? 'circle-check' : ['empty', 'cancelled'].includes(status) ? 'circle-info' : 'triangle-exclamation') +
-        html(statusText) + '</strong>' + (message ? '<p>' + html(message) + '</p>' : '') + '</div>' +
-        (complete || status === 'empty' ? '<div class="stmb-collection-metrics">' +
+        icon(review ? 'circle-info' : ['saved', 'recovered'].includes(status) ? 'circle-check' : ['empty', 'cancelled'].includes(status) ? 'circle-info' : 'triangle-exclamation') +
+        html(statusText) + '</strong>' + (review ? '<p>' + html(label('ReviewHelp', 'Nothing has been saved yet. Translations are previews; the original text is saved. Cancel to discard this collection.')) + '</p>' : message ? '<p>' + html(message) + '</p>' : '') + '</div>' +
+        (review || complete || status === 'empty' ? '<div class="stmb-collection-metrics">' +
             metric(label('Scenes', 'New Scenes'), scenes.length) + metric(label('NexusChanges', 'Nexus changes'), nexusChanges.length) +
             metric(label('RemainingMetric', 'Remaining in range'), remainingInRange) + '</div>' : '') +
         (sceneRows ? '<section><h4>' + html(label('SavedScenes', 'New memories')) + '</h4>' + sceneRows + '</section>' : '') +
         (reused ? '<small>' + html(label('Reused', '{{count}} already saved Scenes reused.').replace('{{count}}', number(reused))) + '</small>' : '') +
-        (nexusRows ? '<details><summary>' + html(label('NexusChanges', 'Nexus changes')) + '</summary>' + nexusRows + '</details>' : '') +
-        summary((complete ? pair(label('SavedRange', 'Saved ranges'), ranges(savedRanges)) : '') +
+        (nexusRows ? '<section><h4>' + html(label('NexusChanges', 'Nexus changes')) + '</h4>' + nexusRows + '</section>' : '') +
+        summary((review ? pair(label('ProposedRange', 'Ranges to save'), ranges(savedRanges)) : complete ? pair(label('SavedRange', 'Saved ranges'), ranges(savedRanges)) : '') +
             (hiddenMessages === undefined ? '' : pair(label('Hide', 'Hide'),
-                !hideAfter ? label('HideOff', 'Off') : hiddenMessages === null
+                !hideAfter ? label('HideOff', 'Off') : review ? number(hiddenMessages) + ' · ' + ranges(hiddenRanges) : hiddenMessages === null
                     ? tr('SlothStatsNotVerified', 'Not verified') : tr('SlothCollectionHiddenCount', 'Hidden: {{count}} messages')
-                        .replace('{{count}}', number(hiddenMessages)) + (hiddenRanges.length ? ' · ' + ranges(hiddenRanges) : ''))) +
+                        .replace('{{count}}', number(hiddenMessages)) + (!review && hiddenRanges.length ? ' · ' + ranges(hiddenRanges) : ''))) +
             (remainingCount || hiddenMessages !== undefined
                 ? pair(label('Remaining', 'Messages left ({{count}})').replace('{{count}}', number(remainingCount)), ranges(remainingRanges)) : '') +
-            pair(tr('SlothStatsElapsed', 'Total elapsed time'), Math.round(elapsed / 1000).toLocaleString() + ' s')) +
+            (review && sideCount ? pair(tr('SlothSidePromptAction', 'Run Side Prompts'), number(sideCount)) : '') +
+            (!review ? pair(tr('SlothStatsElapsed', 'Total elapsed time'), Math.round(elapsed / 1000).toLocaleString() + ' s') : '')) +
         (skippedScenes ? '<small>' + html(tr('SlothCollectionSkippedScenes', '{{count}} planned memories were incomplete and were skipped.')
             .replace('{{count}}', number(skippedScenes))) + '</small>' : '') +
         (skippedNexusEdits ? '<small>' + html(tr('SlothCollectionSkippedNexus', 'Skipped {{count}} Nexus changes that could not be verified.')
             .replace('{{count}}', number(skippedNexusEdits))) + '</small>' : '') +
-        '<div class="stmb-collection-result-actions"><button type="button" class="menu_button" data-stmb-run-result="2">' +
+        (review ? '' : '<div class="stmb-collection-result-actions"><button type="button" class="menu_button" data-stmb-run-result="2">' +
         icon('chart-column') + '<span>' + html(tr('SlothStatsTitle', 'Collection statistics')) + '</span></button>' +
         (undoId ? '<button type="button" class="menu_button" data-stmb-run-result="3">' +
-            icon('rotate-left') + '<span>' + html(label('Undo', 'Undo this collection')) + '</span></button>' : '') + '</div>';
-    const popup = markStmbPopup(new Popup(root, POPUP_TYPE.TEXT, '', {
-        wide: false, allowVerticalScrolling: true, okButton: tr('Confirm', 'OK'),
-        customButtons: canRetry ? [{text: label('Retry', 'Retry the same request'), result: 5}] : [],
+            icon('rotate-left') + '<span>' + html(label('Undo', 'Undo this collection')) + '</span></button>' : '') + '</div>');
+    let confirming=false,discardConfirmed=false;
+    const popup = markStmbPopup(new Popup(root, review ? POPUP_TYPE.CONFIRM : POPUP_TYPE.TEXT, '', {
+        wide: false, allowVerticalScrolling: true, okButton: review ? tr('Save', 'Save') : tr('Confirm', 'OK'),
+        ...(review ? {
+            cancelButton:tr('Cancel','Cancel'),
+            onClosing:({result})=>{
+                if(signal?.aborted||discardConfirmed)return true;
+                if(confirming)return false;
+                if(result===POPUP_RESULT.AFFIRMATIVE)return true;
+                confirming=true;
+                void (async()=>{
+                    try{
+                        const discard=await confirmSlothCollectionDiscard(signal);
+                        if(discard||signal?.aborted){
+                            discardConfirmed=true;
+                            if(popup.dlg.open)await popup.completeCancelled();
+                        }
+                    }catch(error){console.warn('🦥 STMemoryBooks','Could not confirm collection cancellation.',error);}
+                    finally{confirming=false;}
+                })();
+                return false;
+            },
+        } : {}),
+        customButtons: !review && canRetry ? [{text: label('Retry', 'Retry the same request'), result: 5}] : [],
     }));
     popup.dlg.classList.add('stmb-mini-collection-popup', 'stmb-collection-result-popup');
     for (const button of root.querySelectorAll('[data-stmb-run-result]')) {
         button.addEventListener('click', () => void popup.complete(Number(button.dataset.stmbRunResult)));
     }
-    return ({2: 'stats', 3: 'undo', 5: 'retry'})[await popup.show()];
+    const answer = await show(popup);
+    return review ? answer === POPUP_RESULT.AFFIRMATIVE ? 'save' : 'cancel' : ({2: 'stats', 3: 'undo', 5: 'retry'})[answer];
 }

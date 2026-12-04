@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_SlothRunDiscardTitle": "要取消记忆收集吗？",
+    "STMemoryBooks_SlothRunDiscardBody": "本次生成的记忆和侧边提示词更改将不会保存。",
+    "STMemoryBooks_SlothRunDiscardHide": "原始聊天将保持不变，不会隐藏消息。",
+    "STMemoryBooks_SlothRunContinueReview": "继续确认",
+    "STMemoryBooks_SlothRunReviewTitle": "确认收集内容",
+    "STMemoryBooks_SlothRunReviewPending": "保存前确认",
+    "STMemoryBooks_SlothRunReviewHelp": "尚未保存。译文仅供预览，保存的是原文。取消将放弃本次收集结果。",
+    "STMemoryBooks_SlothRunProposedRange": "计划保存的范围",
     "STMemoryBooks_SlothSavedWithoutKeywords": "没有检索关键词的记忆也已保存，可能无法通过关键词召回。",
     "STMemoryBooks_SlothFailurePrepare": "收集准备",
     "STMemoryBooks_SlothFailureResponse": "AI 响应处理",

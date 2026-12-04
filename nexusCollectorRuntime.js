@@ -2621,7 +2621,7 @@ export async function reopenSlothCollectionResult() {
     const key=getStmbChatKey();
     if(!getSlothRecentCollectionResult(key)||collectorBusy)return;
     const result=recentSlothCollectionResult.result;
-    const action=await showSlothCollectionResult(result);
+    const action=await showSlothCollectionResult(result,{show:popup=>showWorkshopPopup(popup)});
     if(key!==getStmbChatKey())return;
     if(action==='stats')await showSlothCollectionStats();
     if(action==='undo')await runSlothUndoLatest({expectedId:result.undoId});
@@ -2689,7 +2689,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
     collectorBusy=true;
     let progressChatKey = '';
     let attemptedAuto=null,attemptedRef=null;
-    let completion=null, reportedFailure=null, progressDialog=null, retryInputs=null;
+    let completion=null, reportedFailure=null, progressDialog=null, retryInputs=null, collectionTranslationCache=null;
     const closeProgress = async () => {
         const dialog = progressDialog;
         progressDialog = null;
@@ -3043,6 +3043,26 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             if(presentResult)completion={status:'empty',message:t('No new details to save.','STMemoryBooks_SlothSideNoDetails'),...coverageSummary()};
             return {saved:false,reason:'no-complete-events-or-deltas'};
         }
+        // Manual UI collection approves the whole prepared operation. Neither
+        // preview nor translation writes a book, receipt, undo record or Hide.
+        if(presentResult&&!automatic&&!batch&&(savedEntries.length||nexusChanges.length||reusedScenes)){
+            collectionTranslationCache=createSlothWorkshopTranslationCache();
+            await closeProgress();
+            showProgress('Review collected memories','STMemoryBooks_SlothRunReviewTitle');
+            const decision=await showSlothCollectionResult({
+                status:'review',scenes:savedEntries,reused:reusedScenes,nexusChanges,sideCount:sidePromptsSaved,
+                hideAfter,hiddenMessages:approval.hideRanges.reduce((n,[a,b])=>n+b-a+1,0),
+                hiddenRanges:approval.hideRanges,...coverageSummary(),
+            },{
+                review:true,signal,show:popup=>showWorkshopPopup(popup,{ref,signal,translationCache:collectionTranslationCache,
+                    verifyOrigin:()=>{checkBeforeSave();verifySide();}}),
+            });
+            if(decision!=='save'){
+                runMetric.status='cancelled';
+                return {saved:false,reason:'review-cancelled'};
+            }
+            checkBeforeSave();
+        }
         failurePhase='stage';
         verifySide();
         await readReviewedChat(ref,sourceIds,fingerprint,{...fingerprintOptions,requireCurrentChat:true,verifyStored: stored => {
@@ -3201,12 +3221,15 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             if(completion&&progressChatKey===getStmbChatKey()){
                 const displayed={...completion,elapsed:Date.now()-collectionStartedAt};
                 if(displayed.status==='saved')recentSlothCollectionResult={chatKey:progressChatKey,result:displayed};
-                resultAction=await showSlothCollectionResult(displayed);
+                resultAction=await showSlothCollectionResult(displayed,displayed.status==='saved'?{
+                    show:popup=>showWorkshopPopup(popup,{translationCache:collectionTranslationCache??undefined}),
+                }:undefined);
                 resultWasShown=true;
             }
         } catch(error) {
             console.warn('🦥 STMemoryBooks','Could not display the collection result.',error);
         } finally {
+            collectionTranslationCache?.clear();
             collectorBusy=false;
         }
         if(reportedFailure&&!resultWasShown)throw reportedFailure.error;

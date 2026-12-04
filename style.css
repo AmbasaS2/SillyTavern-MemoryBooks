@@ -2512,6 +2512,8 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
     overflow-wrap:anywhere;
 }
 .popup.stmb-popup .stmb-collection-result pre { margin:0 0 10px; }
+.popup.stmb-popup .stmb-collection-result .stmb-workshop-translated-inline { display:inline; font:inherit; white-space:normal; overflow-wrap:anywhere; }
+.popup.stmb-popup .stmb-collection-result .stmb-workshop-translate-button { max-width:100%; margin-block:4px 8px; }
 .popup.stmb-popup.stmb-collection-result-popup { --stmb-dialog-width:540px; }
 .popup.stmb-popup :is(.stmb-collection-preflight,.stmb-collection-progress,.stmb-collection-result) {
     gap: 12px;
@@ -2688,6 +2690,9 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup:has(.stmb-sloth-long-review,.stmb-prompt-expanded) { --stmb-dialog-width:680px; }
 .popup.stmb-popup:has(.stmb-workshop-compact) { --stmb-dialog-width:500px; }
 .popup.stmb-popup:has(.stmb-sloth-confirm-review) { --stmb-dialog-width:420px; }
+.popup.stmb-popup .stmb-collection-discard { display:grid; gap:12px; text-align:start; }
+.popup.stmb-popup .stmb-collection-discard > p { margin:0; overflow-wrap:anywhere; }
+.popup.stmb-popup .stmb-collection-discard .stmb-collection-heading { margin:0; }
 .popup.stmb-popup.stmb-nexus-health-popup { --stmb-dialog-width:500px; }
 .popup.stmb-popup.stmb-collection-stats-popup { --stmb-dialog-width:520px; }
 .popup.stmb-popup.stmb-health-review-popup { --stmb-dialog-width:540px; }

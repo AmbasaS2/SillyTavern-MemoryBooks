@@ -35,7 +35,7 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
 function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
     failUpload=false,failRead=false,legacyDraft=false,invalidUid=false,cancelRange=false,hideAfter=true,keepRecent=0,
     oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,truncated=false,noComplete=false,
-    failBook='',sideFailure=false,sideEnabled=false,signalController=null,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,olderMode="vector",recallModes=null,initialScenes=null,realSide=false}={}) {
+    failBook='',sideFailure=false,sideEnabled=false,signalController=null,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,olderMode="vector",recallModes=null,initialScenes=null,realSide=false,cancelReview=false,editDuringReview=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
     const chat=Array.from({length:initial?15:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
@@ -49,7 +49,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
     let linked=!initial;
     let markers={},calls=0,dialogs=0;
     const confirmedRanges=[];
-    const logs=[],stats=[],prompts=[],results=[];
+    const logs=[],stats=[],prompts=[],results=[],reviews=[];
     const good={uid:1,content:'The gate was closed.'};
     const bad={uid:invalidUid?99:2,content:'The letter was received.'};
     const response={events:[row([0,1]),...(brokenScene?[row([2,99],'The second letter')]:openTail?[{complete:false,segments:[2,3],reason:'Unfinished'}]:[])],edits:[good,bad]};
@@ -150,7 +150,15 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
             return {oneTimeRequest};
         },
         slothSourceRanges,formatSlothException:error=>error.message,
-        showSlothCollectionResult:async result=>{
+        createSlothWorkshopTranslationCache:()=>({clear(){}}),
+        showSlothCollectionResult:async (result,options)=>{
+            if(options?.review){
+                assert.equal(bookWrites,0);assert.equal(metadataWrites,0);
+                assert.ok(chat.every(m=>!m.is_system||extraHidden));
+                reviews.push(clone(result));
+                if(editDuringReview)diskChat[0].mes='Changed during review.';
+                return cancelReview?'cancel':'save';
+            }
             if(failResultDialog)throw new Error('Synthetic result dialog failure');
             results.push(clone(result));
         },
@@ -196,7 +204,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         setSlothCollectionProgress:()=>{},t:s=>s,toastr:{info:s=>logs.push(s),warning:s=>logs.push(s),success:s=>logs.push(s)},console:{warn(){}},
     });
     const session=makeRun();
-    return {get linked(){return linked;},chat,books,logs,stats,confirmedRanges,prompts,results,run:(options={})=>makeRun()(options),runAutomatic:()=>makeRun()({automaticChatKey:key}),runSameSession:()=>session({}),allowUpload:()=>{failUpload=false;},
+    return {get linked(){return linked;},chat,books,logs,stats,confirmedRanges,prompts,results,reviews,run:(options={})=>makeRun()(options),runAutomatic:()=>makeRun()({automaticChatKey:key}),runSameSession:()=>session({}),allowUpload:()=>{failUpload=false;},
         get diskChat(){return diskChat;},get metadataWrites(){return metadataWrites;},get recoveryRecord(){return recoveryRecord();},
         get fileWrites(){return fileWrites;},get bookWrites(){return bookWrites;},get markers(){return markers;},get calls(){return calls;},get dialogs(){return dialogs;}};
 }
@@ -424,4 +432,35 @@ test('initial and mixed commits accept the same data with reordered object keys'
             await commitPreparedSlothBooks(states,{...common,loadFresh:async()=>disk});
         assert.equal(result.success,true);
     }
+});
+
+test('manual review displays original Scene and Nexus changes, then approves the entire operation',async()=>{
+    const h=harness();
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,true);assert.equal(h.calls,1);assert.equal(h.reviews.length,1);
+    assert.equal(h.reviews[0].scenes.length,1);
+    assert.equal(h.reviews[0].nexusChanges.length,2);
+    assert.equal(h.reviews[0].nexusChanges[0].before,'The gate was open.');
+    assert.equal(h.reviews[0].nexusChanges[0].after,'The gate was closed.');
+    assert.equal(h.results[0].status,'saved');
+});
+test('cancel at the manual preview discards everything, including initial books and approved Side Prompt drafts',async()=>{
+    for(const initial of [false,true]){
+        const h=harness({initial,sideEnabled:true,realSide:true,cancelReview:true});
+        const before=clone(h.books);
+        const result=await h.run({presentResult:true});
+        assert.equal(result.saved,false);assert.equal(result.reason,'review-cancelled');
+        assert.equal(h.reviews.length,1);assert.equal(h.reviews[0].sideCount,2);
+        assert.equal(h.calls,1);assert.equal(h.bookWrites,0);assert.equal(h.metadataWrites,0);
+        assert.equal(h.fileWrites,0);assert.deepEqual(h.books,before);
+        assert.ok(h.chat.every(m=>!m.is_system));assert.equal(h.stats[0].status,'cancelled');
+        assert.equal(h.results.length,0);
+    }
+});
+test('source changes while approving cannot write stale memories; automatic collection never opens review',async()=>{
+    const h=harness({editDuringReview:true});await h.run({presentResult:true});
+    assert.equal(h.reviews.length,1);assert.equal(h.bookWrites,0);assert.equal(h.metadataWrites,0);
+    assert.equal(h.results[0].status,'failed');
+    const auto=harness();assert.equal((await auto.runAutomatic()).saved,true);
+    assert.equal(auto.reviews.length,0);
 });

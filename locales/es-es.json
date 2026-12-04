@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_SlothRunDiscardTitle": "¿Cancelar la recopilación de memorias?",
+    "STMemoryBooks_SlothRunDiscardBody": "Las memorias y los cambios de Side Prompts de esta recopilación no se guardarán.",
+    "STMemoryBooks_SlothRunDiscardHide": "El chat original permanecerá sin cambios. No se ocultará ningún mensaje.",
+    "STMemoryBooks_SlothRunContinueReview": "Seguir revisando",
+    "STMemoryBooks_SlothRunReviewTitle": "Revisar memorias recopiladas",
+    "STMemoryBooks_SlothRunReviewPending": "Listo para guardar",
+    "STMemoryBooks_SlothRunReviewHelp": "Todavía no se ha guardado nada. Las traducciones son vistas previas; se guarda el texto original. Cancelar descarta esta recopilación.",
+    "STMemoryBooks_SlothRunProposedRange": "Rangos que se guardarán",
     "STMemoryBooks_SlothSavedWithoutKeywords": "También se guardaron las memorias sin palabras clave. Es posible que no se recuperen mediante palabras clave.",
     "STMemoryBooks_SlothFailurePrepare": "Preparación",
     "STMemoryBooks_SlothFailureResponse": "Respuesta de IA",

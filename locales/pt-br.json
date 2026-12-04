@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_SlothRunDiscardTitle": "Cancelar a coleta de memórias?",
+    "STMemoryBooks_SlothRunDiscardBody": "As memórias e as alterações dos Side Prompts desta coleta não serão salvas.",
+    "STMemoryBooks_SlothRunDiscardHide": "O chat original permanecerá inalterado. Nenhuma mensagem será ocultada.",
+    "STMemoryBooks_SlothRunContinueReview": "Continuar revisão",
+    "STMemoryBooks_SlothRunReviewTitle": "Revisar memórias coletadas",
+    "STMemoryBooks_SlothRunReviewPending": "Pronto para salvar",
+    "STMemoryBooks_SlothRunReviewHelp": "Ainda não foi salvo. As traduções são prévias; o texto original é salvo. Cancelar descarta esta coleta.",
+    "STMemoryBooks_SlothRunProposedRange": "Intervalos a salvar",
     "STMemoryBooks_SlothSavedWithoutKeywords": "As memórias sem palavras-chave também foram salvas. Elas podem não ser recuperadas por busca de palavras-chave.",
     "STMemoryBooks_SlothFailurePrepare": "Preparação",
     "STMemoryBooks_SlothFailureResponse": "Resposta da IA",

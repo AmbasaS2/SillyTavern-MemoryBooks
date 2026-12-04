@@ -211,6 +211,8 @@ Tap the collection icon next to the input to access five actions without opening
 
 *Collection result*
 
+In manual collection dialogs, review the new memories and Nexus changes before saving. **View translation / View original** provides a read-only preview. **Save** commits the whole prepared collection; **Cancel** discards it without saving or hiding messages. Automatic collection remains unchanged.
+
 - **Side Prompts:** run only the prompts you've configured, such as a diary or memorable quotes.<br />Select a chat message range (or a saved Scene, if available) → check the prompts to run → review and edit the drafts → save selected drafts!<br />**(View translation / View original lets you inspect a translated draft too!)**<br />The home screen, mini menu and Side Prompts settings all open the same selection dialog. Choose any configured prompt for this run, even if its collection checkbox is off. After confirmation the settings close and the shared mini-menu/chat-top-bar progress is shown; the draft review opens when ready.<br />Command: `/sideprompt 120-145`
 
 <img src="assets/readme/notion-guide/en/12-mini-side-prompts.svg" width="640" alt="Choose Side Prompts" />
@@ -785,6 +787,8 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 <img src="assets/readme/notion-guide/ko/11-collection-result.svg" width="640" alt="기억 수집 결과 화면" />
 
 *기억 수집 결과 화면*
+
+수동 기억 수집과 구간 수집에서는 저장 전에 새로운 기억과 Nexus 변경 내용을 확인할 수 있습니다. **번역문 보기 / 원문 보기**는 확인용입니다. **저장**하면 준비된 전체 수집을 저장하고, **취소**하면 저장하거나 메시지를 숨기지 않습니다. 자동 수집은 기존과 동일하게 진행됩니다.
 
 - <b>사이드 프롬프트:</b> 일기나 명대사 등 설정해 둔 사이드 프롬프트만 따로 실행할 때 사용합니다.<br />채팅 메시지 범위 또는 저장된 Scene(있는 경우) 선택 → 실행할 프롬프트 체크 → 초안을 확인하고 편집한 후 선택 저장!<br /><b>(번역문 보기 / 원문 보기로 초안도 번역해서 확인 가능합니다!)</b><br />기본 화면·미니 메뉴·사이드 프롬프트 설정에서 같은 선택창을 엽니다. 설정 체크 여부와 무관하게 저장처가 지정된 항목을 이번에만 선택할 수 있어요. 확인 후 설정창을 닫고 미니메뉴·챗탑바에 진행 상황을 표시하며 응답이 오면 초안을 검토합니다.<br />명령어는 <code>/sideprompt 120-145</code>
 

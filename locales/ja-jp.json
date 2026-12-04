@@ -1,4 +1,12 @@
 {
+    "STMemoryBooks_SlothRunDiscardTitle": "記憶の収集をキャンセルしますか？",
+    "STMemoryBooks_SlothRunDiscardBody": "今回作成した記憶とサイドプロンプトの変更は保存されません。",
+    "STMemoryBooks_SlothRunDiscardHide": "元のチャットは変更されず、メッセージも非表示になりません。",
+    "STMemoryBooks_SlothRunContinueReview": "確認を続ける",
+    "STMemoryBooks_SlothRunReviewTitle": "収集内容の確認",
+    "STMemoryBooks_SlothRunReviewPending": "保存前の確認",
+    "STMemoryBooks_SlothRunReviewHelp": "まだ保存していません。翻訳は確認用で、原文が保存されます。キャンセルすると今回の収集結果は保存されません。",
+    "STMemoryBooks_SlothRunProposedRange": "保存予定の範囲",
     "STMemoryBooks_SlothSavedWithoutKeywords": "検索キーワードのない記憶も保存しました。キーワード検索では呼び出されない場合があります。",
     "STMemoryBooks_SlothFailurePrepare": "収集の準備",
     "STMemoryBooks_SlothFailureResponse": "AI応答の処理",
