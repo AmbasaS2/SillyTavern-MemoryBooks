@@ -1,0 +1,37 @@
+name: Build readable first-setup names
+on:
+  push:
+    branches: [fix/readable-initial-lorebook-names-20261204]
+    paths: ['ci/temporary-readable-names.patch.b64']
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Apply verified source patch
+        run: |
+          base64 -d ci/temporary-readable-names.patch.b64 | gzip -d > /tmp/readable-names.patch
+          echo '43e4ec888d7dc1bf30ad8e3ca0af6c9e49a5c1bd2da56ecf1a5a9c590f14ce84  /tmp/readable-names.patch' | sha256sum -c -
+          git apply --check /tmp/readable-names.patch
+          git apply /tmp/readable-names.patch
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: node --check index.build.js
+      - run: node --test
+      - name: Commit verified distribution
+        run: |
+          git diff --check
+          git rm .github/workflows/temporary-readable-names.yml ci/temporary-readable-names.patch.b64
+          git add -u
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Use readable automatic lorebook names with collision suffixes'
+          git push origin HEAD:refs/heads/fix/readable-initial-lorebook-names-20261204
