@@ -1,4 +1,4 @@
-name: Verify recovery scope and Jobs drawer
+name: Verify recovery scope and Jobs drawer (retry)
 on:
   push:
     branches: [fix/recovery-scope-jobs-drawer-20261204]
