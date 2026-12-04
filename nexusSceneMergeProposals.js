@@ -41,8 +41,6 @@ export function buildNexusSceneMergeCatalog(memory, chatIds, {selectedUids=null,
 export function validateNexusSceneMergeCandidates(memory, catalog, response) {
     assert(response && !Array.isArray(response) && Array.isArray(response.candidates),
         'Scene merge AI must return a candidates array.');
-    assert(response.candidates.length <= 24,
-        'Scene merge AI proposed too many groups for review.');
     const allowed = new Map(catalog.map(entry => [entry.uid, entry]));
     const seen = new Set();
     const out=[];

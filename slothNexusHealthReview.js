@@ -236,15 +236,40 @@ export function stageSlothHealthReviewChange(original,finding,{moduleSettings={}
 export function stageSlothHealthReviewBatch(original,findings,options={}){
     requireSafe(Array.isArray(findings)&&findings.length>0,'Choose one or more reviewed findings.');
     let staged=original;
-    const aggregate=new Map(),seen=new Set();
-    for(const finding of findings){
+    const aggregate=new Map(),seen=new Set(),proposed=new Map();
+    const catalog=buildSlothHealthCatalog(original);
+    for(let finding of findings){
         const signature=JSON.stringify(finding.change);
         if(seen.has(signature)&&finding.change?.type==='rewrite')continue;
         requireSafe(!seen.has(signature),'Repeated selected change.');
         seen.add(signature);
         if(finding.change?.type==='rewrite'){
-            const targets=[...finding.change.edits.map(e=>e.uid).filter(id=>id!=null),...finding.change.disableUids];
-            requireSafe(targets.every(id=>!aggregate.has(id)),'Selected revisions overlap; choose one for this entry.');
+            const checked=validateWholeSlothHealthReview(catalog,{findings:[finding]}).findings[0];
+            const claim=(uid,value)=>{
+                if(proposed.has(uid)){
+                    requireSafe(proposed.get(uid)===value,'Selected revisions overlap with conflicting content; choose one for this entry.');
+                    return false;
+                }
+                requireSafe(!aggregate.has(uid),'Selected revisions overlap; choose one for this entry.');
+                proposed.set(uid,value);
+                return true;
+            };
+            const edits=checked.change.edits.filter(e=>e.uid==null||e.action==='create'||claim(e.uid,'update:'+e.content.trim()));
+            const disableUids=checked.change.disableUids.filter(uid=>claim(uid,'disable'));
+            if(!edits.length&&!disableUids.length)continue;
+            // A repeated earlier update may have supplied all the preserved
+            // text; a later independent redundant Anchor can still be disabled.
+            if(!edits.length){
+                staged=structuredClone(staged);
+                for(const uid of disableUids){
+                    const before=original.entries[uid],after=staged.entries[uid];
+                    after.disable=true;
+                    aggregate.set(uid,{uid,title:after.comment,before:before.content,after:after.content,
+                        constant:after.constant===true,vectorized:after.vectorized===true,disabled:true,keywords:after.key??[]});
+                }
+                continue;
+            }
+            finding={...checked,change:{...checked.change,edits,disableUids}};
         }
         const next=stageSlothHealthReviewChange(staged,finding,options);
         staged=next.staged;
@@ -279,23 +304,30 @@ export function validateWholeSlothHealthReview(catalog,raw){
         if(row.change!=null){
             const c=row.change;
             requireSafe((c.type==null||c.type==='rewrite')&&Array.isArray(c.edits)&&Array.isArray(c.disableUids??[]),'Invalid proposed change.');
-            const touched=new Set();
-            const edits=c.edits.map(e=>{
+            const touched=new Map();
+            const edits=c.edits.flatMap(e=>{
                 requireSafe(record(e)&&typeof e.content==='string'&&e.content.trim(),'Invalid updated memory.');
                 if(e.uid!=null&&e.action!=='create'){
                     const uid=knownUid(e.uid);
-                    requireSafe(uid!==undefined&&!touched.has(uid),'Unknown or repeated reviewed UID.');
-                    touched.add(uid);ids.add(uid);
-                    return {...e,uid};
+                    requireSafe(uid!==undefined,'Unknown reviewed UID.');
+                    const body=e.content.trim();
+                    if(touched.has(uid)){
+                        requireSafe(touched.get(uid)===body,'Conflicting revisions for the same reviewed UID.');
+                        return [];
+                    }
+                    touched.set(uid,body);ids.add(uid);
+                    return [{...e,uid}];
                 }
                 requireSafe(e.action!=='update','Unknown reviewed UID.');
                 const {uid,...newEntry}=e;
-                return {...newEntry,kind:'lt',action:'create'};
+                return [{...newEntry,kind:'lt',action:'create'}];
             });
-            const disableUids=(c.disableUids??[]).map(value=>{
+            const disabled=new Set();
+            const disableUids=(c.disableUids??[]).flatMap(value=>{
                 const id=knownUid(value);
                 requireSafe(id!==undefined&&byUid.get(id).role==='lt'&&!touched.has(id),'Invalid redundant Anchor UID.');
-                touched.add(id);ids.add(id);return id;
+                if(disabled.has(id))return [];
+                disabled.add(id);ids.add(id);return [id];
             });
             requireSafe(edits.length>0,'A revised memory is required.');
             change={type:'rewrite',edits:structuredClone(edits),disableUids};

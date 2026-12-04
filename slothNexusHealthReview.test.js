@@ -268,3 +268,19 @@ test('whole-body Workshop cleanup accepts actual numeric-string targets and deri
     raw.findings[0].change.edits[0].uid=999;
     assert.throws(()=>validateWholeSlothHealthReview(catalog,raw),/UID/);
 });
+
+test('identical Nexus rewrites coalesce within and across findings; actual conflicts still fail',()=>{
+    const book=mk(),catalog=buildSlothHealthCatalog(book);
+    const first={kind:'duplicate',reason:'same',refs:[],change:{type:'rewrite',edits:[{uid:2,content:'Revised festival.'},{uid:'2',content:'Revised festival. '}],disableUids:[]}};
+    const second={kind:'validity',reason:'other',refs:[],change:{type:'rewrite',edits:[{uid:2,content:'Revised festival.'},{uid:3,content:'Only Mara knows the new code.'}],disableUids:[]}};
+    const report=validateWholeSlothHealthReview(catalog,{findings:[first,second]});
+    assert.equal(report.findings[0].change.edits.length,1);
+    const out=stageSlothHealthReviewBatch(book,report.findings);
+    assert.equal(out.staged.entries[2].content,'Revised festival.');
+    assert.equal(out.staged.entries[3].content,'Only Mara knows the new code.');
+    assert.equal(out.changes.filter(c=>c.uid===2).length,1);
+    const conflict=structuredClone(second);conflict.change.edits[0].content='Different content.';
+    assert.throws(()=>stageSlothHealthReviewBatch(book,[first,conflict]),/conflicting content/);
+    const mixed=structuredClone(first);mixed.change.edits[1].content='Different content.';
+    assert.throws(()=>validateWholeSlothHealthReview(catalog,{findings:[mixed]}),/Conflicting revisions/);
+});

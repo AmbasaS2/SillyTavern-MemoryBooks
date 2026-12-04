@@ -4,7 +4,7 @@
 // This module NEVER writes a World Info file or calls a model.
 
 import { isCompletedSceneEntry, sceneNumberFromTitle,
-    planNexusSceneRotation,normalizeWorkshopSceneBody,workshopSceneTitle } from './nexusSceneRotation.js';
+    planNexusSceneRotation,normalizeWorkshopSceneBody,workshopSceneTitle,isProtectedWorkshopScene,hasWorkshopSceneReference } from './nexusSceneRotation.js';
 import { SPLIT_ARCHIVE, SPLIT_FROM, unionSceneRanges } from './nexusSceneSplitArchives.js';
 import { hasRecognizedNexusStloSettings } from './nexusStloSettings.js';
 
@@ -12,13 +12,6 @@ const mergeField = 'STMB_slothSceneMerge';
 const archiveField = 'STMB_slothSceneMergedInto';
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const assert = (ok, reason) => { if (!ok) throw new Error(reason); };
-const references = [
-    'STMB_canonicalEntryUid', 'STMB_canonicalLorebook', 'STMB_canonical',
-    'disabledBySummaryId', 'stmbSourceEntryUids', 'STMB_inclusionGroup',
-    'stmbSummary', 'stmbArc', 'stmbSummaryTier', 'STMB_sidePromptHistory',
-];
-const present = value => value !== null && value !== undefined &&
-    value !== false && value !== '' && (!Array.isArray(value) || value.length > 0);
 const safeUid = uid => Number.isSafeInteger(uid) && uid >= 0;
 
 export function entryRanges(entry) {
@@ -54,10 +47,6 @@ function validateBook(memory) {
     for (const entry of Object.values(memory.entries)) {
         const uid = entry?.uid;
         assert(safeUid(uid) && !uidSet.has(uid), 'Memory has missing or duplicate UIDs.');
-        assert(!references.some(field => present(entry[field])) &&
-            !present(entry.outletName) && Number(entry.position) !== 7 &&
-            !present(entry.group),
-            'Memory contains a Scene with unresolved canonical, STLO, group or Outlet references.');
         uidSet.add(uid);
     }
     planNexusSceneRotation(memory,{collection:true});
@@ -74,6 +63,9 @@ export function inspectNexusSceneMerge(memory, sourceUids) {
     const chosen = sourceUids.map(uid => {
         const entry = byUid.get(uid);
         assert(entry, 'Selected Scene UID ' + uid + ' does not exist.');
+        assert(!isProtectedWorkshopScene(entry),'Selected Scene has canonical, group or Outlet references.');
+        assert(!entries.some(other=>other.uid!==uid&&hasWorkshopSceneReference(other,uid)),
+            'Selected Scene has incoming canonical or summary references.');
         assert(isCompletedSceneEntry(entry),'Selected Scene is unnumbered or incomplete.');
         assert(!entry[archiveField] && !entry[mergeField] && !entry[SPLIT_ARCHIVE] && !entry[SPLIT_FROM],
             'Nested or previously repaired Scenes need separate review.');

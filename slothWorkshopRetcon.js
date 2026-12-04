@@ -118,7 +118,7 @@ export function validateSlothRetcon(catalog,raw){
         const entry=byId.get(row?.id);
         need(entry,'Unknown revision target.');
         const whole=typeof row.content==='string';
-        let next=whole?row.content.trim():applyReplacements(entry.content,row.replacements),title=row.title??entry.title;
+        let next=whole?row.content.trim():applyReplacements(entry.content,row.replacements),title=typeof row.title==='string'&&row.title.trim()?row.title:entry.title;
         if(whole&&next){
             if(entry.role==='memory'){
                 next=normalizeWorkshopSceneBody(next);

@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_UndoUnavailableTitle": "无法保存撤销记录",
+    "STMemoryBooks_Workshop_UndoUnavailableHelp": "无法保存撤销记录。继续后可能无法撤销此次维护操作。仍要保存已审核的世界书更改吗？",
     "STMemoryBooks_SlothRunSideDiscardTitle": "要取消侧边提示词执行吗？",
     "STMemoryBooks_SlothRunSideDiscardBody": "本次生成的侧边提示词内容不会保存。",
     "STMemoryBooks_SlothRunSideDiscardAction": "取消执行",

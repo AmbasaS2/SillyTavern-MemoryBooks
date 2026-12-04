@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_UndoUnavailableTitle": "無法儲存復原記錄",
+    "STMemoryBooks_Workshop_UndoUnavailableHelp": "無法儲存復原記錄。繼續後可能無法復原此次維護操作。仍要儲存已審查的世界書變更嗎？",
     "STMemoryBooks_SlothRunSideDiscardTitle": "要取消側邊提示詞執行嗎？",
     "STMemoryBooks_SlothRunSideDiscardBody": "本次產生的側邊提示詞內容不會儲存。",
     "STMemoryBooks_SlothRunSideDiscardAction": "取消執行",

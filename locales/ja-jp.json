@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_UndoUnavailableTitle": "元に戻すための履歴を保存できません",
+    "STMemoryBooks_Workshop_UndoUnavailableHelp": "元に戻すための履歴を保存できませんでした。続行すると、今回の編集を元に戻せなくなる可能性があります。確認済みのロアブックの変更を保存しますか？",
     "STMemoryBooks_SlothRunSideDiscardTitle": "サイドプロンプトをキャンセルしますか？",
     "STMemoryBooks_SlothRunSideDiscardBody": "今回作成したサイドプロンプトの内容は保存されません。",
     "STMemoryBooks_SlothRunSideDiscardAction": "実行をキャンセル",

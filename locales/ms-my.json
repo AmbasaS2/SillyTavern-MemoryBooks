@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_UndoUnavailableTitle": "Sejarah buat asal tidak tersedia",
+    "STMemoryBooks_Workshop_UndoUnavailableHelp": "Rekod buat asal tidak dapat disimpan. Jika diteruskan, perubahan bengkel ini mungkin tidak dapat dibuat asal. Tetap simpan perubahan buku lore yang telah disemak?",
     "STMemoryBooks_SlothRunSideDiscardTitle": "Batalkan Side Prompt?",
     "STMemoryBooks_SlothRunSideDiscardBody": "Kandungan Side Prompt yang dibuat dalam pelaksanaan ini tidak akan disimpan.",
     "STMemoryBooks_SlothRunSideDiscardAction": "Batalkan pelaksanaan",

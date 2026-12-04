@@ -93,7 +93,7 @@ test('overlapping sources are allowed; different chats and missing provenance bl
 });
 test('reference, special outlet, STLO roots and disabled sources fail before writes',()=>{
     for(const field of ['STMB_canonicalEntryUid','disabledBySummaryId',
-        'stmbSourceEntryUids','STMB_sidePromptHistory']){
+        'stmbSourceEntryUids']){
         const item=example();item.entries[12][field]=[10];
         assert.throws(()=>inspectNexusSceneMerge(item,[10,25]),/references/);
     }
@@ -199,4 +199,14 @@ test('unrelated unformatted records do not prevent merging valid sources and are
     const b=example();b.entries[99]={uid:99,comment:'Old note',content:'Unrelated text.',disable:false};
     const result=stageNexusSceneMerge(b,review);
     assert.deepEqual(result.proposedMemory.entries[99],b.entries[99]);
+});
+
+test('unrelated group, Outlet and side-prompt records do not prevent a reviewed merge',()=>{
+    const source=example();
+    Object.assign(source.entries[12],{group:'separate',outletName:'Special',position:7,STMB_sidePromptHistory:[10]});
+    const before=structuredClone(source.entries[12]);
+    const out=stageNexusSceneMerge(source,review).proposedMemory;
+    assert.deepEqual(out.entries[12],before);
+    source.entries[10].group='protected';
+    assert.throws(()=>inspectNexusSceneMerge(source,[10,25]),/group/);
 });

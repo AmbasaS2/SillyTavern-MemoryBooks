@@ -63,6 +63,28 @@ export function workshopSceneTitle(value,fallback='Scene'){
     return clean(value)||clean(fallback)||'Scene';
 }
 
+const workshopReferences=[
+    'STMB_canonicalEntryUid','STMB_canonicalLorebook','STMB_canonical',
+    'disabledBySummaryId','stmbSourceEntryUids','STMB_inclusionGroup',
+    'stmbSummary','stmbArc','stmbSummaryTier','STMB_sidePromptHistory',
+];
+const hasWorkshopValue=value=>value!==null&&value!==undefined&&value!==false&&value!==''&&
+    (!Array.isArray(value)||value.length>0);
+
+export function isProtectedWorkshopScene(entry){
+    return !!entry&&(workshopReferences.some(key=>hasWorkshopValue(entry[key]))||
+        hasWorkshopValue(entry.outletName)||Number(entry.position)===7||hasWorkshopValue(entry.group));
+}
+
+// These are actual UID links used by Original Memory Books. An unrelated
+// group's label, outlet, or side-prompt metadata is not a link to this Scene.
+export function hasWorkshopSceneReference(entry,uid){
+    const same=value=>(typeof value==='number'||typeof value==='string'&&/^\d+$/u.test(value))&&Number(value)===uid;
+    return [entry?.STMB_canonicalEntryUid,entry?.disabledBySummaryId].some(value=>
+        Array.isArray(value)?value.some(same):same(value))||
+        (Array.isArray(entry?.stmbSourceEntryUids)&&entry.stmbSourceEntryUids.some(same));
+}
+
 function requireValidUid(entry) {
     const uid = Number(entry?.uid);
     if (!Number.isSafeInteger(uid) || uid < 0) {
@@ -155,7 +177,7 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
     const originalByUid = new Map();
     const usedNumbers = new Set();
     for (const entry of entries) {
-        if(collection&&(!isCompletedSceneEntry(entry)||entry.disable||!Number.isSafeInteger(entry.uid)||entry.uid<0||
+        if(collection&&(!isCompletedSceneEntry(entry)||entry.disable||isProtectedWorkshopScene(entry)||!Number.isSafeInteger(entry.uid)||entry.uid<0||
             excludeArchiveHistory&&(entry[MERGED_INTO]||entry[MERGE_HISTORY]||entry[SPLIT_ARCHIVE]||entry.STMB_slothSceneSplitFrom)))continue;
         const uid = requireValidUid(entry);
         const sequence = sceneNumberFromTitle(entry.comment);

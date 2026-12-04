@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_UndoUnavailableTitle": "Historique d’annulation indisponible",
+    "STMemoryBooks_Workshop_UndoUnavailableHelp": "Impossible d’enregistrer l’historique d’annulation. Si vous continuez, vous risquez de ne pas pouvoir annuler cette modification de l’atelier. Enregistrer malgré tout les modifications vérifiées du lorebook ?",
     "STMemoryBooks_SlothRunSideDiscardTitle": "Annuler les Side Prompts ?",
     "STMemoryBooks_SlothRunSideDiscardBody": "Les Side Prompts créés lors de cette exécution ne seront pas enregistrés.",
     "STMemoryBooks_SlothRunSideDiscardAction": "Annuler l’exécution",

@@ -60,23 +60,26 @@ test('one subsequent revision replaces the previous inverse rather than accumula
 });
 
 
-function runtimeStore(initial=null,{failWrite=false,books=[]}={}){
-    let record=initial,revision=initial?'initial':null,reads=0,writes=0,commits=0;
+function runtimeStore(initial=null,{failWrite=false,failRead=false,conflictWrite=false,acceptWithoutUndo=false,books=[]}={}){
+    let record=initial,revision=initial?'initial':null,reads=0,writes=0,commits=0,prompts=0;
     const source=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
     const code=source.slice(source.indexOf('function workshopEnvelope('),source.indexOf('async function commitWorkshopBooks('));
     const run=vm.runInNewContext(code+'\npersistWorkshopChange',{
         makeWorkshopRecord,readWorkshopHistory,appendWorkshopHistory,inspectWorkshopRecord,workshopHistoryKey,
         slothSideStoryKey:()=>story,sha256:hash,stringify:JSON.stringify,Date,
         workshopText:(_k,s)=>s,console:{warn(){}},recoveryLane:async(_key,task)=>task(),
+        workshopDialog:body=>body,workshopHeader:title=>title,html:s=>s,t:s=>s,POPUP_RESULT:{AFFIRMATIVE:1},
+        showCollectionPopup:async()=>{prompts++;return acceptWithoutUndo?1:0;},
         getSlothSideDestination:()=>({}),extension_settings:{STMemoryBooks:{}},SLOTH_NPC_RECORDS_ID:'npc',
         loadServerWorld:async name=>books.find(b=>b.name===name).original,
-        slothRecoveryStore:{read:async()=>{reads++;return {record,revision};},replace:async(_key,next,expected)=>{
+        slothRecoveryStore:{read:async()=>{reads++;if(failRead)throw Error('read failed');return {record,revision};},replace:async(_key,next,expected)=>{
+            if(conflictWrite)throw Object.assign(Error('revision conflict'),{code:'STMB_SLOTH_RECOVERY_CONFLICT'});
             if(failWrite)throw Error('write failed');
             assert.equal(expected,revision);record=structuredClone(next);revision='r'+(++writes);return {record,revision};
         }}
     });
     return {run:(states,staged,task=async()=>{})=>run(ref,{nexus:'Core',memory:'Memory'},'retcon',staged,async()=>{commits++;await task();},()=>{}),
-        stats:()=>({record,reads,writes,commits})};
+        stats:()=>({record,reads,writes,commits,prompts})};
 }
 test('Workshop inverse is durable before save and marked ready only after commit',async()=>{
     const {states,staged,current}=fixture(),h=runtimeStore();
@@ -92,7 +95,7 @@ test('Workshop inverse is durable before save and marked ready only after commit
 test('history failure does not write memories; compensation preserves prior history; partial failure preserves inverse',async()=>{
     const {states,staged}=fixture();
     let h=runtimeStore(null,{failWrite:true});
-    await assert.rejects(h.run(states,staged),/write failed/);assert.equal(h.stats().commits,0);
+    const cancelled=await h.run(states,staged);assert.equal(cancelled.success,false);assert.equal(h.stats().commits,0);assert.equal(h.stats().prompts,1);
     h=runtimeStore();
     await assert.rejects(h.run(states,staged,async()=>{throw Error('rolled back');}),/rolled back/);
     assert.equal(h.stats().writes,2);assert.equal(JSON.parse(h.stats().record.raw).records.length,0);
@@ -106,4 +109,20 @@ test('interrupted multi-book Workshop change cannot be overwritten by another ap
     const h=runtimeStore({raw:JSON.stringify({version:1,storyKey:story,records:[record]})},{books:[current[0],states[1]]});
     await assert.rejects(h.run([current[0],states[1]],staged),/interrupted Workshop change/);
     assert.equal(h.stats().writes,0);assert.equal(h.stats().commits,0);
+});
+
+test('undo storage failure asks once; explicit approval saves once without guaranteed undo',async()=>{
+    const {states,staged}=fixture();
+    for(const failure of [{failWrite:true},{failRead:true}]){
+        const h=runtimeStore(null,{...failure,acceptWithoutUndo:true});
+        const result=await h.run(states,staged);
+        assert.equal(result.success,true);assert.equal(result.undoRecorded,false);
+        assert.equal(h.stats().prompts,1);assert.equal(h.stats().commits,1);
+    }
+    const h=runtimeStore(null,{conflictWrite:true,acceptWithoutUndo:true});
+    await assert.rejects(h.run(states,staged),/revision conflict/);
+    assert.equal(h.stats().prompts,0);assert.equal(h.stats().commits,0);
+    const failed=runtimeStore(null,{failWrite:true,acceptWithoutUndo:true});
+    await assert.rejects(failed.run(states,staged,async()=>{throw Error('real save failed');}),/real save failed/);
+    assert.equal(failed.stats().prompts,1);assert.equal(failed.stats().commits,1);
 });
