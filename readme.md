@@ -292,7 +292,7 @@ Continue existing entries or create a dedicated book on the first approved save.
 No injection is the default; Always on, Vector and Keywords are also available.<br />
 Edit keywords in the review screen before saving.
 
-Run checked Side Prompts without a tracker interval as follow-ups after manually saving a Scene. Standalone runs list configured destinations regardless of the persistent check; select only this run’s prompts. The selection does not change settings.<br />
+Checked Side Prompts without a tracker interval run together with manual memory collection; all selected drafts are prepared before saving. Standalone runs list configured destinations regardless of the persistent check; select only this run’s prompts. The selection does not change settings.<br />
 Draft review, editing and approval are separate steps. Regular automatic memory collection does not run these follow-ups.<br />
 Expand a Side Prompt card and set its tracker interval to run that prompt independently even without Nexus/Memory or automatic memory collection (0 = off).<br />
 **Count again from current message** sets the current chat end as the new counting point; existing notes are retained.<br />
@@ -848,7 +848,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 필요한 만큼 슬롯을 추가하거나 사용자 프롬프트를 선택합니다.<br />기존 항목에 이어 쓰거나 첫 승인 저장 때 전용 책을 만들 수 있어요.<br />미주입이 기본이며 상시/벡터/키워드도 선택합니다.<br />키워드는 저장 전 검토 화면에서 수정하세요.
 
-수동 수집에서 Scene을 저장한 뒤 체크된 항목 중 자동 갱신 간격이 없는 프롬프트를 후속 실행합니다. 단독 실행에서는 저장처가 지정된 항목을 체크 여부와 상관없이 이번에만 선택하며 기존 설정은 바꾸지 않아요.<br />초안 검토, 편집, 승인은 별개이고 일반 자동 기억 수집은 후속 실행하지 않습니다.<br />사이드 프롬프트 카드를 펼쳐 자동 갱신 간격을 지정하면 Nexus·Memory가 없거나 자동 기억 수집이 꺼져 있어도 해당 사이드 프롬프트만 자동 실행합니다(0 = 끄기).<br /><b>현재 메시지부터 다시 계산</b>을 누르면 현재 채팅의 마지막 메시지를 기준으로 이후 새 메시지부터 다시 세며, 기존 기록은 유지됩니다.<br />Scene 수집이나 Hide는 하지 않습니다.
+체크한 항목 중 자동 갱신 간격이 없는 프롬프트는 수동 기억 수집과 함께 실행하며, 선택한 전체 초안을 준비한 뒤 저장합니다. 단독 실행에서는 저장처가 지정된 항목을 체크 여부와 상관없이 이번에만 선택하며 기존 설정은 바꾸지 않아요.<br />초안 검토, 편집, 승인은 별개이고 일반 자동 기억 수집은 후속 실행하지 않습니다.<br />사이드 프롬프트 카드를 펼쳐 자동 갱신 간격을 지정하면 Nexus·Memory가 없거나 자동 기억 수집이 꺼져 있어도 해당 사이드 프롬프트만 자동 실행합니다(0 = 끄기).<br /><b>현재 메시지부터 다시 계산</b>을 누르면 현재 채팅의 마지막 메시지를 기준으로 이후 새 메시지부터 다시 세며, 기존 기록은 유지됩니다.<br />Scene 수집이나 Hide는 하지 않습니다.
 </details>
 
 <details>
