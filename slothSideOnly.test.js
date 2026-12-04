@@ -48,7 +48,9 @@ test('collection closes only the preparation popup and releases its settings own
     assert.match(run,/setSlothCollectionProgress\(progressChatKey,text,\{kind,\.\.\.extra\}\)/);
     assert.match(run,/setSlothCollectionProgress\(progressChatKey, ''\)/);
     assert.match(index,/onBackground:async\(\)=>\{\s*if\(\(run\.action==='collect'\|\|run\.action==='partial'\).*currentPopupInstance\?\.dlg===run\.owner&&run\.owner\?\.open\)\s*await currentPopupInstance\.completeCancelled\(\)/);
-    assert.match(index,/if \(operation\?\.action==='followup' && operation\.owner===popup\.dlg && !operation\.saving\)/);
+    assert.match(index,/const standaloneSide=\(\)=>runSlothMiniAction\('side','',\{onBackground:async\(\)=>\{/);
+    assert.match(index,/'home-side': standaloneSide,\s*followup: standaloneSide/);
+    assert.match(runtime,/await verifySource\(\);verifyOrigin\(\);\s*await onBackground\?\.\(\);verifyOrigin\(\);\s*return await runReviewedSlothSidePrompts/);
 });
 test('short workspace text buttons use intrinsic width and keep words together',()=>{
     const css=read('./style.css');
@@ -56,4 +58,86 @@ test('short workspace text buttons use intrinsic width and keep words together',
     assert.doesNotMatch(css,/\.stmb-sloth-recall-row:has/);
     assert.match(css,/\.stmb-sloth-home-link \{[^}]*width: max-content;[^}]*word-break: keep-all;[^}]*writing-mode: horizontal-tb/);
     assert.match(css,/\.stmb-workspace \.menu_button \{[^}]*word-break: keep-all/);
+});
+
+test('standalone selection uses plain checkboxes and starts unselected except explicitly named commands',async()=>{
+    const {runInNewContext}=await import('node:vm');
+    const runtime=read('./nexusCollectorRuntime.js');
+    const block=runtime.slice(runtime.indexOf('function sidePromptCheckboxes('),runtime.indexOf('function checkedSidePrompts('));
+    const render=runInNewContext(block+'\nsidePromptCheckboxes',{
+        html:s=>String(s),t:s=>s,sidePromptName:p=>p.name,slothSideBookName:()=> 'Dedicated',
+        getActiveNexusRoleContext:()=>({character:{name:'Test'}})
+    });
+    const presets=[{id:'one',name:'Diary',destination:{book:'Notes'}},{id:'two',name:'NPC',destination:{book:'People'}}];
+    const html=render(presets,'Choose');
+    assert.equal((html.match(/type="checkbox"/g)||[]).length,2);
+    assert.doesNotMatch(html,/\schecked|checkbox_label|line-through/);
+    assert.match(html,/Diary.*Notes/);
+    assert.equal((render(presets,'Choose',true).match(/ checked/g)||[]).length,2);
+    const css=read('./style.css');
+    assert.match(css,/\.stmb-side-choice > span\s*\{[^}]*text-decoration:none !important;opacity:1 !important/);
+});
+
+test('standalone selection hands off only selected IDs after source verification, leaves settings unchanged, and cancellation starts no work',async()=>{
+    const {runInNewContext}=await import('node:vm');
+    const {getStandaloneSlothSidePresets,pickSlothSidePresets}=await import('./slothSidePrompts.js');
+    const runtime=read('./nexusCollectorRuntime.js');
+    const block=runtime.slice(runtime.indexOf('export async function runNexusSidePromptFollowup('),runtime.indexOf('function slothOperationProfileName(')).replace('export async','async');
+    const selected='sloth-abc',excluded='sloth-def',chat=[{mes:'message 0'},{mes:'message 1'}],key=id=>JSON.stringify([ref.avatarUrl,id]);
+    const settings={moduleSettings:{slothSidePresets:[{id:selected,name:'Only this',text:'One'},{id:excluded,name:'Other',text:'Two'}],slothSideBooks:{[key(selected)]:'A',[key(excluded)]:'B'},slothSideCharacterLinks:{[key(excluded)]:true}}};
+    const original=structuredClone(settings),calls=[];
+    let cancel=false;
+    const context={collectorBusy:false,extension_settings:{STMemoryBooks:settings},structuredClone,
+        getCurrentStmbChatRef:()=>ref,getMemoryBooksMode:()=> 'sloth',getStmbChatKey:()=> 'chat',
+        getSlothSourceConflict:()=>false,getSceneMarkers:()=>({}),getStandaloneSlothSidePresets,pickSlothSidePresets,
+        getSlothSideRunRoles:()=>({nexus:'',memory:'',standalone:true}),assertSlothSideRunRoles:()=>{},
+        assertInheritedSlothUndoClear:async()=>{},isCompletedSceneEntry:()=>false,chat,
+        fingerprintSlothChat:()=> 'fingerprint',assertSlothSideRunSource:()=>{},readReviewedChat:async()=>{calls.push('source');},
+        collectionProfile:()=>({name:'AI'}),t:s=>s,html:s=>String(s),sidePromptCheckboxes:()=> '',
+        checkedSidePrompts:()=>[selected],setSidePromptConfirmationAvailable:()=>{},
+        showSlothSideForm:async({bind})=>{
+            const selector={value:'',addEventListener(){}},rangeRow={},rangeInput={value:'0-1'};
+            const root={querySelector:id=>({'#stmb-sideprompt-source':selector,'#stmb-mini-side-range-row':rangeRow,'#stmb-mini-side-range':rangeInput})[id],addEventListener(){}};
+            const valid=bind(root,{});
+            assert.equal(valid(),true);
+            return !cancel;
+        },
+        setSlothCollectionProgress:(_key,message,extra)=>calls.push(['progress',message,extra?.kind]),
+        runReviewedSlothSidePrompts:async options=>{calls.push(['request',options.standalone,...options.presets.map(p=>p.id)]);return {saved:true};},
+        toastr:{info(){}},
+    };
+    const run=runInNewContext(block+'\nrunNexusSidePromptFollowup',context);
+    const result=await run({preferRange:true,onBackground:async()=>{calls.push('background');}});
+    assert.equal(result.saved,true);
+    assert.deepEqual(calls,[['progress','Preparing','side'],'source','background',['request',true,selected],['progress','',undefined]]);
+    assert.deepEqual(settings,original);
+    calls.length=0;cancel=true;
+    assert.equal((await run({preferRange:true,onBackground:async()=>{calls.push('background');}})).saved,false);
+    assert.deepEqual(calls,[]);
+    assert.equal(context.collectorBusy,false);
+});
+
+test('standalone review permits an unchecked destination but still stops changed destinations or an unchecked automatic follow-up',async()=>{
+    const {runInNewContext}=await import('node:vm');
+    const {getStandaloneSlothSidePresets,getRunnableSlothSidePresets}=await import('./slothSidePrompts.js');
+    const runtime=read('./nexusCollectorRuntime.js');
+    const block=runtime.slice(runtime.indexOf('async function runReviewedSlothSidePrompts('),runtime.indexOf('export async function runNexusSidePromptFollowup('));
+    const id='sloth-abc',key=JSON.stringify([ref.avatarUrl,id]);
+    const settings={moduleSettings:{slothSidePresets:[{id,name:'Diary',text:'Record'}],slothSideBooks:{[key]:'Notes'},slothSideCharacterLinks:{}}};
+    const presets=getStandaloneSlothSidePresets(settings,ref);
+    const seen=[];
+    const run=runInNewContext(block+'\nrunReviewedSlothSidePrompts',{
+        extension_settings:{STMemoryBooks:settings},assertSideRenameReady:()=>{},getStandaloneSlothSidePresets,getRunnableSlothSidePresets,
+        stringify:JSON.stringify,listSlothSideBooks:async()=>[],slothSideRunStoryKey:()=> 'story',
+        getCharacterNexusRoles:()=>({}),sidePromptName:p=>p.name,resolveSlothSideBook:async()=>({name:'Notes',original:{entries:{}}}),
+        SLOTH_NPC_RECORDS_ID:'npc-id',proposeReviewedSidePrompt:async preset=>{seen.push(preset.id);return null;},
+        t:s=>s,toastr:{info(){},warning(){}},console:{warn(){}},
+    });
+    const opts={ref,roles:{nexus:'',memory:'',standalone:true},presets,source:{entry:{content:''}},profile:{},verifyOrigin:()=>{},verifySource:async()=>{}};
+    assert.equal((await run({...opts,standalone:true})).reason,'no-details');
+    assert.deepEqual(seen,[id]);
+    await assert.rejects(run({...opts,standalone:false}),/destination changed/);
+    settings.moduleSettings.slothSideBooks[key]='Other';
+    await assert.rejects(run({...opts,standalone:true}),/destination changed/);
+    assert.deepEqual(seen,[id]);
 });

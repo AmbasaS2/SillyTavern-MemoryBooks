@@ -681,7 +681,7 @@ export function mountSlothSidePromptSettings(target,settings) {
         rows.push(row);
         list.append(wrapper);
         const refresh=()=>{
-            const label=t('Use this prompt for this character','SlothSideLink');
+            const label=t('Include with memory collection or configured tracker','SlothSideLink');
             const name=row.record?.name||t('Choose a prompt','SlothSideChoosePreset');
             wrapper.querySelector('.stmb-side-card-toggle').setAttribute('aria-label',t('Edit','Edit')+' · '+name);
             checkbox.title=label;

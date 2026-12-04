@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canContinueSlothSideEntry, getSlothSideDestination, getSlothSidePresets, pickSlothSidePresets,
+import { canContinueSlothSideEntry, getSlothSideDestination, getSlothSidePresets, getRunnableSlothSidePresets, getStandaloneSlothSidePresets, pickSlothSidePresets,
     SLOTH_CREATE_SIDE_BOOK, SLOTH_DIARY_ID, slothSideBookName, slothSideBookOwner } from './slothSidePrompts.js';
 import { scopeNexusWorldInfo } from './nexusWorldInfoScope.js';
 
@@ -22,7 +22,8 @@ test('one run can select independent Side Prompts, including an always-on custom
     ]);
     delete settings.moduleSettings.slothSideBooks[npcLink];
     delete settings.moduleSettings.slothSideCharacterLinks[diaryLink];
-    assert.deepEqual(pickSlothSidePresets(settings, [npc.id, diary.id], ref), []);
+    assert.deepEqual(pickSlothSidePresets(settings, [npc.id, diary.id], ref).map(p=>p.id), [diary.id]);
+    assert.deepEqual(getRunnableSlothSidePresets(settings,ref),[]);
     assert.deepEqual(getSlothSideDestination(settings, npc.id, ref), { book: '', create: false, entry: null });
     assert.deepEqual(pickSlothSidePresets(settings, [npc.id, diary.id], { ...ref, avatarUrl: 'other.png' }), []);
 });
@@ -130,4 +131,23 @@ test('Side Prompt destinations respect linked-only selection while retaining an 
     const retained=listSlothSideDestinationChoices(names,linked,{current:'Unrelated',allowed});
     assert.deepEqual(retained.at(-1),{name:'Unrelated',linked:false,retained:true});
     assert.deepEqual(listSlothSideDestinationChoices(names,linked,{current:'Reserved',allowed}).at(-1),{name:'Reserved',linked:true,retained:true});
+});
+
+test('standalone choice includes configured unchecked prompts, while follow-ups and trackers retain their checked contract',()=>{
+    const [diary,npc,quotes]=getSlothSidePresets({});
+    const ref={type:'character',avatarUrl:'A.png',fileName:'chat'};
+    const key=id=>JSON.stringify([ref.avatarUrl,id]);
+    const settings={moduleSettings:{
+        slothSideBooks:{[key(diary.id)]:'Journal',[key(npc.id)]:'NPC',[key(quotes.id)]:'Quotes'},
+        slothSideCharacterLinks:{[key(diary.id)]:true,[key(quotes.id)]:true},
+        slothTrackerIntervals:{[key(quotes.id)]:30,[key(npc.id)]:25}
+    }};
+    const original=structuredClone(settings);
+    assert.deepEqual(getStandaloneSlothSidePresets(settings,ref).map(p=>p.id),[diary.id,npc.id,quotes.id]);
+    assert.deepEqual(getRunnableSlothSidePresets(settings,ref).filter(p=>!p.trackerInterval).map(p=>p.id),[diary.id]);
+    assert.deepEqual(getRunnableSlothSidePresets(settings,ref).filter(p=>p.trackerInterval).map(p=>p.id),[quotes.id]);
+    assert.deepEqual(pickSlothSidePresets(settings,[npc.id],ref).map(p=>p.id),[npc.id]);
+    assert.deepEqual(settings,original);
+    assert.deepEqual(getStandaloneSlothSidePresets(settings,{...ref,avatarUrl:'B.png'}),[]);
+    assert.deepEqual(getStandaloneSlothSidePresets(settings,{...ref,type:'group'}),[]);
 });

@@ -244,14 +244,13 @@ export const settingsTemplate = Handlebars.compile(`
               <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
             </button>
           </summary>
-          <small id="stmb-sloth-side-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothSidePromptHelp" hidden>Checked Side Prompts are linked only to the current character, not automatically to other characters. Choose a destination lorebook for each prompt.</small>
+          <small id="stmb-sloth-side-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothSidePromptHelp" hidden>Choose a destination for each prompt. Checked prompts follow manual memory collection, or run independently at their configured tracker interval. Standalone runs can select any configured prompt, even if unchecked. The selection applies only to that run and character.</small>
           <div data-stmb-prompt-library-slot="side"></div>
           <div class="stmb-sloth-controls stmb-side-controls">
             {{#if slothCharacterAvailable}}
             <button type="button" class="menu_button stmb-sloth-side-inline-confirm" data-stmb-sloth-action="followup" data-i18n="STMemoryBooks_SlothSidePromptAction">Run Side Prompts</button>
             {{/if}}
           </div>
-          <div data-stmb-side-operation-slot></div>
           {{#if slothRoleActive}}
           <details id="stmb-sloth-npc-settings" class="stmb-side-card-options stmb-side-npc">
             <summary><span data-i18n="STMemoryBooks_SlothNpcOptionalTitle">NPC management (optional)</span>
