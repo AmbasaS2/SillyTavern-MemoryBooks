@@ -39,7 +39,7 @@ In SillyTavern, open Install extension, paste the URL, install and reload.
 ## ⚡ Quick start
 
 **Once:**<br />
-Choose two books, Nexus and Memory → choose the collection AI → choose how older memories are recalled!
+For memory collection, choose two books, Nexus and Memory → choose the collection AI → choose how older memories are recalled!
 
 **Everyday:**<br />
 RP as usual → select Collect memories from the collection icon whenever you want to organize memories → check the saved result → back to RP!
@@ -68,7 +68,7 @@ Group chats use Original Memory Books.
 
 ### 2. Choose two lorebooks
 
-Under Lorebook setup, assign two different books to Nexus and Memory.
+Under Lorebook setup, assign two different books to Nexus and Memory for memory collection. If you only use Side Prompts, you can skip this step.
 
 <img src="assets/readme/notion-guide/en/03-lorebooks.svg" width="640" alt="Nexus and Memory lorebook setup" />
 
@@ -205,13 +205,13 @@ Tap the collection icon next to the input to access five actions without opening
 
 <img src="assets/readme/notion-guide/en/10-collection-progress.svg" width="640" alt="Collection progress" />
 
-*Collection in progress*
+*Preparing source — closes before the AI request*
 
 <img src="assets/readme/notion-guide/en/11-collection-result.svg" width="640" alt="Collection result" />
 
 *Collection result*
 
-- **Side Prompts:** run only the prompts you've configured, such as a diary or memorable quotes.<br />Select a chat message range or saved Scene → check the prompts to run → review and edit the drafts → save selected drafts!<br />**(View translation / View original lets you inspect a translated draft too!)**<br />You can run the same workflow in the Side Prompts section on the home screen.<br />Command: `/sideprompt 120-145`
+- **Side Prompts:** run only the prompts you've configured, such as a diary or memorable quotes.<br />Select a chat message range (or a saved Scene, if available) → check the prompts to run → review and edit the drafts → save selected drafts!<br />**(View translation / View original lets you inspect a translated draft too!)**<br />You can run the same workflow in the Side Prompts section on the home screen.<br />Command: `/sideprompt 120-145`
 
 <img src="assets/readme/notion-guide/en/12-mini-side-prompts.svg" width="640" alt="Choose Side Prompts" />
 
@@ -286,7 +286,7 @@ Built-in Side Prompts include:
 - **Memorable Quotes:** actual memorable lines of dialogue
 
 Choose a prompt in an empty slot, enable it, then select the destination lorebook and injection mode.<br />
-Run it from Side Prompts on the home screen or from the mini menu, review and edit the drafts, and save the selected ones.
+Run it from Side Prompts on the home screen or from the mini menu, review and edit the drafts, and save the selected ones.<br />Nexus and Memory are optional for standalone Side Prompts: select a chat message range and a destination lorebook (or create one on the first approved save).
 
 <details>
 <summary>💡 More about Side Prompts</summary>
@@ -298,7 +298,8 @@ Edit keywords in the review screen before saving.
 
 Run enabled Side Prompts as follow-ups after manually saving a Scene, or run them separately using Run Side Prompts.<br />
 Draft review, editing and approval are separate steps. Regular automatic memory collection does not run these follow-ups.<br />
-Expand a Side Prompt card and set its tracker interval to run that prompt independently even when automatic memory collection is off (0 = off).<br />
+Expand a Side Prompt card and set its tracker interval to run that prompt independently even without Nexus/Memory or automatic memory collection (0 = off).<br />
+**Count again from current message** sets the current chat end as the new counting point; existing notes are retained.<br />
 Trackers do not collect Scenes or Hide messages.
 
 </details>
@@ -641,7 +642,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 ## ⚡ 간단 사용 설명
 
-<b>처음 한 번</b><br />Nexus와 Memory 두 권 지정 → 수집에 사용할 AI 선택 → 이전 기억의 호출 방식 선택!
+<b>처음 한 번</b><br />기억 수집을 하려면 Nexus와 Memory 두 권 지정 → 수집에 사용할 AI 선택 → 이전 기억의 호출 방식 선택!
 
 <b>평소에는</b><br />평소처럼 롤플 → 기억을 정리하고 싶을 때 수집 아이콘에서 기억 수집 선택 → 저장 확인 → 다시 롤플!
 
@@ -666,7 +667,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 ### 2. 로어북 두 권 지정하기
 
-로어북 준비에서 Nexus와 Memory에 서로 다른 두 권을 지정하세요.
+기억 수집을 하려면 로어북 준비에서 Nexus와 Memory에 서로 다른 두 권을 지정하세요. 사이드 프롬프트만 사용한다면 생략해도 됩니다.
 
 <img src="assets/readme/notion-guide/ko/03-lorebooks.svg" width="640" alt="Nexus와 Memory 로어북 준비" />
 
@@ -783,13 +784,13 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 <img src="assets/readme/notion-guide/ko/10-collection-progress.svg" width="640" alt="기억 수집 진행 화면" />
 
-*기억 수집 진행 화면*
+*원문 준비 화면 — AI 요청 직전에 닫힙니다.*
 
 <img src="assets/readme/notion-guide/ko/11-collection-result.svg" width="640" alt="기억 수집 결과 화면" />
 
 *기억 수집 결과 화면*
 
-- <b>사이드 프롬프트:</b> 일기나 명대사 등 설정해 둔 사이드 프롬프트만 따로 실행할 때 사용합니다.<br />채팅 메시지 범위 또는 저장된 Scene 선택 → 실행할 프롬프트 체크 → 초안을 확인하고 편집한 후 선택 저장!<br /><b>(번역문 보기 / 원문 보기로 초안도 번역해서 확인 가능합니다!)</b><br />기본 화면의 사이드 프롬프트에서도 같은 작업을 실행할 수 있습니다.<br />명령어는 <code>/sideprompt 120-145</code>
+- <b>사이드 프롬프트:</b> 일기나 명대사 등 설정해 둔 사이드 프롬프트만 따로 실행할 때 사용합니다.<br />채팅 메시지 범위 또는 저장된 Scene(있는 경우) 선택 → 실행할 프롬프트 체크 → 초안을 확인하고 편집한 후 선택 저장!<br /><b>(번역문 보기 / 원문 보기로 초안도 번역해서 확인 가능합니다!)</b><br />기본 화면의 사이드 프롬프트에서도 같은 작업을 실행할 수 있습니다.<br />명령어는 <code>/sideprompt 120-145</code>
 
 <img src="assets/readme/notion-guide/ko/12-mini-side-prompts.svg" width="640" alt="사이드 프롬프트 선택" />
 
@@ -848,14 +849,14 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 - <b>NPC Directory</b> 주변 조연 인물록
 - <b>Memorable Quotes</b> 실제 대사 명대사 모음 등
 
-빈 칸에서 프롬프트를 선택하고 활성화한 뒤, 대상 로어북과 주입 방식을 지정하세요.<br />기본 화면의 사이드 프롬프트 또는 미니 메뉴에서 실행하고 초안을 확인하고 편집한 뒤 선택 저장할 수 있습니다.
+빈 칸에서 프롬프트를 선택하고 활성화한 뒤, 대상 로어북과 주입 방식을 지정하세요.<br />기본 화면의 사이드 프롬프트 또는 미니 메뉴에서 실행하고 초안을 확인하고 편집한 뒤 선택 저장할 수 있습니다.<br />Nexus와 Memory 없이도 사이드 프롬프트만 사용할 수 있어요. 채팅 메시지 범위와 대상 로어북을 선택하세요(첫 승인 저장 때 새 책 생성도 가능).
 
 <details>
 <summary>💡 사이드 프롬프트를 더 알고 싶다면</summary>
 
 필요한 만큼 슬롯을 추가하거나 사용자 프롬프트를 선택합니다.<br />기존 항목에 이어 쓰거나 첫 승인 저장 때 전용 책을 만들 수 있어요.<br />미주입이 기본이며 상시/벡터/키워드도 선택합니다.<br />키워드는 저장 전 검토 화면에서 수정하세요.
 
-수동 수집에서 Scene을 저장한 뒤 활성 사이드 프롬프트를 후속 실행하거나 사이드 프롬프트 실행 버튼으로 별도 실행합니다.<br />초안 검토, 편집, 승인은 별개이고 일반 자동 기억 수집은 후속 실행하지 않습니다.<br />사이드 프롬프트 카드를 펼쳐 트래커 간격을 지정하면 일반 자동 기억 수집이 꺼져 있어도 해당 사이드 프롬프트만 독립적으로 자동 실행합니다(0 = 끄기).<br />Scene 수집이나 Hide는 하지 않습니다.
+수동 수집에서 Scene을 저장한 뒤 활성 사이드 프롬프트를 후속 실행하거나 사이드 프롬프트 실행 버튼으로 별도 실행합니다.<br />초안 검토, 편집, 승인은 별개이고 일반 자동 기억 수집은 후속 실행하지 않습니다.<br />사이드 프롬프트 카드를 펼쳐 자동 갱신 간격을 지정하면 Nexus·Memory가 없거나 자동 기억 수집이 꺼져 있어도 해당 사이드 프롬프트만 자동 실행합니다(0 = 끄기).<br /><b>현재 메시지부터 다시 계산</b>을 누르면 현재 채팅의 마지막 메시지를 기준으로 이후 새 메시지부터 다시 세며, 기존 기록은 유지됩니다.<br />Scene 수집이나 Hide는 하지 않습니다.
 </details>
 
 <details>
