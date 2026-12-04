@@ -5,3 +5,106 @@ for r in p['edits']:
 
 for name,old,new in json.loads("[[\"nexusCollectorRuntime.js\",\"if (automatic&&hasSlothPaidDraft(ref)&&await refreshSlothPaidDraft(ref)) {\",\"if (automatic&&getPaidSlothDraft(ref)&&getPaidSlothDraft(ref)?.optionalReview!==true&&await refreshSlothPaidDraft(ref)) {\"],[\"nexusCollectorRuntime.js\",\"{noSource=false,partialReplay=false}={}) {\",\"{noSource=false,partialReplay=false,stale=false}={}) {\"],[\"nexusCollectorRuntime.js\",\"const help=noSource?t('No uncollected source remains.\",\"const help=stale?t('The chat or lorebooks changed. This old response is available to copy, but cannot be automatically applied to the changed source.','STMemoryBooks_SlothPaidDraftStale'):noSource?t('No uncollected source remains.\"],[\"nexusCollectorRuntime.js\",\"'</h3><p>'+html(help)+'</p>'+originalRange+issueMarkup+editorMarkup\",\"'</h3>'+(optional&&reusable?'':'<p>'+html(help)+'</p>')+originalRange+issueMarkup+editorMarkup\"],[\"nexusCollectorRuntime.js\",\"const choice=await choosePaidSlothDraft(previousDraft,null,signal,{noSource:true});\\n                if(choice?.dismiss\",\"const choice=await choosePaidSlothDraft(previousDraft,null,signal,{noSource:true,stale:true});\\n                if(choice?.dismiss\"],[\"nexusCollectorRuntime.js\",\"            let originalFingerprint=null;\\n            try { originalFingerprint=digestSlothSnapshot(fingerprintSlothChat(chat,receipt.sourceIds,{allowHidden:true})); }\",\"            let originalFingerprint=null,replayFingerprint=null;\\n            try {\\n                replayFingerprint=fingerprintSlothChat(chat,receipt.sourceIds,{allowHidden:true});\\n                const length=receipt.sourceLength;\\n                const originalChat=Number.isSafeInteger(length)&&length<=chat.length&&length>receipt.sourceIds.at(-1)?chat.slice(0,length):chat;\\n                originalFingerprint=digestSlothSnapshot(fingerprintSlothChat(originalChat,receipt.sourceIds,{allowHidden:true}));\\n            }\"],[\"nexusCollectorRuntime.js\",\"if(digestSlothSnapshot(fingerprintSlothChat(chat,receipt.sourceIds,{allowHidden:true})).join(':')!==originalFingerprint.join(':'))\",\"if(fingerprintSlothChat(chat,receipt.sourceIds,{allowHidden:true})!==replayFingerprint)\"],[\"nexusCollectorRuntime.js\",\"const partialSource=partialReplay?partialReplay.partialSource===true:\",\"const partialSource=partialReplay?partialReplay.partialSource===true||(Number.isSafeInteger(partialReplay.sourceLength)&&partialReplay.sourceLength<chat.length):\"],[\"nexusCollectorRuntime.js\",\"const partial={version:1,sourceIds:[...sourceIds],chunkIds:currentChunk.map(message=>message.id),\",\"const partial={version:1,sourceLength:partialReplay?.sourceLength??chat.length,sourceIds:[...sourceIds],chunkIds:currentChunk.map(message=>message.id),\"],[\"nexusCollectorRuntime.js\",\"                const choice=await choosePaidSlothDraft(previousDraft,draftBinding,signal);\\n                if (!choice) return {saved:false,reason:'recovery-cancelled'};\",\"                if(previousDraft.optionalReview===true&&!sameSlothDraftBinding(previousDraft,draftBinding)){\\n                    const choice=await choosePaidSlothDraft(previousDraft,null,signal,{noSource:true,stale:true});\\n                    if(choice?.dismiss&&getStmbChatKey()===getStmbChatKey(ref))await forgetPaidSlothDraft(ref,previousDraft);\\n                    return {saved:false,reason:'pending-source-changed'};\\n                }\\n                const choice=await choosePaidSlothDraft(previousDraft,draftBinding,signal);\\n                if (!choice) return {saved:false,reason:'recovery-cancelled'};\"],[\"nexusCollectionAI.js\",\"recoveryUncertain:evidencePolicyVersion===5?raw.recoveryUncertain===true||raw.recoveredIncompleteEdits===true:plan.uncertain,\",\"recoveryUncertain:evidencePolicyVersion===5?!manualApproval&&(raw.recoveryUncertain===true||raw.recoveredIncompleteEdits===true):plan.uncertain,\"],[\"slothCollectionCapacity.test.js\",\"parseSingleSlothCollectionDraft\\\\(rawDraft\\\\) :\",\"parseSingleSlothCollectionDraft\\\\(rawDraft,'Single collection',\\\\{manualApproval\\\\}\\\\) :\"],[\"readme.md\",\"- Usable memories are saved even when individual AI-written items are skipped. Uncollected source remains visible.<br />Damaged responses or unverified saves can be recovered using the retained response if the chat, range and books still match.\",\"- Recognizable response formatting is repaired without another AI request. Valid memories save first; remaining invalid items are retained in the latest optional pending response.<br />Open the result or recent collection result to review, save as written (no AI call, valid source and destination required), or retry pending items with a new AI request. A new collection response replaces the latest pending record; normal collection is not blocked.\"],[\"readme.md\",\"- 저장 가능한 기억은 저장하고, 개별 작성 오류는 해당 항목만 건너뜁니다.<br />응답 손상이나 저장 확인 실패가 있을 때는 복구 응답을 남기며, 채팅·범위·책이 맞으면 재사용할 수 있습니다.\",\"- 알아볼 수 있는 양식 오류는 AI 재호출 없이 보정합니다. 저장 가능한 기억은 먼저 저장하고 남은 항목은 최신 보류 응답으로 유지합니다.<br />수집 결과/최근 수집 결과에서 보류 항목을 확인하고 그대로 저장(AI 호출 없음, 유효한 원문·대상 필요)하거나 다시 수집할 수 있습니다. 새 수집 응답이 오면 최신 보류 응답이 대체되며 일반 수집을 막지 않습니다.\"]]"):
  f=pathlib.Path(name);s=f.read_bytes().decode('utf-8');assert s.count(old)==1,(name,old,s.count(old));f.write_bytes(s.replace(old,new).encode('utf-8'))
+
+p=pathlib.Path('slothPartialRecoveryIntegration.test.js')
+s=p.read_bytes().decode('utf-8')
+def once(old,new):
+ global s
+ assert s.count(old)==1,(old,s.count(old))
+ s=s.replace(old,new)
+once('noComplete=false,unchangedRecovery=false}={})','noComplete=false,unchangedRecovery=false,acceptPending=false}={})')
+once('            if(newRecovery)return {raw:null};','            if(newRecovery)return {raw:null};\n            if(acceptPending&&record.optionalReview)return {raw:record.raw,manualApproval:true};')
+start=s.index("test('readable collection skips a bad Nexus edit")
+head,tail=s[:start],s[start:]
+assert tail.count('assert.equal(h.recoveryRecord,null);')==4
+tail=tail.replace('assert.equal(h.recoveryRecord,null);','assert.equal(h.recoveryRecord.optionalReview,true);')
+s=head+tail
+s+=r"""
+test('optional pending approval saves a valid targeted replacement without another AI request',async()=>{
+    const h=harness({retainPartial:false,importantLt:true,acceptPending:true});
+    await h.run({presentResult:true});
+    assert.equal(h.recoveryRecord.optionalReview,true);
+    assert.equal(h.results[0].pendingReview,true);
+    assert.equal(h.results[0].recovery,false);
+    const memory=clone(h.books.M);
+    const result=await h.run({presentResult:true,recoveryOnly:true});
+    assert.equal(result.saved,true);
+    assert.equal(h.calls,1);
+    assert.equal(h.dialogs,1);
+    assert.deepEqual(h.books.M,memory);
+    assert.equal(h.books.N.entries[2].content,'The letter was promised.');
+    assert.equal(h.recoveryRecord,null);
+});
+test('human approval cannot bypass an invalid target UID',async()=>{
+    const h=harness({retainPartial:false,acceptPending:true});
+    await h.run({presentResult:true});
+    const books=clone(h.books);
+    await h.run({presentResult:true,recoveryOnly:true});
+    assert.equal(h.calls,1);
+    assert.deepEqual(h.books,books);
+    assert.equal(h.recoveryRecord.optionalReview,true);
+    assert.equal(h.results.at(-1).pendingReview,true);
+});
+test('pending review can explicitly retry its original input without duplicating saved Scenes',async()=>{
+    const h=harness({retainPartial:false,importantLt:true,newRecovery:true});
+    await h.run({presentResult:true});
+    const memory=clone(h.books.M);
+    assert.equal(h.recoveryRecord.optionalReview,true);
+    const result=await h.run({presentResult:true,recoveryOnly:true});
+    assert.equal(result.saved,true);
+    assert.equal(h.calls,2);
+    assert.deepEqual(h.confirmedRanges,[[0,1],[0,1]]);
+    assert.deepEqual(h.books.M,memory);
+    assert.equal(h.books.N.entries[2].content,'The letter was received.');
+    assert.equal(h.recoveryRecord,null);
+});
+test('optional pending rows do not block an ordinary next collection or prompt for recovery',async()=>{
+    const h=harness({retainPartial:false,openTail:true});
+    await h.run({presentResult:true});
+    assert.equal(h.recoveryRecord.optionalReview,true);
+    await h.run({presentResult:true});
+    assert.equal(h.calls,2);
+    assert.equal(h.dialogs,0);
+    assert.deepEqual(h.confirmedRanges,[[0,1,2,3],[2,3]]);
+});
+test('optional pending rows do not pause automatic collection',async()=>{
+    const h=harness({retainPartial:false,openTail:true});
+    await h.run({presentResult:true});
+    assert.equal(h.recoveryRecord.optionalReview,true);
+    await h.runAutomatic();
+    assert.equal(h.calls,2);
+    assert.equal(h.dialogs,0);
+});
+"""
+p.write_bytes(s.encode('utf-8'))
+p=pathlib.Path('slothSingleRecovery.test.js')
+p.write_bytes(p.read_bytes()+r"""
+test('repair common collection format variants without fabricating content or IDs',()=>{
+    const draft=parseSingleSlothCollectionDraft(JSON.stringify({Events:{Title:'Letter',Completed:'yes',range:'0-1',Content:'**Timeline**: Unknown\n\n**Scene**\nShe read the letter.\n\n**Result**\nIt was read.',keyword:'letter'},Edits:{type:'Anchor',operation:'append',uid:'2',content:'A new fact.'}}));
+    assert.equal(draft.events.length,1);
+    assert.equal(draft.events[0].complete,true);
+    assert.equal(draft.events[0].scene,'She read the letter.');
+    assert.equal(draft.events[0].result,'It was read.');
+    assert.deepEqual(draft.events[0].keywords,['letter']);
+    assert.equal(draft.edits[0].kind,'lt');
+    assert.equal(draft.edits[0].text,'A new fact.');
+    const plan=normalizeSingleSlothPlan(draft,[0,1],{relaxedQuality:true});
+    assert.deepEqual(plan.events[0].messageIds,[0,1]);
+});
+test('explicit human approval preserves supplied prose with a missing result, never promotes an explicit open incident',()=>{
+    const raw=JSON.stringify({events:[
+        {title:'Known scene',complete:true,segments:[[0,0]],body:'She read the letter.'},
+        {title:'Open scene',complete:false,segments:[[1,1]],body:'She waited.'}
+    ],edits:[]});
+    const regular=normalizeSingleSlothPlan(parseSingleSlothCollectionDraft(raw),[0,1],{relaxedQuality:true});
+    assert.equal(regular.events.length,0);
+    const approved=normalizeSingleSlothPlan(parseSingleSlothCollectionDraft(raw,'Single collection',{manualApproval:true}),[0,1],{relaxedQuality:true});
+    assert.equal(approved.events.length,1);
+    assert.equal(approved.events[0].result,'No separate result supplied.');
+    assert.deepEqual(approved.events[0].messageIds,[0]);
+    assert.deepEqual(approved.deferred[0].messageIds,[1]);
+});
+""".encode('utf-8'))
+
+for lang,entries in json.loads("{\"ko-kr\":{\"STMemoryBooks_SlothPendingReview\":\"보류 항목 처리\",\"STMemoryBooks_SlothPendingSave\":\"그대로 저장 (AI 호출 없음)\",\"STMemoryBooks_SlothPendingRetry\":\"보류 항목 다시 수집 (AI)\",\"STMemoryBooks_SlothPendingHelp\":\"제안된 내용을 확인하세요. 그대로 저장은 인용 근거 검사만 생략하며 원문 범위, 저장 대상 및 보호 항목 검사는 유지됩니다. 다시 수집하면 AI를 호출합니다. 새 수집 응답이 도착하면 최신 보류 응답은 대체됩니다.\",\"STMemoryBooks_SlothPendingResult\":\"보류 항목은 남겨 두었습니다. 다시 수집하거나 AI 호출 없이 저장할 수 있습니다. 미수집 원문은 유지됩니다.\"},\"de-de\":{\"STMemoryBooks_SlothPendingReview\":\"Zurückgestellte Einträge prüfen\",\"STMemoryBooks_SlothPendingSave\":\"Wie geschrieben speichern (ohne KI-Aufruf)\",\"STMemoryBooks_SlothPendingRetry\":\"Zurückgestellte Einträge erneut sammeln (KI)\",\"STMemoryBooks_SlothPendingHelp\":\"Prüfe die vorgeschlagenen Inhalte. Beim Speichern werden nur Belegprüfungen übersprungen; gültige Quellenbereiche, Ziele und geschützte Einträge bleiben erforderlich. Ein erneuter Versuch ruft die KI auf. Eine neue Sammelantwort ersetzt die letzte zurückgestellte Antwort.\",\"STMemoryBooks_SlothPendingResult\":\"Zurückgestellte Einträge bleiben erhalten. Sie können erneut gesammelt oder ohne KI-Aufruf gespeichert werden. Nicht erfasste Nachrichten bleiben verfügbar.\"},\"es-es\":{\"STMemoryBooks_SlothPendingReview\":\"Revisar elementos pendientes\",\"STMemoryBooks_SlothPendingSave\":\"Guardar tal como está (sin llamada a IA)\",\"STMemoryBooks_SlothPendingRetry\":\"Volver a recopilar pendientes (IA)\",\"STMemoryBooks_SlothPendingHelp\":\"Revisa el contenido propuesto. Guardar omite solo la comprobación de citas; los rangos, destinos y elementos protegidos deben seguir siendo válidos. Reintentar llama a la IA. Una nueva respuesta reemplaza la última respuesta pendiente.\",\"STMemoryBooks_SlothPendingResult\":\"Los elementos pendientes se conservan. Puedes volver a recopilarlos o guardarlos sin llamar a la IA. Los mensajes sin recopilar siguen disponibles.\"},\"fr-fr\":{\"STMemoryBooks_SlothPendingReview\":\"Examiner les éléments en attente\",\"STMemoryBooks_SlothPendingSave\":\"Enregistrer tel quel (sans appel IA)\",\"STMemoryBooks_SlothPendingRetry\":\"Relancer les éléments en attente (IA)\",\"STMemoryBooks_SlothPendingHelp\":\"Vérifiez le contenu proposé. Enregistrer tel quel ignore seulement la vérification des citations ; les plages, destinations et entrées protégées doivent rester valides. Relancer appelle l’IA. Une nouvelle réponse remplace la dernière réponse en attente.\",\"STMemoryBooks_SlothPendingResult\":\"Les éléments en attente sont conservés. Vous pouvez les relancer ou les enregistrer sans appel IA. Les messages non collectés restent disponibles.\"},\"id-id\":{\"STMemoryBooks_SlothPendingReview\":\"Tinjau item tertunda\",\"STMemoryBooks_SlothPendingSave\":\"Simpan apa adanya (tanpa panggilan AI)\",\"STMemoryBooks_SlothPendingRetry\":\"Kumpulkan ulang item tertunda (AI)\",\"STMemoryBooks_SlothPendingHelp\":\"Tinjau isi usulan. Simpan apa adanya hanya melewati pemeriksaan bukti; rentang sumber, tujuan, dan entri terlindungi tetap harus valid. Coba ulang memanggil AI. Respons baru menggantikan respons tertunda terakhir.\",\"STMemoryBooks_SlothPendingResult\":\"Item tertunda disimpan. Tinjau untuk mencoba lagi atau menyimpan tanpa panggilan AI. Pesan yang belum dikumpulkan tetap tersedia.\"},\"ja-jp\":{\"STMemoryBooks_SlothPendingReview\":\"保留項目を確認\",\"STMemoryBooks_SlothPendingSave\":\"そのまま保存（AI呼び出しなし）\",\"STMemoryBooks_SlothPendingRetry\":\"保留項目を再収集（AI）\",\"STMemoryBooks_SlothPendingHelp\":\"提案された内容を確認してください。そのまま保存は引用根拠の検査のみを省略します。原文範囲、保存先、保護項目の検査は維持されます。再収集はAIを呼び出します。新しい収集応答が届くと最新の保留応答は置き換わります。\",\"STMemoryBooks_SlothPendingResult\":\"保留項目を保持しました。再収集するか、AIを呼び出さずに保存できます。未収集の原文は残ります。\"},\"ms-my\":{\"STMemoryBooks_SlothPendingReview\":\"Semak item tertunda\",\"STMemoryBooks_SlothPendingSave\":\"Simpan seperti ditulis (tanpa panggilan AI)\",\"STMemoryBooks_SlothPendingRetry\":\"Kumpul semula item tertunda (AI)\",\"STMemoryBooks_SlothPendingHelp\":\"Semak kandungan yang dicadangkan. Simpan seperti ditulis hanya melangkau semakan bukti; julat sumber, destinasi dan entri dilindungi mesti sah. Cuba semula memanggil AI. Respons baharu menggantikan respons tertunda terakhir.\",\"STMemoryBooks_SlothPendingResult\":\"Item tertunda dikekalkan. Semak untuk cuba semula atau simpan tanpa panggilan AI. Mesej belum dikumpul kekal tersedia.\"},\"pt-br\":{\"STMemoryBooks_SlothPendingReview\":\"Revisar itens pendentes\",\"STMemoryBooks_SlothPendingSave\":\"Salvar como está (sem chamada de IA)\",\"STMemoryBooks_SlothPendingRetry\":\"Coletar novamente os pendentes (IA)\",\"STMemoryBooks_SlothPendingHelp\":\"Revise o conteúdo proposto. Salvar como está ignora apenas a verificação de evidências; intervalos, destinos e entradas protegidas ainda precisam ser válidos. Tentar novamente chama a IA. Uma nova resposta substitui a última resposta pendente.\",\"STMemoryBooks_SlothPendingResult\":\"Os itens pendentes foram mantidos. Revise para tentar novamente ou salvar sem chamar a IA. As mensagens não coletadas continuam disponíveis.\"},\"ru-ru\":{\"STMemoryBooks_SlothPendingReview\":\"Проверить отложенные элементы\",\"STMemoryBooks_SlothPendingSave\":\"Сохранить как есть (без вызова ИИ)\",\"STMemoryBooks_SlothPendingRetry\":\"Повторить сбор отложенных элементов (ИИ)\",\"STMemoryBooks_SlothPendingHelp\":\"Проверьте предложенный текст. При сохранении пропускается только проверка цитат; диапазоны источников, назначения и защищённые записи должны быть допустимыми. Повторный сбор вызывает ИИ. Новый ответ заменяет последний отложенный ответ.\",\"STMemoryBooks_SlothPendingResult\":\"Отложенные элементы сохранены. Их можно собрать повторно или сохранить без вызова ИИ. Несобранные сообщения остаются доступны.\"},\"zh-cn\":{\"STMemoryBooks_SlothPendingReview\":\"处理待定项目\",\"STMemoryBooks_SlothPendingSave\":\"按原样保存（不调用 AI）\",\"STMemoryBooks_SlothPendingRetry\":\"重新收集待定项目（AI）\",\"STMemoryBooks_SlothPendingHelp\":\"请查看建议内容。按原样保存只跳过引文证据检查，原文范围、保存目标及受保护条目检查仍然有效。重新收集会调用 AI。新收集响应到达后将替换最新的待定响应。\",\"STMemoryBooks_SlothPendingResult\":\"已保留待定项目。可以重新收集，或不调用 AI 直接保存。未收集的原文仍然保留。\"},\"zh-tw\":{\"STMemoryBooks_SlothPendingReview\":\"處理待定項目\",\"STMemoryBooks_SlothPendingSave\":\"依原樣儲存（不呼叫 AI）\",\"STMemoryBooks_SlothPendingRetry\":\"重新收集待定項目（AI）\",\"STMemoryBooks_SlothPendingHelp\":\"請查看建議內容。依原樣儲存只跳過引文證據檢查，原文範圍、儲存目標及受保護項目的檢查仍然有效。重新收集會呼叫 AI。新收集回應到達後會取代最新的待定回應。\",\"STMemoryBooks_SlothPendingResult\":\"已保留待定項目。可以重新收集，或不呼叫 AI 直接儲存。未收集的原文仍然保留。\"}}").items():
+ p=pathlib.Path('locales/'+lang+'.json');s=p.read_bytes().decode('utf-8');obj=json.loads(s);assert not any(k in obj for k in entries);lines='\n'.join('    '+json.dumps(k)+': '+json.dumps(v,ensure_ascii=False)+',' for k,v in entries.items());s=s.replace('{','{\n'+lines,1);json.loads(s);p.write_bytes(s.encode('utf-8'))
