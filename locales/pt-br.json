@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_UndoUnavailableTitle": "Histórico de desfazer indisponível",
+    "STMemoryBooks_Workshop_UndoUnavailableHelp": "Não foi possível salvar o registro de desfazer. Se continuar, talvez não seja possível desfazer esta alteração da oficina. Salvar mesmo assim as alterações revisadas do livro de lore?",
     "STMemoryBooks_SlothRunSideDiscardTitle": "Cancelar Side Prompts?",
     "STMemoryBooks_SlothRunSideDiscardBody": "Os Side Prompts criados nesta execução não serão salvos.",
     "STMemoryBooks_SlothRunSideDiscardAction": "Cancelar execução",

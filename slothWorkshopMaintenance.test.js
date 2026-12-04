@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {buildNexusSceneMergeCatalog,validateNexusSceneMergeCandidates} from './nexusSceneMergeProposals.js';
-import {workshopSceneBatches,workshopDiscoveryRow,WORKSHOP_DISCOVERY_CHARS,workshopRecallRows,stageWorkshopRecallEntries,makeWorkshopRecord,readWorkshopHistory,appendWorkshopHistory,inspectWorkshopRecord} from './slothWorkshopMaintenance.js';
+import {workshopSceneBatches,workshopDiscoveryRow,WORKSHOP_DISCOVERY_CHARS,workshopRecallRows,stageWorkshopBulkSceneRecall,stageWorkshopRecallEntries,makeWorkshopRecord,readWorkshopHistory,appendWorkshopHistory,inspectWorkshopRecord} from './slothWorkshopMaintenance.js';
 import {planNexusSceneRotation} from './nexusSceneRotation.js';
 import {renderWorkshopRecallField} from './slothWorkshopUi.js';
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -172,4 +172,23 @@ test('combined Scene draft accepts readable text without a separate title or cau
     });
     const result=await compose({candidate:{plan:{sourceEntries:[{uid:1,comment:'001 - Earlier',content:'Earlier scene.'},{uid:2,comment:'002 - Later',content:'Later scene.'}],sourceRanges:[[0,1]]},evidence:[]}});
     assert.equal(result.title,'Later');assert.match(result.content,/The dispute ended\./);assert.equal(calls,1);
+});
+
+test('bulk recall preserves keywordless and unrelated malformed or protected Scenes',()=>{
+    const rows=inventory(5,100);
+    const original={entries:Object.fromEntries(rows.map((row,i)=>[i,{uid:i,comment:row.title,content:row.content,
+        constant:i>=2,vectorized:i<2,selective:true,key:i===1?[]:['key '+i],position:0}]))};
+    original.entries[1].STMB_slothSceneRecallOverride='vector';
+    original.entries[7]={uid:7,comment:'Not numbered',content:'Old record.',constant:true};
+    original.entries[8]={uid:8,comment:'999 - protected',content:rows[0].content,position:7,outletName:'special',group:'unrelated',constant:true};
+    const snapshot=structuredClone(original);
+    const selectable=workshopRecallRows([{role:'memory',name:'Memory',original}],'story');
+    assert.ok(selectable.find(r=>r.uid===0).allowed.includes('keyword'));
+    assert.equal(selectable.find(r=>r.uid===7).allowed.length,0);
+    assert.equal(selectable.find(r=>r.uid===8).allowed.length,0);
+    const result=stageWorkshopBulkSceneRecall(original,'keyword');
+    assert.deepEqual(result.skipped,[1]);
+    assert.equal(result.staged.entries[0].vectorized,false);
+    for(const uid of [1,7,8])assert.deepEqual(result.staged.entries[uid],snapshot.entries[uid]);
+    assert.deepEqual(original,snapshot);
 });

@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_UndoUnavailableTitle": "Rückgängig-Verlauf nicht verfügbar",
+    "STMemoryBooks_Workshop_UndoUnavailableHelp": "Der Rückgängig-Eintrag konnte nicht gespeichert werden. Wenn Sie fortfahren, können Sie diese Werkstattänderung möglicherweise nicht rückgängig machen. Die geprüften Lorebook-Änderungen trotzdem speichern?",
     "STMemoryBooks_SlothRunSideDiscardTitle": "Side Prompts abbrechen?",
     "STMemoryBooks_SlothRunSideDiscardBody": "Die in diesem Lauf erstellten Side Prompts werden nicht gespeichert.",
     "STMemoryBooks_SlothRunSideDiscardAction": "Ausführung abbrechen",

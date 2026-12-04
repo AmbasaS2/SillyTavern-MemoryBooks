@@ -3,7 +3,7 @@
 // Reviewed split backed by visible original-chat messages and proven order.
 // The original UID, body and metadata survive in the disabled archive.
 
-import {isCompletedSceneEntry,planNexusSceneRotation,sceneNumberFromTitle,normalizeWorkshopSceneBody,workshopSceneTitle}
+import {isCompletedSceneEntry,planNexusSceneRotation,sceneNumberFromTitle,normalizeWorkshopSceneBody,workshopSceneTitle,isProtectedWorkshopScene,hasWorkshopSceneReference}
     from './nexusSceneRotation.js';
 import {slothSourceRanges} from './nexusCollectionPolicy.js';
 import {SPLIT_ARCHIVE,SPLIT_FROM,sourceRangesForSplit,
@@ -14,14 +14,6 @@ import { hasRecognizedNexusStloSettings } from './nexusStloSettings.js';
 const assert=(ok,msg)=>{if(!ok)throw new Error(msg);};
 const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const integer=v=>Number.isSafeInteger(v)&&v>=0;
-const present=v=>v!==null&&v!==undefined&&v!==false&&v!==''&&
-    (!Array.isArray(v)||v.length>0);
-const references=[
-    'STMB_canonicalEntryUid','STMB_canonicalLorebook','STMB_canonical',
-    'disabledBySummaryId','stmbSourceEntryUids','STMB_inclusionGroup',
-    'stmbSummary','stmbArc','stmbSummaryTier','STMB_sidePromptHistory',
-];
-
 function orderedSplitEntries(memory,chatIds) {
     assert(record(memory?.entries),'Memory World Info must have entries.');
     assert(hasRecognizedNexusStloSettings(memory.stlo),
@@ -37,9 +29,7 @@ function orderedSplitEntries(memory,chatIds) {
     for(const e of entries){
         assert(integer(e?.uid)&&!uids.has(e.uid),'Memory contains an invalid or duplicate UID.');
         uids.add(e.uid);
-        assert(!references.some(key=>present(e[key]))&&
-            !present(e.outletName)&&Number(e.position)!==7&&!present(e.group),
-            'Memory contains custom Outlet or unresolved canonical/group references.');
+
     }
     const byUid=new Map(entries.map(entry=>[entry.uid,entry]));
     const ordered=[...rotation.olderUids,...rotation.recentUids].map(uid=>byUid.get(uid));
@@ -87,11 +77,19 @@ export function inspectNexusSceneSplitAvailability(memory,chatIds,isVisible) {
 
 export function inspectNexusSceneSplit(memory,chatIds,sourceUid) {
     const {entries,ordered}=orderedSplitEntries(memory,chatIds);
+    // The implicit latest-source choice must not silently switch away from
+    // a protected latest Scene. Explicit valid unrelated selections are OK.
+    const requested=sourceUid===undefined
+        ?entries.filter(e=>!e.disable&&isCompletedSceneEntry(e)).sort((a,b)=>sceneNumberFromTitle(b.comment)-sceneNumberFromTitle(a.comment))[0]
+        :entries.find(e=>e.uid===sourceUid);
+    assert(!isProtectedWorkshopScene(requested),'Selected Scene has canonical, group or Outlet references.');
     const index=sourceUid===undefined ? ordered.length-1
         : ordered.findIndex(entry=>entry.uid===sourceUid);
     if(sourceUid!==undefined&&index<0)throw Error('Selected Scene is not active or is incomplete.');
     const ranges=inspectSplitSource(ordered,index,chatIds),ids=expandSplitRanges(ranges);
     const source=ordered[index];
+    assert(!entries.some(e=>e.uid!==source.uid&&hasWorkshopSceneReference(e,source.uid)),
+        'Selected Scene has incoming canonical or summary references.');
     if(sourceUid===undefined)assert(!entries.some(e=>!e.disable&&!isCompletedSceneEntry(e)&&
         sceneNumberFromTitle(e.comment)>sceneNumberFromTitle(source.comment)),'Latest Scene is incomplete. Select a valid Scene explicitly.');
     assert(!entries.some(e=>e.uid!==source.uid&&(e[SPLIT_FROM]?.sourceUid===source.uid||e.STMB_slothSceneMergedInto?.targetUid===source.uid)),'Selected Scene is referenced by an existing archive.');
@@ -138,8 +136,7 @@ function evidenceForSplit(item,mapped,messageIds,i) {
 export function validateNexusSceneSplitProposal(plan,raw,messages) {
     assert(record(plan)&&integer(plan.sourceUid)&&
         Array.isArray(plan.sourceIds)&&plan.sourceIds.length>=2&&
-        record(raw)&&Array.isArray(raw.parts)&&raw.parts.length>=2&&
-        raw.parts.length<=4,'Split requires two to four distinct completed events.');
+        record(raw)&&Array.isArray(raw.parts)&&raw.parts.length>=2,'Split requires at least two distinct completed events.');
     const mapped=sourceMap(messages);
     assert(plan.sourceIds.every(id=>mapped.has(id)),
         'Some archived source messages are hidden or absent from the current chat.');

@@ -128,3 +128,16 @@ test('live whole-body revision normalizes Scene presentation and preserves exist
     assert.equal(next.staged.entries[0].STMB_slothSourceStart,2);
     assert.throws(()=>validateSlothRetcon(catalog,{edits:[{id:'e3',content:'{{user}} was there.'}]}),/macros/);
 });
+
+test('blank title in a valid Anchor body revision preserves its existing title',()=>{
+    const states=fixture();
+    states[0].original.entries[7]={uid:7,comment:'Anchor - Journey',content:'Old story.',vectorized:true,STMB_slothNexusKind:'lt'};
+    const catalog=buildSlothRetconCatalog(states,story,ref);
+    const entry=catalog.entries.find(e=>e.uid===7&&e.role==='nexus');
+    assert.ok(entry);
+    const changes=validateSlothRetcon(catalog,{edits:[{id:entry.id,title:'  ',content:'Revised story.'}]});
+    assert.equal(changes[0].title,'Anchor - Journey');
+    const staged=stageSlothRetcon(states,catalog,changes,[entry.id]);
+    assert.equal(staged[0].staged.entries[7].content,'Revised story.');
+    assert.equal(staged[0].staged.entries[7].comment,'Anchor - Journey');
+});

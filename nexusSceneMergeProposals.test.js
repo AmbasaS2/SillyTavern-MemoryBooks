@@ -69,3 +69,12 @@ test('unsupported source references refuse candidate validation rather than sele
  assert.deepEqual(buildNexusSceneMergeCatalog(original,['chat-A'],{selectedUids:[1,3]}).map(e=>e.uid),[1,3]);
  assert.throws(()=>buildNexusSceneMergeCatalog(original,['chat-A'],{selectedUids:[1,4]}),/unknown/);
  });
+
+test('more than twenty-four distinct merge proposals remain reviewable',()=>{
+    const original={entries:Object.fromEntries(Array.from({length:9},(_,i)=>[i+1,scene(i+1,i+1,[i*2,i*2+1])]))};
+    const catalog=buildNexusSceneMergeCatalog(original,['chat-A']);
+    const candidates=[];
+    for(let i=1;i<=9;i++)for(let j=i+1;j<=9;j++)candidates.push({uids:[i,j]});
+    assert.equal(candidates.length,36);
+    assert.equal(validateNexusSceneMergeCandidates(original,catalog,{candidates}).length,36);
+});

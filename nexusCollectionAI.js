@@ -986,7 +986,7 @@ export async function suggestSlothSceneMerges({memory,chatIds,profile,settings,s
     const prompt=[
         'Inspect ALREADY SAVED SillyTavern Scene memories. This is a read-only causal merge suggestion.',
         ...(excerpted?['Some records are verbatim excerpts with explicit omitted spans, not complete bodies. Identify only provisional groups supported by concrete causal links in the provided text of every member. Never infer what an omitted span says. Compare distant as well as adjacent Scenes. The selected group will be independently verified against full text before drafting.']:[]),
-        'Find up to 24 distinct groups of 2–16 Scenes where ONE causal incident was divided into several records:',
+        'Find distinct groups of 2–16 Scenes where ONE causal incident was divided into several records:',
         'a shared original cause and actual resolution must be supported by the stored texts. Source messages can be',
         'discontiguous; unrelated Scenes in between must remain separate and unchanged.',
         'Require specific evidence in EVERY source Scene body. Shared characters, location, dates,',
@@ -1136,7 +1136,7 @@ export async function suggestSlothSceneSplit({
         'or have several conversations inside ONE continuous incident.',
         'If there are not at least TWO genuinely independent completed incidents,',
         'return exactly {"parts":[]}. Never split ongoing or uncertain incidents.',
-        'Otherwise propose TWO TO FOUR separate completed Scene memories.',
+        'Otherwise propose two or more separate completed Scene memories, one for each genuinely independent completed incident.',
         'The combined ranges must preserve every original source message. Shared messages may belong to multiple events. Use only the provided original message IDs, including casual dialogue.',
         'Separate causal arcs even if their source spans are noncontiguous.',
         'Preserve chronological facts, character voice, unique humor, precise dialogue,',

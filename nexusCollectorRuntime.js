@@ -38,7 +38,7 @@ import { parseReviewedSegments, fingerprintSlothChat, fingerprintSlothReviewedRa
     getSlothHideRanges, normalizeSlothVisibleTail, slothSourceRanges, stageNexusRecallSettings, getNexusRecallModes, slothDisplayAnchorTitle } from './nexusCollectionPolicy.js';
 import { composeWholeSlothCollection, composeSlothScene,
     suggestSlothSceneMerges, composeSlothMergedScene, suggestSlothSceneSplit, suggestSlothSplitCandidates, compressSlothScene, suggestSlothNexusHealthReview, translateSlothSideDraft, translateSlothWorkshopDrafts, suggestSlothRetcon } from './nexusCollectionAI.js';
-import { workshopSceneBatches, workshopRecallMode, workshopRecallRows, stageWorkshopRecallEntries, workshopHistoryKey, makeWorkshopRecord, readWorkshopHistory, appendWorkshopHistory, inspectWorkshopRecord } from './slothWorkshopMaintenance.js';
+import { workshopSceneBatches, workshopRecallMode, workshopRecallRows, stageWorkshopBulkSceneRecall, stageWorkshopRecallEntries, workshopHistoryKey, makeWorkshopRecord, readWorkshopHistory, appendWorkshopHistory, inspectWorkshopRecord } from './slothWorkshopMaintenance.js';
 import { getCompressibleScene, SLOTH_COMPRESSION_AMOUNTS, stageSlothSceneCompression } from './nexusSceneCompression.js';
 import { commitSlothBooks, commitVerifiedWorldInfoBooks, commitPreparedSlothBooks } from './nexusCollectionCommit.js';
 import { createSlothUndoJournal, appendSlothUndoBook, readySlothUndoJournal, validateSlothUndoOrigin, stageSlothUndoBooks, restoreSlothUndoMarkers, getInheritedSlothUndoOrigin, hasLocalSlothUndoPending } from './slothUndoJournal.js';
@@ -2160,9 +2160,11 @@ export async function applySlothNexusRecallSettings(){
             catch{notices.push(t('Review the NPC lorebook connection before changing its injection.','STMemoryBooks_SlothWorkshopRecallNpcBlocked'));}
         }
         if(['vector','keyword'].includes(picked.older)){
-            const next=structuredClone(memory.staged);
-            for(const entry of Object.values(next.entries))if(!entry.STMB_slothSceneMergedInto&&!entry.STMB_slothSceneSplitArchive)delete entry.STMB_slothSceneRecallOverride;
-            try{memory.staged=planNexusSceneRotation(next,{olderMode:picked.older}).proposedMemory;}
+            try{
+                const result=stageWorkshopBulkSceneRecall(memory.staged,picked.older);
+                memory.staged=result.staged;
+                if(result.skipped.length)notices.push(tr('RecallSkipped','Skipped unsafe or keywordless entries: {{count}}').replace('{{count}}',result.skipped.length));
+            }
             catch{notices.push(t('Cannot change Scene injection safely. Check Scene numbering, archives, disabled recent Scenes or missing keywords.','STMemoryBooks_SlothWorkshopRecallMemoryBlocked'));}
         }
         const typedKeywords=new Map([...popup.dlg.querySelectorAll('[data-workshop-recall-keywords]')].map(input=>[input.dataset.workshopRecallKeywords,input.value]));
@@ -2181,7 +2183,7 @@ export async function applySlothNexusRecallSettings(){
         const review=workshopDialog(workshopHeader(tr('ReviewChanges','Review changes'),'sliders')+(preview||'<p>'+html(t('No eligible entries need changes.','STMemoryBooks_SlothRecallNoChange'))+'</p>')+notices.map(note=>'<p>'+html(note)+'</p>').join(''),
             changed.length?t('Save','STMemoryBooks_Save'):t('Close','STMemoryBooks_Close'),{wide:true});
         if(await showWorkshopPopup(review,{ref,verifyOrigin,translationCache})!==POPUP_RESULT.AFFIRMATIVE||!changed.length)return {saved:false};
-        await commitWorkshopBooks(ref,roles,'recall',changed,{verifyOrigin});
+        if((await commitWorkshopBooks(ref,roles,'recall',changed,{verifyOrigin}))?.success===false)return {saved:false,reason:'save-cancelled'};
         for(const state of changed)try{await Promise.resolve(reloadEditor(state.name));}catch{}
         toastr.success(t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks'),'STMemoryBooks');
         return {saved:true,changed:changed.length};
@@ -2267,7 +2269,7 @@ async function withSlothRetconScope(options,task){
 }
 
 // Persist one bounded inverse in the existing user-file recovery store.
-// No download, dialog or background task; retain bounded change records.
+// No download or background task; ask only when undo history is unavailable.
 // The common history owns only the books actually changed, and stores the
 // inverse before any write. Old revision records remain readable.
 const workshopOperationLabel=kind=>({
@@ -2285,13 +2287,28 @@ function workshopHistoryScope(ref,roles){
     const npc=getSlothSideDestination(extension_settings.STMemoryBooks,SLOTH_NPC_RECORDS_ID,ref).book;
     return [...new Set([roles.nexus,roles.memory,npc].filter(Boolean))];
 }
-async function persistWorkshopChange(ref,roles,operation,states,commit,verifyOrigin){
+async function saveWorkshopWithoutUndo(error,commit,verifyOrigin){
+    if(error?.code==='STMB_SLOTH_RECOVERY_CONFLICT')throw error;
+    verifyOrigin();
+    console.warn('🦥 STMemoryBooks','Workshop history unavailable.',error);
+    const popup=workshopDialog(workshopHeader(workshopText('UndoUnavailableTitle','Undo history unavailable'),'triangle-exclamation')+
+        '<p>'+html(workshopText('UndoUnavailableHelp','The undo record could not be saved. If you continue, you may not be able to undo this Workshop change. Save the reviewed lorebook changes anyway?'))+'</p>',
+        t('Save','STMemoryBooks_Save'),{wide:false});
+    if(await showCollectionPopup(popup)!==POPUP_RESULT.AFFIRMATIVE)return {success:false,cancelled:true};
+    verifyOrigin();
+    await commit();
+    return {success:true,undoRecorded:false};
+}
+async function persistWorkshopChange(ref,roles,operation,states,commit,verifyOrigin,historyError){
     const storyKey=slothSideStoryKey(ref,roles),key=workshopHistoryKey(storyKey);
     if(!storyKey)throw Error('Missing Workshop story identity.');
     return recoveryLane(key,async()=>{
-        const current=await slothRecoveryStore.read(key);
+        let current,history;
+        try{
+            current=await slothRecoveryStore.read(key);
+            history=readWorkshopHistory(current.record?.raw,storyKey);
+        }catch(error){return saveWorkshopWithoutUndo(error,commit,verifyOrigin);}
         verifyOrigin();
-        let history=readWorkshopHistory(current.record?.raw,storyKey);
         const pending=history.records.filter(r=>r.phase!=='ready');
         if(pending.length){
             const allowed=workshopHistoryScope(ref,roles),names=[...new Set(pending.flatMap(r=>r.books.map(b=>b.name)))];
@@ -2304,10 +2321,15 @@ async function persistWorkshopChange(ref,roles,operation,states,commit,verifyOri
                 else throw Error(workshopText('HistoryPending','Finish the interrupted Workshop change first.'));
             }
         }
-        const record=makeWorkshopRecord(storyKey,operation,states,sha256,{id:globalThis.crypto?.randomUUID?.()||'workshop-'+Date.now(),at:Date.now()});
-        const prepared=appendWorkshopHistory(history,record);
+        if(historyError)return saveWorkshopWithoutUndo(historyError,commit,verifyOrigin);
+        let record,prepared,saved;
+        try{
+            record=makeWorkshopRecord(storyKey,operation,states,sha256,{id:globalThis.crypto?.randomUUID?.()||'workshop-'+Date.now(),at:Date.now()});
+            prepared=appendWorkshopHistory(history,record);
+        }catch(error){return saveWorkshopWithoutUndo(error,commit,verifyOrigin);}
         verifyOrigin();
-        const saved=await slothRecoveryStore.replace(key,workshopEnvelope(key,prepared),current.revision);
+        try{saved=await slothRecoveryStore.replace(key,workshopEnvelope(key,prepared),current.revision);}
+        catch(error){return saveWorkshopWithoutUndo(error,commit,verifyOrigin);}
         try{
             verifyOrigin();
             await commit();
@@ -2348,8 +2370,10 @@ async function commitSlothRetconWithUndo(states,staged,storyKey,ref,commit,verif
     if(slothSideStoryKey(ref,roles)!==storyKey)throw retconError();
     // Do not discard an unfinished old-format revision recovery.
     const oldKey=slothRetconUndoKey(storyKey);
-    const old=await slothRecoveryStore.read(oldKey);
-    if(old.record){
+    let old,historyError;
+    try{old=await slothRecoveryStore.read(oldKey);}
+    catch(error){historyError=error;}
+    if(old?.record){
         let pending;
         try{
             const h=JSON.parse(old.record.raw);
@@ -2358,7 +2382,7 @@ async function commitSlothRetconWithUndo(states,staged,storyKey,ref,commit,verif
         }catch{}
         if(pending)throw Error(workshopText('HistoryPending','Finish the interrupted Workshop change first.'));
     }
-    return persistWorkshopChange(ref,roles,'retcon',staged,()=>commit(states,staged),verifyOrigin);
+    return persistWorkshopChange(ref,roles,'retcon',staged,()=>commit(states,staged),verifyOrigin,historyError);
 }
 
 const retconLabel=(key,source)=>t(source,'STMemoryBooks_SlothRetcon'+key);
@@ -2443,7 +2467,7 @@ export async function runSlothRetcon(options={}){
         try{staged=stageSlothRetcon(states,catalog,changes,selectedIds);}
         catch(error){throw new Error(tr('Selection','The selected changes conflict or are invalid. Review the linked records together.'),{cause:error});}
         await verifySnapshots(states);
-        await commitSlothRetconWithUndo(states,staged,storyKey,ref,commit,verifyOrigin);
+        if((await commitSlothRetconWithUndo(states,staged,storyKey,ref,commit,verifyOrigin))?.success===false)return {saved:false,reason:'save-cancelled'};
         toastr.success(t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks'),'STMemoryBooks');
         return {saved:true,changed:selectedIds.length};
     });
@@ -2616,7 +2640,7 @@ export async function runSlothNexusHealthReview({profileIndex,stConnectionProfil
         if(stringify(visible(actual.changes))!==stringify(visible(approved.changes)))
             throw new Error(tr('Stale','Nexus changed during the review. Nothing was saved.'));
         verifyOrigin();
-        await commitWorkshopBooks(ref,roles,'cleanup',[{name:roles.nexus,original,staged:actual.staged}],{verifyOrigin,onSaveStart});
+        if((await commitWorkshopBooks(ref,roles,'cleanup',[{name:roles.nexus,original,staged:actual.staged}],{verifyOrigin,onSaveStart}))?.success===false)return {saved:false,reason:'save-cancelled'};
         try{await Promise.resolve(reloadEditor(roles.nexus));}
         catch(error){console.warn('🦥 STMemoryBooks','Nexus health editor refresh failed.',error);}
         toastr.success(t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks'),'STMemoryBooks');
@@ -3365,7 +3389,7 @@ export async function runSlothSceneCompression({ profileIndex, stConnectionProfi
         const staged = structuredClone(original);
         const key = Object.keys(original.entries).find(key=>original.entries[key]===entry);
         staged.entries[key]=accepted;
-        await commitWorkshopBooks(ref,roles,'compress',[{name:roles.memory,original,staged}],{verifyOrigin,onSaveStart});
+        if((await commitWorkshopBooks(ref,roles,'compress',[{name:roles.memory,original,staged}],{verifyOrigin,onSaveStart}))?.success===false)return {saved:false,reason:'save-cancelled'};
         await Promise.resolve(reloadEditor(roles.memory)).catch(error=>console.warn('🦥 STMemoryBooks', 'Sloth editor refresh failed.',error));
         toastr.success(t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks'),'STMemoryBooks');
         return {saved:true};
@@ -3593,6 +3617,7 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId,si
         const result=await commitWorkshopBooks(ref,names,'merge',[{name:names.memory,original,staged:staged.proposedMemory}],{
             verifyOrigin:translationOptions.verifyOrigin,onSaveStart,
         });
+        if(result?.success===false)return {saved:false,reason:'save-cancelled'};
         try {await Promise.resolve(reloadEditor(names.memory));}
         catch(error){console.warn('🦥 STMemoryBooks', 'Sloth Memory Scene merge editor refresh failed',error);}
         toastr.success(t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks'),'STMemoryBooks');
@@ -3829,6 +3854,7 @@ export async function runNexusSceneSplit({profileIndex, stConnectionProfileId,si
         if(await showWorkshopPopup(finalPopup,{ref,verifyOrigin,translationCache,signal})!==POPUP_RESULT.AFFIRMATIVE)return {saved:false,reason:'save-cancelled'};
         await verifySource();
         const result=await commitWorkshopBooks(ref,names,'split',[{name:names.memory,original,staged:staged.proposedMemory}],{verifyOrigin,verifyForward:verifySource,onSaveStart});
+        if(result?.success===false)return {saved:false,reason:'save-cancelled'};
         try{await Promise.resolve(reloadEditor(names.memory));}
         catch(error){console.warn('🦥 STMemoryBooks', 'Sloth Memory split editor refresh failed:',error);}
         toastr.success(t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks'),'STMemoryBooks');

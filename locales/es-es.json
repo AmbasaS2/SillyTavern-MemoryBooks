@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_UndoUnavailableTitle": "Historial de deshacer no disponible",
+    "STMemoryBooks_Workshop_UndoUnavailableHelp": "No se pudo guardar el registro para deshacer. Si continúa, es posible que no pueda deshacer este cambio del taller. ¿Guardar de todos modos los cambios revisados del libro de lore?",
     "STMemoryBooks_SlothRunSideDiscardTitle": "¿Cancelar los Side Prompts?",
     "STMemoryBooks_SlothRunSideDiscardBody": "Los Side Prompts creados en esta ejecución no se guardarán.",
     "STMemoryBooks_SlothRunSideDiscardAction": "Cancelar ejecución",

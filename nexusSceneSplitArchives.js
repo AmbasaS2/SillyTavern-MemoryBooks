@@ -63,7 +63,7 @@ export function validateSplitArchives(entries,sceneNumberFromTitle) {
             assert(m?.version===1&&record(original)&&original.uid===entry.uid&&
                 m.sourceNumber===sceneNumberFromTitle(original.comment)&&
                 (m.completionOrder===undefined||m.completionOrder==='original')&&
-                Array.isArray(m.children)&&m.children.length>=2&&m.children.length<=4 &&
+                Array.isArray(m.children)&&m.children.length>=2 &&
                 new Set(m.children).size===m.children.length&&
                 entry.disable===true&&entry.constant===false&&
                 entry.vectorized===false&&entry.selective===false,

@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_UndoUnavailableTitle": "История отмены недоступна",
+    "STMemoryBooks_Workshop_UndoUnavailableHelp": "Не удалось сохранить запись для отмены. Если продолжить, возможно, отменить это изменение в мастерской не получится. Всё равно сохранить проверенные изменения книги знаний?",
     "STMemoryBooks_SlothRunSideDiscardTitle": "Отменить Side Prompts?",
     "STMemoryBooks_SlothRunSideDiscardBody": "Side Prompts, созданные в этом запуске, не будут сохранены.",
     "STMemoryBooks_SlothRunSideDiscardAction": "Отменить запуск",

@@ -442,7 +442,7 @@ Apply the checked revisions directly, without a separate backup download or fina
 
 - Only supported active Nexus, Memory and linked NPC records are analyzed.<br />Protected, disabled, special and archived records and original chat messages are excluded.
 - Uses the Memory Workshop AI (collection AI if not specified).<br />Input limits or save conflicts may restrict the operation.<br />There is no guarantee that every related memory will be found.
-- Unrelated memories, keywords and activation settings stay intact.<br />Revised memories are ordinary memories and can evolve with new events. Undo remains available for the latest revision.
+- Unrelated memories, keywords and activation settings stay intact.<br />Revised memories are ordinary memories and can evolve with new events. Undo is available when its record was saved successfully. If the undo record cannot be saved, you can cancel or explicitly approve saving without guaranteed undo.
 - Works without Jev.<br />Original chat and memories outside the analysis scope are not changed.
 
 </details>
@@ -968,7 +968,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 
 - 활성 Nexus / Memory / 연결된 NPC 기록 중 지원 대상만 분석합니다.<br />보호된 기록, 비활성 기록, 특수 기록, 아카이브와 채팅 원문은 제외합니다.
 - 기억 정비소 AI(미지정 시 수집 AI)를 사용합니다.<br />입력 한도나 저장 충돌 등으로 작업이 제한될 수 있어요.<br />모든 관련 기억을 찾는다는 보장은 없습니다.
-- 원문과 관련 없는 기억, 키워드, 활성화 설정은 유지합니다. 수정한 기억은 일반 기억과 동일하며 새 사건에 따라 갱신될 수 있어요. 최근 수정의 되돌리기는 유지됩니다.
+- 원문과 관련 없는 기억, 키워드, 활성화 설정은 유지합니다. 수정한 기억은 일반 기억과 동일하며 새 사건에 따라 갱신될 수 있어요. 되돌리기 기록이 정상 저장되면 최근 수정을 되돌릴 수 있어요. 기록 저장에 실패하면 취소하거나 되돌리기가 보장되지 않는 상태로 저장할지 선택할 수 있습니다.
 - Jev 없이도 사용할 수 있습니다.<br />원래 채팅과 분석 대상 밖의 기억은 수정하지 않습니다.
 </details>
 

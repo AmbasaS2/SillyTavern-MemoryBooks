@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Pure, on-demand Workshop planning. No host I/O, listeners or timers.
 import {describeNexusCollectionEntry} from './nexusCollectionPolicy.js';
-import {isCompletedSceneEntry,planNexusSceneRotation} from './nexusSceneRotation.js';
+import {isCompletedSceneEntry,planNexusSceneRotation,isProtectedWorkshopScene} from './nexusSceneRotation.js';
 import {listSlothNpcRecords} from './slothNpcRecords.js';
 import {MAX_UNDO_BYTES} from './slothUndoJournal.js';
 import {normalizeSlothSideKeywords} from './slothSidePrompts.js';
@@ -120,12 +120,12 @@ export function workshopRecallMode(entry){
 export function workshopRecallRows(states,storyKey){
     const rows=[];
     for(const state of states){
-        let recent=new Set(),safeMemory=true,ownedNpc=new Set();
+        let recent=new Set(),older=new Set(),ownedNpc=new Set();
         const all=Object.values(state.original.entries||{});
         check(new Set(all.map(e=>e.uid)).size===all.length,'Ambiguous lorebook entry UIDs.');
         if(state.role==='memory'){
-            try{recent=new Set(planNexusSceneRotation(state.original).recentUids);}
-            catch{safeMemory=false;}
+            try{const plan=planNexusSceneRotation(state.original,{collection:true});recent=new Set(plan.recentUids);older=new Set(plan.olderUids);}
+            catch{}
         }
         if(state.role==='npc'){
             try{ownedNpc=new Set(listSlothNpcRecords(state.original,storyKey).map(e=>e.uid));}catch{}
@@ -139,13 +139,30 @@ export function workshopRecallRows(states,storyKey){
             if(!protectedEntry&&state.role==='nexus'){
                 const info=describeNexusCollectionEntry(entry);
                 if(!info.protected&&info.roles.length===1&&['core','continuity','lt','npc'].includes(info.roles[0]))allowed=[...modes];
-            }else if(!protectedEntry&&state.role==='memory'&&safeMemory&&!entry.disable&&isCompletedSceneEntry(entry)&&!recent.has(entry.uid))allowed=['keyword','vector'];
+            }else if(!protectedEntry&&state.role==='memory'&&older.has(entry.uid)&&!isProtectedWorkshopScene(entry))allowed=['keyword','vector'];
             else if(!protectedEntry&&state.role==='npc'&&!entry.disable&&ownedNpc.has(entry.uid))allowed=['keyword','vector'];
             const needsKeywords=allowed.includes('keyword')&&!(Array.isArray(entry.key)&&entry.key.some(k=>typeof k==='string'&&k.trim()));
             rows.push({book:state.name,role:state.role,uid:entry.uid,title:String(entry.comment||'#'+entry.uid),current,allowed,needsKeywords,recent:recent.has(entry.uid)});
         }
     }
     return rows;
+}
+export function stageWorkshopBulkSceneRecall(memory,mode){
+    const staged=structuredClone(memory);
+    const plan=planNexusSceneRotation(memory,{collection:true});
+    const older=new Set(plan.olderUids),eligible=new Set([...plan.olderUids,...plan.recentUids]);
+    const skipped=[],preserve=[];
+    for(const [key,entry] of Object.entries(staged.entries)){
+        if(!eligible.has(entry.uid))continue;
+        if(mode==='keyword'&&older.has(entry.uid)&&!(Array.isArray(entry.key)&&entry.key.some(key=>typeof key==='string'&&key.trim()))){
+            skipped.push(entry.uid);preserve.push(key);continue;
+        }
+        delete entry.STMB_slothSceneRecallOverride;
+    }
+    const next=planNexusSceneRotation(staged,{olderMode:mode,collection:true});
+    // Preserve the previous flags and override when there is no keyword.
+    for(const key of preserve)next.proposedMemory.entries[key]=structuredClone(memory.entries[key]);
+    return {staged:next.proposedMemory,skipped};
 }
 export function stageWorkshopRecallEntries(states,storyKey,picks){
     const rows=workshopRecallRows(states,storyKey),lookup=new Map(rows.map(row=>[JSON.stringify([row.book,row.uid]),row]));

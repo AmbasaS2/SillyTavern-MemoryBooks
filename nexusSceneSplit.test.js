@@ -218,3 +218,24 @@ test('split permits shared source messages and repeated spans, preserves coverag
     const invalid=structuredClone(result.proposedMemory);invalid.entries[10].STMB_sourceRanges=[[30,31],[35,35],[38,38]];
     assert.throws(()=>planNexusSceneRotation(invalid),/omit or add/);
 });
+
+test('five independent reviewed parts preserve the original archive and pass future rotation',()=>{
+    const b=book(),original=structuredClone(b);
+    const parts=[[[30,30]],[[31,32]],[[35,35]],[[36,36]],[[37,38]]].map((segments,i)=>({
+        title:'Part '+i,complete:true,segments,result:'Completed event '+i,content:body(i),keywords:['part '+i]
+    }));
+    const out=stageNexusSceneSplit(b,{sourceUid:9,parts,messages,createEntry:maker}).proposedMemory;
+    assert.deepEqual(b,original);
+    const archive=out.entries[9].STMB_slothSceneSplitArchive;
+    assert.equal(archive.children.length,5);
+    assert.deepEqual(archive.source,original.entries[9]);
+    assert.equal(planNexusSceneRotation(out).recentUids.length,3);
+});
+test('unrelated protected group and Outlet records survive a split unchanged',()=>{
+    const b=book();
+    Object.assign(b.entries[4],{group:'independent',position:7,outletName:'Special'});
+    const before=structuredClone(b.entries[4]);
+    const out=stageNexusSceneSplit(b,{sourceUid:9,parts:drafts(),messages,createEntry:maker}).proposedMemory;
+    assert.deepEqual(out.entries[4],before);
+    assert.throws(()=>inspectNexusSceneSplit(b,['chat-1'],4),/group or Outlet/);
+});
