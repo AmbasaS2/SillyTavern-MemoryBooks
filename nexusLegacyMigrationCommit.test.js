@@ -65,3 +65,11 @@ test('originating chat/roles must still match before commit',async()=>{
     await assert.rejects(()=>commitSlothNexusMigration(h.state,h.fns),/Switched character/);
     assert.equal(h.writes,0);
 });
+
+test('readback with reordered object fields is the same saved lorebook',async()=>{
+    const h=harness();
+    const reverse=value=>Array.isArray(value)?value.map(reverse):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).reverse().map(key=>[key,reverse(value[key])])):value;
+    h.fns.loadFresh=async()=>reverse(h.disk);
+    assert.equal((await commitSlothNexusMigration(h.state,h.fns)).success,true);
+    assert.equal(h.writes,1);assert.deepEqual(h.disk,h.state.staged);
+});

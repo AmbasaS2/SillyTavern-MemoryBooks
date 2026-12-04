@@ -135,7 +135,7 @@ test('standalone review permits an unchecked destination but still stops changed
         extension_settings:{STMemoryBooks:settings},assertSideRenameReady:()=>{},getStandaloneSlothSidePresets,getRunnableSlothSidePresets,
         stringify:JSON.stringify,listSlothSideBooks:async()=>[],slothSideRunStoryKey:()=> 'story',
         getCharacterNexusRoles:()=>({}),sidePromptName:p=>p.name,resolveSlothSideBook:async()=>({name:'Notes',original:{entries:{}}}),
-        SLOTH_NPC_RECORDS_ID:'npc-id',SLOTH_QUOTES_ID:'quotes-id',proposeReviewedSidePrompt:async preset=>{seen.push(preset.id);return null;},
+        SLOTH_NPC_RECORDS_ID:'npc-id',SLOTH_QUOTES_ID:'quotes-id',prepareReviewedSidePrompt:()=>({target:null}),proposeReviewedSidePrompt:async preset=>{seen.push(preset.id);return null;},
         t:s=>s,toastr:{info(){},warning(){}},console:{warn(){}},
     });
     const opts={ref,roles:{nexus:'',memory:'',standalone:true},presets,source:{entry:{content:''}},profile:{},verifyOrigin:()=>{},verifySource:async()=>{}};
@@ -145,4 +145,52 @@ test('standalone review permits an unchecked destination but still stops changed
     settings.moduleSettings.slothSideBooks[key]='Other';
     await assert.rejects(run({...opts,standalone:true}),/destination changed/);
     assert.deepEqual(seen,[id]);
+});
+
+test('reviewed Sloth requests use the same single-attempt route as collection, with real target preparation',async()=>{
+    const {runInNewContext}=await import('node:vm');
+    const {guardArchivedNexusSidePromptWrite}=await import('./nexusLegacyMigration.js');
+    const {parseCompleteSlothObject}=await import('./slothSingleRecovery.js');
+    const {normalizeSlothSideKeywords}=await import('./slothSidePrompts.js');
+    const side=read('./sidePrompts.js');
+    const slice=(start,end)=>side.slice(side.indexOf(start),side.indexOf(end,side.indexOf(start)+1));
+    const calls=[],staged=[];
+    let reply='Here is the note: {"content":"A complete note.","keywords":["letter"]}';
+    const history={templateKey:'diary',chatKey:JSON.stringify(['character','A.png','story']),chatId:'story',
+        titleBase:'Diary',group:'Diary-story',titleSource:'name',append:false,legacyTitles:[]};
+    const context={
+        extension_settings:{STMemoryBooks:{moduleSettings:{}}},oai_settings:{},console:{debug(){},warn(){}},
+        MODULE_NAME:'test',normalizeCompletionSource:s=>s,
+        requestCompletion:async request=>{calls.push(request.singleAttempt);return {text:reply,full:{}};},
+        assertProviderDidNotTruncate:()=>{},throwIfStmbStopped:()=>{},
+        createStmbInFlightTask:()=>({epoch:1,signal:new AbortController().signal,throwIfStopped(){},finish(){}}),
+        AbortSignal,resolveSidePromptConnection:()=>({api:'openai',model:'fixture'}),
+        getSidePromptHistory:()=>structuredClone(history),resolveSidePromptHistory,canContinueSlothSideEntry,
+        guardArchivedNexusSidePromptWrite,parseCompleteSlothObject,normalizeSlothSideKeywords,
+        getUnifiedSidePromptTitle:()=> 'Diary',SLOTH_DIARY_ID:'diary',SLOTH_QUOTES_ID:'quotes',
+        SLOTH_NO_SIDE_DETAILS:'[[NO_NEW_DETAILS]]',collectTemplateRuntimeMacros:()=>[],
+        buildSlothSideReference:()=>'',buildPrompt:()=>'',ensureSidePromptTextNotBlank:()=>true,
+        stageLorebookEntriesBatch:(_name,book,rows)=>{staged.push(...rows);return {lorebookData:book};},
+        buildSlothNpcPrompt:()=>'',listSlothNpcRecords:()=>[],readSlothNpcChanges:()=>[],
+    };
+    const api=runInNewContext([
+        slice('async function runLLM(','export function resolveSidePromptConnection('),
+        slice('async function runSidePromptAttempt(','function ensureSidePromptTextNotBlank('),
+        slice('export async function proposeReviewedNpcRecords(','export async function runAfterMemory(').replaceAll('export async','async').replaceAll('export function','function'),
+        '({prepareReviewedSidePrompt,proposeReviewedSidePrompt,proposeReviewedNpcRecords,runSidePromptAttempt})',
+    ].join('\n'),context);
+    const preset={id:'diary',name:'Diary',text:'Write.',destination:{book:'Notes'}};
+    const book={entries:{}},storyKey=JSON.stringify(['A.png','N','M']);
+    const draft=await api.proposeReviewedSidePrompt(preset,'Notes',book,{},null,{content:''},{chatRef:ref,storyKey,recallMode:'keyword'});
+    assert.equal(draft.text,'A complete note.');
+    draft.stage(book,draft.text,draft.keywords);
+    assert.equal(staged[0].entryOverrides.selective,true);
+    assert.deepEqual(staged[0].entryOverrides.key,['letter']);
+    reply='{"records":[]}';
+    await api.proposeReviewedNpcRecords(preset,{original:book,name:'NPC'},[],null,{ref,storyKey});
+    await api.runSidePromptAttempt({taskLabel:'Original',finalPrompt:'prompt',conn:{api:'openai',model:'fixture'},runEpoch:1});
+    assert.deepEqual(calls,[true,true,false]);
+    const foreign={entries:{5:{uid:5,comment:'Diary',content:'Foreign',STMB_sidePromptHistory:{...history,storyKey:'foreign'}}}};
+    assert.throws(()=>api.prepareReviewedSidePrompt({...preset,destination:{book:'Notes',entry:{uid:5}}},foreign,{chatRef:ref,storyKey}),/target entry changed/);
+    assert.equal(calls.length,3);
 });

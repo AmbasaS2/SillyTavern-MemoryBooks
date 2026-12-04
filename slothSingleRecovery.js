@@ -183,7 +183,7 @@ export function parseWholeSlothCollection(raw) {
     const edits=value.edits??value.nexusEdits??value.nexus_edits??value.Edits;
     const deferred=value.deferred??value.Deferred??[];
     const list=v=>record(v)?[v]:v;
-    if(events==null&&edits==null)throw Object.assign(new Error('The AI response contains no collection fields.'),{code:'STMB_SLOTH_MALFORMED_JSON'});
+    if(events==null&&edits==null&&value.deferred==null&&value.Deferred==null)throw Object.assign(new Error('The AI response contains no collection fields.'),{code:'STMB_SLOTH_MALFORMED_JSON'});
     const result=normalizeSlothCollectionFormat({...value,events:list(events??[]),edits:list(edits??[]),deferred:list(deferred)});
     if(!Array.isArray(result.events)||!Array.isArray(result.edits)||!Array.isArray(result.deferred))
         throw Object.assign(new Error('The AI response was incomplete or unreadable.'),{code:'STMB_SLOTH_MALFORMED_JSON'});
