@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothEntryAllocationFailed": "Не удалось создать запись книги знаний. Память не сохранена.",
+    "STMemoryBooks_SlothNewMemoryKindInvalid": "ИИ неверно указал тип новой памяти Nexus. Ничего не сохранено.",
+    "STMemoryBooks_SlothSingletonConflict": "ИИ попытался создать уже существующий Core или Continuity. Ничего не сохранено.",
+    "STMemoryBooks_SlothConflictingMemoryUpdates": "ИИ предложил противоречащие обновления одной записи. Ничего не сохранено.",
+    "STMemoryBooks_SlothSideTargetChanged": "Целевая запись бокового промпта изменилась. Выберите её заново.",
+    "STMemoryBooks_SlothQuotesSourceRequired": "Для памятных цитат нужны исходные сообщения чата.",
     "STMemoryBooks_SlothWholeResponseInvalid": "Ответ ИИ неполный или не читается. Ничего не сохранено.",
     "STMemoryBooks_SlothWholeTargetInvalid": "ИИ указал недопустимую цель памяти. Ничего не сохранено.",
     "STMemoryBooks_SlothWholeSourceInvalid": "ИИ указал диапазон вне выбранных сообщений. Ничего не сохранено.",

@@ -46,6 +46,8 @@ export function validateNexusSceneMergeCandidates(memory, catalog, response) {
     const allowed = new Map(catalog.map(entry => [entry.uid, entry]));
     const seen = new Set();
     return response.candidates.map(candidate => {
+        if(Array.isArray(candidate?.uids))candidate={...candidate,uids:candidate.uids.map(uid=>
+            typeof uid==='string'&&/^\d+$/u.test(uid)?Number(uid):uid)};
         assert(candidate && Array.isArray(candidate.uids) && candidate.uids.length >= 2 && candidate.uids.length <= 16 &&
             candidate.uids.every(Number.isSafeInteger) && new Set(candidate.uids).size===candidate.uids.length &&
             candidate.uids.every(uid => allowed.has(uid)),

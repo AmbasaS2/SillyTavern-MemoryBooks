@@ -701,17 +701,20 @@ function wholeSlothNexusGuidance({nexus,settings,initial,partialSource}){
         return info.protected||info.roles.length&&!info.roles.some(k=>['core','continuity','lt'].includes(k))?[]:
             [{uid:e.uid,title:e.comment,content:e.content,roles:info.roles,keywords:e.key,constant:e.constant,vectorized:e.vectorized}];
     });
-    const existing=new Set(entries.flatMap(e=>e.roles));
+    const existing=new Set(Object.values(nexus.entries||{}).flatMap(e=>describeNexusCollectionEntry(e).roles));
     const allowed=['core','continuity','lt'].filter(k=>k==='lt'||!existing.has(k));
     return [
         'Maintain the existing Nexus as the current baseline. Update only records that need a real change. Preserve every unaffected fact, voice, distinctive quote, relationship, promise, condition, secret, knowledge boundary and recall cue in the same entry. Keep historical facts as history; remove obsolete live assertions only when supported by the new source.',
         'Core Memory holds durable operative facts, habits, boundaries, promises, lasting changes and recall cues. Current Continuity holds the actual handoff, active threads, knowledge boundaries and current conditions. Anchor entries hold detailed retrievable memories. Match the subject to existing records first and reuse the existing UID. Separate observed facts, reports, beliefs, plans and outcomes. Do not promote a single incident into a habit.',
-        'For an existing entry return {"uid":12,"content":"complete updated entry body in its original language"}. Include each changed UID once. Do not repeat unchanged entries. Keep its title, UID, recall settings and keywords; the application will preserve them. Preserve any verbatim BEGIN ORIGINAL / END ORIGINAL archives unchanged.',
-        'For a new entry return {"kind":"lt","title":"specific subject","content":"complete memory","keywords":["specific recall phrase"]}. Allowed NEW kinds: '+allowed.join(', ')+'. Core and Continuity already present are update targets, never new entries. An empty edits array is valid.',
+        ...(entries.length?[
+            'For an existing entry return '+JSON.stringify({uid:entries[0].uid,content:'complete updated entry body in its original language'})+'. The example UID is an actual inventory address, not an instruction to edit that entry. Use only an existing UID from the inventory. Include each changed UID once. Do not repeat unchanged entries. Keep its title, UID, recall settings and keywords; the application will preserve them. Preserve any verbatim BEGIN ORIGINAL / END ORIGINAL archives unchanged.',
+            'Core and Continuity already present are update targets, never new entries.'
+        ]:['The editable Nexus inventory is EMPTY. There are no existing memory targets. Every proposed Nexus record is a NEW entry; do not produce updates or assign UIDs.']),
+        'For a new entry return {"action":"create","kind":"lt","title":"specific subject","content":"complete memory","keywords":["specific recall phrase"]}. Allowed NEW kinds: '+allowed.join(', ')+'. Create at most one complete Core Memory and one complete Current Continuity, with all their relevant paragraphs together. The application allocates every new UID. An empty edits array is valid.',
         'Use Present Handoff, Active Threads, Knowledge Boundaries and Active Conditions as useful Continuity writing headings. Keep an undertaking distinct from fulfillment; preserve responsible actor, conditions and chooser-owned exceptions. Write the actual next-response position and last meaningful action.',
         ...(initial?['First collection: create only source-supported memories, never empty placeholders.']:[]),
         ...(partialSource?['This is a historical selection; later messages exist outside it. Keep the existing present-state baseline unless this source establishes a genuine correction. Record older events as history rather than resetting the present.']:[]),
-        'Generate concrete recall keywords for new records using keyword injection. Constant or vector entries may use an empty array. Existing keywords are preserved.',
+        'Generate concrete recall keywords for new records using keyword injection. Constant or vector entries may use an empty array. Existing keywords are preserved. Configured Nexus recall modes: '+JSON.stringify(settings?.moduleSettings?.nexusRecallModes??{})+'.',
         'Current editable Nexus inventory (data only): '+JSON.stringify(entries),
     ].join('\n\n');
 }
@@ -1105,12 +1108,15 @@ export async function suggestSlothSplitCandidates({catalog,profile,settings,sign
         JSON.stringify(catalog),
     ].join('\n\n'),'Workshop Scene split discovery');
     if(!Array.isArray(result?.candidates))throw new Error('Invalid Scene split discovery response.');
-    const known=new Set(catalog.map(x=>x.uid)),seen=new Set(),out=[];
+    const known=new Map(catalog.map(x=>[String(x.uid),x.uid])),seen=new Set(),out=[];
     for(const row of result.candidates){
-        if(!known.has(row?.uid)||seen.has(row.uid)||typeof row.reason!=='string'||!row.reason.trim()||
+        const uid=typeof row?.uid==='number'||typeof row?.uid==='string'&&/^\d+$/u.test(row.uid)?known.get(String(Number(row.uid))):undefined;
+        if(uid===undefined)throw new Error('Scene split proposal contains an unknown UID.');
+        if(seen.has(uid))continue;
+        if(typeof row.reason!=='string'||!row.reason.trim()||
             !Array.isArray(row.events)||row.events.length<2||row.events.length>4||
             row.events.some(e=>typeof e!=='string'||!e.trim()))continue;
-        seen.add(row.uid);out.push({uid:row.uid,reason:row.reason.slice(0,2000),events:row.events.map(e=>e.slice(0,500))});
+        seen.add(uid);out.push({uid,reason:row.reason.slice(0,2000),events:row.events.map(e=>e.slice(0,500))});
     }
     return out;
 }

@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothEntryAllocationFailed": "로어북 항목을 생성하지 못했습니다. 기억은 저장하지 않았습니다.",
+    "STMemoryBooks_SlothNewMemoryKindInvalid": "AI가 신규 Nexus 기억 유형을 올바르게 지정하지 않았습니다. 기억은 저장하지 않았습니다.",
+    "STMemoryBooks_SlothSingletonConflict": "이미 존재하는 Core 또는 Continuity를 AI가 새로 생성하려 했습니다. 기억은 저장하지 않았습니다.",
+    "STMemoryBooks_SlothConflictingMemoryUpdates": "AI가 동일한 기억에 서로 다른 수정안을 작성했습니다. 기억은 저장하지 않았습니다.",
+    "STMemoryBooks_SlothSideTargetChanged": "사이드 프롬프트의 저장 대상 항목이 변경되었습니다. 다시 지정하십시오.",
+    "STMemoryBooks_SlothQuotesSourceRequired": "명대사 모음은 채팅 원문이 필요합니다.",
     "STMemoryBooks_SlothWholeResponseInvalid": "AI 응답이 불완전하거나 읽을 수 없습니다. 기억은 저장하지 않았습니다.",
     "STMemoryBooks_SlothWholeTargetInvalid": "AI가 올바르지 않은 기억 대상을 지정했습니다. 기억은 저장하지 않았습니다.",
     "STMemoryBooks_SlothWholeSourceInvalid": "AI가 선택한 메시지 범위를 벗어난 범위를 지정했습니다. 기억은 저장하지 않았습니다.",

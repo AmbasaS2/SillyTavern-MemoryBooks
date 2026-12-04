@@ -1,4 +1,10 @@
 {
+    "STMemoryBooks_SlothEntryAllocationFailed": "無法建立世界書條目。未儲存記憶。",
+    "STMemoryBooks_SlothNewMemoryKindInvalid": "AI 未正確指定新 Nexus 記憶的類型。未儲存記憶。",
+    "STMemoryBooks_SlothSingletonConflict": "AI 嘗試新建已存在的 Core 或 Continuity。未儲存記憶。",
+    "STMemoryBooks_SlothConflictingMemoryUpdates": "AI 為同一記憶提供了互相衝突的更新。未儲存記憶。",
+    "STMemoryBooks_SlothSideTargetChanged": "側邊提示詞的目標條目已變更。請重新選擇。",
+    "STMemoryBooks_SlothQuotesSourceRequired": "精彩台詞需要原始聊天訊息。",
     "STMemoryBooks_SlothWholeResponseInvalid": "AI 回應不完整或無法讀取。未儲存任何記憶。",
     "STMemoryBooks_SlothWholeTargetInvalid": "AI 指定了無效的記憶目標。未儲存任何記憶。",
     "STMemoryBooks_SlothWholeSourceInvalid": "AI 回傳了所選訊息範圍以外的範圍。未儲存任何記憶。",

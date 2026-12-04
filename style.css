@@ -2476,6 +2476,7 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup.stmb-mini-collection-popup .stmb-mini-input { gap:8px;min-width:0; }
 .popup.stmb-popup.stmb-mini-collection-popup .stmb-mini-input > p { margin:0; }
 .popup.stmb-popup.stmb-mini-collection-popup .stmb-mini-input > .stmb-sloth-edit { margin:0;min-width:0; }
+.popup.stmb-popup .stmb-mini-input :is(#stmb-mini-side-range-row,#stmb-mini-side-scene-row)[hidden] { display:none !important; }
 .popup.stmb-popup.stmb-mini-collection-popup .stmb-mini-input .text_pole {
     width:100%;min-width:0;max-width:100%;box-sizing:border-box;font:inherit;
 }

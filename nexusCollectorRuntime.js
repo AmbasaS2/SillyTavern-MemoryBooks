@@ -4,7 +4,7 @@
 // Classify and write memories in one request, then validate, stage and save.
 
 import { getSlothBranchParent,usesSlothBranchBooks,slothBranchForbiddenBooks,slothBranchSideDestinationAllowed,slothBranchSideStorageKey,assertSlothBranchTip,stageSlothBranchBook,stageSlothBranchMarkers,sameSlothBranchSideOwner,isReservedSlothBranchBook } from './slothBranchPolicy.js';
-import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding,slothNpcBinding,canBindSlothNpcBook,listSlothNpcAdoptionEntries,stageSlothNpcAdoption,listSlothNpcWorkshopSources,stageSlothNpcWorkshopCopies,applySlothNpcWorkshopRecall,suggestSlothNpcWorkshopAdoptions } from './slothNpcRecords.js';
+import { SLOTH_NPC_RECORDS_ID,listSlothNpcRecords,hasSlothNpcChatBinding,slothNpcBinding,canBindSlothNpcBook,listSlothNpcAdoptionEntries,stageSlothNpcAdoption,listSlothNpcWorkshopSources,stageSlothNpcWorkshopCopies,applySlothNpcWorkshopRecall,suggestSlothNpcWorkshopAdoptions } from './slothNpcRecords.js';
 import { getNexusChatRoleOverride,setNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
 import { rememberNexusChatWorlds } from './nexusWorldInfoScope.js';
 import { getMemoryBooksMode } from './memoryBooksMode.js';
@@ -1223,7 +1223,30 @@ async function reviewSlothSideDrafts(drafts, signal, {npcWorkshop=false,source=[
     }
 }
 
-async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profile, verifyOrigin, verifySource, signal, inline, standalone=false, onRequestMetric=null, onSaved=null, onSaveFailure=null, onProgress=null, onSaveStart=null, onBeforeWrite=null, prepareOnly=false, baseStates=[], nexusDraft=null }) {
+async function prepareSlothSideDestinations(ref,presets,signal,verifyOrigin){
+    const books=await listSlothSideBooks();
+    const destinations=new Map(),explicitTargets=new Set();
+    for(const preset of presets){
+        signal?.throwIfAborted();verifyOrigin();
+        const selected=preset.destination.book||null;
+        if(!destinations.has(selected))destinations.set(selected,await resolveSlothSideBook(ref,books,preset.destination,signal));
+        const destination=destinations.get(selected);
+        if(preset.id!==SLOTH_NPC_RECORDS_ID&&destination.original.extensions?.stmbSlothNpcBook)
+            throw new Error(t('Choose a different lorebook for this Side Prompt. The NPC lorebook is reserved for individual NPC records.','STMemoryBooks_SlothNpcDedicatedOnly'));
+        const uid=preset.destination.entry?.uid;
+        if(uid!==undefined&&preset.id!==SLOTH_NPC_RECORDS_ID){
+            const matches=Object.values(destination.original.entries).filter(row=>row.uid===uid);
+            if(matches.length!==1)throw new Error(t('The Side Prompt destination entry changed. Select it again.','STMemoryBooks_SlothSideTargetChanged'));
+            const key=JSON.stringify([destination.name,uid]);
+            if(explicitTargets.has(key))throw new Error(t('Two Side Prompts target the same entry.','STMemoryBooks_Runtime_TwoSidePromptsTargetTheSameEntry'));
+            explicitTargets.add(key);
+        }
+    }
+    verifyOrigin();
+    return destinations;
+}
+
+async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profile, verifyOrigin, verifySource, signal, inline, standalone=false, onRequestMetric=null, onSaved=null, onSaveFailure=null, onProgress=null, onSaveStart=null, onBeforeWrite=null, prepareOnly=false, baseStates=[], nexusDraft=null, preparedDestinations=null }) {
     if (!presets.length) return { saved: false };
     const verifyDestinations = () => {
         signal?.throwIfAborted();
@@ -1238,7 +1261,6 @@ async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profil
         }
     };
     verifyDestinations();
-    const books = await listSlothSideBooks();
     const nexus = nexusDraft ?? (roles.nexus ? await loadServerWorld(roles.nexus, signal) : null);
     const storyKey=slothSideRunStoryKey(ref,roles);
     if(!storyKey)throw new Error(t('Side Prompt story is not configured.','STMemoryBooks_Runtime_SidePromptStoryIsNotConfigured'));
@@ -1246,7 +1268,25 @@ async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profil
     const otherStories=Object.values(extension_settings.STMemoryBooks.nexusChatRoleOverrides||{})
         .some(record=>record?.avatar===ref.avatarUrl&&(record.nexus!==roles.nexus||record.memory!==roles.memory));
     const allowLegacyInheritance=!roles.standalone&&assigned.nexus===roles.nexus&&assigned.memory===roles.memory&&!otherStories;
-    const destinations = new Map();
+    const destinations=preparedDestinations??await prepareSlothSideDestinations(ref,presets,signal,verifyDestinations);
+    for(const preset of presets){
+        verifyDestinations();
+        const destination=destinations.get(preset.destination.book||null);
+        if(!destination)throw slothWriteConflict();
+        if(preset.id===SLOTH_NPC_RECORDS_ID){
+            if(!source.ids?.length)throw new Error(t('NPC records require the original chat messages.','STMemoryBooks_SlothNpcSourceRequired'));
+            listSlothNpcRecords(destination.original,storyKey);
+        }else{
+            if(preset.id===SLOTH_QUOTES_ID&&!source.ids?.length)
+                throw new Error(t('Memorable Quotes requires the original chat messages.','STMemoryBooks_SlothQuotesSourceRequired'));
+            const uid=preset.destination.entry?.uid;
+            if(uid!==undefined){
+                const rows=Object.values(destination.original.entries).filter(row=>row.uid===uid);
+                if(rows.length!==1||!canContinueSlothSideEntry(rows[0],preset.id,ref,{storyKey,allowLegacyInheritance:true}))
+                    throw new Error(t('The Side Prompt destination entry changed. Select it again.','STMemoryBooks_SlothSideTargetChanged'));
+            }
+        }
+    }
     const targets = new Set();
     const compiled = source.ids ? compileScene(createSceneRequest(source.ids[0], source.ids.at(-1)),
         { messageIndices: source.ids, includeHiddenMessages: true }) : null;
@@ -1256,8 +1296,6 @@ async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profil
         onProgress?.(sidePromptName(preset)+' / '+(index+1)+' / '+presets.length,{completed:index,total:presets.length});
         {
             const selected = preset.destination.book || null;
-            if (!destinations.has(selected)) destinations.set(selected,
-                await resolveSlothSideBook(ref, books, preset.destination, signal));
             const destination = destinations.get(selected);
             let proposed;
             let effectivePreset=preset;
@@ -1370,9 +1408,14 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
                 t('Saved text', 'STMemoryBooks_SlothSideSavedText'))) + '</option>').join('');
         const rangeInputMarkup='<label class="stmb-sloth-edit" id="stmb-mini-side-range-row">'+html(t('Chat message range (e.g. 120-145)','STMemoryBooks_SlothMiniRangeHelp'))+
             '<input class="text_pole" id="stmb-mini-side-range" type="text" placeholder="'+html(t('Example) 120-145','STMemoryBooks_ExampleRange'))+'"></label>';
+        const scenePicker='<label class="stmb-sloth-edit" id="stmb-mini-side-scene-row" hidden>'+
+            html(t('Saved Scene','STMemoryBooks_SlothSideSceneSource'))+
+            '<select class="text_pole" id="stmb-mini-side-scene">'+savedOptions+'</select></label>';
         const sourceMarkup='<label class="stmb-sloth-edit">'+html(t('Source','STMemoryBooks_SlothMiniSource'))+
             '<select class="text_pole" id="stmb-sideprompt-source"><option value="range">'+
-            html(t('Chat message range','STMemoryBooks_SlothMiniChatRange'))+'</option>'+savedOptions+'</select></label>'+rangeInputMarkup;
+            html(t('Chat message range','STMemoryBooks_SlothMiniChatRange'))+'</option>'+
+            '<option value="scene"'+(!scenes.length?' disabled':'')+'>'+html(t('Saved Scene','STMemoryBooks_SlothSideSceneSource'))+
+            '</option></select></label>'+rangeInputMarkup+scenePicker;
         const markup = '<div class="stmb-sloth-review stmb-mini-input"><h3>' +
             html(t('Run Side Prompts', 'STMemoryBooks_SlothSidePromptAction')) + '</h3>'+sourceMarkup+
             sidePromptCheckboxes(runnable, t('Choose prompts to run', 'STMemoryBooks_SlothSideChoose'),requestedPresetIds!==null)+
@@ -1382,9 +1425,11 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
             const selector=root.querySelector('#stmb-sideprompt-source');
             const rangeRow=root.querySelector('#stmb-mini-side-range-row');
             const rangeInput=root.querySelector('#stmb-mini-side-range');
+            const sceneRow=root.querySelector('#stmb-mini-side-scene-row');
+            const sceneInput=root.querySelector('#stmb-mini-side-scene');
             const usesRange=()=>selector.value==='range';
-            selector.value=preferRange||!scenes.length?'range':'0';
-            if(requestedRange)rangeInput.value=requestedRange.join('-');
+            selector.value=preferRange||requestedRange||!scenes.length?'range':'scene';
+            rangeInput.value=requestedRange?requestedRange.join('-'):chat.length?'0-'+(chat.length-1):'';
             const readRange=()=>{
                 const match=rangeInput.value.trim().match(/^(\d+)\s*-\s*(\d+)$/u);
                 if(!match)return null;
@@ -1393,7 +1438,7 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
             };
             selection = () => ({
                 raw: usesRange(),
-                sourceIndex: selector.value,
+                sourceIndex: sceneInput.value,
                 range: usesRange()?readRange():null,
                 presetIds: checkedSidePrompts(root),
             });
@@ -1405,15 +1450,16 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
             const update = () => {
                 const raw=usesRange();
                 rangeRow.hidden=!raw;
+                sceneRow.hidden=raw;
                 setSidePromptConfirmationAvailable(button,valid());
             };
             root.addEventListener('input', update);
-            selector.addEventListener('change',update);
+            root.addEventListener('change',update);
             update();
             return valid;
         };
         if (!await showSlothSideForm({
-            markup, confirmLabel:t('Write drafts', 'STMemoryBooks_SlothSidePromptGenerate'), bind, signal,
+            markup, confirmLabel:t('Run', 'STMemoryBooks_Run'), bind, signal,
         })) return { saved: false };
         assertSlothSideRunRoles(ref,roles);
         const {raw,range,sourceIndex,presetIds}=selection();
@@ -2581,6 +2627,14 @@ function formatWholeSlothFailure(error){
     if(error?.partialRecovery)return t('Saving failed and restoration could not be verified. Check the lorebooks before retrying.','STMemoryBooks_SlothWriteUncertain');
     if(error?.code==='STMB_SLOTH_MALFORMED_JSON'||/incomplete or unreadable|missing or invalid|complete updated memory body|required.*body/i.test(msg))
         return t('The AI response was incomplete or unreadable. Nothing was saved.','STMemoryBooks_SlothWholeResponseInvalid');
+    if(error?.code==='STMB_SLOTH_ENTRY_ALLOCATION'||/entry constructor failed|could not allocate an NPC UID/i.test(msg))
+        return t('The lorebook entry could not be created. Nothing was saved.','STMemoryBooks_SlothEntryAllocationFailed');
+    if(error?.code==='STMB_SLOTH_NEXUS_KIND')
+        return t('The AI did not specify the type of a new Nexus memory. Nothing was saved.','STMemoryBooks_SlothNewMemoryKindInvalid');
+    if(error?.code==='STMB_SLOTH_NEXUS_SINGLETON')
+        return t('The AI tried to create a new Core or Continuity when one already exists. Nothing was saved.','STMemoryBooks_SlothSingletonConflict');
+    if(error?.code==='STMB_SLOTH_NEXUS_DUPLICATE_UPDATE')
+        return t('The AI supplied conflicting updates for the same memory. Nothing was saved.','STMemoryBooks_SlothConflictingMemoryUpdates');
     if(/UID|unknown reviewed|special\/disabled|singleton already|invalid Nexus entry kind/i.test(msg))
         return t('The AI specified an invalid memory target. Nothing was saved.','STMemoryBooks_SlothWholeTargetInvalid');
     if(/source range|original collection source/i.test(msg))
@@ -2837,7 +2891,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         }
         // Record eligible collection chunks, not idle automatic threshold checks.
         collectionStartedAt=Date.now();
-        runMetric=createSlothCollectionRun({ids:currentChunk.map(message=>message.id),startedAt:collectionStartedAt,automatic:!!automatic,replayed:false,initial,partialSource,reviewSummaries,evidencePolicyVersion:6});
+        runMetric=createSlothCollectionRun({ids:currentChunk.map(message=>message.id),startedAt:collectionStartedAt,automatic:!!automatic,replayed:false,initial,partialSource,reviewSummaries,evidencePolicyVersion:null});
         if(presentResult&&onCancel){
             progressDialog=openSlothCollectionProgress(onCancel);
             reportProgress(t('Preparing','STMemoryBooks_SlothMiniPreparing'),{phase:0});
@@ -2848,6 +2902,10 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         checkBeforeSave();
         progressChatKey = getStmbChatKey(ref);
         const showProgress = (source, key,extra={}) => reportProgress(t(source,key),extra);
+        const approvedSidePresets=automatic?[]:getRunnableSlothSidePresets(settings,ref).filter(preset=>!preset.trackerInterval);
+        const preparedSideDestinations=approvedSidePresets.length?
+            await prepareSlothSideDestinations(ref,approvedSidePresets,signal,checkBeforeSave):null;
+        checkBeforeSave();
         // Preparation is the only blocking progress view. The existing
         // shared chat-top-bar and mini-menu status owns the rest of the run.
         await closeProgress();
@@ -2861,7 +2919,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             onPhase:(source,key)=>showProgress(source,key)});
         checkBeforeSave();
         const {scenes,edits,skippedNexusEdits=0,reviewFailed=false,skippedScenes=0}=collection;
-        Object.assign(runMetric.counts,{sceneProposed:collection.collectionProposals?.scenes??null,nexusProposed:collection.collectionProposals?.nexusEdits??null,sceneAccepted:scenes.length,nexusAccepted:edits.length,sceneHeld:skippedScenes,nexusHeld:skippedNexusEdits,pendingMessages:collection.pendingRanges?.reduce((n,[start,end])=>n+end-start+1,0)??null,sideSaved:0});
+        Object.assign(runMetric.counts,{sceneProposed:collection.collectionProposals?.scenes??null,nexusProposed:collection.collectionProposals?.nexusEdits??null,sceneAccepted:null,nexusAccepted:null,pendingMessages:collection.pendingRanges?.reduce((n,[start,end])=>n+end-start+1,0)??null,sideSaved:0});
         const {hideAfter,keepRecent}=confirmedHide??collectionHide();
         const approval={hideRanges:hideAfter?getSlothHideRanges(scenes,chat,keepRecent):[],keepRecent};
         const coverageSummary = () => {
@@ -2876,7 +2934,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             return {savedRanges:slothSourceRanges(covered),remainingRanges:slothSourceRanges(remaining),remainingCount:remaining.length,
                 remainingInRange:remaining.filter(id=>inChunk.has(id)).length};
         };
-        const approvedSidePresets=automatic?[]:getRunnableSlothSidePresets(settings,ref).filter(preset=>!preset.trackerInterval);
+
         showProgress('Validating','STMemoryBooks_SlothValidating');
         if(!scenes.length&&!edits.length&&!approvedSidePresets.length){
             const message=t('There are no completed events or Nexus changes to save.','STMemoryBooks_SlothNoCompleted');
@@ -2918,13 +2976,14 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                     role:other==='memory'?'nexus':'memory',pairedBook:roleNames[other]}};
             }
         }
+        Object.assign(runMetric.counts,{sceneAccepted:scenes.length,nexusAccepted:edits.length});
         let sidePromptsSaved=0;
         let verifySide=()=>{};
         if(approvedSidePresets.length){
             await closeProgress();
             showProgress('Writing Side Prompts','STMemoryBooks_SlothSideProgress');
             const side=await runReviewedSlothSidePrompts({ref,roles:initial&&!createMain?getSlothSideRunRoles(ref,settings):roleNames,
-                profile,signal,presets:approvedSidePresets,onRequestMetric,prepareOnly:true,baseStates:states,
+                profile,signal,presets:approvedSidePresets,onRequestMetric,prepareOnly:true,baseStates:states,preparedDestinations:preparedSideDestinations,
                 nexusDraft:states.find(s=>s.name===roleNames.nexus)?.staged??originalBooks.nexus,
                 verifyOrigin:checkBeforeSave,verifySource:()=>readReviewedChat(ref,sourceIds,fingerprint),
                 onProgress:(message,extra)=>reportProgress(message,extra),
