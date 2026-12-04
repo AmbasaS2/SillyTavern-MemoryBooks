@@ -1,3 +1,4 @@
+import {normalizeWorkshopSceneBody} from './nexusSceneRotation.js';
 import test from 'node:test';
 import {slothEditSignature,parseCompleteSlothObject} from './slothSingleRecovery.js';
 import assert from 'node:assert/strict';
@@ -185,7 +186,7 @@ test('a readable long Scene is returned for review without an automatic retry', 
     const content='**Timeline**: Unknown\n\n**Scene**\n'+'word '.repeat(651)+'\n\n**Result**\nShe gave him the letter.';
     const requests=[];
     const compose=vm.runInNewContext(source.slice(sceneStart,sceneEnd)+'\ncomposeSlothScene',{
-        SLOTH_SCENE_OUTPUT_CONTRACT:'Required shape',getActiveSlothSummaryPreset:()=>({text:'Writing guidance'}),oai_settings:{},
+        normalizeWorkshopSceneBody,SLOTH_SCENE_OUTPUT_CONTRACT:'Required shape',getActiveSlothSummaryPreset:()=>({text:'Writing guidance'}),oai_settings:{},
         SCENE_KEYWORD_GUIDANCE:'Keywords',compact:JSON.stringify,
         requester:()=>async prompt=>{requests.push(prompt);return {content,keywords:['bell','gate']};},
     });

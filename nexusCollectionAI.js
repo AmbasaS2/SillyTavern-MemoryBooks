@@ -30,7 +30,7 @@ import { SLOTH_SCENE_OUTPUT_CONTRACT, validateSlothSceneResponse } from './nexus
 import { getActiveSlothSummaryPreset } from './slothSummaryPrompts.js';
 import { SLOTH_R07_OPENING, SLOTH_R07_CLOSING } from './slothR07Prompt.js';
 import { getCompressibleScene, getSlothCompressionInstructions, stageSlothSceneCompression } from './nexusSceneCompression.js';
-import { isCompletedSceneEntry, sceneNumberFromTitle } from './nexusSceneRotation.js';
+import { isCompletedSceneEntry, sceneNumberFromTitle,normalizeWorkshopSceneBody,workshopSceneTitle } from './nexusSceneRotation.js';
 
 function canonicalizeNewNexusTitles(edits) {
     return edits.map(edit=>{
@@ -367,9 +367,8 @@ export async function composeSlothScene({event,messages,profile,settings,signal=
         'Character context: '+characterContext,'Evidence:',
     ].join('\n\n')+'\n\n';
     const raw=await ask(prompt+compact(source),'Workshop Scene draft');
-    const body=typeof raw.content==='string'?raw.content.trim():'';
-    if(!body)throw new Error('A readable complete Scene body is required.');
-    return {...event,content:body,keywords:Array.isArray(raw.keywords)?raw.keywords.filter(x=>typeof x==='string'):[]};
+    const content=normalizeWorkshopSceneBody(raw.content??raw.scene,{timeline:raw.timeline,result:raw.result??event.result});
+    return {...event,content,keywords:Array.isArray(raw.keywords)?raw.keywords.filter(x=>typeof x==='string'):typeof raw.keywords==='string'?[raw.keywords]:[]};
 }
 
 const SCENE_LIST_SCHEMA = '{"scenes":[{"id":"given ID","timeline":"YYYY/MM/DD or Unknown","scene":"prose without headings","result":"one sentence","keywords":["cue"]}]}';
@@ -993,8 +992,8 @@ export async function suggestSlothSceneMerges({memory,chatIds,profile,settings,s
 
 export async function composeSlothMergedScene({candidate,profile,settings,signal=null}) {
     if(!candidate?.plan?.sourceEntries || candidate.plan.sourceEntries.length<2 || candidate.plan.sourceEntries.length>16 ||
-        !candidate?.reason || !Array.isArray(candidate.evidence)) {
-        throw new Error('A verified Scene group and causal evidence are required before drafting.');
+        !Array.isArray(candidate.evidence)) {
+        throw new Error('A verified Scene group is required before drafting.');
     }
     const originals=candidate.plan.sourceEntries.map(entry=>({
         uid:entry.uid,title:entry.comment,content:entry.content,chatId:entry.STMB_chatId,
@@ -1006,7 +1005,7 @@ export async function composeSlothMergedScene({candidate,profile,settings,signal
     if(JSON.stringify(originals).length>60000) {
         throw new Error('Selected Scene texts exceed the safe merge draft context. No data saved.');
     }
-    const ask=requester(profile,settings,signal);
+    const ask=requester(profile,settings,signal,true);
     const prompt=[
         'Draft ONE coherent, independently recallable completed causal Scene based ONLY on the',
         'selected already-saved Scene texts. Their original full snapshots will be preserved separately.',
@@ -1026,11 +1025,8 @@ export async function composeSlothMergedScene({candidate,profile,settings,signal
     ].join('\n\n');
     const result=await ask(prompt,'Combined Scene draft');
     if(result.possible===false)return null;
-    if(typeof result.title!=='string' ||
-        typeof result.content!=='string' || !result.content.trim()) {
-        throw new Error('AI could not establish a safe, completed causal Scene. No data saved.');
-    }
-    return {title:result.title,content:result.content,keywords:Array.isArray(result.keywords)?result.keywords.filter(k=>typeof k==='string'):[]};
+    const content=normalizeWorkshopSceneBody(result.content??result.scene,{timeline:result.timeline,result:result.result});
+    return {title:workshopSceneTitle(result.title,originals.at(-1).title),content,keywords:Array.isArray(result.keywords)?result.keywords.filter(k=>typeof k==='string'):typeof result.keywords==='string'?[result.keywords]:[]};
 }
 
 
@@ -1105,10 +1101,7 @@ export async function suggestSlothSplitCandidates({catalog,profile,settings,sign
         const uid=typeof row?.uid==='number'||typeof row?.uid==='string'&&/^\d+$/u.test(row.uid)?known.get(String(Number(row.uid))):undefined;
         if(uid===undefined)throw new Error('Scene split proposal contains an unknown UID.');
         if(seen.has(uid))continue;
-        if(typeof row.reason!=='string'||!row.reason.trim()||
-            !Array.isArray(row.events)||row.events.length<2||row.events.length>4||
-            row.events.some(e=>typeof e!=='string'||!e.trim()))continue;
-        seen.add(uid);out.push({uid,reason:row.reason.slice(0,2000),events:row.events.map(e=>e.slice(0,500))});
+        seen.add(uid);out.push({uid,reason:typeof row.reason==='string'?row.reason:'',events:Array.isArray(row.events)?row.events.filter(e=>typeof e==='string'&&e.trim()):[]});
     }
     return out;
 }
@@ -1124,7 +1117,7 @@ export async function suggestSlothSceneSplit({
     if(originalText.length>66000 || plan.sourceContent.length>45000) {
         throw new Error('Source chat/Scene is too large for one safe split analysis. No data saved.');
     }
-    const ask=requester(profile,settings,signal);
+    const ask=requester(profile,settings,signal,true);
     const answer=await ask([
         'Review ONE already completed Scene that may contain INDEPENDENT causal incidents.',
         'Do not split merely because the characters move, change dates, exchange jokes,',
@@ -1132,8 +1125,7 @@ export async function suggestSlothSceneSplit({
         'If there are not at least TWO genuinely independent completed incidents,',
         'return exactly {"parts":[]}. Never split ongoing or uncertain incidents.',
         'Otherwise propose TWO TO FOUR separate completed Scene memories.',
-        'Every original source message MUST belong to exactly one proposed event;',
-        'no skipped, invented or overlapping message numbers, including casual dialogue.',
+        'The combined ranges must preserve every original source message. Shared messages may belong to multiple events. Use only the provided original message IDs, including casual dialogue.',
         'Separate causal arcs even if their source spans are noncontiguous.',
         'Preserve chronological facts, character voice, unique humor, precise dialogue,',
         'knowledge limits, secrets, relationships and completion outcomes.',

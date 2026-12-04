@@ -2142,7 +2142,7 @@
     "STMemoryBooks_SlothSplitNoSource": "Aucune Scene active de ce chat ne peut être divisée avec des messages d’origine visibles et un ordre vérifiable.",
     "STMemoryBooks_SlothSplitNone": "Aucun ensemble suffisant d'événements indépendants achevés. Memory reste inchangé.",
     "STMemoryBooks_SlothSplitPlanTitle": "Examiner le plan de division des Scenes",
-    "STMemoryBooks_SlothSplitPlanHelp": "Vérifiez les causes, les conclusions et les plages exactes de messages. Les nouvelles Scenes reçoivent de nouveaux numéros et gardent la position d’origine. Les omissions et doublons bloquent la division.",
+    "STMemoryBooks_SlothSplitPlanHelp": "Vérifiez les causes, les conclusions et les plages. Plusieurs événements peuvent faire référence au même message. Conservez toute la plage d’origine sans ajouter de messages extérieurs.",
     "STMemoryBooks_SlothSplitPlanApprove": "Valider les plages de division",
     "STMemoryBooks_SlothSplitDraftTitle": "Examiner les textes des Scenes divisées",
     "STMemoryBooks_SlothSplitDraftHelp": "Vérifiez voix, dialogues et Result réellement terminé pour chaque Scene. Les textes sont modifiables avant enregistrement.",

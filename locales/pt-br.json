@@ -2139,7 +2139,7 @@
     "STMemoryBooks_SlothSplitNoSource": "Neste chat não há Scene ativa com mensagens originais visíveis e ordem verificável que possa ser dividida.",
     "STMemoryBooks_SlothSplitNone": "Não há eventos independentes concluídos suficientes. Memory não foi alterado.",
     "STMemoryBooks_SlothSplitPlanTitle": "Revisar plano de divisão de Scenes",
-    "STMemoryBooks_SlothSplitPlanHelp": "Confira as causas, os desfechos e os intervalos exatos de mensagens. As novas Scenes recebem números novos e mantêm a posição original. Omissões e duplicações bloqueiam a divisão.",
+    "STMemoryBooks_SlothSplitPlanHelp": "Confira as causas, os desfechos e os intervalos. Vários eventos podem referenciar a mesma mensagem. Preserve todo o intervalo original sem adicionar mensagens de fora.",
     "STMemoryBooks_SlothSplitPlanApprove": "Aprovar intervalos da divisão",
     "STMemoryBooks_SlothSplitDraftTitle": "Revisar o texto das Scenes divididas",
     "STMemoryBooks_SlothSplitDraftHelp": "Confira vozes dos personagens, diálogos e Result realmente concluído. É possível editar antes de salvar.",

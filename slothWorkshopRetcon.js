@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Explicit, user-authorized story revision. Pure planning; no chat or I/O.
 import {describeNexusCollectionEntry} from './nexusCollectionPolicy.js';
-import {isCompletedSceneEntry,sceneNumberFromTitle} from './nexusSceneRotation.js';
+import {isCompletedSceneEntry,sceneNumberFromTitle,normalizeWorkshopSceneBody,workshopSceneTitle} from './nexusSceneRotation.js';
 
 const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const need=(ok,message)=>{if(!ok)throw new Error(message);};
@@ -101,7 +101,7 @@ function applyReplacements(content,replacements){
     return next;
 }
 function validateChange(entry,next,title){
-    need(typeof title==='string'&&title.trim()&&title.length<=Math.max(180,entry.title.length)&&equal(markers(title),markers(entry.title)),'Invalid title.');
+    need(typeof title==='string'&&title.trim()&&equal(markers(title),markers(entry.title)),'Invalid title.');
     if(entry.role==='memory'){
         need(sceneNumberFromTitle(title)===sceneNumberFromTitle(entry.title)&&
             isCompletedSceneEntry({comment:title,content:next})&&/^(?:\*\*Timeline\*\*|#{1,6}\s+Timeline)/im.test(next),'Scene identity or structure changed.');
@@ -112,12 +112,22 @@ function validateChange(entry,next,title){
     }
 }
 export function validateSlothRetcon(catalog,raw){
-    need(record(raw)&&Array.isArray(raw.edits)&&raw.edits.length<=Math.min(RETCON_MAX_EDITS,catalog.entries.length),'Invalid revision response.');
+    need(record(raw)&&Array.isArray(raw.edits),'Invalid revision response.');
     const byId=new Map(catalog.entries.map(e=>[e.id,e])),changes=new Map();
     for(const row of raw.edits){
         const entry=byId.get(row?.id);
         need(entry,'Unknown revision target.');
-        const next=typeof row.content==='string'?row.content.trim():applyReplacements(entry.content,row.replacements),title=row.title??entry.title;
+        const whole=typeof row.content==='string';
+        let next=whole?row.content.trim():applyReplacements(entry.content,row.replacements),title=row.title??entry.title;
+        if(whole&&next){
+            if(entry.role==='memory'){
+                next=normalizeWorkshopSceneBody(next);
+                const number=sceneNumberFromTitle(entry.title);
+                if(title!==entry.title)title=String(number).padStart(3,'0')+' - '+workshopSceneTitle(title,entry.title);
+            }else if(entry.role!=='nexus'||entry.kind!=='lt')title=entry.title;
+            else if(typeof title==='string'&&title.trim()&&!describeNexusCollectionEntry({comment:title,content:next}).roles.includes('lt'))
+                title='Anchor - '+title.trim();
+        }
         need(next&&equal(markers(next),markers(entry.content)),'Invalid body or changed macros/directives.');
         validateChange(entry,next,title);
         if(next===entry.content&&title===entry.title)continue;
@@ -137,7 +147,6 @@ export function validateSlothRetcon(catalog,raw){
             changes.set(target,{id:target,entry:other,after:source.after,title:other.title,reason:source.reason});
         }
     }
-    need(changes.size<=RETCON_MAX_EDITS,'Too many changes for a safe review.');
     return [...changes.values()];
 }
 export function stageSlothRetcon(states,catalog,changes,selectedIds){

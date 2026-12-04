@@ -29,6 +29,40 @@ export function isCompletedSceneEntry(entry) {
     return !!resultMarker && !!body.slice(resultMarker.index + resultMarker[0].length).trim();
 }
 
+/** Normalize only a reviewed new/edited Scene's presentation. Existing
+ * saved prose is not reinterpreted. Missing facts remain explicitly unknown. */
+export function normalizeWorkshopSceneBody(value,{timeline='',result=''}={}){
+    let body=typeof value==='string'?value.trim():'';
+    if(!body)throw new Error('A readable nonempty Scene body is required.');
+    if(isCompletedSceneEntry({comment:'001 - Reviewed',content:body})&&/^[ \t]*(?:\*\*Timeline\*\*|#{1,6}[ \t]+Timeline)/imu.test(body))return body;
+    // Recognize common Markdown/plain heading spellings, including inline
+    // labels. Preserve every supplied heading value and paragraph.
+    body=body.replace(/^[ \t]*(?:\*\*(Timeline|Scene|Result)\*\*|#{1,6}[ \t]+(Timeline|Scene|Result)|\b(Timeline|Scene|Result)(?=[ \t]*:))[ \t]*:?[ \t]*(.*)$/gimu,
+        (line,a,b,c,tail)=>{
+            const kind=(a||b||c).toLowerCase(),label=kind[0].toUpperCase()+kind.slice(1);
+            if(kind==='timeline')return '**Timeline**'+(tail.trim()?': '+tail.trim():'');
+            return '**'+label+'**'+(tail.trim()?'\n'+tail.trim():'');
+        });
+    if(!SCENE_HEADER.test(body)){
+        // If a timeline or result is already present, retain it rather than
+        // discarding text based on an uncertain parse.
+        body='**Scene**\n'+body;
+    }
+    if(!/^[ \t]*(?:\*\*Timeline\*\*|#{1,6}[ \t]+Timeline)/imu.test(body))
+        body='**Timeline**: '+(typeof timeline==='string'&&timeline.trim()||'Unknown')+'\n\n'+body;
+    const marker=RESULT_HEADER.exec(body);
+    if(!marker)body+='\n\n**Result**\n'+(typeof result==='string'&&result.trim()||'No separate result supplied.');
+    else if(!body.slice(marker.index+marker[0].length).trim())
+        body+='\n'+(typeof result==='string'&&result.trim()||'No separate result supplied.');
+    return body;
+}
+
+export function workshopSceneTitle(value,fallback='Scene'){
+    const clean=v=>typeof v==='string'?v.trim().replace(/^\s*(?:\[\d+\]|\d+)\s*[-–—]\s*/u,'')
+        .replace(/^\s*Scene\s*#?\d+\s*(?:[-–—:]\s*)?/iu,'').replace(/[\r\n]+/gu,' ').trim():'';
+    return clean(value)||clean(fallback)||'Scene';
+}
+
 function requireValidUid(entry) {
     const uid = Number(entry?.uid);
     if (!Number.isSafeInteger(uid) || uid < 0) {

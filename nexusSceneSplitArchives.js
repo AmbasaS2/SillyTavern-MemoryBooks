@@ -8,6 +8,21 @@ const has=(e,k)=>Object.prototype.hasOwnProperty.call(e,k);
 const assert=(ok,why)=>{if(!ok)throw new Error(why);};
 const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const integer=v=>Number.isSafeInteger(v)&&v>=0;
+const canonical=v=>JSON.stringify(v,(_key,x)=>record(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+
+export function unionSceneRanges(ranges){
+    const sorted=ranges.map(pair=>{
+        assert(Array.isArray(pair)&&pair.length===2&&pair.every(integer)&&pair[0]<=pair[1],'Invalid Scene source range.');
+        return [...pair];
+    }).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    const union=[];
+    for(const pair of sorted){
+        const last=union.at(-1);
+        if(last&&pair[0]<=last[1]+1)last[1]=Math.max(last[1],pair[1]);
+        else union.push(pair);
+    }
+    return union;
+}
 
 export function sourceRangesForSplit(entry) {
     const modern=entry?.STMB_sourceRanges;
@@ -22,21 +37,12 @@ export function sourceRangesForSplit(entry) {
             modern[0]?.[0]===legacy[0][0]&&modern[0]?.[1]===legacy[0][1],
             'Scene UID '+entry.uid+' has conflicting legacy source bounds.');
     }
-    const sorted=raw.map(pair=>{
-        assert(Array.isArray(pair)&&pair.length===2&&pair.every(integer) &&
-            pair[1]>=pair[0],'Scene UID '+entry.uid+' has malformed source ranges.');
-        return [...pair];
-    }).sort((a,b)=>a[0]-b[0]);
-    for(let i=1;i<sorted.length;i++){
-        assert(sorted[i][0]>sorted[i-1][1],
-            'Scene UID '+entry.uid+' has overlapping source spans.');
-    }
-    return sorted;
+    return unionSceneRanges(raw);
 }
 
 export function expandSplitRanges(ranges) {
     const result=[];
-    for(const [a,b] of ranges){
+    for(const [a,b] of unionSceneRanges(ranges)){
         assert(b-a<5000,'Scene source span is too large for safe explicit validation.');
         for(let n=a;n<=b;n++)result.push(n);
         assert(result.length<=5000,'Scene has too many messages for one safe split.');
@@ -68,7 +74,7 @@ export function validateSplitArchives(entries,sceneNumberFromTitle) {
                 if(has(original,key))copy[key]=structuredClone(original[key]);
                 else delete copy[key];
             }
-            assert(JSON.stringify(copy)===JSON.stringify(original),
+            assert(canonical(copy)===canonical(original),
                 'Scene split archive original body or metadata was altered UID '+entry.uid+'.');
             const sourceIds=expandSplitRanges(sourceRangesForSplit(original));
             const union=[];
@@ -86,7 +92,7 @@ export function validateSplitArchives(entries,sceneNumberFromTitle) {
                     'Scene split child or provenance is missing/corrupt UID '+uid+'.');
                 const ids=expandSplitRanges(sourceRangesForSplit(part));
                 if(m.completionOrder==='original'){
-                    assert(ids.at(-1)>lastEnd&&sceneNumberFromTitle(part.comment)>m.sourceNumber,
+                    assert(ids.at(-1)>=lastEnd&&sceneNumberFromTitle(part.comment)>m.sourceNumber,
                         'Invalid Scene split completion order UID '+uid+'.');
                     completionOrder.set(uid,{sequence:m.sourceNumber,part:index+1});
                 }
@@ -94,9 +100,8 @@ export function validateSplitArchives(entries,sceneNumberFromTitle) {
                 union.push(...ids);
             }
             const unique=[...new Set(union)].sort((a,b)=>a-b);
-            assert(unique.length===union.length&&
-                JSON.stringify(unique)===JSON.stringify(sourceIds),
-                'Scene split children overlap or omit source messages (UID '+entry.uid+').');
+            assert(JSON.stringify(unique)===JSON.stringify(sourceIds),
+                'Scene split children omit or add original source messages (UID '+entry.uid+').');
         }else{
             const m=entry[SPLIT_FROM],archive=byUid.get(m?.sourceUid);
             assert(m?.version===1&&archive?.[SPLIT_ARCHIVE]?.children?.includes(entry.uid),

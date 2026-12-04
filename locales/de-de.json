@@ -2142,7 +2142,7 @@
     "STMemoryBooks_SlothSplitNoSource": "In diesem Chat gibt es keine aktive Scene mit sichtbaren Originalnachrichten und belegter Reihenfolge, die sich aufteilen lässt.",
     "STMemoryBooks_SlothSplitNone": "Keine ausreichenden eigenständigen abgeschlossenen Ereignisse gefunden. Memory bleibt unverändert.",
     "STMemoryBooks_SlothSplitPlanTitle": "Plan zur Aufteilung unabhängiger Scenes prüfen",
-    "STMemoryBooks_SlothSplitPlanHelp": "Prüfe unabhängige Ursachen, Ausgänge und genaue Nachrichtenbereiche. Die neuen Scenes erhalten neue Nummern und behalten die ursprüngliche Position. Lücken und doppelte Nachrichten werden abgelehnt.",
+    "STMemoryBooks_SlothSplitPlanHelp": "Prüfe Ursachen, Ausgänge und Nachrichtenbereiche. Mehrere Ereignisse dürfen dieselbe Nachricht verwenden. Erhalte den gesamten ursprünglichen Bereich und füge keine Nachrichten außerhalb davon hinzu.",
     "STMemoryBooks_SlothSplitPlanApprove": "Aufteilung der Ereignisbereiche bestätigen",
     "STMemoryBooks_SlothSplitDraftTitle": "Text der aufgeteilten Scenes prüfen",
     "STMemoryBooks_SlothSplitDraftHelp": "Prüfe die jeweilige Stimme, Dialoge und das abgeschlossene Result. Bearbeitung ist möglich; noch wird nichts gespeichert.",

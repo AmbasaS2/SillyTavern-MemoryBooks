@@ -1,3 +1,4 @@
+import {normalizeWorkshopSceneBody,workshopSceneTitle} from './nexusSceneRotation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -159,4 +160,16 @@ test('one icon trigger displays current mode and allows explicit missing-keyword
     assert.match(field,/data-workshop-recall-choice="keyword"/);
     assert.match(field,/data-workshop-recall-keywords="entry-0"/);
     assert.match(field,/class="stmb-workshop-keywords" hidden/);
+});
+
+test('combined Scene draft accepts readable text without a separate title or causal explanation, with one request',async()=>{
+    const code=readFileSync(new URL('./nexusCollectionAI.js',import.meta.url),'utf8');
+    const a=code.indexOf('export async function composeSlothMergedScene('),b=code.indexOf('/**',a+1);let calls=0;
+    const compose=vm.runInNewContext(code.slice(a,b).replace('export async','async')+'\ncomposeSlothMergedScene',{
+        normalizeWorkshopSceneBody,workshopSceneTitle,requester:(_p,_s,_signal,singleAttempt)=>async()=>{
+            assert.equal(singleAttempt,true);calls++;return {scene:'The dispute ended.'};
+        }
+    });
+    const result=await compose({candidate:{plan:{sourceEntries:[{uid:1,comment:'001 - Earlier',content:'Earlier scene.'},{uid:2,comment:'002 - Later',content:'Later scene.'}],sourceRanges:[[0,1]]},evidence:[]}});
+    assert.equal(result.title,'Later');assert.match(result.content,/The dispute ended\./);assert.equal(calls,1);
 });

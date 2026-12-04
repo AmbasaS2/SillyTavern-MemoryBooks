@@ -453,7 +453,7 @@ Apply the checked revisions directly, without a separate backup download or fina
 - **Split Scene:** when several events are mixed into one record
 - **Shorten event:** organize a particularly long event
 
-Select only the events you need → review the proposals → approve
+Select only the events you need → review the proposals → save. Successful lorebook changes show one completion notification.
 
 Merge, split and shorten operations can also translate individual proposals or comparison groups.<br />
 Text translated during the same operation is reused in subsequent review screens.
@@ -467,8 +467,8 @@ Use it as a one-time operation whenever needed!
 Back up Memory before making changes.<br />
 AI can make silly mistakes and suggest unwanted changes.<br />
 Splitting is available only for supported latest completed Scenes whose source ranges and order can be verified.<br />
-Original memories are archived.<br />
-Hidden source or complex legacy records may be restricted.
+Original memories are archived. Shared source messages are allowed; split replacements must retain the full original source range without adding unrelated message IDs.<br />
+Unverifiable source or complex legacy references may be restricted.
 
 </details>
 
@@ -978,7 +978,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 - <b>Scene 분할:</b> 한 기록에 여러 사건이 섞였을 때
 - <b>사건 줄이기:</b> 유독 긴 사건을 골라 정리
 
-필요한 사건만 선택 → 변경안 확인 → 승인
+필요한 사건만 선택 → 변경안 확인 → 저장. 로어북 저장 완료 시 토스트 하나를 표시합니다.
 
 합치기 / 나누기 / 줄이기도 제안이나 비교 묶음 단위로 번역할 수 있어요.<br />같은 작업에서 번역한 본문은 다음 검토창에서도 재사용합니다.
 
@@ -987,7 +987,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 <details>
 <summary>💡 사건 정비 전 확인</summary>
 
-정비하기 전에 Memory를 백업하는 것을 추천합니다.<br />AI의 멍청 이슈로 이상한 변경이 발생할 수도 있습니다.<br />나누기는 표시된 원문 범위와 순서를 검증할 수 있고 기능을 지원하는 최신 완료 Scene에만 사용할 수 있습니다.<br />기존 기억은 아카이브에 보존합니다.<br />숨긴 원문이나 복합적인 구형 기록은 제한될 수 있어요.
+정비하기 전에 Memory를 백업하는 것을 추천합니다.<br />AI의 멍청 이슈로 이상한 변경이 발생할 수도 있습니다.<br />나누기는 표시된 원문 범위와 순서를 검증할 수 있고 기능을 지원하는 최신 완료 Scene에만 사용할 수 있습니다.<br />기존 기억은 아카이브에 보존합니다. 여러 사건이 같은 메시지를 참고할 수 있으며, 분할 후 원본의 전체 범위를 유지하고 범위 밖 메시지를 추가하지 않습니다.<br />확인할 수 없는 원문이나 복합적인 구형 참조는 제한될 수 있어요.
 </details>
 
 ### 🗂️ 기억 주입 변경

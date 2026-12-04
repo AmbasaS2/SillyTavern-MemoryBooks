@@ -2142,7 +2142,7 @@
     "STMemoryBooks_SlothSplitNoSource": "此聊天中没有原始消息可见且完成顺序可核验的可拆分 Scene。",
     "STMemoryBooks_SlothSplitNone": "没有足够独立且已完成的事件，Memory 未更改。",
     "STMemoryBooks_SlothSplitPlanTitle": "审核独立 Scene 拆分方案",
-    "STMemoryBooks_SlothSplitPlanHelp": "请核对独立事件的起因、结果及确切消息范围。拆分后的 Scene 会获得新编号并保留原完成位置。消息缺失或重复会阻止拆分。",
+    "STMemoryBooks_SlothSplitPlanHelp": "请核对各事件的起因、结果及消息范围。多个事件可以引用同一条消息。保留完整的原始范围，不要添加范围外的消息。",
     "STMemoryBooks_SlothSplitPlanApprove": "批准事件拆分范围",
     "STMemoryBooks_SlothSplitDraftTitle": "审核拆分后的 Scene 正文",
     "STMemoryBooks_SlothSplitDraftHelp": "检查各新 Scene 的人物口吻、原话及已完成的 Result。可修改内容，当前不会保存。",

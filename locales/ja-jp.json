@@ -2142,7 +2142,7 @@
     "STMemoryBooks_SlothSplitNoSource": "このチャットには、元のメッセージが表示され、完了順を確認できる分割可能なSceneがありません。",
     "STMemoryBooks_SlothSplitNone": "独立した完結事件は十分に見つかりませんでした。Memoryは変更していません。",
     "STMemoryBooks_SlothSplitPlanTitle": "独立Scene分割計画を確認",
-    "STMemoryBooks_SlothSplitPlanHelp": "各事件の原因・結末・正確なメッセージ範囲を確認してください。分割後のSceneは新しい番号が付き、元の完了順の位置に残ります。メッセージの漏れや重複があると分割できません。",
+    "STMemoryBooks_SlothSplitPlanHelp": "各事件の原因・結末・メッセージ範囲を確認してください。複数の事件が同じメッセージを参照できます。元の範囲全体を保持し、範囲外のメッセージを追加しないでください。",
     "STMemoryBooks_SlothSplitPlanApprove": "事件の分割範囲を承認",
     "STMemoryBooks_SlothSplitDraftTitle": "分割後のScene本文を確認",
     "STMemoryBooks_SlothSplitDraftHelp": "各Sceneの口調、台詞、完結したResultを確認・修正してください。まだ保存しません。",

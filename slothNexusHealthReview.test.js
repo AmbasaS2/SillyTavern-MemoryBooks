@@ -108,7 +108,7 @@ function host({consent=true,approve=true,pending=false,latePending=false,stale=f
     let book=mk(),busy=false,requests=0,reads=0,recoveryReads=0,writes=0,previews=0;
     const original=JSON.stringify(book),ref={type:'character',avatarUrl:'a.png',fileName:'chat-a'};
     const run=vm.runInNewContext(readSlice(source,'export async function runSlothNexusHealthReview(','async function settleSlothAutoAttempt(').replace('export async','async')+'\nrunSlothNexusHealthReview',{
-        collectorBusy:busy,structuredClone,stringify:JSON.stringify,html:String,t:s=>s,healthReviewLabel:(_k,s)=>s,
+        collectorBusy:busy,structuredClone,stringify:JSON.stringify,canonicalSlothWriteSnapshot:v=>JSON.stringify(v,(_k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x),html:String,t:s=>s,healthReviewLabel:(_k,s)=>s,
         extension_settings:{STMemoryBooks:{moduleSettings:{},profiles:[{}]}},getCurrentStmbChatRef:()=>ref,
         getNexusRoleResolutionForChatRef:kind=>({name:kind}),getMemoryBooksMode:()=> 'sloth',getStmbChatKey:()=> 'a',
         assertSlothBookRoles:()=>{if(changeRole&&requests)throw Error('roles changed');},assertSideRenameReady:()=>{},
