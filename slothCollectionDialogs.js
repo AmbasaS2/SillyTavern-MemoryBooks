@@ -258,16 +258,16 @@ export function renderSlothRecoveryIssues(issues) {
 // Keep the review popup and its translation session alive if the user
 // backs out of cancellation. Never await nested UI in the host close hook:
 // Popup.complete keeps mutable result state until that hook returns.
-export async function confirmSlothCollectionDiscard(signal) {
+export async function confirmSlothCollectionDiscard(signal,{side=false}={}) {
     if(signal?.aborted)return true;
     const root=document.createElement('div');
     root.className='stmb-sloth-review stmb-sloth-confirm-review stmb-collection-discard';
-    root.innerHTML=heading(label('DiscardTitle','Cancel memory collection?'),'circle-question')+
-        '<p>'+html(label('DiscardBody','The memories and Side Prompt changes from this collection will not be saved.'))+'</p>'+
+    root.innerHTML=heading(side?label('SideDiscardTitle','Cancel Side Prompts?'):label('DiscardTitle','Cancel memory collection?'),'circle-question')+
+        '<p>'+html(side?label('SideDiscardBody','The Side Prompt changes from this run will not be saved.'):label('DiscardBody','The memories and Side Prompt changes from this collection will not be saved.'))+'</p>'+
         '<p>'+html(label('DiscardHide','The original chat will remain unchanged. No messages will be hidden.'))+'</p>';
     const confirmation=markStmbPopup(new Popup(root,POPUP_TYPE.CONFIRM,'',{
         wide:false,allowVerticalScrolling:true,
-        okButton:tr('SlothCancelCollection','Cancel memory collection'),
+        okButton:side?label('SideDiscardAction','Cancel Side Prompts'):tr('SlothCancelCollection','Cancel memory collection'),
         cancelButton:label('ContinueReview','Continue reviewing'),
         defaultResult:POPUP_RESULT.NEGATIVE,
     }));
@@ -275,6 +275,30 @@ export async function confirmSlothCollectionDiscard(signal) {
     signal?.addEventListener('abort',close,{once:true});
     try{return await confirmation.show()===POPUP_RESULT.AFFIRMATIVE||!!signal?.aborted;}
     finally{signal?.removeEventListener('abort',close);}
+}
+
+/** Local close guard shared by memory and Side Prompt previews. The parent
+ * remains mounted (including edits and translations) until discard is confirmed. */
+export function createSlothReviewCloseGuard(getPopup,{signal,side=false,valid=()=>true}={}){
+    let confirming=false,discardConfirmed=false;
+    return ({result})=>{
+        if(signal?.aborted||discardConfirmed)return true;
+        if(confirming)return false;
+        if(result===POPUP_RESULT.AFFIRMATIVE)return valid();
+        confirming=true;
+        void (async()=>{
+            try{
+                const discard=await confirmSlothCollectionDiscard(signal,{side});
+                if(discard||signal?.aborted){
+                    discardConfirmed=true;
+                    const popup=getPopup();
+                    if(popup.dlg.open)await popup.completeCancelled();
+                }
+            }catch(error){console.warn('🦥 STMemoryBooks','Could not confirm collection cancellation.',error);}
+            finally{confirming=false;}
+        })();
+        return false;
+    };
 }
 
 export async function showSlothCollectionResult(result, { review = false, signal, show = popup => popup.show() } = {}) {
@@ -329,28 +353,11 @@ export async function showSlothCollectionResult(result, { review = false, signal
         icon('chart-column') + '<span>' + html(tr('SlothStatsTitle', 'Collection statistics')) + '</span></button>' +
         (undoId ? '<button type="button" class="menu_button" data-stmb-run-result="3">' +
             icon('rotate-left') + '<span>' + html(label('Undo', 'Undo this collection')) + '</span></button>' : '') + '</div>');
-    let confirming=false,discardConfirmed=false;
     const popup = markStmbPopup(new Popup(root, review ? POPUP_TYPE.CONFIRM : POPUP_TYPE.TEXT, '', {
         wide: false, allowVerticalScrolling: true, okButton: review ? tr('Save', 'Save') : tr('Confirm', 'OK'),
         ...(review ? {
             cancelButton:tr('Cancel','Cancel'),
-            onClosing:({result})=>{
-                if(signal?.aborted||discardConfirmed)return true;
-                if(confirming)return false;
-                if(result===POPUP_RESULT.AFFIRMATIVE)return true;
-                confirming=true;
-                void (async()=>{
-                    try{
-                        const discard=await confirmSlothCollectionDiscard(signal);
-                        if(discard||signal?.aborted){
-                            discardConfirmed=true;
-                            if(popup.dlg.open)await popup.completeCancelled();
-                        }
-                    }catch(error){console.warn('🦥 STMemoryBooks','Could not confirm collection cancellation.',error);}
-                    finally{confirming=false;}
-                })();
-                return false;
-            },
+            onClosing:createSlothReviewCloseGuard(()=>popup,{signal}),
         } : {}),
         customButtons: !review && canRetry ? [{text: label('Retry', 'Retry the same request'), result: 5}] : [],
     }));

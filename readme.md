@@ -211,9 +211,9 @@ Tap the collection icon next to the input to access five actions without opening
 
 *Collection result*
 
-In manual collection dialogs, review the new memories and Nexus changes before saving. **View translation / View original** provides a read-only preview. **Save** commits the whole prepared collection; **Cancel** discards it without saving or hiding messages. Automatic collection remains unchanged.
+In manual collection dialogs, review the new memories and Nexus changes before saving. **View translation / View original** provides a read-only preview. **Save** commits the whole prepared collection; **Cancel** opens a confirmation; confirmed cancellation discards it without saving or hiding messages. Successful saves show a single notification. Automatic collection remains unchanged.
 
-- **Side Prompts:** run only the prompts you've configured, such as a diary or memorable quotes.<br />Select a chat message range (or a saved Scene, if available) → check the prompts to run → review and edit the drafts → save selected drafts!<br />**(View translation / View original lets you inspect a translated draft too!)**<br />The home screen, mini menu and Side Prompts settings all open the same selection dialog. Choose any configured prompt for this run, even if its collection checkbox is off. After confirmation the settings close and the shared mini-menu/chat-top-bar progress is shown; the draft review opens when ready.<br />Command: `/sideprompt 120-145`
+- **Side Prompts:** run only the prompts you've configured, such as a diary or memorable quotes.<br />Select a chat message range (or a saved Scene, if available) → check the prompts to run → review and edit the drafts → save selected drafts. Cancellation requires confirmation; successful saves show one notification.<br />**(View translation / View original lets you inspect a translated draft too!)**<br />The home screen, mini menu and Side Prompts settings all open the same selection dialog. Choose any configured prompt for this run, even if its collection checkbox is off. After confirmation the settings close and the shared mini-menu/chat-top-bar progress is shown; the draft review opens when ready.<br />Command: `/sideprompt 120-145`
 
 <img src="assets/readme/notion-guide/en/12-mini-side-prompts.svg" width="640" alt="Choose Side Prompts" />
 
@@ -486,7 +486,7 @@ Select the icon next to the role.
 Undo the latest verified and saved collection.<br />
 Messages hidden by that collection are restored too.
 
-First setup, unverified saves, externally modified lorebooks or newly linked books may prevent undo.
+Newly created books stay linked and their collected entries are removed when undoing. A missing undo record, an unverified save or externally modified lorebooks may prevent undo.
 
 Automatic rollback on message deletion is a separate Advanced settings feature that runs only after verified deletion from the end of the chat.<br />
 Finish any interrupted undo first.
@@ -536,7 +536,7 @@ Collection history on the home screen, or Collection settings → **Recent colle
 
 ### What you can see in recent collection statistics
 
-- **AI usage:** input, output and cache tokens, and cost
+- **AI usage:** input/output tokens and cost; cache statistics are under Details
 - **Collection time:** elapsed time and AI request count
 - **Save results:** new event count and Nexus entries created or updated
 - **Collection status:** save success/failure
@@ -788,9 +788,9 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 *기억 수집 결과 화면*
 
-수동 기억 수집과 구간 수집에서는 저장 전에 새로운 기억과 Nexus 변경 내용을 확인할 수 있습니다. **번역문 보기 / 원문 보기**는 확인용입니다. **저장**하면 준비된 전체 수집을 저장하고, **취소**하면 저장하거나 메시지를 숨기지 않습니다. 자동 수집은 기존과 동일하게 진행됩니다.
+수동 기억 수집과 구간 수집에서는 저장 전에 새로운 기억과 Nexus 변경 내용을 확인할 수 있습니다. **번역문 보기 / 원문 보기**는 확인용입니다. **저장**하면 준비된 전체 수집을 저장하고, **취소**를 누르면 확인창이 열리며, 취소를 확정하면 저장하거나 메시지를 숨기지 않습니다. 저장 완료 시 토스트만 표시합니다. 자동 수집은 기존과 동일하게 진행됩니다.
 
-- <b>사이드 프롬프트:</b> 일기나 명대사 등 설정해 둔 사이드 프롬프트만 따로 실행할 때 사용합니다.<br />채팅 메시지 범위 또는 저장된 Scene(있는 경우) 선택 → 실행할 프롬프트 체크 → 초안을 확인하고 편집한 후 선택 저장!<br /><b>(번역문 보기 / 원문 보기로 초안도 번역해서 확인 가능합니다!)</b><br />기본 화면·미니 메뉴·사이드 프롬프트 설정에서 같은 선택창을 엽니다. 설정 체크 여부와 무관하게 저장처가 지정된 항목을 이번에만 선택할 수 있어요. 확인 후 설정창을 닫고 미니메뉴·챗탑바에 진행 상황을 표시하며 응답이 오면 초안을 검토합니다.<br />명령어는 <code>/sideprompt 120-145</code>
+- <b>사이드 프롬프트:</b> 일기나 명대사 등 설정해 둔 사이드 프롬프트만 따로 실행할 때 사용합니다.<br />채팅 메시지 범위 또는 저장된 Scene(있는 경우) 선택 → 실행할 프롬프트 체크 → 초안을 확인하고 편집한 후 선택 저장! 취소는 한 번 더 확인하며 저장 완료 시 토스트를 표시합니다.<br /><b>(번역문 보기 / 원문 보기로 초안도 번역해서 확인 가능합니다!)</b><br />기본 화면·미니 메뉴·사이드 프롬프트 설정에서 같은 선택창을 엽니다. 설정 체크 여부와 무관하게 저장처가 지정된 항목을 이번에만 선택할 수 있어요. 확인 후 설정창을 닫고 미니메뉴·챗탑바에 진행 상황을 표시하며 응답이 오면 초안을 검토합니다.<br />명령어는 <code>/sideprompt 120-145</code>
 
 <img src="assets/readme/notion-guide/ko/12-mini-side-prompts.svg" width="640" alt="사이드 프롬프트 선택" />
 
@@ -1002,7 +1002,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 
 마지막으로 검증 및 저장된 수집을 되돌릴 수 있습니다.<br />해당 수집으로 숨긴 메시지도 복원됩니다.
 
-최초 설정, 저장 확인 실패, 외부에서 수정한 로어북이나 새로 연결한 책이 있다면 되돌리기가 제한될 수 있어요.
+최초 수집에서 새로 만든 책은 연결을 유지하며 이번 수집으로 생성된 항목만 제거합니다. 되돌리기 기록이 없거나 저장 확인에 실패했거나 외부에서 로어북을 수정한 경우 되돌리기가 제한될 수 있습니다.
 
 고급 설정의 메시지 삭제 시 자동 롤백은 채팅 끝부분의 정확한 삭제가 확인되었을 때 자동으로 되돌리는 별도 기능입니다.<br />중단된 되돌리기가 있다면 먼저 완료하세요.
 
@@ -1044,7 +1044,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 
 ### 최근 수집 통계에서 확인할 수 있는 것
 
-- <b>AI 사용량:</b> 입력/출력/캐시 토큰 및 비용
+- <b>AI 사용량:</b> 입력/출력 토큰 및 비용 (캐시는 상세 정보에서 확인)
 - <b>수집 시간:</b> 소요 시간 및 AI 요청 횟수
 - <b>저장 결과:</b> 새로 저장한 사건 수, 생성하거나 갱신한 Nexus 항목 수
 - <b>수집 상태:</b> 저장 성공/실패

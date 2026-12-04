@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
 const source=readFileSync(new URL('./slothCollectionDialogs.js',import.meta.url),'utf8');
-const snippet=source.slice(source.indexOf('export async function confirmSlothCollectionDiscard(')).replaceAll('export async','async');
+const snippet=source.slice(source.indexOf('export async function confirmSlothCollectionDiscard(')).replaceAll('export async','async').replaceAll('export function','function');
 const fixture={status:'saved',scenes:[{comment:'Scene <one>',content:'Original scene.',STMB_sourceRanges:[[0,1]]}],
     nexusChanges:[{title:'Core Memory',before:'Original before.',after:'Original after.'}],
     savedRanges:[[0,1]],hiddenMessages:2,hiddenRanges:[[0,1]],hideAfter:true,elapsed:1000,sideCount:2};
@@ -29,13 +29,13 @@ function setup(answer){
         }
         completeCancelled(){return this.complete(null);}
     }
-    const run=vm.runInNewContext(snippet+'\nshowSlothCollectionResult',{
+    const run=vm.runInNewContext(snippet+'\n({showSlothCollectionResult,createSlothReviewCloseGuard})',{
         document:{createElement:()=>({querySelectorAll:()=>[]})},Popup,POPUP_TYPE:{CONFIRM:1,TEXT:2},POPUP_RESULT:{AFFIRMATIVE:1,NEGATIVE:0,CANCELLED:null},
         markStmbPopup:x=>x,tr:(_key,fallback)=>fallback,label:(_key,fallback)=>fallback,
         html:x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),
         number:n=>String(n),ranges:rs=>rs.map(x=>x.join('-')).join(','),pair:(a,b)=>a+' '+b,summary:x=>x,icon:()=>'',heading:x=>x,
     });
-    return {run,popups,get root(){return root;},get options(){return options;},get type(){return type;},get showCount(){return showCount;}};
+    return {run:run.showSlothCollectionResult,guard:run.createSlothReviewCloseGuard,popups,get root(){return root;},get options(){return options;},get type(){return type;},get showCount(){return showCount;}};
 }
 test('review uses Save and Cancel with translatable titles, before/after bodies and no saved result actions',async()=>{
     const h=setup(1);let mounted=0;
@@ -98,4 +98,22 @@ test('external abort closes both confirmation and review; it cannot leave a pend
     assert.equal(await pending,'cancel');
     await new Promise(resolve=>setImmediate(resolve));
     assert.ok(h.popups.every(p=>!p.dlg.open));
+});
+
+test('Side Prompt cancellation preserves the same editable review and only confirmed discard closes it',async()=>{
+    const h=setup([]);
+    let closed=0,valid=false;
+    const parent={dlg:{open:true},completeCancelled:async()=>{closed++;parent.dlg.open=false;}};
+    const guard=h.guard(()=>parent,{side:true,valid:()=>valid});
+    assert.equal(guard({result:1}),false);
+    valid=true;assert.equal(guard({result:1}),true);
+    assert.equal(guard({result:0}),false);assert.equal(guard({result:0}),false);
+    assert.equal(h.popups.length,1);
+    assert.match(h.popups[0].content.innerHTML,/Cancel Side Prompts\?/);
+    assert.match(h.popups[0].content.innerHTML,/Side Prompt changes from this run will not be saved/);
+    await h.popups[0].complete(0);await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(closed,0);assert.equal(parent.dlg.open,true);
+    assert.equal(guard({result:null}),false);
+    await h.popups[1].complete(1);await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(closed,1);assert.equal(parent.dlg.open,false);
 });

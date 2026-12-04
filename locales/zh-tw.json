@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothRunSideDiscardTitle": "要取消側邊提示詞執行嗎？",
+    "STMemoryBooks_SlothRunSideDiscardBody": "本次產生的側邊提示詞內容不會儲存。",
+    "STMemoryBooks_SlothRunSideDiscardAction": "取消執行",
+    "STMemoryBooks_SlothUndoNoRecord": "最近收集沒有復原記錄。舊版本可能沒有建立記錄。",
+    "STMemoryBooks_SlothStatsNewScenes": "新儲存的 Scene",
+    "STMemoryBooks_SlothStatsCacheHelp": "快取讀取是 AI 重複使用已處理輸入的數量。快取寫入是為重複使用而儲存的輸入數量。快取權杖可能已包含在輸入權杖中。",
+    "STMemoryBooks_SlothStatsTechnicalDetails": "收集詳情",
     "STMemoryBooks_SlothRunDiscardTitle": "要取消記憶收集嗎？",
     "STMemoryBooks_SlothRunDiscardBody": "本次產生的記憶和側邊提示詞變更將不會儲存。",
     "STMemoryBooks_SlothRunDiscardHide": "原始聊天將保持不變，不會隱藏訊息。",

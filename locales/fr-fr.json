@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothRunSideDiscardTitle": "Annuler les Side Prompts ?",
+    "STMemoryBooks_SlothRunSideDiscardBody": "Les Side Prompts créés lors de cette exécution ne seront pas enregistrés.",
+    "STMemoryBooks_SlothRunSideDiscardAction": "Annuler l’exécution",
+    "STMemoryBooks_SlothUndoNoRecord": "Aucun enregistrement d’annulation pour la dernière collecte. Les anciennes versions ont pu ne pas en créer.",
+    "STMemoryBooks_SlothStatsNewScenes": "Nouvelles scènes enregistrées",
+    "STMemoryBooks_SlothStatsCacheHelp": "La lecture du cache correspond aux entrées déjà traitées et réutilisées par l’IA. L’écriture conserve les entrées pour les réutiliser. Ces jetons peuvent déjà être inclus dans les jetons d’entrée.",
+    "STMemoryBooks_SlothStatsTechnicalDetails": "Détails de collecte",
     "STMemoryBooks_SlothRunDiscardTitle": "Annuler la collecte de mémoires ?",
     "STMemoryBooks_SlothRunDiscardBody": "Les mémoires et les modifications des Side Prompts de cette collecte ne seront pas enregistrées.",
     "STMemoryBooks_SlothRunDiscardHide": "La conversation originale restera inchangée. Aucun message ne sera masqué.",

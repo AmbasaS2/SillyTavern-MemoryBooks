@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothRunSideDiscardTitle": "Side Prompts abbrechen?",
+    "STMemoryBooks_SlothRunSideDiscardBody": "Die in diesem Lauf erstellten Side Prompts werden nicht gespeichert.",
+    "STMemoryBooks_SlothRunSideDiscardAction": "Ausführung abbrechen",
+    "STMemoryBooks_SlothUndoNoRecord": "Für die letzte Sammlung ist kein Rückgängig-Eintrag verfügbar. Ältere Versionen haben möglicherweise keinen erstellt.",
+    "STMemoryBooks_SlothStatsNewScenes": "Neue gespeicherte Szenen",
+    "STMemoryBooks_SlothStatsCacheHelp": "Cache-Lesen bezeichnet wiederverwendete, bereits verarbeitete Eingaben. Cache-Schreiben bezeichnet zur Wiederverwendung gespeicherte Eingaben. Cache-Tokens können bereits in Eingabetokens enthalten sein.",
+    "STMemoryBooks_SlothStatsTechnicalDetails": "Sammlungsdetails",
     "STMemoryBooks_SlothRunDiscardTitle": "Erinnerungssammlung abbrechen?",
     "STMemoryBooks_SlothRunDiscardBody": "Die Erinnerungen und Änderungen der Side Prompts aus dieser Sammlung werden nicht gespeichert.",
     "STMemoryBooks_SlothRunDiscardHide": "Der ursprüngliche Chat bleibt unverändert. Keine Nachrichten werden ausgeblendet.",

@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothRunSideDiscardTitle": "Batalkan Side Prompt?",
+    "STMemoryBooks_SlothRunSideDiscardBody": "Kandungan Side Prompt yang dibuat dalam pelaksanaan ini tidak akan disimpan.",
+    "STMemoryBooks_SlothRunSideDiscardAction": "Batalkan pelaksanaan",
+    "STMemoryBooks_SlothUndoNoRecord": "Tiada rekod buat asal untuk pengumpulan terakhir. Versi lama mungkin tidak menciptanya.",
+    "STMemoryBooks_SlothStatsNewScenes": "Scene baharu yang disimpan",
+    "STMemoryBooks_SlothStatsCacheHelp": "Bacaan cache ialah jumlah input diproses yang digunakan semula oleh AI. Tulisan cache menyimpan input untuk digunakan semula. Token cache mungkin sudah termasuk dalam token input.",
+    "STMemoryBooks_SlothStatsTechnicalDetails": "Butiran pengumpulan",
     "STMemoryBooks_SlothRunDiscardTitle": "Batalkan pengumpulan memori?",
     "STMemoryBooks_SlothRunDiscardBody": "Memori dan perubahan Side Prompt daripada pengumpulan ini tidak akan disimpan.",
     "STMemoryBooks_SlothRunDiscardHide": "Sembang asal kekal tanpa perubahan. Tiada mesej akan disembunyikan.",

@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_SlothRunSideDiscardTitle": "¿Cancelar los Side Prompts?",
+    "STMemoryBooks_SlothRunSideDiscardBody": "Los Side Prompts creados en esta ejecución no se guardarán.",
+    "STMemoryBooks_SlothRunSideDiscardAction": "Cancelar ejecución",
+    "STMemoryBooks_SlothUndoNoRecord": "No hay registro para deshacer la última recopilación. Las versiones anteriores podrían no haberlo creado.",
+    "STMemoryBooks_SlothStatsNewScenes": "Nuevas escenas guardadas",
+    "STMemoryBooks_SlothStatsCacheHelp": "La lectura de caché es la cantidad de entrada ya procesada que reutiliza la IA. La escritura guarda entrada para reutilizarla. Los tokens de caché pueden estar incluidos en los tokens de entrada.",
+    "STMemoryBooks_SlothStatsTechnicalDetails": "Detalles de recopilación",
     "STMemoryBooks_SlothRunDiscardTitle": "¿Cancelar la recopilación de memorias?",
     "STMemoryBooks_SlothRunDiscardBody": "Las memorias y los cambios de Side Prompts de esta recopilación no se guardarán.",
     "STMemoryBooks_SlothRunDiscardHide": "El chat original permanecerá sin cambios. No se ocultará ningún mensaje.",

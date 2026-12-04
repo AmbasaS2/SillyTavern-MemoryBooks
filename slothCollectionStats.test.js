@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSlothCollectionRun,addSlothRequestMetric,makeSlothRequestMetric,recordSlothCollectionRun,readSlothCollectionHistory,totalSlothRequestMetrics,emitSlothRequestMetric,clearSlothCollectionHistory,slothMetricParts} from './slothCollectionStats.js';
@@ -90,4 +92,20 @@ test('cache write aliases are not summed and missing or invalid counts remain un
     assert.equal(writes({cache_creation_input_tokens:0}),0);
     assert.equal(writes({prompt_tokens_details:{created_cache_tokens:'78352'}}),null);
     assert.equal(writes({}),null);
+});
+
+test('statistics overview shows actual saved memories and usage, with cache and validation details collapsed',()=>{
+    const source=readFileSync(new URL('./slothCollectionStatsDialog.js',import.meta.url),'utf8');
+    const render=runInNewContext(source.slice(source.indexOf('const tr='),source.indexOf('export async function showSlothCollectionStats(')).replace('export function renderRun','function renderRun')+'\nrenderRun',{
+        translate:s=>s,escapeHtml:s=>s,totalSlothRequestMetrics,slothMetricParts,SLOTH_STATS_PHASES:['collection','review','side'],
+    });
+    const run=createSlothCollectionRun({ids:[0,1],evidencePolicyVersion:6});
+    run.status='saved';run.counts.sceneCreated=3;run.counts.nexusCreated=2;run.counts.nexusUpdated=1;
+    addSlothRequestMetric(run,metric({full:{usage:{prompt_tokens:123,completion_tokens:45,cost_usd:0,prompt_tokens_details:{cached_tokens:50}}}}));
+    const markup=render(run),overview=markup.slice(0,markup.indexOf('<details'));
+    assert.match(overview,/New Scenes/);assert.match(overview,/Input tokens/);assert.match(overview,/Output tokens/);
+    assert.match(overview,/\$0 reported/);
+    assert.doesNotMatch(overview,/Cache read tokens|Scenes proposed|Evidence policy|Collection receipt/);
+    assert.match(markup,/<details[^>]*>[^]*Cache read tokens/);
+    assert.doesNotMatch(markup,/<details[^>]*\sopen[\s=>]/);
 });
