@@ -551,7 +551,7 @@ The latest 30 collection records are kept in the current browser. (These are mem
 - Provider-reported values and estimates are separate.<br />Unmeasured values are not zero; cache tokens are not counted twice.
 - Clear local statistics deletes only this browser's statistics.<br />Memories, settings and recovery records stay intact. No original chat text or credentials are stored in statistics.
 - You can distinguish collection, summary review and Side Prompt requests.
-- Usable memories are saved even when individual AI-written items are skipped. Uncollected source remains visible.<br />Damaged responses or unverified saves can be recovered using the retained response if the chat, range and books still match.
+- Recognizable response formatting is repaired without another AI request. Valid memories save first; remaining invalid items are retained in the latest optional pending response.<br />Open the result or recent collection result to review, save as written (no AI call, valid source and destination required), or retry pending items with a new AI request. A new collection response replaces the latest pending record; normal collection is not blocked.
 - Normal Nexus additions and new entries use structural checks.<br />Replacing existing Core/Anchor facts, retiring Continuity lines or changing existing Knowledge Boundaries statements requires source evidence. An unmatched optional Scene closure quote does not block a usable Scene.
 - UID, book roles, duplicate, section, source range, concurrent modification, save and recovery checks remain in place.<br />Both books are not guaranteed to save or cancel together.<br />Keep separate backups.
 
@@ -1061,7 +1061,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 - 공급자가 보고한 값과 추정값은 별개입니다.<br />측정하지 못한 값은 0으로 취급하지 않으며 캐시 토큰은 중복 합산하지 않습니다.
 - 로컬 통계 삭제는 이 브라우저의 통계만 삭제합니다.<br />기억, 설정, 복구 기록은 유지되고 통계에 채팅 본문이나 인증정보를 저장하지 않습니다.
 - 기억 수집, 요약 검증, 사이드 프롬프트 요청을 구분해 볼 수 있어요.
-- 저장 가능한 기억은 저장하고, 개별 작성 오류는 해당 항목만 건너뜁니다.<br />응답 손상이나 저장 확인 실패가 있을 때는 복구 응답을 남기며, 채팅·범위·책이 맞으면 재사용할 수 있습니다.
+- 알아볼 수 있는 양식 오류는 AI 재호출 없이 보정합니다. 저장 가능한 기억은 먼저 저장하고 남은 항목은 최신 보류 응답으로 유지합니다.<br />수집 결과/최근 수집 결과에서 보류 항목을 확인하고 그대로 저장(AI 호출 없음, 유효한 원문·대상 필요)하거나 다시 수집할 수 있습니다. 새 수집 응답이 오면 최신 보류 응답이 대체되며 일반 수집을 막지 않습니다.
 - 일반 Nexus 추가 및 신규 기억은 구조를 검사합니다.<br />기존 Core/Anchor 교체, Continuity 줄 삭제나 기존 지식 경계 변경에는 원문 근거가 필요합니다. Scene의 선택적 종료 인용이 맞지 않아도 정상 본문은 저장할 수 있어요.
 - UID, 책 역할, 중복, 섹션, 원문 범위, 동시 수정, 저장 및 복구 검증은 유지됩니다.<br />두 책이 반드시 함께 저장되거나 함께 취소되는 것은 아닙니다.<br />별도 백업을 권장합니다.
 </details>

@@ -83,7 +83,78 @@ function readRows(input,start) {
         i++;
     }
 }
-export function parseSingleSlothCollectionDraft(raw,phase='Single collection') {
+// Normalize only recognizable field/format differences. Never invent a
+// message ID, a target UID, a narrative fact or a completed outcome.
+export function normalizeSlothCollectionFormat(raw,{manualApproval=false}={}) {
+    if(!record(raw))return raw;
+    const aliases=(row,fields)=>{
+        const next={...row};
+        for(const [name,alternatives] of Object.entries(fields)){
+            if(next[name]!=null)continue;
+            const matches=Object.keys(row).filter(key=>[name,...alternatives].includes(key.toLowerCase())&&row[key]!=null);
+            if(matches.length===1||matches.length>1&&matches.every(key=>JSON.stringify(row[key])===JSON.stringify(row[matches[0]])))
+                next[name]=row[matches[0]];
+        }
+        return next;
+    };
+    const prose=value=>Array.isArray(value)&&value.length&&value.every(item=>typeof item==='string')?value.join('\n'):value;
+    const list=value=>record(value)?[value]:value;
+    const fields={title:[],complete:['completed','is_complete'],reason:[],segments:['range','source_ranges'],messageIds:['messageids','message_ids'],timeline:['date'],scene:['summary','body','content'],result:['outcome'],keywords:['keyword']};
+    const normalizeScene=row=>{
+        if(!record(row))return row;
+        let next=aliases(row,fields);
+        for(const key of ['scene','result','timeline'])if(next[key]!==undefined)next[key]=prose(next[key]);
+        // A model sometimes sends the entire formatted entry as content.
+        // Split recognized headings without changing the text in each section.
+        if(typeof next.scene==='string'){
+            const sections=next.scene.trim().match(/^(?:(?:\*\*Timeline\*\*|#{1,6}\s*Timeline|Timeline)\s*:\s*([^\r\n]+)\r?\n\s*)?(?:\*\*Scene\*\*|#{1,6}\s*Scene|Scene:)\s*\r?\n([\s\S]+?)\r?\n\s*(?:\*\*Result\*\*|#{1,6}\s*Result|Result:)\s*(?:\r?\n)?([\s\S]+)$/i);
+            if(sections&&(!text(next.result)||text(next.result)===text(sections[3]))){
+                next={...next,scene:sections[2].trim(),result:text(next.result)||sections[3].trim()};
+                if(!text(next.timeline)&&sections[1])next.timeline=sections[1].trim();
+            }
+        }
+        if(typeof next.complete==='string'){
+            const flag=next.complete.trim().toLowerCase();
+            if(['true','yes','complete','completed','1'].includes(flag))next.complete=true;
+            if(['false','no','open','incomplete','unfinished','0'].includes(flag))next.complete=false;
+        }else if(next.complete===1||next.complete===0)next.complete=next.complete===1;
+        if(typeof next.keywords==='string')next.keywords=[next.keywords];
+        // An explicit human decision may retain usable prose even without a
+        // separately supplied result; label the omission instead of inventing it.
+        if(manualApproval&&next.complete!==false&&(next.complete===true||next.complete==null)){
+            if(!text(next.scene)&&text(next.result))next.scene=next.result;
+            if(text(next.scene)&&!text(next.result)){
+                if(!text(next.title))next.title=next.scene.trim().split(/\r?\n/)[0].slice(0,180);
+                next.result='No separate result supplied.';
+            }
+        }
+        return next;
+    };
+    const normalizeEdit=row=>{
+        if(!record(row))return row;
+        const next=aliases(row,{kind:['type'],action:['operation'],uid:[],title:[],content:[],text:[],find:['old_text','oldtext'],section:[],keywords:['keyword'],evidence:[]});
+        if(typeof next.kind==='string'){
+            const key=next.kind.trim().toLowerCase();
+            next.kind=({'anchor':'lt','core memory':'core','current continuity':'continuity'})[key]??key;
+        }
+        if(typeof next.action==='string')next.action=next.action.trim().toLowerCase().replace(/[ -]+/g,'_');
+        if(next.action==='create'&&next.content==null&&typeof next.text==='string')next.content=next.text;
+        if(next.action!=='create'&&next.text==null&&typeof next.content==='string')next.text=next.content;
+        for(const key of ['content','text','find'])if(next[key]!==undefined)next[key]=prose(next[key]);
+        if(typeof next.keywords==='string')next.keywords=[next.keywords];
+        if(record(next.evidence))next.evidence=[next.evidence];
+        return next;
+    };
+    const next=aliases(raw,{events:[],edits:[],deferred:[]});
+    for(const [name,normalize] of [['events',normalizeScene],['edits',normalizeEdit],['deferred',normalizeScene]]){
+        if(next[name]===undefined)continue;
+        const rows=list(next[name]);
+        if(Array.isArray(rows))next[name]=rows.map(normalize);
+    }
+    return next;
+}
+
+export function parseSingleSlothCollectionDraft(raw,phase='Single collection',options={}) {
     const input=String(raw??'').replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
     // The first recognized top-level object, including fenced/prose wrappers.
     const match=/\{\s*"(?:events|deferred|edits)"\s*:/u.exec(input);
@@ -92,7 +163,7 @@ export function parseSingleSlothCollectionDraft(raw,phase='Single collection') {
         const end=objectEnd(input,start);
         if (end>start) {
             try {
-                const parsed=parseCollectionJson(input.slice(start,end));
+                const parsed=normalizeSlothCollectionFormat(parseCollectionJson(input.slice(start,end)),options);
                 if (record(parsed) && (Array.isArray(parsed.events)||Array.isArray(parsed.edits))) return parsed;
             } catch { /* keep complete original rows below */ }
         }
@@ -120,7 +191,7 @@ export function parseSingleSlothCollectionDraft(raw,phase='Single collection') {
             recovered.recoveryUncertain=!closed.has('events') || (seen.has('deferred')&&!closed.has('deferred')) ||
                 (!closed.has('deferred')&&!seen.has('edits')) || invalid.has('events') || invalid.has('deferred');
             recovered.recoveredIncompleteEdits=!closed.has('edits')||invalid.has('edits');
-            return recovered;
+            return normalizeSlothCollectionFormat(recovered,options);
         }
     }
     throw Object.assign(new Error(phase+': no complete collection rows could be recovered. The response is available for review.'),{

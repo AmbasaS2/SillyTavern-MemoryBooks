@@ -64,7 +64,7 @@ test('new sensitive failures remain pending independently and legacy drafts reta
 test('evidence policy is stored before parsing and follows whole and partial recovery',()=>{
     const text=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
     assert.match(text,/rememberPaidSlothDraft\(ref,draftBinding,raw,\{\s*\.\.\.\(partialReplay\?[\s\S]*?evidencePolicyVersion:5,nexusEditContract:'core-continuity-lt'\}/);
-    assert.match(text,/strictNexusEvidence:true/);
+    assert.match(text,/strictNexusEvidence:!manualApproval/);
     assert.match(text,/evidencePolicyVersion:5/);
     assert.match(text,/rememberPaidSlothDraft\(ref,draftBinding,rawDraft,\{[\s\S]*?evidencePolicyVersion:5/);
     assert.match(text,/originalRaw:previousDraft\.originalRaw\?\?previousDraft\.raw/);

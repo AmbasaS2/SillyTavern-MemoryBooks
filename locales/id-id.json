@@ -1,4 +1,9 @@
 {
+    "STMemoryBooks_SlothPendingReview": "Tinjau item tertunda",
+    "STMemoryBooks_SlothPendingSave": "Simpan apa adanya (tanpa panggilan AI)",
+    "STMemoryBooks_SlothPendingRetry": "Kumpulkan ulang item tertunda (AI)",
+    "STMemoryBooks_SlothPendingHelp": "Tinjau isi usulan. Simpan apa adanya hanya melewati pemeriksaan bukti; rentang sumber, tujuan, dan entri terlindungi tetap harus valid. Coba ulang memanggil AI. Respons baru menggantikan respons tertunda terakhir.",
+    "STMemoryBooks_SlothPendingResult": "Item tertunda disimpan. Tinjau untuk mencoba lagi atau menyimpan tanpa panggilan AI. Pesan yang belum dikumpulkan tetap tersedia.",
     "STMemoryBooks_SlothRecoveryOriginalRange": "Rentang pengumpulan awal",
     "STMemoryBooks_SlothRecoveryRetryHelp": "Ulangi rentang awal. Memori yang telah disimpan dipertahankan; hanya item yang belum selesai dibuat ulang.",
     "STMemoryBooks_SlothRecoveryIssueTitle": "Detail validasi",

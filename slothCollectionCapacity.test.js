@@ -45,5 +45,5 @@ test('preflight uses selected model count, not the RP context, and stops before 
     assert.ok(transport.indexOf('await beforeRequest({api,model:effectiveModel')<transport.indexOf('const serviceAttempt = await sendViaChatCompletionService'));
     assert.ok(transport.indexOf('await beforeRequest({api,model:effectiveModel')<transport.indexOf('res = await fetch(url,'));
     const collection=src.slice(src.indexOf('export async function composeSingleSlothCollection('));
-    assert.match(collection,/const received=replayed \? parseSingleSlothCollectionDraft\(rawDraft\) :\s*await ask\(/);
+    assert.match(collection,/const received=replayed \? parseSingleSlothCollectionDraft\(rawDraft,'Single collection',\{manualApproval\}\) :\s*await ask\(/);
 });

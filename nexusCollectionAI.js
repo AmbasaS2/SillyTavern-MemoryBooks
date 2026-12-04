@@ -532,7 +532,19 @@ function readSlothNexusEdits(response, {messages,nexus,settings,initial,partialS
         try {
             // Ordinary edits retain structural checks. New sensitive edits add
             // exact source evidence; legacy responses keep their old contract.
-            const edit = candidate;
+            let edit = candidate;
+            // Repair whitespace-only find formatting against one unambiguous
+            // occurrence in the stated UID; the actual staging guard still runs.
+            if(evidencePolicyVersion===5&&edit?.action==='replace_exact'&&typeof edit.find==='string'&&edit.find.trim()){
+                const entry=Object.values(staged.entries).find(row=>String(row?.uid)===String(edit.uid));
+                const original=String(entry?.content??'');
+                const find=edit.find.trim();
+                if(original&&!original.includes(find)&&/\s/u.test(find)){
+                    const escape=value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+                    const matches=[...original.matchAll(new RegExp(find.split(/\s+/u).map(escape).join('\\s+'),'gu'))];
+                    if(matches.length===1)edit={...edit,find:matches[0][0]};
+                }
+            }
             if(!legacyNpcEdits&&!['core','continuity','lt'].includes(String(edit.kind).trim().toLowerCase()))
                 throw new Error('This collection supports Core Memory, Current Continuity and Anchor edits.');
             if (partialSource && String(edit.kind).trim().toLowerCase() === 'continuity') {
@@ -550,6 +562,7 @@ function readSlothNexusEdits(response, {messages,nexus,settings,initial,partialS
             staged=next;
             edits.push(edit);acceptedRawEdits.push(edit);
         } catch (error) {
+            if(evidencePolicyVersion===5&&['Nexus addition already exists; refusing a repeated append.','Nexus edit made no change; refusing a no-op save.'].includes(error?.message))continue;
             pendingEdits.push(response.edits[index]);
             const reason=error?.code==='STMB_SLOTH_WORKSHOP_CANON'
                 ?translate('To change a canon statement approved in the Workshop, review a new memory revision.','STMemoryBooks_SlothRetconApprovedCanon')
@@ -697,7 +710,7 @@ export async function composeSingleSlothCollection(options) {
     const {nexus,memory,messages,profile,settings,characterContext='',initial=false,
         partialSource=false,signal=null,verifyOrigin=()=>{},reviewSummaries=false,reviewProfile=profile,
         rawDraft=null,onDraft=()=>{},lockedScenes=[],committedEdits=[],strictNexusEvidence=true,evidencePolicyVersion=5,onRequestMetric=null,onPhase=null,
-        legacyNpcEdits=typeof rawDraft==='string',oneTimeRequest='',recoveryRetry=null}=options;
+        legacyNpcEdits=typeof rawDraft==='string',oneTimeRequest='',recoveryRetry=null,manualApproval=false}=options;
     const ids=messages.map(m=>m.id);
     const recent=Object.values(memory?.entries||{}).filter(e=>!e.disable&&isCompletedSceneEntry(e))
         .sort((a,b)=>sceneNumberFromTitle(a.comment)-sceneNumberFromTitle(b.comment))
@@ -764,7 +777,7 @@ export async function composeSingleSlothCollection(options) {
     },verifyOrigin,onRequestMetric);
     const replayed=typeof rawDraft==='string';
     onPhase?.(replayed?'Reviewing recovery':'Waiting for response',replayed?'STMemoryBooks_SlothMiniRetained':'STMemoryBooks_SlothMiniWaiting');
-    const received=replayed ? parseSingleSlothCollectionDraft(rawDraft) :
+    const received=replayed ? parseSingleSlothCollectionDraft(rawDraft,'Single collection',{manualApproval}) :
         await ask(prompt,'Single collection',async (response,phase)=>{
             await onDraft(response);
             return parseSingleSlothCollectionDraft(response,phase);
@@ -811,7 +824,7 @@ export async function composeSingleSlothCollection(options) {
         reviewFailed,inputTokens,inputTokensExact,replayed,
         // Individual row errors protect their source coverage but do not
         // turn an otherwise readable response into a mandatory recovery.
-        recoveryUncertain:evidencePolicyVersion===5?raw.recoveryUncertain===true||raw.recoveredIncompleteEdits===true:plan.uncertain,
+        recoveryUncertain:evidencePolicyVersion===5?!manualApproval&&(raw.recoveryUncertain===true||raw.recoveredIncompleteEdits===true):plan.uncertain,
         collectionProposals:{scenes:Array.isArray(raw.events)?raw.events.filter(event=>event?.complete===true).length:null,nexusEdits:Array.isArray(raw.edits)?raw.edits.length:null}};
 }
 

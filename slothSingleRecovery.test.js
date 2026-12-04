@@ -234,3 +234,29 @@ test('relaxed quality does not authorize out-of-range or unverified source IDs',
     assert.equal(plan.invalidScenes,1);
     assert.deepEqual(finalizeSingleSlothScenes(plan,new Map()).pendingRanges,[[0,1]]);
 });
+
+test('repair common collection format variants without fabricating content or IDs',()=>{
+    const draft=parseSingleSlothCollectionDraft(JSON.stringify({Events:{Title:'Letter',Completed:'yes',range:'0-1',Content:'**Timeline**: Unknown\n\n**Scene**\nShe read the letter.\n\n**Result**\nIt was read.',keyword:'letter'},Edits:{type:'Anchor',operation:'append',uid:'2',content:'A new fact.'}}));
+    assert.equal(draft.events.length,1);
+    assert.equal(draft.events[0].complete,true);
+    assert.equal(draft.events[0].scene,'She read the letter.');
+    assert.equal(draft.events[0].result,'It was read.');
+    assert.deepEqual(draft.events[0].keywords,['letter']);
+    assert.equal(draft.edits[0].kind,'lt');
+    assert.equal(draft.edits[0].text,'A new fact.');
+    const plan=normalizeSingleSlothPlan(draft,[0,1],{relaxedQuality:true});
+    assert.deepEqual(plan.events[0].messageIds,[0,1]);
+});
+test('explicit human approval preserves supplied prose with a missing result, never promotes an explicit open incident',()=>{
+    const raw=JSON.stringify({events:[
+        {title:'Known scene',complete:true,segments:[[0,0]],body:'She read the letter.'},
+        {title:'Open scene',complete:false,segments:[[1,1]],body:'She waited.'}
+    ],edits:[]});
+    const regular=normalizeSingleSlothPlan(parseSingleSlothCollectionDraft(raw),[0,1],{relaxedQuality:true});
+    assert.equal(regular.events.length,0);
+    const approved=normalizeSingleSlothPlan(parseSingleSlothCollectionDraft(raw,'Single collection',{manualApproval:true}),[0,1],{relaxedQuality:true});
+    assert.equal(approved.events.length,1);
+    assert.equal(approved.events[0].result,'No separate result supplied.');
+    assert.deepEqual(approved.events[0].messageIds,[0]);
+    assert.deepEqual(approved.deferred[0].messageIds,[1]);
+});

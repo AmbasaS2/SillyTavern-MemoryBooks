@@ -1,4 +1,9 @@
 {
+    "STMemoryBooks_SlothPendingReview": "Revisar elementos pendientes",
+    "STMemoryBooks_SlothPendingSave": "Guardar tal como está (sin llamada a IA)",
+    "STMemoryBooks_SlothPendingRetry": "Volver a recopilar pendientes (IA)",
+    "STMemoryBooks_SlothPendingHelp": "Revisa el contenido propuesto. Guardar omite solo la comprobación de citas; los rangos, destinos y elementos protegidos deben seguir siendo válidos. Reintentar llama a la IA. Una nueva respuesta reemplaza la última respuesta pendiente.",
+    "STMemoryBooks_SlothPendingResult": "Los elementos pendientes se conservan. Puedes volver a recopilarlos o guardarlos sin llamar a la IA. Los mensajes sin recopilar siguen disponibles.",
     "STMemoryBooks_SlothRecoveryOriginalRange": "Rango de recopilación original",
     "STMemoryBooks_SlothRecoveryRetryHelp": "Reintenta el rango original. Se conservan los recuerdos guardados; solo se regeneran los elementos pendientes.",
     "STMemoryBooks_SlothRecoveryIssueTitle": "Detalles de validación",

@@ -33,7 +33,7 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
 
 function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
     failUpload=false,failRead=false,legacyDraft=false,importantLt=false,cancelRange=false,hideAfter=true,keepRecent=0,
-    oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,cancelAfterRetention=null,newRecovery=false,failNewRecovery=false,retainPartial=true,badClosure=false,noComplete=false,unchangedRecovery=false}={}) {
+    oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,cancelAfterRetention=null,newRecovery=false,failNewRecovery=false,retainPartial=true,badClosure=false,noComplete=false,unchangedRecovery=false,acceptPending=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
     const chat=Array.from({length:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
@@ -147,6 +147,7 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
             if(editOnRecovery)diskChat.at(-1).mes='External edit while recovery was open.';
             assert.equal(options?.partialReplay,true,'must be editable even after all source messages are hidden');
             if(newRecovery)return {raw:null};
+            if(acceptPending&&record.optionalReview)return {raw:record.raw,manualApproval:true};
             if(unchangedRecovery)return {raw:record.raw};
             const pending=JSON.parse(record.raw);
             delete pending.recoveredIncompleteEdits;
@@ -492,7 +493,7 @@ test('readable collection skips a bad Nexus edit and saves a usable Scene withou
     assert.equal(result.skippedScenes,0);
     assert.equal(h.results[0].status,'saved');
     assert.equal(h.results[0].recovery,false);
-    assert.equal(h.recoveryRecord,null);
+    assert.equal(h.recoveryRecord.optionalReview,true);
     assert.equal(h.calls,1);
     assert.deepEqual(h.chat.map(m=>m.is_system),[true,true,false,false]);
     assert.deepEqual(h.markers.slothCollection.savedRanges,[[0,1]]);
@@ -505,7 +506,7 @@ test('risky unproven replacement is skipped rather than blocking the whole colle
     assert.equal(result.skippedNexusEdits,1);
     assert.equal(h.books.N.entries[2].content,'The letter was expected.');
     assert.equal(h.results[0].recovery,false);
-    assert.equal(h.recoveryRecord,null);
+    assert.equal(h.recoveryRecord.optionalReview,true);
     assert.equal(h.calls,1);
 });
 test('readable output with no usable Scene or Nexus change is a normal empty result',async()=>{
@@ -514,7 +515,7 @@ test('readable output with no usable Scene or Nexus change is a normal empty res
     assert.equal(result.saved,false);
     assert.equal(h.results[0].status,'empty');
     assert.equal(h.results[0].recovery,false);
-    assert.equal(h.recoveryRecord,null);
+    assert.equal(h.recoveryRecord.optionalReview,true);
     assert.equal(h.bookWrites,0);
     assert.ok(h.chat.every(m=>!m.is_system));
     assert.equal(h.calls,1);
@@ -530,6 +531,62 @@ test('a previously retained v4 quality-only hold can be reprocessed unchanged wi
     assert.equal(h.dialogs,1);
     assert.deepEqual(h.books.M,memory);
     assert.equal(h.results.at(-1).recovery,false);
-    assert.equal(h.recoveryRecord,null);
+    assert.equal(h.recoveryRecord.optionalReview,true);
     assert.equal(h.stats.at(-1).evidencePolicyVersion,5);
+});
+
+test('optional pending approval saves a valid targeted replacement without another AI request',async()=>{
+    const h=harness({retainPartial:false,importantLt:true,acceptPending:true});
+    await h.run({presentResult:true});
+    assert.equal(h.recoveryRecord.optionalReview,true);
+    assert.equal(h.results[0].pendingReview,true);
+    assert.equal(h.results[0].recovery,false);
+    const memory=clone(h.books.M);
+    const result=await h.run({presentResult:true,recoveryOnly:true});
+    assert.equal(result.saved,true);
+    assert.equal(h.calls,1);
+    assert.equal(h.dialogs,1);
+    assert.deepEqual(h.books.M,memory);
+    assert.equal(h.books.N.entries[2].content,'The letter was promised.');
+    assert.equal(h.recoveryRecord,null);
+});
+test('human approval cannot bypass an invalid target UID',async()=>{
+    const h=harness({retainPartial:false,acceptPending:true});
+    await h.run({presentResult:true});
+    const books=clone(h.books);
+    await h.run({presentResult:true,recoveryOnly:true});
+    assert.equal(h.calls,1);
+    assert.deepEqual(h.books,books);
+    assert.equal(h.recoveryRecord.optionalReview,true);
+    assert.equal(h.results.at(-1).pendingReview,true);
+});
+test('pending review can explicitly retry its original input without duplicating saved Scenes',async()=>{
+    const h=harness({retainPartial:false,importantLt:true,newRecovery:true});
+    await h.run({presentResult:true});
+    const memory=clone(h.books.M);
+    assert.equal(h.recoveryRecord.optionalReview,true);
+    const result=await h.run({presentResult:true,recoveryOnly:true});
+    assert.equal(result.saved,true);
+    assert.equal(h.calls,2);
+    assert.deepEqual(h.confirmedRanges,[[0,1],[0,1]]);
+    assert.deepEqual(h.books.M,memory);
+    assert.equal(h.books.N.entries[2].content,'The letter was received.');
+    assert.equal(h.recoveryRecord,null);
+});
+test('optional pending rows do not block an ordinary next collection or prompt for recovery',async()=>{
+    const h=harness({retainPartial:false,openTail:true});
+    await h.run({presentResult:true});
+    assert.equal(h.recoveryRecord.optionalReview,true);
+    await h.run({presentResult:true});
+    assert.equal(h.calls,2);
+    assert.equal(h.dialogs,0);
+    assert.deepEqual(h.confirmedRanges,[[0,1,2,3],[2,3]]);
+});
+test('optional pending rows do not pause automatic collection',async()=>{
+    const h=harness({retainPartial:false,openTail:true});
+    await h.run({presentResult:true});
+    assert.equal(h.recoveryRecord.optionalReview,true);
+    await h.runAutomatic();
+    assert.equal(h.calls,2);
+    assert.equal(h.dialogs,0);
 });

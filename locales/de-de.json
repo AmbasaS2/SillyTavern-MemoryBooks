@@ -1,4 +1,9 @@
 {
+    "STMemoryBooks_SlothPendingReview": "Zurückgestellte Einträge prüfen",
+    "STMemoryBooks_SlothPendingSave": "Wie geschrieben speichern (ohne KI-Aufruf)",
+    "STMemoryBooks_SlothPendingRetry": "Zurückgestellte Einträge erneut sammeln (KI)",
+    "STMemoryBooks_SlothPendingHelp": "Prüfe die vorgeschlagenen Inhalte. Beim Speichern werden nur Belegprüfungen übersprungen; gültige Quellenbereiche, Ziele und geschützte Einträge bleiben erforderlich. Ein erneuter Versuch ruft die KI auf. Eine neue Sammelantwort ersetzt die letzte zurückgestellte Antwort.",
+    "STMemoryBooks_SlothPendingResult": "Zurückgestellte Einträge bleiben erhalten. Sie können erneut gesammelt oder ohne KI-Aufruf gespeichert werden. Nicht erfasste Nachrichten bleiben verfügbar.",
     "STMemoryBooks_SlothRecoveryOriginalRange": "Ursprünglicher Sammelbereich",
     "STMemoryBooks_SlothRecoveryRetryHelp": "Den ursprünglichen Bereich erneut prüfen. Gespeicherte Erinnerungen bleiben erhalten; nur offene Einträge werden neu erzeugt.",
     "STMemoryBooks_SlothRecoveryIssueTitle": "Validierungsdetails",

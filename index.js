@@ -12512,7 +12512,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     }),
     'retcon-restore': () => runSlothRetconRestore(),
     'collection-stats': () => showSlothCollectionStats(),
-    'recent-result': () => reopenSlothCollectionResult(),
+    'recent-result': () => reopenSlothCollectionResult({profileIndex,stConnectionProfileId}),
     'boundary-set': () => runSlothMiniAction('boundary-set'),
     'boundary-clear': () => runSlothMiniAction('boundary-clear'),
     'legacy-coverage': () => reviewSlothLegacyCoverage(),

@@ -1,4 +1,9 @@
 {
+    "STMemoryBooks_SlothPendingReview": "보류 항목 처리",
+    "STMemoryBooks_SlothPendingSave": "그대로 저장 (AI 호출 없음)",
+    "STMemoryBooks_SlothPendingRetry": "보류 항목 다시 수집 (AI)",
+    "STMemoryBooks_SlothPendingHelp": "제안된 내용을 확인하세요. 그대로 저장은 인용 근거 검사만 생략하며 원문 범위, 저장 대상 및 보호 항목 검사는 유지됩니다. 다시 수집하면 AI를 호출합니다. 새 수집 응답이 도착하면 최신 보류 응답은 대체됩니다.",
+    "STMemoryBooks_SlothPendingResult": "보류 항목은 남겨 두었습니다. 다시 수집하거나 AI 호출 없이 저장할 수 있습니다. 미수집 원문은 유지됩니다.",
     "STMemoryBooks_SlothRecoveryOriginalRange": "원래 수집 범위",
     "STMemoryBooks_SlothRecoveryRetryHelp": "원래 수집 범위를 다시 확인합니다. 이미 저장된 기억은 유지하고 해결되지 않은 항목만 새로 생성합니다.",
     "STMemoryBooks_SlothRecoveryIssueTitle": "검증 상세",

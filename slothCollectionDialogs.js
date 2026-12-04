@@ -245,7 +245,7 @@ export function renderSlothRecoveryIssues(issues) {
 
 export async function showSlothCollectionResult(result) {
     const { status, message, scenes = [], reused = 0, nexusChanges = [], savedRanges = [],
-        remainingRanges = [], remainingCount = 0, remainingInRange = remainingCount, hiddenMessages, hiddenRanges = [], hideAfter, recovery, elapsed,
+        remainingRanges = [], remainingCount = 0, remainingInRange = remainingCount, hiddenMessages, hiddenRanges = [], hideAfter, recovery, pendingReview=false, elapsed,
         skippedScenes = 0, skippedNexusEdits = 0, recoveryIssues = [], undoId = '', canRetry = false, recoveryActionAvailable = true } = result;
     const title = label('Result', 'Collection result');
     const statusText = ({
@@ -291,6 +291,7 @@ export async function showSlothCollectionResult(result) {
         (skippedNexusEdits ? '<small>' + html(tr('SlothCollectionSkippedNexus', 'Skipped {{count}} Nexus changes that could not be verified.')
             .replace('{{count}}', number(skippedNexusEdits))) + '</small>' : '') +
         renderSlothRecoveryIssues(recoveryIssues) +
+        (pendingReview ? '<p>' + html(tr('SlothPendingResult','Pending items are retained. Review them to retry or save without another AI request. Uncollected messages remain available.')) + '</p>' : '') +
         (recovery ? '<p>' + html(tr('SlothPaidDraftFailed', 'The received AI response was retained. Press collect again to review or reuse it without another AI request.')) + '</p>' : '') +
         '<div class="stmb-collection-result-actions"><button type="button" class="menu_button" data-stmb-run-result="2">' +
         icon('chart-column') + '<span>' + html(tr('SlothStatsTitle', 'Collection statistics')) + '</span></button>' +
@@ -298,7 +299,7 @@ export async function showSlothCollectionResult(result) {
             icon('rotate-left') + '<span>' + html(label('Undo', 'Undo this collection')) + '</span></button>' : '') + '</div>';
     const popup = markStmbPopup(new Popup(root, POPUP_TYPE.TEXT, '', {
         wide: false, allowVerticalScrolling: true, okButton: tr('Confirm', 'OK'),
-        customButtons: recovery && recoveryActionAvailable ? [{text: label('Recover', 'Review recovery'), result: 4}]
+        customButtons: (recovery||pendingReview) && recoveryActionAvailable ? [{text: pendingReview?tr('SlothPendingReview','Review pending items'):label('Recover', 'Review recovery'), result: 4}]
             : canRetry ? [{text: label('Retry', 'Retry the same request'), result: 5}] : [],
     }));
     popup.dlg.classList.add('stmb-mini-collection-popup', 'stmb-collection-result-popup');

@@ -1,4 +1,9 @@
 {
+    "STMemoryBooks_SlothPendingReview": "保留項目を確認",
+    "STMemoryBooks_SlothPendingSave": "そのまま保存（AI呼び出しなし）",
+    "STMemoryBooks_SlothPendingRetry": "保留項目を再収集（AI）",
+    "STMemoryBooks_SlothPendingHelp": "提案された内容を確認してください。そのまま保存は引用根拠の検査のみを省略します。原文範囲、保存先、保護項目の検査は維持されます。再収集はAIを呼び出します。新しい収集応答が届くと最新の保留応答は置き換わります。",
+    "STMemoryBooks_SlothPendingResult": "保留項目を保持しました。再収集するか、AIを呼び出さずに保存できます。未収集の原文は残ります。",
     "STMemoryBooks_SlothRecoveryOriginalRange": "元の収集範囲",
     "STMemoryBooks_SlothRecoveryRetryHelp": "元の収集範囲で再試行します。保存済みの記憶は維持し、未解決の項目のみ再生成します。",
     "STMemoryBooks_SlothRecoveryIssueTitle": "検証の詳細",

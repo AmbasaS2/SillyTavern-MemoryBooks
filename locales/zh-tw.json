@@ -1,4 +1,9 @@
 {
+    "STMemoryBooks_SlothPendingReview": "處理待定項目",
+    "STMemoryBooks_SlothPendingSave": "依原樣儲存（不呼叫 AI）",
+    "STMemoryBooks_SlothPendingRetry": "重新收集待定項目（AI）",
+    "STMemoryBooks_SlothPendingHelp": "請查看建議內容。依原樣儲存只跳過引文證據檢查，原文範圍、儲存目標及受保護項目的檢查仍然有效。重新收集會呼叫 AI。新收集回應到達後會取代最新的待定回應。",
+    "STMemoryBooks_SlothPendingResult": "已保留待定項目。可以重新收集，或不呼叫 AI 直接儲存。未收集的原文仍然保留。",
     "STMemoryBooks_SlothRecoveryOriginalRange": "原始收集範圍",
     "STMemoryBooks_SlothRecoveryRetryHelp": "重試原始收集範圍。保留已儲存的記憶，僅重新生成未解決的項目。",
     "STMemoryBooks_SlothRecoveryIssueTitle": "驗證詳細資訊",
