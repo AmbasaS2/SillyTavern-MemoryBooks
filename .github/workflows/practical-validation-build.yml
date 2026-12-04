@@ -1,4 +1,4 @@
-name: Verify practical collection policy
+name: Verify practical collection policy (updated assertions)
 on:
   push:
     branches: [fix/practical-collection-validation-20261204]
