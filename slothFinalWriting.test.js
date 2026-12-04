@@ -21,6 +21,6 @@ test('single collection uses the new writing guidance for the built-in preset an
     assert.match(single,/useBuiltInWriting && r07Closing \? \[r07Closing\]/);
     assert.match(SLOTH_R07_DISPLAY_TEXT,/ordinary life, humor, shared experiences, exploration, work, action/);
     assert.match(SLOTH_R07_CLOSING,/If a negotiation is central to the source/);
-    assert.match(single,/evidencePolicyVersion=4/);
+    assert.match(single,/evidencePolicyVersion=5/);
     assert.doesNotMatch(single,/silently enumerate every independent change/i);
 });

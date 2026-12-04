@@ -63,11 +63,10 @@ test('new sensitive failures remain pending independently and legacy drafts reta
 });
 test('evidence policy is stored before parsing and follows whole and partial recovery',()=>{
     const text=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
-    assert.match(text,/rememberPaidSlothDraft\(ref,draftBinding,raw,\{\s*\.\.\.\(partialReplay\?[\s\S]*?evidencePolicyVersion:4,nexusEditContract:'core-continuity-lt'\}/);
-    assert.match(text,/strictNexusEvidence:typeof rawDraft!=='string'\|\|\[1,2,3,4\]\.includes\(activeDraft\?\.evidencePolicyVersion\)/);
-    assert.match(text,/evidencePolicyVersion:typeof rawDraft!=='string'\?4:\(activeDraft\?\.evidencePolicyVersion\?\?0\)/);
-    assert.match(text,/evidencePolicyVersion:previousDraft\.evidencePolicyVersion/);
-    assert.match(text,/evidencePolicyVersion:activeDraft\.evidencePolicyVersion/);
+    assert.match(text,/rememberPaidSlothDraft\(ref,draftBinding,raw,\{\s*\.\.\.\(partialReplay\?[\s\S]*?evidencePolicyVersion:5,nexusEditContract:'core-continuity-lt'\}/);
+    assert.match(text,/strictNexusEvidence:true/);
+    assert.match(text,/evidencePolicyVersion:5/);
+    assert.match(text,/rememberPaidSlothDraft\(ref,draftBinding,rawDraft,\{[\s\S]*?evidencePolicyVersion:5/);
     assert.match(text,/originalRaw:previousDraft\.originalRaw\?\?previousDraft\.raw/);
     assert.match(text,/originalRaw:activeDraft\.originalRaw\?\?activeDraft\.raw/);
 });
@@ -111,7 +110,8 @@ test('stabilization preserves baseline writing guidance and narrows only the evi
     const text=readFileSync(new URL('./nexusCollectionAI.js',import.meta.url),'utf8');
     assert.match(text,/Core Memory stores durable operative rules, habits, wounds, boundaries, promises, secrets, lasting changes and concrete Recall Cues\.['"]/);
     assert.doesNotMatch(text,/Before finalizing each completed row|For each Nexus edit set risk to ordinary or sensitive/);
-    assert.match(text,/For Core changes, Current Continuity retirement/);
+    assert.match(text,/When replacing an existing Core or Anchor fact, retiring a Current Continuity line/);
+    assert.match(text,/Ordinary additions, new entries, and routine current-state updates need grounded content, not separate evidence citations/);
 });
 
 test('v3 uses an existing LT title or changed claim even when the model omits or denies risk',()=>{
@@ -212,4 +212,27 @@ test('v4 mixed response holds direct contradiction and indirect unsupported obli
     assert.deepEqual(JSON.parse(JSON.stringify(replay.edits)),repaired);
     assert.equal(filter(raw,{...args,evidencePolicyVersion:2}).edits.length,3);
     assert.deepEqual(JSON.parse(JSON.stringify(filter(raw,{...args,evidencePolicyVersion:3}).edits)),[obligation,wrong]);
+});
+
+test('v5 reserves literal evidence for risky replacements, not new facts and routine updates',()=>{
+    const additions=[
+        {kind:'core',action:'create',title:'Core Memory',content:'They are partners.'},
+        {kind:'core',action:'append',uid:1,text:'They promised to travel together.'},
+        {kind:'lt',action:'create',title:'Anchor - Promise',content:'They agreed to a new condition.'},
+        {...ordinary,text:'She promised to keep the secret.'},
+        {kind:'continuity',action:'append_section',section:'Knowledge Boundaries',text:'She knows.'},
+        {kind:'continuity',action:'create',content:'## Knowledge Boundaries\nShe knows.'},
+        handoff,
+    ];
+    for(const edit of additions){
+        assert.equal(requiresSlothNexusEvidence(edit,nexus,5),false);
+        assert.doesNotThrow(()=>assertSlothNexusEvidence(edit,nexus,source,5));
+    }
+    const risky=[core,knowledge,{kind:'lt',action:'replace_exact',uid:2,find:'She likes tea.',text:'She no longer likes tea.'},
+        {...handoff,text:'',supersession:'observed_resolution'}];
+    for(const edit of risky){
+        assert.equal(requiresSlothNexusEvidence(edit,nexus,5),true);
+        assert.throws(()=>assertSlothNexusEvidence(edit,nexus,source,5),/needs one to three/);
+    }
+    assert.doesNotThrow(()=>assertSlothNexusEvidence({...core,evidence:[{messageId:4,quote:'agreed to be partners'}]},nexus,source,5));
 });

@@ -67,6 +67,17 @@ function hasDirectKnowledgeContradiction(edit,citations){
 
 export function requiresSlothNexusEvidence(edit,nexus,policyVersion=1){
     const kind=String(edit?.kind||'').trim().toLowerCase();
+    // v5: ordinary new facts and additions use structural validation only.
+    // Literal proof is reserved for changes that replace existing durable facts
+    // or remove/change sensitive current-state information.
+    if(policyVersion===5){
+        if(String(edit?.action||'').trim().toLowerCase()!=='replace_exact')return false;
+        if(kind==='core'||kind==='lt')return true;
+        if(kind!=='continuity')return false;
+        if(edit.text==='')return true;
+        const entry=Object.values(nexus?.entries||{}).find(row=>String(row?.uid)===String(edit.uid));
+        return touchesContinuityKnowledge(edit,entry?.content);
+    }
     if(kind==='core'||(policyVersion===1&&edit?.risk==='sensitive'))return true;
     if(policyVersion===3&&requiresSlothLtEvidence(edit,nexus))return true;
     if(policyVersion===4&&requiresSlothLtEvidenceV4(edit))return true;
@@ -88,9 +99,9 @@ export function assertSlothNexusEvidence(edit,nexus,source,policyVersion=1){
         const original=source.get(id);
         if(!Number.isSafeInteger(id)||id<0||!quote||quote.length>240||!findSlothSourceQuote(original,quote))
             throw new Error('Sensitive Nexus evidence does not match its cited original message.');
-        if(policyVersion===4)citations.push(original);
+        if(policyVersion===4||policyVersion===5)citations.push(original);
     }
-    if(policyVersion===4&&hasDirectKnowledgeContradiction(edit,citations)){
+    if((policyVersion===4||policyVersion===5)&&hasDirectKnowledgeContradiction(edit,citations)){
         const kind=String(edit?.kind??'').trim().toLowerCase();
         throw new Error(kind==='lt'
             ?'The cited source directly contradicts this Anchor knowledge claim. Correct the claim or evidence.'

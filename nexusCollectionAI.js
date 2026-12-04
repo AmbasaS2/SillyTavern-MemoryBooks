@@ -511,6 +511,7 @@ function slothNexusGuidance({nexus,plan,settings,initial,characterContext,partia
 
 function readSlothNexusEdits(response, {messages,nexus,settings,initial,partialSource,committedEdits=[],strictNexusEvidence=false,evidencePolicyVersion=1,legacyNpcEdits=false}) {
     const edits = [], acceptedRawEdits=[], pendingEdits=[],pendingIssues=[];
+    if(evidencePolicyVersion===5&&response.edits==null)response={...response,edits:[]};
     const evidenceSource=strictNexusEvidence?new Map(messages.map(message=>[message.id,message.mes])):null;
     if (!Array.isArray(response.edits) || response.edits.length > 80) {
         return { edits, acceptedRawEdits, pendingEdits:response.edits??[],pendingIssues:[{type:'nexus',reason:'Invalid or oversized Nexus edits array.'}],
@@ -695,7 +696,7 @@ export async function composeApprovedSlothCollection(options) {
 export async function composeSingleSlothCollection(options) {
     const {nexus,memory,messages,profile,settings,characterContext='',initial=false,
         partialSource=false,signal=null,verifyOrigin=()=>{},reviewSummaries=false,reviewProfile=profile,
-        rawDraft=null,onDraft=()=>{},lockedScenes=[],committedEdits=[],strictNexusEvidence=typeof rawDraft!=='string',evidencePolicyVersion=4,onRequestMetric=null,onPhase=null,
+        rawDraft=null,onDraft=()=>{},lockedScenes=[],committedEdits=[],strictNexusEvidence=true,evidencePolicyVersion=5,onRequestMetric=null,onPhase=null,
         legacyNpcEdits=typeof rawDraft==='string',oneTimeRequest='',recoveryRetry=null}=options;
     const ids=messages.map(m=>m.id);
     const recent=Object.values(memory?.entries||{}).filter(e=>!e.disable&&isCompletedSceneEntry(e))
@@ -735,7 +736,7 @@ export async function composeSingleSlothCollection(options) {
         ]),
         'Perform causal event classification, complete Scene writing, and minimal Nexus patches in this ONE response. Return only one complete JSON object.',
         'Schema: {"events":[{"title":"title","complete":true,"reason":"causal boundary","segments":[[1,2]],"closure":{"messageId":2,"quote":"exact ending phrase"},"timeline":"YYYY/MM/DD or Unknown","scene":"full connected prose","result":"observed outcome","keywords":["recall cue"]},{"title":"open incident","complete":false,"reason":"why still open","segments":[[2,3]]}],"edits":[]}.',
-        'Return one row per causal incident in events. Complete events contain their own Scene and Result. Open incidents have complete:false; leave their outcome pending. Use inclusive source ranges with real original IDs. Shared boundary messages are allowed when they support distinct incidents. Do not duplicate the same incident. Keep all essential details and return complete JSON within the output budget.',
+        'Return one row per causal incident in events. Complete events contain their own Scene and Result. A closure quotation is optional. Open incidents have complete:false; leave their outcome pending. Use inclusive source ranges with real original IDs. Shared boundary messages are allowed when they support distinct incidents. Do not duplicate the same incident. Keep all essential details and return complete JSON within the output budget.',
         'Use only the assigned original messages as evidence for each Scene. Existing memories and the character card are disambiguation and continuity context, not source material. Prioritize consequential actions, responses and choices over incidental detail: preserve prior notice, consent or refusal, each person’s decision and responsibility, and the specific act acknowledged in an apology with its actual response. Retain distinctive dialogue and source-grounded emotional texture. For every number or frequency that matters, keep its original unit, counted action or object and speaker; use the same source-supported wording in Scene, Result and Nexus. A thousand occasions is not a thousand objects. Check proposed Nexus claims directly against the source, rather than deriving them from a paraphrased Scene.',
         SCENE_KEYWORD_GUIDANCE,
         'Character context (reference only): '+characterContext,
@@ -743,7 +744,7 @@ export async function composeSingleSlothCollection(options) {
             ? "Earlier Scene titles and outcomes (background reference; titles do not establish source coverage. Collect consequential episodes shown in the eligible original turns even if a recap overlaps): "
             : 'Recent saved Scene titles and outcomes (reference only; do not collect them again): ') + JSON.stringify(recent),
         slothNexusGuidance({nexus,settings,initial,characterContext,partialSource,characterContextIncluded:true}),
-        'For Core changes, Current Continuity retirement (a whole-line removal), and Knowledge Boundaries changes, include evidence:[{messageId:NUMBER,quote:"exact short original substring"}] with one to three exact quotes, each at most 240 characters. Cite the actual condition and answer when needed, using only current source IDs. Also cite every Anchor (kind lt) replace_exact and any newly stated Anchor promise, obligation, retained decision, condition, boundary, permission, secrecy, knowledge or relationship change, including indirect commitments. For Anchor additions, judge the new claim, not the existing title. Cite original wording that supports the specific claim, including the actor, condition, negation and unit; copy each quote as a single contiguous original substring without ellipses or stitched lines. Routine additions retain structural checks.',
+        'When replacing an existing Core or Anchor fact, retiring a Current Continuity line, or replacing a Knowledge Boundaries statement, include evidence:[{messageId:NUMBER,quote:"short exact original substring"}] with one to three quotes of at most 240 characters. Ordinary additions, new entries, and routine current-state updates need grounded content, not separate evidence citations.',
         ...(typeof recoveryRetry==='string' ? [
             'This is an explicitly approved retry of a partially saved collection. Use the original input below to regenerate ONLY unresolved items. Preserve already saved Scene content and Nexus changes. Do not repeat completed records; return events only for unresolved incidents and edits only for unresolved Nexus changes. The previous failed draft is a hint, not evidence.',
             'Saved Scenes (reference only): '+JSON.stringify(lockedScenes.map(({title,segments,result})=>({title,segments,result}))),
@@ -774,7 +775,7 @@ export async function composeSingleSlothCollection(options) {
     verifyOrigin();
     const raw=lockedScenes.length?filterSlothLockedRetryRows(received,ids,lockedScenes):received;
     const joined=lockedScenes.length?joinSlothRecoveryScenes(raw,lockedScenes):raw;
-    const plan=normalizeSingleSlothPlan(joined,ids,{originalMessages:messages});
+    const plan=normalizeSingleSlothPlan(joined,ids,{originalMessages:messages,relaxedQuality:evidencePolicyVersion===5});
     const oneLine=value=>typeof value==='string'?value.replace(/\s*\r?\n\s*/gu,' ').trim():'';
     const rows=(Array.isArray(joined.events)?joined.events:[]).map((event,i)=>({...event,id:'event-'+(i+1),
         timeline:oneLine(event?.timeline)||'Unknown',result:oneLine(event?.result)}));
@@ -801,11 +802,16 @@ export async function composeSingleSlothCollection(options) {
     }
     const accepted=finalizeSingleSlothScenes(plan,drafts);
     const nexusResult=readSlothNexusEdits(raw,{messages,nexus,settings,initial,partialSource,committedEdits,strictNexusEvidence,evidencePolicyVersion,legacyNpcEdits});
+    const draftIssues=evidencePolicyVersion===5?plan.events.filter(event=>!drafts.has(event.id)).map(event=>({
+        type:'scene',row:Number(event.id.slice(6)),reason:'Scene body or outcome is missing or invalid.',segments:event.segments})): [];
     const pendingDraft=buildSlothPendingDraft(raw,accepted.scenes,lockedScenes.length,nexusResult.pendingEdits,
-        [...(plan.issues??[]),...(nexusResult.pendingIssues??[])]);
+        [...(plan.issues??[]),...draftIssues,...(nexusResult.pendingIssues??[])]);
     return {plan,...accepted,...nexusResult,pendingDraft,
         committedEdits:[...committedEdits,...(nexusResult.acceptedRawEdits??[])],
-        reviewFailed,inputTokens,inputTokensExact,replayed,recoveryUncertain:plan.uncertain,
+        reviewFailed,inputTokens,inputTokensExact,replayed,
+        // Individual row errors protect their source coverage but do not
+        // turn an otherwise readable response into a mandatory recovery.
+        recoveryUncertain:evidencePolicyVersion===5?raw.recoveryUncertain===true||raw.recoveredIncompleteEdits===true:plan.uncertain,
         collectionProposals:{scenes:Array.isArray(raw.events)?raw.events.filter(event=>event?.complete===true).length:null,nexusEdits:Array.isArray(raw.edits)?raw.edits.length:null}};
 }
 

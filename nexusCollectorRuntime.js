@@ -2993,7 +2993,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         } else if (partialReplay) {
             activeDraft=await rememberPaidSlothDraft(ref,draftBinding,rawDraft,{partial:partialReplay,
                 originalRaw:previousDraft.originalRaw??previousDraft.raw,
-                ...([1,2,3,4].includes(previousDraft.evidencePolicyVersion)?{evidencePolicyVersion:previousDraft.evidencePolicyVersion}:{}),
+                evidencePolicyVersion:5,
                 ...(previousDraft.nexusEditContract?{nexusEditContract:previousDraft.nexusEditContract}:{})},recoveryBaseline);
         } else if (previousDraft) {
             if (automatic) {
@@ -3007,7 +3007,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 if (typeof rawDraft==='string')
                     activeDraft=await rememberPaidSlothDraft(ref,draftBinding,rawDraft,{
                         originalRaw:previousDraft.originalRaw??previousDraft.raw,
-                        ...([1,2,3,4].includes(previousDraft.evidencePolicyVersion)?{evidencePolicyVersion:previousDraft.evidencePolicyVersion}:{}),
+                        evidencePolicyVersion:5,
                         ...(previousDraft.nexusEditContract?{nexusEditContract:previousDraft.nexusEditContract}:{})},recoveryBaseline);
             }
         }
@@ -3029,7 +3029,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         }
         // Record eligible collection chunks, not idle automatic threshold checks.
         collectionStartedAt=Date.now();
-        runMetric=createSlothCollectionRun({ids:currentChunk.map(message=>message.id),startedAt:collectionStartedAt,automatic:!!automatic,replayed:typeof rawDraft==='string',initial,partialSource,reviewSummaries,evidencePolicyVersion:typeof rawDraft!=='string'?4:(activeDraft?.evidencePolicyVersion??0)});
+        runMetric=createSlothCollectionRun({ids:currentChunk.map(message=>message.id),startedAt:collectionStartedAt,automatic:!!automatic,replayed:typeof rawDraft==='string',initial,partialSource,reviewSummaries,evidencePolicyVersion:5});
         if(presentResult&&onCancel){
             progressDialog=openSlothCollectionProgress(onCancel);
             reportProgress(t('Preparing','STMemoryBooks_SlothMiniPreparing'),{phase:0});
@@ -3052,19 +3052,21 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             messages:currentChunk,profile,settings,initial,characterContext,partialSource,signal,
             reviewSummaries,reviewProfile,verifyOrigin:checkBeforeSave,rawDraft,onRequestMetric,oneTimeRequest,recoveryRetry,
             onPhase:(source,key)=>showProgress(source,key),
-            strictNexusEvidence:typeof rawDraft!=='string'||[1,2,3,4].includes(activeDraft?.evidencePolicyVersion),
-            evidencePolicyVersion:typeof rawDraft!=='string'?4:(activeDraft?.evidencePolicyVersion??0),
+            strictNexusEvidence:true,
+            evidencePolicyVersion:5,
             legacyNpcEdits:typeof rawDraft==='string'&&!activeDraft?.nexusEditContract,
             lockedScenes:partialReplay?.lockedScenes??[],committedEdits:partialReplay?.committedEdits??[],
             onDraft:async raw=>{
                 activeDraft=await rememberPaidSlothDraft(ref,draftBinding,raw,{
                     ...(partialReplay?{partial:partialReplay,originalRaw:previousDraft.originalRaw??previousDraft.raw}:{}),
-                    evidencePolicyVersion:4,nexusEditContract:'core-continuity-lt'},recoveryBaseline);
+                    evidencePolicyVersion:5,nexusEditContract:'core-continuity-lt'},recoveryBaseline);
                 requireDurableSlothDraft(ref,activeDraft);
             }});
         checkBeforeSave();
         const {plan,scenes,edits,skippedNexusEdits,reviewFailed,skippedScenes}=collection;
-        const needsRecovery=Boolean(skippedScenes||skippedNexusEdits||collection.recoveryUncertain);
+        // Quality skips are informational; actual damaged responses and failed
+        // commits/receipts still retain the recovery path.
+        const needsRecovery=Boolean(collection.recoveryUncertain);
         const recoveryIssues=collection.pendingDraft?.recoveryIssues??[];
         Object.assign(runMetric.counts,{sceneProposed:collection.collectionProposals?.scenes??null,nexusProposed:collection.collectionProposals?.nexusEdits??null,sceneAccepted:scenes.length,nexusAccepted:edits.length,sceneHeld:skippedScenes,nexusHeld:skippedNexusEdits,pendingMessages:collection.pendingRanges?.reduce((n,[start,end])=>n+end-start+1,0)??null,sideSaved:0});
         const {hideAfter,keepRecent}=confirmedHide??collectionHide();
@@ -3085,9 +3087,9 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         showProgress('Validating','STMemoryBooks_SlothValidating');
         const showSkipped=()=>{
             if (presentResult||automatic&&!needsRecovery) return;
-            if (skippedScenes) toastr.warning(t('{{count}} planned memories were incomplete and were skipped.',
+            if (skippedScenes) toastr.info(t('{{count}} planned memories were incomplete and were skipped.',
                 'STMemoryBooks_SlothCollectionSkippedScenes').replace('{{count}}',String(skippedScenes)),'STMemoryBooks');
-            if (skippedNexusEdits) toastr.warning(t('Skipped {{count}} Nexus changes that could not be verified.',
+            if (skippedNexusEdits) toastr.info(t('Skipped {{count}} Nexus changes that could not be verified.',
                 'STMemoryBooks_SlothCollectionSkippedNexus').replace('{{count}}',String(skippedNexusEdits)),'STMemoryBooks');
             if (reviewFailed) toastr.warning(t('Summary review failed. The original drafts were kept.',
                 'STMemoryBooks_SlothSummaryReviewFailed'),'STMemoryBooks');
@@ -3102,7 +3104,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 activeDraft=await rememberPaidSlothDraft(ref,draftBinding,JSON.stringify(collection.pendingDraft,null,2),{
                     ...(activeDraft.partial?{partial:activeDraft.partial}:{}),
                     originalRaw:activeDraft.originalRaw??activeDraft.raw,
-                    ...([1,2,3,4].includes(activeDraft.evidencePolicyVersion)?{evidencePolicyVersion:activeDraft.evidencePolicyVersion}:{}),
+                    evidencePolicyVersion:5,
                     ...(activeDraft.nexusEditContract?{nexusEditContract:activeDraft.nexusEditContract}:{})},
                     slothRecoveryStore.revisionFor(key,activeDraft));
             }
@@ -3211,7 +3213,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 lockedScenes:scenes,committedEdits:collection.committedEdits??[]};
             activeDraft=await rememberPaidSlothDraft(ref,draftBinding,JSON.stringify(collection.pendingDraft,null,2),
                 {partial,originalRaw:activeDraft.originalRaw??activeDraft.raw,
-                    ...([1,2,3,4].includes(activeDraft.evidencePolicyVersion)?{evidencePolicyVersion:activeDraft.evidencePolicyVersion}:{}),
+                    evidencePolicyVersion:5,
                     ...(activeDraft.nexusEditContract?{nexusEditContract:activeDraft.nexusEditContract}:{})},
                 slothRecoveryStore.revisionFor(key,activeDraft));
             return !slothPaidDrafts.has(key);

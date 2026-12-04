@@ -33,7 +33,7 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
 
 function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
     failUpload=false,failRead=false,legacyDraft=false,importantLt=false,cancelRange=false,hideAfter=true,keepRecent=0,
-    oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,cancelAfterRetention=null,newRecovery=false,failNewRecovery=false}={}) {
+    oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,cancelAfterRetention=null,newRecovery=false,failNewRecovery=false,retainPartial=true,badClosure=false,noComplete=false,unchangedRecovery=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
     const chat=Array.from({length:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
@@ -49,6 +49,8 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
     const good={kind:'lt',action:'append',uid:1,text:'The gate was closed.'};
     const bad=importantLt?{kind:'lt',action:'replace_exact',uid:2,find:'The letter was expected.',text:'The letter was promised.',risk:'ordinary'}:{kind:'lt',action:'append',uid:99,text:'The letter arrived.'};
     const response={events:[row([0,1]),...(brokenScene?[row([2,99],'The second letter')]:openTail?[{complete:false,segments:[2,3],reason:'Unfinished'}]:[])],edits:[good,bad]};
+    if(badClosure)response.events[0].closure={messageId:1,quote:'Not a real quotation.'};
+    if(noComplete){response.events=[{complete:false,segments:[0,1],reason:'Unfinished'}];response.edits=[bad];}
     if(legacyDraft){
         const digest=value=>{const json=typeof value==='string'?value:JSON.stringify(value);return [json.length,stableHashString(json)];};
         const ids=chat.map((_m,id)=>id).filter(id=>!chat[id].is_system);
@@ -74,7 +76,10 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
             if(failModel||(failNewRecovery&&calls===2))throw new Error('Synthetic provider HTTP 503');
             const repaired=newRecovery&&calls>1?{...response,edits:[good,importantLt?
                 {...bad,text:'The letter was received.',evidence:[{messageId:1,quote:'Original 1'}]}:{...bad,uid:2}]}:response;
-            return parse(JSON.stringify(repaired),phase);
+            const raw=JSON.stringify(repaired);
+            // Partial-recovery fixtures use a genuinely truncated Nexus tail,
+            // not a harmless invalid UID as a mandatory recovery trigger.
+            return parse(retainPartial&&calls===1?raw.slice(0,-2)+',{"kind":"lt"':raw,phase);
         },
         getTokenCountAsync:async()=>123,console:{warn(){}},
     });
@@ -142,7 +147,9 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
             if(editOnRecovery)diskChat.at(-1).mes='External edit while recovery was open.';
             assert.equal(options?.partialReplay,true,'must be editable even after all source messages are hidden');
             if(newRecovery)return {raw:null};
+            if(unchangedRecovery)return {raw:record.raw};
             const pending=JSON.parse(record.raw);
+            delete pending.recoveredIncompleteEdits;
             assert.deepEqual(pending.edits,[bad]);
             assert.ok(!pending.events.some(e=>e.title==='The letter'));
             pending.edits=importantLt?[{...bad,text:'The letter was received.',evidence:[{messageId:1,quote:'Original 1'}]}]:[{...bad,uid:2}];
@@ -167,6 +174,9 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
     });
     const session=makeRun();
     return {chat,books,logs,stats,confirmedRanges,prompts,results,run:(options={})=>makeRun()(options),runAutomatic:()=>makeRun()({automaticChatKey:key}),runSameSession:()=>session({}),allowUpload:()=>{failUpload=false;},
+        asLegacyQualityHold:()=>{const envelope=JSON.parse(files.get(fileName));const pending=JSON.parse(envelope.record.raw);
+            delete pending.recoveredIncompleteEdits;envelope.record.raw=JSON.stringify(pending);envelope.record.evidencePolicyVersion=4;
+            files.set(fileName,JSON.stringify(envelope));},
         get diskChat(){return diskChat;},get metadataWrites(){return metadataWrites;},get recoveryRecord(){return recoveryRecord();},
         get fileWrites(){return fileWrites;},get bookWrites(){return bookWrites;},get markers(){return markers;},get calls(){return calls;},get dialogs(){return dialogs;}};
 }
@@ -207,7 +217,7 @@ test('partial commit then reload recovers only pending Nexus edit even with zero
     assert.equal(first.saved,true);
     assert.equal(first.hiddenMessages,2);
     assert.deepEqual(h.confirmedRanges,[[0,1]]);
-    assert.equal(first.skippedNexusEdits,1);
+    assert.equal(first.skippedNexusEdits,2);
     assert.equal(h.calls,1);
     assert.equal(Object.keys(h.books.M.entries).length,1);
     assert.ok(h.chat.every(m=>m.is_system));
@@ -336,7 +346,7 @@ test('collection statistics distinguish verified writes, held rows and replay wi
     assert.equal(first.status,'partial');assert.equal(first.groups.collection.requests,1);
     assert.equal(first.groups.collection.values.input.reported,123);
     assert.equal(first.counts.sceneCreated,1);assert.equal(first.counts.nexusUpdated,1);
-    assert.equal(first.counts.nexusHeld,1);assert.equal(first.source.messageCount,2);
+    assert.equal(first.counts.nexusHeld,2);assert.equal(first.source.messageCount,2);
     await h.run();
     const replay=h.stats[1];
     assert.equal(replay.trigger,'recovery');assert.equal(replay.groups.collection.requests,0);
@@ -344,15 +354,15 @@ test('collection statistics distinguish verified writes, held rows and replay wi
     assert.equal(replay.counts.nexusUpdated,1);assert.equal(replay.status,'recovered');assert.equal(h.calls,1);
 });
 
-test('v4 partial LT hold retains original, policy version and previously saved Scene across a new session',async()=>{
+test('damaged response with a protected LT replacement retains original and previously saved Scene across a new session',async()=>{
     const h=harness({importantLt:true});
     const first=await h.run();
-    assert.equal(first.saved,true);assert.equal(first.skippedNexusEdits,1);
-    assert.equal(h.recoveryRecord.evidencePolicyVersion,4);
+    assert.equal(first.saved,true);assert.equal(first.skippedNexusEdits,2);
+    assert.equal(h.recoveryRecord.evidencePolicyVersion,5);
     assert.equal(h.books.N.entries[2].content,'The letter was expected.');
     assert.match(h.recoveryRecord.originalRaw,/The letter was promised/);
     assert.match(JSON.stringify(h.recoveryRecord.raw),/needs one to three/);
-    assert.equal(h.stats[0].evidencePolicyVersion,4);
+    assert.equal(h.stats[0].evidencePolicyVersion,5);
     const memory=clone(h.books.M);
     const second=await h.run();
     assert.equal(second.saved,true);assert.equal(second.skippedNexusEdits,0);
@@ -360,7 +370,7 @@ test('v4 partial LT hold retains original, policy version and previously saved S
     assert.deepEqual(h.books.M,memory);
     assert.equal(h.books.N.entries[2].content,'The letter was received.');
     assert.equal(h.recoveryRecord,null);
-    assert.equal(h.stats[1].evidencePolicyVersion,4);
+    assert.equal(h.stats[1].evidencePolicyVersion,5);
     assert.equal(h.stats[1].groups.collection.requests,0);
 });
 
@@ -472,4 +482,54 @@ test('a provider failure in the explicit new recovery request leaves the old ver
     assert.deepEqual(h.books,books);
     assert.equal(h.bookWrites,writes);
     assert.equal(h.results.at(-1).recovery,true);
+});
+
+test('readable collection skips a bad Nexus edit and saves a usable Scene without mandatory recovery',async()=>{
+    const h=harness({retainPartial:false,badClosure:true,openTail:true});
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,true);
+    assert.equal(result.skippedNexusEdits,1);
+    assert.equal(result.skippedScenes,0);
+    assert.equal(h.results[0].status,'saved');
+    assert.equal(h.results[0].recovery,false);
+    assert.equal(h.recoveryRecord,null);
+    assert.equal(h.calls,1);
+    assert.deepEqual(h.chat.map(m=>m.is_system),[true,true,false,false]);
+    assert.deepEqual(h.markers.slothCollection.savedRanges,[[0,1]]);
+    assert.equal(h.books.N.entries[2].content,'The letter was expected.');
+});
+test('risky unproven replacement is skipped rather than blocking the whole collection',async()=>{
+    const h=harness({retainPartial:false,importantLt:true});
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,true);
+    assert.equal(result.skippedNexusEdits,1);
+    assert.equal(h.books.N.entries[2].content,'The letter was expected.');
+    assert.equal(h.results[0].recovery,false);
+    assert.equal(h.recoveryRecord,null);
+    assert.equal(h.calls,1);
+});
+test('readable output with no usable Scene or Nexus change is a normal empty result',async()=>{
+    const h=harness({retainPartial:false,noComplete:true});
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,false);
+    assert.equal(h.results[0].status,'empty');
+    assert.equal(h.results[0].recovery,false);
+    assert.equal(h.recoveryRecord,null);
+    assert.equal(h.bookWrites,0);
+    assert.ok(h.chat.every(m=>!m.is_system));
+    assert.equal(h.calls,1);
+});
+test('a previously retained v4 quality-only hold can be reprocessed unchanged without a new paid call',async()=>{
+    const h=harness({unchangedRecovery:true});
+    await h.run();
+    h.asLegacyQualityHold();
+    const memory=clone(h.books.M);
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,true);
+    assert.equal(h.calls,1);
+    assert.equal(h.dialogs,1);
+    assert.deepEqual(h.books.M,memory);
+    assert.equal(h.results.at(-1).recovery,false);
+    assert.equal(h.recoveryRecord,null);
+    assert.equal(h.stats.at(-1).evidencePolicyVersion,5);
 });

@@ -202,7 +202,7 @@ function unwrapClosureQuote(quote, original) {
     return start>=0&&start===original.lastIndexOf(inner)?inner:'';
 }
 
-export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[]}={}) {
+export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[],relaxedQuality=false}={}) {
     if (!record(raw)||!Array.isArray(sourceIds)||!sourceIds.length||
         sourceIds.some((id,i)=>!Number.isSafeInteger(id)||id<0||(i&&id<=sourceIds[i-1]))) {
         throw new Error('Invalid original collection source.');
@@ -221,11 +221,17 @@ export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[]}={})
     };
     for (const [i,row] of (Array.isArray(raw.events)?raw.events:[]).entries()) {
         const range=sourceFor(row,sourceIds,allowed);
-        const complete=row?.complete===true||text(row?.complete).toLowerCase()==='true';
+        const complete=row?.complete===true||text(row?.complete).toLowerCase()==='true'||
+            (relaxedQuality&&row?.complete==null&&Boolean(text(row?.scene)&&text(row?.result)));
         const explicitlyOpen=row?.complete===false||text(row?.complete).toLowerCase()==='false';
         const result=text(row?.result);
         if (!complete||range.invalid||!result) {
-            if (complete) invalidScenes++;
+            if (complete) {
+                invalidScenes++;
+                if(relaxedQuality)issues.push({type:'scene',row:i+1,
+                    reason:range.invalid?'Scene source range is invalid.':'Scene has no recorded outcome.',
+                    segments:collectionRanges(range.ids)});
+            }
             postpone(row,range,text(row?.reason)||'Unfinished or unverified incident.',explicitlyOpen);
             continue;
         }
@@ -246,11 +252,10 @@ export function normalizeSingleSlothPlan(raw,sourceIds,{originalMessages=[]}={})
                 id=matches[0];verbatim=quote;
             } else verbatim=unwrapClosureQuote(quote,original);
         }
-        // A supplied but contradictory closure is a local evidence failure,
-        // not a reason to discard other scenes or consume this source range.
-        // Old drafts with no closure remain compatible; the prompt encourages
-        // exact closures but a missing field alone does not erase paid prose.
-        if(closure!=null&&originals.size&&!verbatim){
+        // A closure quotation is a writing aid, not a prerequisite for a
+        // structurally usable Scene. Omit unmatched quotes in normal collection;
+        // explicit open incidents and source-range checks still control coverage.
+        if(!relaxedQuality&&closure!=null&&originals.size&&!verbatim){
             const reason='Closure quote does not match an original message inside this Scene range.';
             issues.push({type:'scene',row:i+1,reason,segments:collectionRanges(range.ids)});
             invalidScenes++;

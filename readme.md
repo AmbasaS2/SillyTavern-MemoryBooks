@@ -551,8 +551,8 @@ The latest 30 collection records are kept in the current browser. (These are mem
 - Provider-reported values and estimates are separate.<br />Unmeasured values are not zero; cache tokens are not counted twice.
 - Clear local statistics deletes only this browser's statistics.<br />Memories, settings and recovery records stay intact. No original chat text or credentials are stored in statistics.
 - You can distinguish collection, summary review and Side Prompt requests.
-- Valid results are verified and saved; retained portions remain for recovery.<br />When you collect again manually, you can review and reuse the retained response if the chat, range, books and content still match.
-- Normal Nexus updates are grounded in original messages.<br />Important Anchor changes and protected Core/Continuity changes require source verification.<br />An exact quotation does not guarantee the interpretation is correct.
+- Usable memories are saved even when individual AI-written items are skipped. Uncollected source remains visible.<br />Damaged responses or unverified saves can be recovered using the retained response if the chat, range and books still match.
+- Normal Nexus additions and new entries use structural checks.<br />Replacing existing Core/Anchor facts, retiring Continuity lines or changing existing Knowledge Boundaries statements requires source evidence. An unmatched optional Scene closure quote does not block a usable Scene.
 - UID, book roles, duplicate, section, source range, concurrent modification, save and recovery checks remain in place.<br />Both books are not guaranteed to save or cancel together.<br />Keep separate backups.
 
 </details>
@@ -1061,8 +1061,8 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 - 공급자가 보고한 값과 추정값은 별개입니다.<br />측정하지 못한 값은 0으로 취급하지 않으며 캐시 토큰은 중복 합산하지 않습니다.
 - 로컬 통계 삭제는 이 브라우저의 통계만 삭제합니다.<br />기억, 설정, 복구 기록은 유지되고 통계에 채팅 본문이나 인증정보를 저장하지 않습니다.
 - 기억 수집, 요약 검증, 사이드 프롬프트 요청을 구분해 볼 수 있어요.
-- 정상 결과는 검증해 저장하고 보류분은 복구에 남깁니다.<br />수동 수집을 다시 눌렀을 때 채팅, 범위, 책, 내용이 맞으면 기존 응답을 검토하고 재사용할 수 있습니다.
-- 일반 Nexus 갱신은 원문을 근거로 합니다.<br />중요한 Anchor 또는 보호 대상 Core/Continuity 변경에는 출처를 검증합니다.<br />원문 인용이 정확해도 의미까지 보장하지는 않아요.
+- 저장 가능한 기억은 저장하고, 개별 작성 오류는 해당 항목만 건너뜁니다.<br />응답 손상이나 저장 확인 실패가 있을 때는 복구 응답을 남기며, 채팅·범위·책이 맞으면 재사용할 수 있습니다.
+- 일반 Nexus 추가 및 신규 기억은 구조를 검사합니다.<br />기존 Core/Anchor 교체, Continuity 줄 삭제나 기존 지식 경계 변경에는 원문 근거가 필요합니다. Scene의 선택적 종료 인용이 맞지 않아도 정상 본문은 저장할 수 있어요.
 - UID, 책 역할, 중복, 섹션, 원문 범위, 동시 수정, 저장 및 복구 검증은 유지됩니다.<br />두 책이 반드시 함께 저장되거나 함께 취소되는 것은 아닙니다.<br />별도 백업을 권장합니다.
 </details>
 

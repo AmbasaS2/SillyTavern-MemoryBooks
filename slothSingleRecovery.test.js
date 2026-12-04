@@ -210,3 +210,27 @@ test('a missing closure remains compatible with previously received prose; a fal
     raw.events[0].closure={messageId:0,quote:'Invented words'};
     assert.equal(normalizeSingleSlothPlan(raw,[0],{originalMessages:originals}).events.length,0);
 });
+
+test('ordinary collection accepts usable prose despite optional closure mismatch and missing complete flag',()=>{
+    const originalMessages=[{id:0,mes:'The letter arrived.'},{id:1,mes:'She read it.'},{id:2,mes:'He asked another question.'},{id:3,mes:'She has not answered.'}];
+    const raw={events:[
+        {title:'Letter',segments:[[0,1]],scene:'She read the letter.',result:'The letter was read.',closure:{messageId:0,quote:'An invented phrase.'}},
+        {title:'Question',complete:false,segments:[[2,3]],scene:'He asked.',result:'No answer yet.'},
+    ],edits:[]};
+    const plan=normalizeSingleSlothPlan(raw,[0,1,2,3],{originalMessages,relaxedQuality:true});
+    assert.equal(plan.events.length,1);
+    assert.equal(plan.events[0].title,'Letter');
+    assert.equal(plan.events[0].closure,undefined);
+    assert.equal(plan.invalidScenes,0);
+    const out=finalizeSingleSlothScenes(plan,new Map([[plan.events[0].id,{...plan.events[0],content:'Saved prose'}]]));
+    assert.deepEqual(out.scenes[0].collectedRanges,[[0,1]]);
+    assert.deepEqual(out.pendingRanges,[[2,3]]);
+});
+test('relaxed quality does not authorize out-of-range or unverified source IDs',()=>{
+    const originalMessages=[{id:0,mes:'First.'},{id:1,mes:'Second.'}];
+    const raw={events:[{title:'Invalid',complete:true,segments:[[0,99]],scene:'Story.',result:'Ended.'}],edits:[]};
+    const plan=normalizeSingleSlothPlan(raw,[0,1],{originalMessages,relaxedQuality:true});
+    assert.equal(plan.events.length,0);
+    assert.equal(plan.invalidScenes,1);
+    assert.deepEqual(finalizeSingleSlothScenes(plan,new Map()).pendingRanges,[[0,1]]);
+});
