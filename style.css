@@ -928,6 +928,8 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 .stmb-sort-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 /* A compact, theme-aware Jobs drawer; the shared sort controls are unchanged. */
 #top_chat_stmb_jobs {
+    width: 100%;
+    max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
     gap: 6px;
@@ -935,7 +937,26 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 }
 
 #top_chat_stmb_jobs .stmb-jobs-panel-header {
-    gap: 2px;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    min-width: 0;
+    text-align: start;
+}
+
+#top_chat_stmb_jobs .stmb-jobs-drawer-title,
+#top_chat_stmb_jobs .stmb-jobs-summary {
+    min-width: 0;
+    max-width: 100%;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    writing-mode: horizontal-tb;
+}
+
+#top_chat_stmb_jobs .stmb-jobs-summary {
+    margin-inline-start: auto;
+    text-align: end;
 }
 
 #top_chat_stmb_jobs .stmb-jobs-actions:empty {
@@ -952,9 +973,10 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
     max-width: 360px;
 }
 
-/* Only show sorting when the existing list contains actual job rows. */
+/* The header already shows idle/current status. An empty list adds no
+   information and must not occupy a second, misaligned row. */
 #top_chat_stmb_jobs > .stmb-sort-bar:not(:has(+ .stmb-jobs-rows > .stmb-jobs-row)),
-#top_chat_stmb_jobs.stmb-jobs-sloth-active > .stmb-jobs-rows:not(:has(> .stmb-jobs-row)) {
+#top_chat_stmb_jobs > .stmb-jobs-rows:not(:has(> .stmb-jobs-row)) {
     display: none;
 }
 
@@ -975,14 +997,30 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
     overflow-wrap: anywhere;
 }
 
-#top_chat_stmb_jobs .stmb-jobs-empty {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 360px;
-    padding: 6px 4px;
-    text-align: center;
-    overflow-wrap: anywhere;
-    opacity: 0.82;
+#top_chat_stmb_jobs .stmb-jobs-rows {
+    min-width: 0;
+    max-width: 100%;
+}
+
+#top_chat_stmb_jobs .stmb-jobs-row-main {
+    flex: 1 1 12em;
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+#top_chat_stmb_jobs .stmb-jobs-row {
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+#top_chat_stmb_jobs .stmb-jobs-actions .menu_button,
+#top_chat_stmb_jobs .stmb-jobs-row-actions .menu_button {
+    width: max-content;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: break-word;
 }
 
 /* 🦥 Sloth System — scoped clean role controls; inherit the ST font/theme. */

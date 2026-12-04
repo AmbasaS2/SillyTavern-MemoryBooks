@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothRecoveryOriginalRange": "Ursprünglicher Sammelbereich",
+    "STMemoryBooks_SlothRecoveryRetryHelp": "Den ursprünglichen Bereich erneut prüfen. Gespeicherte Erinnerungen bleiben erhalten; nur offene Einträge werden neu erzeugt.",
+    "STMemoryBooks_SlothRecoveryIssueTitle": "Validierungsdetails",
   "STMemoryBooks_Workshop_ExcerptNotice": "Bei großen Suchen werden Textauszüge verwendet. Einige Kandidaten können übersehen werden; der ausgewählte Kandidat wird vor der Bearbeitung anhand der vollständigen Originale geprüft.",
     "STMemoryBooks_SlothSideLinkedFilterHelp": "Die Auswahl folgt der Einstellung „Nur verknüpfte Lorebooks“; bereits gewählte Bücher bleiben erhalten.",
     "STMemoryBooks_SlothSideUnlinkedBook": "Nicht verknüpft",

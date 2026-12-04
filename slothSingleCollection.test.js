@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {validateNexusEventPlan,stageNexusEdits,describeNexusCollectionEntry,getNexusRecallModes,stageNexusRecallSettings} from './nexusCollectionPolicy.js';
 import {isCompletedSceneEntry,sceneNumberFromTitle} from './nexusSceneRotation.js';
 import {validateSlothSceneResponse} from './nexusSlothScenePrompt.js';
-import {parseSingleSlothCollectionDraft,normalizeSingleSlothPlan,finalizeSingleSlothScenes,joinSlothRecoveryScenes,buildSlothPendingDraft} from './slothSingleRecovery.js';
+import {parseSingleSlothCollectionDraft,normalizeSingleSlothPlan,finalizeSingleSlothScenes,joinSlothRecoveryScenes,buildSlothPendingDraft,filterSlothLockedRetryRows} from './slothSingleRecovery.js';
 import {buildSidePromptHistoryRequest,resolveSidePromptHistory} from './sidePromptHistory.js';
 import {slothSideStoryKey,canContinueSlothSideEntry} from './slothSidePrompts.js';
 import {scopeNexusWorldInfo} from './nexusWorldInfoScope.js';
@@ -28,7 +28,7 @@ test('single collection sends the source once, reads active Nexus and only recen
         SLOTH_R07_OPENING,SLOTH_R07_CLOSING,
         SCENE_KEYWORD_GUIDANCE:'Recall',compact:JSON.stringify,slothNexusGuidance:({nexus})=>JSON.stringify(nexus),
         isCompletedSceneEntry,sceneNumberFromTitle,validateNexusEventPlan,validateSlothSceneResponse,
-        parseSingleSlothCollectionDraft,normalizeSingleSlothPlan,finalizeSingleSlothScenes,joinSlothRecoveryScenes,buildSlothPendingDraft,
+        parseSingleSlothCollectionDraft,normalizeSingleSlothPlan,finalizeSingleSlothScenes,joinSlothRecoveryScenes,buildSlothPendingDraft,filterSlothLockedRetryRows,
         readSlothNexusEdits:raw=>({edits:raw.edits,skippedNexusEdits:0,pendingEdits:[],acceptedRawEdits:raw.edits}),
         requester:(_p,_s,_sig,one)=>async (prompt,phase,parse)=>{assert.equal(one,true);calls.push(prompt);routes.push([phase,_p]);return parse(JSON.stringify(draft),phase);},
         reviewSlothSceneDrafts:async({ask})=>{await ask('Review only','Summary review',JSON.parse);return new Map();},

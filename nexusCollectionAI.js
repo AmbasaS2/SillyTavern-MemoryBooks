@@ -15,7 +15,7 @@ import { getContext } from '../../../extensions.js';
 import { getSelectedConnectionProfile } from './connectionProfileRequest.js';
 import { normalizeSlothCollectionDraft, recoverSlothCollectionDraft } from './nexusCollectionDraft.js';
 import { parseSingleSlothCollectionDraft, normalizeSingleSlothPlan, finalizeSingleSlothScenes,
-    joinSlothRecoveryScenes, buildSlothPendingDraft, slothEditSignature } from './slothSingleRecovery.js';
+    joinSlothRecoveryScenes, buildSlothPendingDraft, slothEditSignature, filterSlothLockedRetryRows } from './slothSingleRecovery.js';
 import { groupSlothSourceWindows, slothSourceRanges, validateNexusEventPlan, includeDeepSeekTailEvent, fitDeepSeekSceneBatch, stageNexusEdits,
     describeNexusCollectionEntry } from './nexusCollectionPolicy.js';
 import { validateSlothEventWindowEvidence, validateSlothNexusWindowEvidence } from './nexusEditEvidence.js';
@@ -696,7 +696,7 @@ export async function composeSingleSlothCollection(options) {
     const {nexus,memory,messages,profile,settings,characterContext='',initial=false,
         partialSource=false,signal=null,verifyOrigin=()=>{},reviewSummaries=false,reviewProfile=profile,
         rawDraft=null,onDraft=()=>{},lockedScenes=[],committedEdits=[],strictNexusEvidence=typeof rawDraft!=='string',evidencePolicyVersion=4,onRequestMetric=null,onPhase=null,
-        legacyNpcEdits=typeof rawDraft==='string',oneTimeRequest=''}=options;
+        legacyNpcEdits=typeof rawDraft==='string',oneTimeRequest='',recoveryRetry=null}=options;
     const ids=messages.map(m=>m.id);
     const recent=Object.values(memory?.entries||{}).filter(e=>!e.disable&&isCompletedSceneEntry(e))
         .sort((a,b)=>sceneNumberFromTitle(a.comment)-sceneNumberFromTitle(b.comment))
@@ -744,6 +744,12 @@ export async function composeSingleSlothCollection(options) {
             : 'Recent saved Scene titles and outcomes (reference only; do not collect them again): ') + JSON.stringify(recent),
         slothNexusGuidance({nexus,settings,initial,characterContext,partialSource,characterContextIncluded:true}),
         'For Core changes, Current Continuity retirement (a whole-line removal), and Knowledge Boundaries changes, include evidence:[{messageId:NUMBER,quote:"exact short original substring"}] with one to three exact quotes, each at most 240 characters. Cite the actual condition and answer when needed, using only current source IDs. Also cite every Anchor (kind lt) replace_exact and any newly stated Anchor promise, obligation, retained decision, condition, boundary, permission, secrecy, knowledge or relationship change, including indirect commitments. For Anchor additions, judge the new claim, not the existing title. Cite original wording that supports the specific claim, including the actor, condition, negation and unit; copy each quote as a single contiguous original substring without ellipses or stitched lines. Routine additions retain structural checks.',
+        ...(typeof recoveryRetry==='string' ? [
+            'This is an explicitly approved retry of a partially saved collection. Use the original input below to regenerate ONLY unresolved items. Preserve already saved Scene content and Nexus changes. Do not repeat completed records; return events only for unresolved incidents and edits only for unresolved Nexus changes. The previous failed draft is a hint, not evidence.',
+            'Saved Scenes (reference only): '+JSON.stringify(lockedScenes.map(({title,segments,result})=>({title,segments,result}))),
+            'Previously committed Nexus changes (reference only): '+JSON.stringify(committedEdits),
+            'Unresolved previous draft (reference only): '+recoveryRetry,
+        ] : []),
         ...(focus ? ['One-time collection focus (a writing preference, not source evidence). Use it to select and emphasize source-backed details while following the same evidence, coverage, and JSON rules: '+JSON.stringify(focus)] : []),
         'Original source messages (use each record’s id as its original message number):',source,
         ...(useBuiltInWriting && r07Closing ? [r07Closing] : []),
@@ -757,7 +763,7 @@ export async function composeSingleSlothCollection(options) {
     },verifyOrigin,onRequestMetric);
     const replayed=typeof rawDraft==='string';
     onPhase?.(replayed?'Reviewing recovery':'Waiting for response',replayed?'STMemoryBooks_SlothMiniRetained':'STMemoryBooks_SlothMiniWaiting');
-    const raw=replayed ? parseSingleSlothCollectionDraft(rawDraft) :
+    const received=replayed ? parseSingleSlothCollectionDraft(rawDraft) :
         await ask(prompt,'Single collection',async (response,phase)=>{
             await onDraft(response);
             return parseSingleSlothCollectionDraft(response,phase);
@@ -766,6 +772,7 @@ export async function composeSingleSlothCollection(options) {
         try{const count=await getTokenCountAsync(prompt);if(Number.isFinite(count)&&count>=0)inputTokens=count;}catch{}
     }
     verifyOrigin();
+    const raw=lockedScenes.length?filterSlothLockedRetryRows(received,ids,lockedScenes):received;
     const joined=lockedScenes.length?joinSlothRecoveryScenes(raw,lockedScenes):raw;
     const plan=normalizeSingleSlothPlan(joined,ids,{originalMessages:messages});
     const oneLine=value=>typeof value==='string'?value.replace(/\s*\r?\n\s*/gu,' ').trim():'';
@@ -779,12 +786,15 @@ export async function composeSingleSlothCollection(options) {
         drafts.set(event.id,{...event,content:saved.content,keywords:saved.keywords});
     }
     let reviewFailed=false;
-    if(reviewSummaries&&!replayed&&plan.events.length){
+    const reviewEvents=lockedScenes.length?plan.events.filter(event=>Number(event.id.slice(6))>lockedScenes.length):plan.events;
+    if(reviewSummaries&&!replayed&&reviewEvents.length){
         onPhase?.('Reviewing summaries','STMemoryBooks_SlothMiniReviewing');
         try {
             if(reviewProfile===null)throw new Error('Missing summary review profile.');
             const reviewAsk=reviewProfile===profile?ask:requester(reviewProfile,settings,signal,true,()=>{},verifyOrigin,onRequestMetric);
-            const repairs=await reviewSlothSceneDrafts({events:plan.events,messages,scenes:drafts,settings,ask:reviewAsk});
+            const reviewIds=new Set(reviewEvents.map(event=>event.id));
+            const reviewDrafts=lockedScenes.length?new Map([...drafts].filter(([id])=>reviewIds.has(id))):drafts;
+            const repairs=await reviewSlothSceneDrafts({events:reviewEvents,messages,scenes:reviewDrafts,settings,ask:reviewAsk});
             for(const [id,repair] of repairs)drafts.set(id,repair);
         }catch(error){reviewFailed=true;console.warn('Collection summary review failed; keeping original drafts.',error);}
         verifyOrigin();

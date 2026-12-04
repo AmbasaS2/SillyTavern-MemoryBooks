@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothRecoveryOriginalRange": "Intervalo original da coleta",
+    "STMemoryBooks_SlothRecoveryRetryHelp": "Tente novamente o intervalo original. As memórias salvas são preservadas; somente itens pendentes são regenerados.",
+    "STMemoryBooks_SlothRecoveryIssueTitle": "Detalhes da validação",
   "STMemoryBooks_Workshop_ExcerptNotice": "Pesquisas grandes usam trechos. Alguns candidatos podem passar despercebidos; o candidato selecionado é conferido com os originais completos antes da edição.",
     "STMemoryBooks_SlothSideLinkedFilterHelp": "O filtro de lorebooks vinculados também é aplicado; os destinos já escolhidos são mantidos.",
     "STMemoryBooks_SlothSideUnlinkedBook": "Não vinculado",

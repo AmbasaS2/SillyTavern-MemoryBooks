@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothRecoveryOriginalRange": "Rentang pengumpulan awal",
+    "STMemoryBooks_SlothRecoveryRetryHelp": "Ulangi rentang awal. Memori yang telah disimpan dipertahankan; hanya item yang belum selesai dibuat ulang.",
+    "STMemoryBooks_SlothRecoveryIssueTitle": "Detail validasi",
   "STMemoryBooks_Workshop_ExcerptNotice": "Pencarian besar menggunakan kutipan. Beberapa kandidat mungkin terlewat; kandidat terpilih diperiksa terhadap naskah asli lengkap sebelum penyuntingan.",
     "STMemoryBooks_SlothSideLinkedFilterHelp": "Filter lorebook tertaut juga berlaku di sini; tujuan yang sudah dipilih tetap dipertahankan.",
     "STMemoryBooks_SlothSideUnlinkedBook": "Tidak tertaut",

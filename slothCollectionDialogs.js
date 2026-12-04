@@ -31,7 +31,7 @@ function firstSourceIndexAtOrAfter(messages, id) {
 
 export async function showSlothCollectionPreflight(messages, {
     roleNames, profileName, promptName, hideAfter, keepRecent, reviewSummaries, createOnSave,
-    interactiveRange, chatLength, markedRange, loadRange, prepareRange, show,
+    interactiveRange, chatLength, markedRange, loadRange, prepareRange, show, recoveryScope=false,
 }) {
     const title = interactiveRange ? tr('SlothMiniPartial', 'Collect a range') : tr('SlothCollectionTitle', 'Collect memories');
     const root = document.createElement('div');
@@ -44,7 +44,8 @@ export async function showSlothCollectionPreflight(messages, {
             (markedRange ? '<button type="button" class="menu_button stmb-mini-marked" data-stmb-run-marked>' +
                 html(tr('SlothMiniMarked', 'Use marked scene') + ' ' + ranges([markedRange])) + '</button>' : '')
         : '') +
-        '<small>' + html(label('RangeHelp', 'Collected messages are skipped. Unfinished events stay in the chat.')) + '</small>' +
+        '<small>' + html(recoveryScope ? tr('SlothRecoveryRetryHelp', 'Retry the original collection range. Already saved memories are preserved; only unresolved items are regenerated.') :
+            label('RangeHelp', 'Collected messages are skipped. Unfinished events stay in the chat.')) + '</small>' +
         '</section>' +
         summary(pair(label('Destination', 'Save to'), createOnSave
             ? label('CreateDestination', 'Created and linked on the first save')
@@ -232,10 +233,20 @@ export function openSlothCollectionProgress(cancel) {
     };
 }
 
+export function renderSlothRecoveryIssues(issues) {
+    if(!Array.isArray(issues)||!issues.length)return '';
+    const rows=issues.slice(0,80).map(issue=>{
+        const row=Number.isSafeInteger(issue?.row)?' #'+issue.row:'';
+        const kind=issue?.type==='scene'?label('Scenes','New Scenes'):label('NexusChanges','Nexus changes');
+        return '<li><strong>'+html(kind+row)+'</strong> · '+html(String(issue?.reason??'').slice(0,500))+'</li>';
+    }).join('');
+    return '<details><summary>'+html(tr('SlothRecoveryIssueTitle','Validation details'))+' ('+html(String(issues.length))+')</summary><ul>'+rows+'</ul></details>';
+}
+
 export async function showSlothCollectionResult(result) {
     const { status, message, scenes = [], reused = 0, nexusChanges = [], savedRanges = [],
         remainingRanges = [], remainingCount = 0, remainingInRange = remainingCount, hiddenMessages, hiddenRanges = [], hideAfter, recovery, elapsed,
-        skippedScenes = 0, skippedNexusEdits = 0, undoId = '', canRetry = false, recoveryActionAvailable = true } = result;
+        skippedScenes = 0, skippedNexusEdits = 0, recoveryIssues = [], undoId = '', canRetry = false, recoveryActionAvailable = true } = result;
     const title = label('Result', 'Collection result');
     const statusText = ({
         saved: label('SavedToBooks', 'Saved to lorebooks'),
@@ -279,6 +290,7 @@ export async function showSlothCollectionResult(result) {
             .replace('{{count}}', number(skippedScenes))) + '</small>' : '') +
         (skippedNexusEdits ? '<small>' + html(tr('SlothCollectionSkippedNexus', 'Skipped {{count}} Nexus changes that could not be verified.')
             .replace('{{count}}', number(skippedNexusEdits))) + '</small>' : '') +
+        renderSlothRecoveryIssues(recoveryIssues) +
         (recovery ? '<p>' + html(tr('SlothPaidDraftFailed', 'The received AI response was retained. Press collect again to review or reuse it without another AI request.')) + '</p>' : '') +
         '<div class="stmb-collection-result-actions"><button type="button" class="menu_button" data-stmb-run-result="2">' +
         icon('chart-column') + '<span>' + html(tr('SlothStatsTitle', 'Collection statistics')) + '</span></button>' +

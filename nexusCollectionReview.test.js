@@ -98,7 +98,7 @@ test('manual normal collection confirms its exact source before any generation; 
     const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
     const collection=runtime.slice(runtime.indexOf('export async function runNexusCollector'),runtime.indexOf('function isVisibleSceneMessage'));
     const confirmation=readFileSync(new URL('./slothCollectionDialogs.js',import.meta.url),'utf8');
-    assert.match(collection,/if\(!automatic&&!range&&!partialReplay\)\{\s*const confirmed=await confirmSlothSourceRange\(currentChunk,signal,/);
+    assert.match(collection,/if\(!automatic&&!range&&\(!partialReplay\|\|recoveryRetry!==null\)\)\{\s*const confirmed=await confirmSlothSourceRange\(currentChunk,signal,/);
     assert.ok(collection.indexOf('await confirmSlothSourceRange')<collection.indexOf('await composeSingleSlothCollection'));
     assert.ok(collection.indexOf('await confirmSlothSourceRange')<collection.indexOf('activeDraft=await rememberPaidSlothDraft'));
     assert.match(confirmation,/slothSourceRanges\(messages.map\(message => message.id\)\)/);

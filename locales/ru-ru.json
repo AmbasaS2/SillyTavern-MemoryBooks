@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothRecoveryOriginalRange": "Исходный диапазон сбора",
+    "STMemoryBooks_SlothRecoveryRetryHelp": "Повторите исходный диапазон. Сохранённые воспоминания сохраняются; заново создаются только нерешённые элементы.",
+    "STMemoryBooks_SlothRecoveryIssueTitle": "Подробности проверки",
   "STMemoryBooks_Workshop_ExcerptNotice": "При большом объёме поиска используются отрывки. Некоторые кандидаты могут быть пропущены; выбранный кандидат проверяется по полным оригиналам перед редактированием.",
     "STMemoryBooks_SlothSideLinkedFilterHelp": "Применяется фильтр привязанных лорбуков; ранее выбранные назначения сохраняются.",
     "STMemoryBooks_SlothSideUnlinkedBook": "Не привязано",

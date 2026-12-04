@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothRecoveryOriginalRange": "原始收集範圍",
+    "STMemoryBooks_SlothRecoveryRetryHelp": "重試原始收集範圍。保留已儲存的記憶，僅重新生成未解決的項目。",
+    "STMemoryBooks_SlothRecoveryIssueTitle": "驗證詳細資訊",
   "STMemoryBooks_Workshop_ExcerptNotice": "大範圍搜尋使用原文摘錄，可能遺漏部分候選項。編輯前會依完整原文複核所選候選項。",
     "STMemoryBooks_SlothSideLinkedFilterHelp": "遵循世界書準備中的僅顯示已連結世界書設定；保留已選儲存目標。",
     "STMemoryBooks_SlothSideUnlinkedBook": "未連結",

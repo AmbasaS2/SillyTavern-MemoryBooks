@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothRecoveryOriginalRange": "원래 수집 범위",
+    "STMemoryBooks_SlothRecoveryRetryHelp": "원래 수집 범위를 다시 확인합니다. 이미 저장된 기억은 유지하고 해결되지 않은 항목만 새로 생성합니다.",
+    "STMemoryBooks_SlothRecoveryIssueTitle": "검증 상세",
   "STMemoryBooks_Workshop_ExcerptNotice": "분석 범위가 크면 원문 발췌를 사용합니다. 일부 후보를 놓칠 수 있으며, 선택한 후보는 편집 전에 전체 원문으로 검토합니다.",
     "STMemoryBooks_Workshop_RecallAll": "전체",
     "STMemoryBooks_Workshop_RecallSelectAll": "변경 가능한 로어 전체 선택",

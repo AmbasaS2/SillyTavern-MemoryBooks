@@ -316,6 +316,28 @@ export function sameSlothDraftBinding(record,binding) {
 }
 
 
+// A new request uses the original evidence, including hidden collected turns.
+ // Drop rows that refer exclusively to verified collected IDs, or repeat the
+ // exact saved title and reference IDs. Never modify the frozen saved Scenes.
+export function filterSlothLockedRetryRows(raw,sourceIds,lockedScenes) {
+    if(!Array.isArray(raw?.events)||!lockedScenes.length)return raw;
+    const allowed=new Set(sourceIds),collected=new Set();
+    for(const scene of lockedScenes){
+        for(const id of scene.messageIds??[]){
+            if((scene.collectedRanges??[]).some(([a,b])=>a<=id&&id<=b))collected.add(id);
+        }
+    }
+    const pending=row=>{
+        const range=sourceFor(row,sourceIds,allowed);
+        if(range.invalid)return true;
+        if(range.ids.every(id=>collected.has(id)))return false;
+        return !lockedScenes.some(scene=>text(scene.title).toLowerCase()===text(row?.title).toLowerCase()&&
+            JSON.stringify(scene.messageIds)===JSON.stringify(range.ids));
+    };
+    return {...raw,events:raw.events.filter(pending),
+        ...(Array.isArray(raw.deferred)?{deferred:raw.deferred.filter(pending)}:{})};
+}
+
 // The recovery editor contains only unapplied rows. Previously saved Scenes
 // are retained as immutable inputs for range accounting, not regenerated.
 export function joinSlothRecoveryScenes(raw,lockedScenes=[]) {

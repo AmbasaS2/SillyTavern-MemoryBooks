@@ -33,7 +33,7 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
 
 function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
     failUpload=false,failRead=false,legacyDraft=false,importantLt=false,cancelRange=false,hideAfter=true,keepRecent=0,
-    oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,cancelAfterRetention=null}={}) {
+    oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,cancelAfterRetention=null,newRecovery=false,failNewRecovery=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
     const chat=Array.from({length:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
@@ -71,8 +71,10 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
             prompts.push(prompt);
             onRequestMetric?.(makeSlothRequestMetric({phase:'collection',model:'mock-model',full:{usage:{prompt_tokens:123,completion_tokens:20}},durationMs:50}));
             calls++;if(editOnResponse)diskChat.at(-1).mes='External edit during model request.';
-            if(failModel)throw new Error('Synthetic provider HTTP 503');
-            return parse(JSON.stringify(response),phase);
+            if(failModel||(failNewRecovery&&calls===2))throw new Error('Synthetic provider HTTP 503');
+            const repaired=newRecovery&&calls>1?{...response,edits:[good,importantLt?
+                {...bad,text:'The letter was received.',evidence:[{messageId:1,quote:'Original 1'}]}:{...bad,uid:2}]}:response;
+            return parse(JSON.stringify(repaired),phase);
         },
         getTokenCountAsync:async()=>123,console:{warn(){}},
     });
@@ -139,6 +141,7 @@ function harness({openTail=false,brokenScene=false,editOnRecovery=false,editOnRe
             }
             if(editOnRecovery)diskChat.at(-1).mes='External edit while recovery was open.';
             assert.equal(options?.partialReplay,true,'must be editable even after all source messages are hidden');
+            if(newRecovery)return {raw:null};
             const pending=JSON.parse(record.raw);
             assert.deepEqual(pending.edits,[bad]);
             assert.ok(!pending.events.some(e=>e.title==='The letter'));
@@ -427,4 +430,46 @@ test('automatic collection never hides when its saved receipt cannot be verified
     assert.ok(h.chat.every(message=>!message.is_system));
     assert.ok(h.diskChat.every(message=>!message.is_system));
     assert.ok(h.recoveryRecord.partial);
+});
+
+test('new paid partial recovery confirms original input, keeps frozen Scenes and repairs an earlier Nexus edit',async()=>{
+    const h=harness({openTail:true,newRecovery:true,importantLt:true});
+    await h.run();
+    const memory=clone(h.books.M);
+    assert.ok(h.recoveryRecord.partial);
+    assert.deepEqual(h.chat.map(m=>m.is_system),[true,true,false,false]);
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,true);
+    assert.equal(h.calls,2);
+    assert.deepEqual(h.confirmedRanges,[[0,1,2,3],[0,1,2,3]]);
+    assert.match(h.prompts[1],/explicitly approved retry of a partially saved collection/);
+    assert.match(h.prompts[1],/"id":1,"name":"A","mes":"Original 1"/);
+    assert.deepEqual(h.books.M,memory);
+    assert.equal(h.books.N.entries[1].content,'The gate was open.\n\nThe gate was closed.');
+    assert.equal(h.books.N.entries[2].content,'The letter was received.');
+    assert.equal(h.recoveryRecord,null);
+    assert.deepEqual(h.markers.slothCollection.savedRanges,[[0,1]]);
+});
+test('new paid partial recovery can run when no visible source remains',async()=>{
+    const h=harness({newRecovery:true});
+    await h.run();
+    assert.ok(h.chat.every(m=>m.is_system));
+    const result=await h.run();
+    assert.equal(result.saved,true);
+    assert.equal(h.calls,2);
+    assert.deepEqual(h.confirmedRanges,[[0,1],[0,1]]);
+    assert.equal(Object.keys(h.books.M.entries).length,1);
+    assert.equal(h.recoveryRecord,null);
+});
+test('a provider failure in the explicit new recovery request leaves the old verified response intact',async()=>{
+    const h=harness({openTail:true,newRecovery:true,failNewRecovery:true});
+    await h.run();
+    const saved=clone(h.recoveryRecord),books=clone(h.books),writes=h.bookWrites;
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,false);
+    assert.equal(h.calls,2);
+    assert.deepEqual(h.recoveryRecord,saved);
+    assert.deepEqual(h.books,books);
+    assert.equal(h.bookWrites,writes);
+    assert.equal(h.results.at(-1).recovery,true);
 });

@@ -1,4 +1,7 @@
 {
+    "STMemoryBooks_SlothRecoveryOriginalRange": "元の収集範囲",
+    "STMemoryBooks_SlothRecoveryRetryHelp": "元の収集範囲で再試行します。保存済みの記憶は維持し、未解決の項目のみ再生成します。",
+    "STMemoryBooks_SlothRecoveryIssueTitle": "検証の詳細",
   "STMemoryBooks_Workshop_ExcerptNotice": "大規模な検索では抜粋を使用するため、候補を見落とす場合があります。選択した候補は編集前に完全な原文で確認します。",
     "STMemoryBooks_SlothSideLinkedFilterHelp": "ロアブック準備の連携済みのみ表示設定に従い、既存の保存先は維持します。",
     "STMemoryBooks_SlothSideUnlinkedBook": "未連携",

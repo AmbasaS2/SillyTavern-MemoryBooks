@@ -21,7 +21,7 @@ test('collection clock is bounded, skips hidden/duplicate writes and cleans up w
         show(){this.dlg.open=true;shown=true;return Promise.resolve();}
         async completeCancelled(){assert.equal(closeHook(),true);this.dlg.open=false;}
     }
-    const run=vm.runInNewContext(source.slice(source.indexOf('export function openSlothCollectionProgress('),source.indexOf('export async function showSlothCollectionResult(')).replace('export function','function')+'\nopenSlothCollectionProgress',{
+    const run=vm.runInNewContext(source.slice(source.indexOf('export function openSlothCollectionProgress('),source.indexOf('export function renderSlothRecoveryIssues(')).replace('export function','function')+'\nopenSlothCollectionProgress',{
         document:doc,Popup,POPUP_TYPE:{TEXT:1},markStmbPopup:x=>x,
         label:(_key,value)=>value,tr:(_key,value)=>value,html:x=>x,heading:x=>x,
         Date:{now:()=>now},setInterval:(fn,ms)=>{assert.equal(ms,3000);assert.equal(timer,undefined);timer=fn;return 1;},clearInterval:id=>{assert.equal(id,1);timer=undefined;},
