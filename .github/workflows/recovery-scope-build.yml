@@ -1,0 +1,46 @@
+name: Verify recovery scope and Jobs drawer
+on:
+  push:
+    branches: [fix/recovery-scope-jobs-drawer-20261204]
+    paths: ['.github/workflows/recovery-scope-build.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: python3 ci/temporary-recovery-scope-fixes.py && python3 ci/temporary-recovery-scope-tests.py
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: node --check index.build.js
+      - run: node --test
+      - name: Verify actual Jobs drawer and collection result layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/sloth-ui" playwright@1.56.1
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_PATH" ]; then
+            "$RUNNER_TEMP/sloth-ui/node_modules/.bin/playwright" install chromium
+          fi
+          node ci/sloth-jobs-drawer-ui.mjs
+          node ci/sloth-result-buttons-ui.mjs
+      - name: Commit verified source and distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check
+          git add -A
+          git rm -- .github/workflows/recovery-scope-build.yml ci/temporary-recovery-scope-fixes.py ci/temporary-recovery-scope-tests.py
+          git diff --cached --stat
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Retain original partial recovery scope and align Jobs drawer'
+          git push origin HEAD:refs/heads/fix/recovery-scope-jobs-drawer-20261204
