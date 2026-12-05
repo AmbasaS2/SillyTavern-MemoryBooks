@@ -1,0 +1,50 @@
+name: One-time Sloth .80 source map transfer
+on:
+  push:
+    branches: [fix/sloth-save-result-20261205]
+permissions:
+  contents: read
+jobs:
+  build-map:
+    if: github.repository == 'AmbasaS2/SillyTavern-MemoryBooks'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - name: Require byte-identical bundle and complete source map
+        run: |
+          test "$(git hash-object index.build.js)" = e242c25bc2486d52f693bb98000a917c8c8f3d54
+          test "$(git hash-object index.build.js.map)" = babdb5eafe0d8c24e5a3f2b60b7ae3e215835c0e
+          git diff --exit-code -- index.build.js style.build.css
+      - uses: actions/upload-artifact@v6.0.0
+        with:
+          name: sloth80-verified-map
+          path: index.build.js.map
+          retention-days: 1
+  commit-map:
+    needs: build-map
+    if: github.repository == 'AmbasaS2/SillyTavern-MemoryBooks' && github.ref == 'refs/heads/fix/sloth-save-result-20261205'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+      - uses: actions/download-artifact@v5
+        with:
+          name: sloth80-verified-map
+          path: .
+      - name: Commit only the verified map to the repair branch
+        run: |
+          test "$(git hash-object index.build.js.map)" = babdb5eafe0d8c24e5a3f2b60b7ae3e215835c0e
+          git add -- index.build.js.map
+          test "$(git diff --cached --name-only)" = index.build.js.map
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Attach byte-identical .80 source map'
+          git push origin HEAD:refs/heads/fix/sloth-save-result-20261205
