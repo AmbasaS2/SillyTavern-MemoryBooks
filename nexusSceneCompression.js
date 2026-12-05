@@ -1,6 +1,8 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { normalizeWorkshopSceneBody } from './nexusSceneRotation.js';
+
 export const SLOTH_COMPRESSION_AMOUNTS = [75, 55, 35];
 export const SLOTH_COMPRESSION_FOCUS = Object.freeze({
     voice: 'Preserve at least one genuinely distinctive short quote verbatim when present, such as a joke or character-specific humor, besides the final exchange. Keep its speaker attached and cut ordinary dialogue and setup before cutting the selected voice cue.',
@@ -59,4 +61,14 @@ export function stageSlothSceneCompression(entry, response, target, voiceCues=[]
             originalContent:entry.STMB_slothCompression?.originalContent ?? entry.content,
         },
     };
+}
+
+/** Manual review may edit the complete draft. AI compression still changes
+ * only Scene; keep the original compression snapshot and entry metadata. */
+export function stageSlothCompressionReview(draft,content) {
+    if(typeof content!=='string'||!content.trim())throw new Error('A readable nonempty Scene body is required.');
+    // Textarea normalizes CRLF. Viewing/approving alone is not an edit.
+    if(content===draft.content||content===draft.content.replace(/\r\n?/gu,'\n'))return draft;
+    const normalized=normalizeWorkshopSceneBody(content);
+    return {...draft,content:normalized===content.trim()?content:normalized};
 }

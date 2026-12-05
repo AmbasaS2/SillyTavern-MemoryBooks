@@ -39,7 +39,7 @@ import { parseReviewedSegments, fingerprintSlothChat, fingerprintSlothReviewedRa
 import { composeWholeSlothCollection, composeSlothScene,
     suggestSlothSceneMerges, composeSlothMergedScene, suggestSlothSceneSplit, suggestSlothSplitCandidates, compressSlothScene, suggestSlothNexusHealthReview, translateSlothSideDraft, translateSlothWorkshopDrafts, translateSlothWorkshopEdits, suggestSlothRetcon } from './nexusCollectionAI.js';
 import { workshopSceneBatches, workshopRecallMode, workshopRecallRows, stageWorkshopBulkSceneRecall, stageWorkshopRecallEntries, workshopHistoryKey, makeWorkshopRecord, readWorkshopHistory, appendWorkshopHistory, inspectWorkshopRecord } from './slothWorkshopMaintenance.js';
-import { getCompressibleScene, SLOTH_COMPRESSION_AMOUNTS, stageSlothSceneCompression } from './nexusSceneCompression.js';
+import { getCompressibleScene, SLOTH_COMPRESSION_AMOUNTS, stageSlothCompressionReview } from './nexusSceneCompression.js';
 import { commitSlothBooks, commitVerifiedWorldInfoBooks, commitPreparedSlothBooks } from './nexusCollectionCommit.js';
 import { createSlothUndoJournal, appendSlothUndoBook, readySlothUndoJournal, validateSlothUndoOrigin, stageSlothUndoBooks, restoreSlothUndoMarkers, getInheritedSlothUndoOrigin, hasLocalSlothUndoPending } from './slothUndoJournal.js';
 import { commitSlothNexusMigration } from './nexusLegacyMigrationCommit.js';
@@ -3466,7 +3466,6 @@ export async function runSlothSceneCompression({ profileIndex, stConnectionProfi
         const kept = Math.round((next.content.length-originalParts.before.length-originalParts.after.length) * 100 / originalParts.scene.length);
         const amountLabel = t('Target {{target}}% · Draft {{actual}}%', 'STMemoryBooks_SlothCompressActual')
             .replace('{{target}}',amount).replace('{{actual}}',kept);
-        const generatedBody=next.content.slice(originalParts.before.length,next.content.length-originalParts.after.length);
         let editField, editError, accepted=next;
         const reviewMarkup='<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-long-review" data-stmb-workshop-translation-group>'+
             workshopHeader(t('Shorten an event','STMemoryBooks_SlothCompress'),'compress')+
@@ -3474,17 +3473,13 @@ export async function runSlothSceneCompression({ profileIndex, stConnectionProfi
             '<p class="stmb-workshop-entry-meta">'+html(amountLabel)+'</p>'+
             workshopBefore(t('Before','STMemoryBooks_Regeneration_Before'),entry.content)+
             '<section class="stmb-workshop-after"><h4>'+html(workshopDraftLabel())+'</h4>'+
-            '<pre class="stmb-workshop-fixed-text" data-stmb-workshop-translate>'+html(originalParts.before)+'</pre>'+
-            '<textarea data-stmb-workshop-translate data-stmb-workshop-editable class="text_pole" data-stmb-compression-edit rows="10" aria-label="Scene">'+html(generatedBody)+'</textarea>'+
-            '<pre class="stmb-workshop-fixed-text" data-stmb-workshop-translate>'+html(originalParts.after)+'</pre>'+
+            '<textarea data-stmb-workshop-translate data-stmb-workshop-editable class="text_pole" data-stmb-compression-edit rows="12" aria-label="'+html(workshopDraftLabel())+'">'+html(next.content)+'</textarea>'+
             '<small data-stmb-compression-error role="alert" hidden></small></section></div>';
         const review = new Popup(DOMPurify.sanitize(reviewMarkup), POPUP_TYPE.CONFIRM, '',
             {wide:true,allowVerticalScrolling:true,okButton:t('Save','STMemoryBooks_Save'),cancelButton:t('Cancel','STMemoryBooks_Cancel'),
                 onClosing:({result})=>{
                     if(result!==POPUP_RESULT.AFFIRMATIVE)return true;
-                    const scene=editField.value.trim();
-                    if(scene===generatedBody.trim()){accepted=next;return true;}
-                    try{accepted=stageSlothSceneCompression(entry,{scene},Math.floor(originalParts.scene.length*amount/100));}
+                    try{accepted=stageSlothCompressionReview(next,editField.value);}
                     catch{editError.hidden=false;editError.textContent=t('The draft did not meet the selected compression conditions. Try another length.',
                         'STMemoryBooks_SlothCompressInvalid');return false;}
                     return true;

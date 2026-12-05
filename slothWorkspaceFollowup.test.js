@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { getSlothHideRanges, normalizeSlothVisibleTail } from './nexusCollectionPolicy.js';
-import { getCompressibleScene, getSlothCompressionInstructions, stageSlothSceneCompression } from './nexusSceneCompression.js';
+import { getCompressibleScene, getSlothCompressionInstructions, stageSlothSceneCompression, stageSlothCompressionReview } from './nexusSceneCompression.js';
 import { getActiveSlothSummaryPreset } from './slothSummaryPrompts.js';
 
 const source=file=>readFileSync(new URL(file,import.meta.url),'utf8');
@@ -79,4 +79,21 @@ test('compression keeps a short nonfinal quote when voice was explicitly selecte
     const entry={content:`**Timeline**: Unknown\n\n**Scene**\n${scene}\n\n**Result**\nMira gave Avi the key.`};
     assert.ok(stageSlothSceneCompression(entry,{scene:'Mira gave Avi the key. He agreed to return it by dawn and kept his route choice. She asked whom he would tell.'},target,voiceCues).content);
     assert.ok(stageSlothSceneCompression(entry,{scene:'“Even the stairs have alibis,” Avi joked. He agreed to return Mira’s key by dawn.'},target,voiceCues).content);
+});
+
+
+test('compression review edits the complete draft while retaining its original snapshot and metadata',()=>{
+    const scene='The original narrative is deliberately long enough for compression. '.repeat(4);
+    const entry={uid:14,comment:'017 - Letter',constant:true,key:['wax'],STMB_sourceRanges:[[1,3]],
+        content:'**Timeline**: 2025/11/13\n\n**Scene**\n'+scene+'\n\n**Result**\nThe letter was kept.'};
+    const draft=stageSlothSceneCompression(entry,{scene:'The letter arrived.'},100);
+    assert.equal(stageSlothCompressionReview(draft,draft.content),draft);
+    const content=draft.content.replace('2025/11/13','2025/11/14').replace('The letter was kept.','The letter was delivered.');
+    const edited=stageSlothCompressionReview(draft,content);
+    assert.deepEqual(edited,{...draft,content});
+    assert.equal(edited.STMB_slothCompression.originalContent,entry.content);
+    assert.deepEqual(edited.STMB_sourceRanges,entry.STMB_sourceRanges);
+    const windows={...draft,content:draft.content.replace(/\n/g,'\r\n')};
+    assert.equal(stageSlothCompressionReview(windows,draft.content),windows);
+    assert.throws(()=>stageSlothCompressionReview(draft,'  '),/nonempty Scene body/);
 });

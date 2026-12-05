@@ -160,3 +160,30 @@ test('Workshop translation failure and aborted results clear progress without a 
     pending=group.button.fire('click');session.dispose();finish.resolve(['late']);await pending;
     assert.deepEqual(events,['start','finish','error','start','finish']);
 });
+
+
+test('Workshop read-only translations reuse the original display element and raw source',async()=>{
+    const {group,nodes}=fakeGroup(['Reason','**Result**\nOriginal memory.']),calls=[],renders=[];
+    nodes[0].tagName='P';
+    nodes[1].tagName='DIV';
+    nodes[1].matches=q=>q==='.stmb-workshop-full-text';
+    nodes[1].classList={add(){}};
+    nodes[1].closest=q=>q==='details:not([open])'?null:group;
+    const session=createSlothWorkshopTranslationSession({
+        labels:{translate:'Translate',original:'Original'},locale:'ko',
+        renderMarkdown:(node,text)=>{renders.push(text);node.textContent='Rendered '+text;},
+        request:async values=>{calls.push(values);return values.map(x=>'T '+x);}
+    });
+    session.mount(group);
+    await group.button.fire('click');
+    assert.equal(nodes[0].textContent,'T Reason');
+    assert.equal(nodes[1].textContent,'Rendered T **Result**\nOriginal memory.');
+    assert.ok(nodes.every(n=>!n.hidden&&!n.preview));
+    await group.button.fire('click');
+    assert.equal(nodes[0].textContent,'Reason');
+    assert.equal(nodes[1].textContent,'Rendered **Result**\nOriginal memory.');
+    await group.button.fire('click');
+    assert.deepEqual(calls,[['Reason','**Result**\nOriginal memory.']]);
+    assert.ok(renders.length>=3);
+    session.dispose();
+});
