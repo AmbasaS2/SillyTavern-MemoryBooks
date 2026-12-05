@@ -5,7 +5,7 @@ import {Popup,POPUP_TYPE,POPUP_RESULT} from '../../../popup.js';
 import {escapeHtml} from '../../../utils.js';
 import {translate} from '../../../i18n.js';
 import {markStmbPopup} from './utils.js';
-import {stageSlothHealthReviewChange,stageSlothHealthReviewBatch} from './slothNexusHealthReview.js';
+import {stageSlothHealthReviewChange,stageSlothHealthReviewBatch,validateSlothHealthBodyEdits} from './slothNexusHealthReview.js';
 import {slothDisplayAnchorTitle} from './nexusCollectionPolicy.js';
 
 export const healthReviewLabel=(key,fallback)=>translate(fallback,'STMemoryBooks_SlothHealthReview'+key);
@@ -20,11 +20,14 @@ function displayTitle(title){
     if(value==='Core Memory')return tr('CoreName','Core Memory');
     return slothDisplayAnchorTitle(value,tr('LTName','Anchor'));
 }
-function renderChange(change){
+function renderChange(change,index){
     const mode=change.disabled?translate('Do not inject','STMemoryBooks_SlothRecallDisabled'):change.constant?tr('Constant','Always-on'):change.vectorized?tr('Vector','Vector'):tr('Keyword','Keyword');
-    return '<section class="stmb-workshop-full-entry" data-stmb-workshop-translation-group><h4>'+html(displayTitle(change.title))+' <small>'+html(mode)+'</small></h4>'+
-        '<span class="stmb-workshop-muted">'+html(tr('Before','Before'))+'</span><div class="stmb-workshop-full-text"'+(change.before==null?'':' data-stmb-workshop-translate')+'>'+html(change.before??tr('NewEntry','New memory'))+'</div>'+
-        '<span class="stmb-workshop-muted">'+html(tr('After','After'))+'</span><div class="stmb-workshop-full-text" data-stmb-workshop-translate>'+html(change.after)+'</div>'+
+    const before=change.before==null?'<p class="stmb-workshop-muted">'+html(tr('NewEntry','New memory'))+'</p>':
+        '<details class="stmb-workshop-before"><summary><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> '+html(tr('Before','Before'))+'</summary><div class="stmb-workshop-full-text" data-stmb-workshop-translate>'+html(change.before)+'</div></details>';
+    const after=change.disabled?'<div class="stmb-workshop-full-text" data-stmb-workshop-translate>'+html(change.after)+'</div>':
+        '<textarea class="text_pole" data-stmb-workshop-translate data-stmb-workshop-editable data-health-edit-index="'+index+'" rows="10">'+html(change.after)+'</textarea>';
+    return '<section class="stmb-workshop-full-entry" data-stmb-workshop-translation-group><h4><span data-stmb-workshop-translate>'+html(displayTitle(change.title))+'</span> <small>'+html(mode)+'</small></h4>'+
+        before+'<section class="stmb-workshop-after"><h4>'+html(translate('Revised memory','STMemoryBooks_Workshop_RevisedMemory'))+'</h4>'+after+'</section>'+
         (change.keywords.length?'<small class="stmb-workshop-muted">'+html(tr('Keywords','Keywords'))+': '+html(change.keywords.join(', '))+'</small>':'')+'</section>';
 }
 export async function showSlothHealthReviewFindings({review,catalog,original,moduleSettings,showPopup}){
@@ -60,10 +63,25 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
         '<details class="stmb-workshop-more"><summary>'+html(tr('Reason','Details'))+'</summary><p>'+html(tr('Help','Review suggested changes to Nexus memories. Only selected changes are saved. Memories moved from Core to Anchor may not appear in every conversation turn. Other chats sharing the book may be affected. AI suggestions can be wrong.'))+'</p></details>'+
         '<div class="stmb-workshop-metrics"><div><span>'+html(tr('Available','Changes'))+'</span><strong>'+count+'</strong></div><div><span>'+html(tr('ReviewOnly','Review only'))+'</span><strong>'+(rows.length-count)+'</strong></div></div>'+
         (rows.length?'<div class="stmb-workshop-list">'+rows.map(rowHtml).join('')+'</div><div data-health-review-plan></div>':
-        '<p>'+html(tr('NoFindings','No suggested changes.'))+'</p>')+'</div>',
+        '<section class="stmb-workshop-empty-result"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><strong>'+html(tr('NoFindings','No suggested changes.'))+'</strong><p>'+html(translate('No changes were saved.','STMemoryBooks_Workshop_NoChanges'))+'</p></section>')+'</div>',
         rows.length?POPUP_TYPE.CONFIRM:POPUP_TYPE.TEXT,'',{wide:false,large:false,allowVerticalScrolling:true,
             okButton:tr('Apply','Apply selected changes'),cancelButton:tr('Close','Close'),
-            onClosing:({result})=>result!==POPUP_RESULT.AFFIRMATIVE||!rows.length||Boolean(approved)}));
+            onClosing:({result})=>{
+                if(result!==POPUP_RESULT.AFFIRMATIVE||!rows.length)return true;
+                if(!approved)return false;
+                try{
+                    const edits=[...popup.dlg.querySelectorAll('[data-health-edit-index]')].flatMap(field=>{
+                        const index=Number(field.dataset.healthEditIndex),change=approved.changes[index];
+                        return field.value===change?.after?[]:[{index,before:change?.after,content:field.value}];
+                    });
+                    approved={...approved,bodyEdits:validateSlothHealthBodyEdits(approved.changes,edits)};
+                    return true;
+                }catch(error){
+                    console.warn('Workshop health body edit could not be staged',error);
+                    toastr.warning(translate('Check the edited memory text and linked records. Nothing was saved.','STMemoryBooks_Workshop_EditInvalid'),'STMemoryBooks');
+                    return false;
+                }
+            }}));
     popup.dlg.classList.add('stmb-health-review-popup');
     const root=popup.dlg.querySelector('.stmb-health-review');
     const plan=root.querySelector('[data-health-review-plan]'),button=popup.dlg.querySelector('.popup-button-ok');
@@ -74,6 +92,9 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
         if(button)button.textContent=selected.size?countLabel('ApplyCount','Apply {{count}} changes',selected.size):tr('Apply','Apply selected changes');
     }
     function updatePlan(){
+        const previous=prepared?.changes??[];
+        const oldSections=[...plan.querySelectorAll('.stmb-workshop-full-entry')];
+        const wasOpen=!!plan.querySelector('.stmb-workshop-preview')?.open;
         approved=null;prepared=null;confirmed=false;
         if(!selected.size){plan.replaceChildren();enabled();return true;}
         try{
@@ -86,6 +107,17 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
                 changes.map(renderChange).join('')+'</details>'+
                 (moves?'<label class="checkbox_label stmb-workshop-confirm"><input type="checkbox" data-health-core-ack><span>'+
                     html(tr('CoreAck','I understand moved memories may not be recalled on every turn.'))+'</span></label>':'');
+            // Preserve the editor and local translation for any unchanged
+            // proposal when a different checkbox is changed.
+            const newSections=[...plan.querySelectorAll('.stmb-workshop-full-entry')];
+            changes.forEach((change,index)=>{
+                const prior=previous.findIndex(old=>old.uid===change.uid&&old.title===change.title&&old.before===change.before&&old.after===change.after&&old.disabled===change.disabled);
+                if(prior<0||!oldSections[prior])return;
+                const section=oldSections[prior],field=section.querySelector('[data-health-edit-index]');
+                if(field)field.dataset.healthEditIndex=String(index);
+                newSections[index].replaceWith(section);
+            });
+            if(wasOpen)plan.querySelector('.stmb-workshop-preview').open=true;
             if(!moves)approved=prepared;
             popup.stmbWorkshopTranslationMount?.(plan);
             const ack=plan.querySelector('[data-health-core-ack]');

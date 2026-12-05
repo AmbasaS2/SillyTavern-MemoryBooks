@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Translation is an explicit, read-only preview. Group related fields;
 // reuse exact source/locale pairs only inside the current Workshop operation.
+import {workshopEditableBlocks,makeWorkshopEditBaseline,planWorkshopReverseEdit,applyWorkshopReverseEdit,mountWorkshopInlineEditor} from './slothWorkshopEditor.js';
 const GROUP='[data-stmb-workshop-translation-group]';
 const FIELD='[data-stmb-workshop-translate]';
 const encoder=new TextEncoder();
@@ -101,31 +102,120 @@ export async function resolveSlothWorkshopTranslations(sources,{locale,cache,req
     return sources.map(source=>values.get(source));
 }
 
-export function createSlothWorkshopTranslationSession({labels,request,onError,onStart,onPreview,signal,locale='en',cache,verifyOrigin=()=>{}}){
+export function createSlothWorkshopTranslationSession({labels,request,reverseRequest,renderMarkdown,onError,onStart,onPreview,onReverseStart,signal,locale='en',cache,verifyOrigin=()=>{}}){
     const ownsCache=!cache;
     cache??=createSlothWorkshopTranslationCache();
-    const controller=new AbortController(),mounted=new WeakSet();
+    const controller=new AbortController(),mounted=new WeakSet(),groups=new Set();
+    let reverseBusy=false,applying=false;
     const abort=()=>controller.abort();
     if(signal?.aborted)abort();
     else signal?.addEventListener('abort',abort,{once:true});
 
+    const isSelected=group=>{
+        const row=group.closest?.('.stmb-retcon-card,.stmb-sloth-side-draft');
+        const checkbox=row?.querySelector('[data-retcon-select],.stmb-sloth-side-save');
+        return !checkbox||checkbox.checked;
+    };
+    const dirty=(onlyGroup=null,selectedOnly=true)=>[...groups].flatMap(state=>{
+        if(!state.group.isConnected||onlyGroup&&state.group!==onlyGroup||selectedOnly&&!isSelected(state.group))return [];
+        return state.fields.filter(field=>field.canEdit&&field.baseline&&field.translation&&
+            field.translation.value!==field.baseline.text).map(field=>({state,field}));
+    });
+    async function flush({group=null,selectedOnly=true}={}){
+        if(reverseBusy)throw new Error('Edited translation is already being applied.');
+        const changed=dirty(group,selectedOnly);
+        if(!changed.length)return;
+        controller.signal.throwIfAborted();verifyOrigin();
+        const plans=changed.map(({state,field})=>{
+            if(field.source.value!==field.baseline.source)throw new Error('The original draft changed during translation.');
+            return {state,field,edited:field.translation.value,plan:planWorkshopReverseEdit(field.baseline,field.translation.value,source=>isClearlyInWorkshopTarget(source,locale))};
+        });
+        const tasks=plans.flatMap(item=>item.plan.requests.map(({index,...task})=>task));
+        reverseBusy=true;
+        const locks=[];
+        for(const state of groups){
+            if(!state.group.isConnected)continue;
+            const previous=state.button.disabled;
+            state.button.disabled=true;locks.push(()=>{state.button.disabled=previous;});
+            const discard=state.discard;
+            if(discard){discard.disabled=true;locks.push(()=>{discard.disabled=false;});}
+            for(const field of state.fields.filter(field=>field.canEdit)){
+                if(field.editor){field.editor.setBusy(true);locks.push(()=>field.editor.setBusy(false));}
+                else{
+                    const original=field.source.readOnly,translated=field.translation?.readOnly;
+                    field.source.readOnly=true;if(field.translation)field.translation.readOnly=true;
+                    locks.push(()=>{field.source.readOnly=original;if(field.translation)field.translation.readOnly=translated;});
+                }
+            }
+        }
+        let finish;
+        try{
+            let replies=[];
+            if(tasks.length){
+                finish=onReverseStart?.()??onStart?.();
+                replies=await reverseRequest(tasks,controller.signal);
+            }
+            controller.signal.throwIfAborted();verifyOrigin();
+            if(!Array.isArray(replies)||replies.length!==tasks.length)throw new Error('Incomplete edited translation.');
+            let offset=0;
+            const staged=plans.map(item=>{
+                if(!item.state.group.isConnected||item.field.source.value!==item.plan.baseline.source||
+                    item.field.translation.value!==item.edited)throw new Error('The draft changed during edited translation.');
+                const count=item.plan.requests.length;
+                const result=replies.slice(offset,offset+count);
+                const baseline=applyWorkshopReverseEdit(item.plan,item.field.source.tagName==='INPUT'?
+                    result.map(value=>typeof value==='string'?value.replace(/[\r\n]+/gu,' '):value):result);
+                offset+=count;
+                return {...item,baseline};
+            });
+            // Update all local drafts only after every changed paragraph has
+            // succeeded. Saving the actual lorebooks remains the caller's job.
+            applying=true;
+            try{
+                for(const {state,field,baseline} of staged){
+                    field.source.value=baseline.source;
+                    field.baseline=baseline;
+                    baseline.originals.forEach((source,i)=>cache.set(locale,source,baseline.translations[i]));
+                    const EventClass=field.source.ownerDocument?.defaultView?.Event??globalThis.Event;
+                    field.source.dispatchEvent(new EventClass('input',{bubbles:true}));
+                    field.editor?.refresh();state.refreshDiscard?.();
+                }
+            }finally{applying=false;}
+        }finally{
+            finish?.();reverseBusy=false;
+            for(const unlock of locks)unlock();
+        }
+    }
+
     function mount(root){
-        const groups=[...(root?.matches?.(GROUP)?[root]:[]),...(root?.querySelectorAll(GROUP)||[])];
-        for(const group of groups){
+        for(const state of groups)if(!state.group.isConnected)groups.delete(state);
+        const matches=[...(root?.matches?.(GROUP)?[root]:[]),...(root?.querySelectorAll(GROUP)||[])];
+        for(const group of matches){
             if(mounted.has(group))continue;
             const sources=[...group.querySelectorAll(FIELD)].filter(source=>source.closest(GROUP)===group);
             if(!sources.length)continue;
             mounted.add(group);
             const doc=group.ownerDocument;
-            const fields=sources.map(source=>({
-                source,editable:source.tagName==='TEXTAREA'||source.tagName==='INPUT',
-                read:()=>source.tagName==='TEXTAREA'||source.tagName==='INPUT'?source.value:source.textContent,
-                translation:null,
-            }));
+            const fields=sources.map(source=>{
+                const editable=source.tagName==='TEXTAREA'||source.tagName==='INPUT';
+                const canEdit=!!reverseRequest&&editable&&source.hasAttribute?.('data-stmb-workshop-editable');
+                const markdown=!!renderMarkdown&&!editable&&(source.tagName==='PRE'||source.matches?.('.stmb-workshop-full-text'));
+                const raw=source.textContent;
+                if(markdown){
+                    source.classList.add('stmb-workshop-markdown');
+                    const detail=source.closest('details:not([open])');
+                    if(detail){
+                        const render=()=>{if(detail.open){renderMarkdown(source,raw);detail.removeEventListener('toggle',render);}};
+                        detail.addEventListener('toggle',render);
+                    }else renderMarkdown(source,raw);
+                }
+                return {source,editable,canEdit,markdown,read:()=>editable?source.value:markdown?raw:source.textContent,
+                    translation:null,baseline:null,editor:null};
+            });
             const button=doc.createElement('button');
             button.type='button';button.className='menu_button whitespacenowrap stmb-sloth-side-translate stmb-workshop-translate-button';
             const caption=group.querySelector(':scope > .checkbox_label,:scope > h3,:scope > h4,:scope > strong');
-            const header=group.querySelector(':scope > .stmb-workshop-item-header');
+            const header=group.querySelector(':scope > .stmb-workshop-item-header,:scope > .stmb-workshop-heading');
             const summary=group.tagName==='DETAILS'?group.querySelector(':scope > summary'):null;
             const toolbar=group.querySelector(':scope > .stmb-retcon-detail-body > [data-stmb-workshop-translation-toolbar]');
             if(toolbar)toolbar.append(button);
@@ -137,34 +227,81 @@ export function createSlothWorkshopTranslationSession({labels,request,onError,on
             else group.prepend(button);
 
             let showing=false,pending=false;
+            const state={group,button,fields};
+            groups.add(state);
+            let discard=null;
+            if(fields.some(field=>field.canEdit)){
+                discard=doc.createElement('button');discard.type='button';
+                discard.className='menu_button stmb-workshop-discard-edit';discard.hidden=true;
+                discard.textContent=labels.discard;
+                button.after(discard);
+                discard.addEventListener('click',()=>{
+                    if(reverseBusy)return;
+                    for(const {field} of dirty(group,false)){
+                        field.translation.value=field.baseline.text;field.editor?.refresh();
+                    }
+                    state.refreshDiscard();
+                });
+            }
+            state.discard=discard;
+            state.refreshDiscard=()=>{if(discard)discard.hidden=!showing||!dirty(group,false).length;};
+            for(const field of fields)if(field.canEdit&&field.source.tagName==='TEXTAREA'&&renderMarkdown){
+                field.editor=mountWorkshopInlineEditor(field,{labels,renderMarkdown,getShowing:()=>showing});
+            }
             const view=show=>{
                 showing=show;
                 for(const field of fields){
-                    field.source.hidden=show&&!!field.translation;
-                    if(field.translation)field.translation.hidden=!show;
+                    if(field.editor)field.editor.refresh();
+                    else{
+                        field.source.hidden=show&&!!field.translation;
+                        if(field.translation)field.translation.hidden=!show;
+                    }
                 }
                 button.textContent=show?labels.original:labels.translate;
                 button.setAttribute('aria-pressed',String(show));
+                state.refreshDiscard();
             };
             view(false);
-            for(const field of fields)if(field.editable)field.source.addEventListener('input',()=>view(false));
+            for(const field of fields)if(field.editable)field.source.addEventListener('input',()=>{
+                if(applying)return;
+                field.baseline=null;
+                // If an already-native-language field is edited in a
+                // translated group, don't discard edits to its other fields.
+                if(field.canEdit&&showing&&!field.translation){field.editor?.refresh();return;}
+                view(false);
+            });
             button.addEventListener('click',async()=>{
-                if(pending||controller.signal.aborted||!group.isConnected)return;
-                if(showing){view(false);return;}
+                if(pending||reverseBusy||controller.signal.aborted||!group.isConnected)return;
+                if(showing){
+                    try{await flush({group,selectedOnly:false});view(false);}
+                    catch(error){if(!controller.signal.aborted&&group.isConnected)onError?.(error,'reverse');}
+                    return;
+                }
                 const originals=fields.map(f=>f.read()??'');
                 if(!originals.some(s=>s.trim()))return;
                 pending=true;button.disabled=true;button.setAttribute('aria-busy','true');
                 try{
                     verifyOrigin();
-                    const values=await resolveSlothWorkshopTranslations(originals,{locale,cache,signal:controller.signal,
+                    // Editable drafts are translated as mapped paragraphs.
+                    // Read-only references keep the established whole-field
+                    // translation path and cache.
+                    const jobs=fields.map((field,i)=>field.canEdit&&field.baseline?.source===originals[i]?
+                        {cached:field.baseline,parts:[]}:
+                        {parts:field.canEdit?workshopEditableBlocks(originals[i]):[originals[i]]});
+                    const values=await resolveSlothWorkshopTranslations(jobs.flatMap(job=>job.parts),{locale,cache,signal:controller.signal,
                         request:async(...args)=>{
                             const finish=onStart?.();
                             try{return await request(...args);}finally{finish?.();}
                         }});
                     if(controller.signal.aborted||!group.isConnected||fields.some((f,i)=>!f.source.isConnected||f.read()!==originals[i]))return;
                     verifyOrigin();
+                    let offset=0;
                     for(let i=0;i<fields.length;i++){
-                        const field=fields[i],value=values[i];
+                        const field=fields[i],job=jobs[i];
+                        let translated=values.slice(offset,offset+job.parts.length);offset+=job.parts.length;
+                        if(field.canEdit&&field.source.tagName==='INPUT')translated=translated.map(value=>value.replace(/[\r\n]+/gu,' '));
+                        if(field.canEdit)field.baseline=job.cached??makeWorkshopEditBaseline(originals[i],translated);
+                        const value=field.canEdit?field.baseline.text:translated[0];
                         if(value===originals[i]){
                             if(field.translation){field.translation.remove();field.translation=null;}
                             continue;
@@ -173,19 +310,23 @@ export function createSlothWorkshopTranslationSession({labels,request,onError,on
                             const inline=!field.editable&&['SPAN','STRONG','H3','H4'].includes(field.source.tagName);
                             const node=doc.createElement(field.editable?(field.source.tagName==='INPUT'?'input':'textarea'):inline?'span':'pre');
                             node.className=(inline?'stmb-workshop-translated-inline':'text_pole')+' stmb-workshop-translated-text';
-                            if(field.editable){node.readOnly=true;node.rows=field.source.rows||4;}
+                            if(field.editable){node.readOnly=!field.canEdit;node.rows=field.source.rows||4;}
+                            if(field.editor)node.classList.add('stmb-workshop-edit-input');
+                            if(field.canEdit)node.addEventListener('input',state.refreshDiscard);
                             node.setAttribute('aria-label',labels.translate);
                             field.source.after(node);field.translation=node;
                         }
                         if(field.editable)field.translation.value=value;
+                        else if(field.markdown){field.translation.classList.add('stmb-workshop-markdown');renderMarkdown(field.translation,value);}
                         else field.translation.textContent=value;
                     }
                     view(true);
-                    if(fields.some(field=>field.translation))onPreview?.();
+                    if(fields.some(field=>field.translation))onPreview?.(fields.some(field=>field.canEdit&&field.translation));
                 }catch(error){if(!controller.signal.aborted&&group.isConnected)onError?.(error);}
                 finally{pending=false;button.disabled=false;button.setAttribute('aria-busy','false');}
             });
         }
     }
-    return {mount,dispose(){abort();if(ownsCache)cache.clear();signal?.removeEventListener('abort',abort);}};
+    return {mount,flush,hasDirty:()=>dirty().length>0,get reverseBusy(){return reverseBusy;},abort,
+        dispose(){abort();groups.clear();if(ownsCache)cache.clear();signal?.removeEventListener('abort',abort);}};
 }

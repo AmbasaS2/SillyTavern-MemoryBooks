@@ -37,7 +37,7 @@ import { parseReviewedSegments, fingerprintSlothChat, fingerprintSlothReviewedRa
     listSlothUntrackedScenes, findSlothLegacyEvidence,
     getSlothHideRanges, normalizeSlothVisibleTail, slothSourceRanges, stageNexusRecallSettings, getNexusRecallModes, slothDisplayAnchorTitle } from './nexusCollectionPolicy.js';
 import { composeWholeSlothCollection, composeSlothScene,
-    suggestSlothSceneMerges, composeSlothMergedScene, suggestSlothSceneSplit, suggestSlothSplitCandidates, compressSlothScene, suggestSlothNexusHealthReview, translateSlothSideDraft, translateSlothWorkshopDrafts, suggestSlothRetcon } from './nexusCollectionAI.js';
+    suggestSlothSceneMerges, composeSlothMergedScene, suggestSlothSceneSplit, suggestSlothSplitCandidates, compressSlothScene, suggestSlothNexusHealthReview, translateSlothSideDraft, translateSlothWorkshopDrafts, translateSlothWorkshopEdits, suggestSlothRetcon } from './nexusCollectionAI.js';
 import { workshopSceneBatches, workshopRecallMode, workshopRecallRows, stageWorkshopBulkSceneRecall, stageWorkshopRecallEntries, workshopHistoryKey, makeWorkshopRecord, readWorkshopHistory, appendWorkshopHistory, inspectWorkshopRecord } from './slothWorkshopMaintenance.js';
 import { getCompressibleScene, SLOTH_COMPRESSION_AMOUNTS, stageSlothSceneCompression } from './nexusSceneCompression.js';
 import { commitSlothBooks, commitVerifiedWorldInfoBooks, commitPreparedSlothBooks } from './nexusCollectionCommit.js';
@@ -67,7 +67,7 @@ import { getActiveSlothSummaryPreset } from './slothSummaryPrompts.js';
 import { formatSlothException } from './sloth-notifications.js';
 import { inspectSlothNexusHealth, SLOTH_HEALTH_ROLES } from './slothNexusHealth.js';
 import { createSlothHealthTranslationSession, createSlothHealthMarkdownRenderer } from './slothHealthReader.js';
-import { buildSlothHealthCatalog, stageSlothHealthReviewBatch } from './slothNexusHealthReview.js';
+import { buildSlothHealthCatalog, stageSlothHealthReviewBatch, applySlothHealthBodyEdits } from './slothNexusHealthReview.js';
 import { showSlothHealthReviewFindings, healthReviewLabel } from './slothNexusHealthReviewDialog.js';
 import { createSlothCollectionRun, addSlothRequestMetric, recordSlothCollectionRun } from './slothCollectionStats.js';
 import { planSlothTracker, makeSlothTrackerCheckpoint, trackerPrefixFingerprint,validSlothTrackerPending,makeSlothTrackerPending,stageSlothTrackerReceipt,reconcileSlothTrackerReceipt } from './slothTrackerPolicy.js';
@@ -1166,7 +1166,7 @@ async function reviewSlothSideDrafts(drafts, signal, {npcWorkshop=false,source=[
         (inline?'</div>':'')+
         (npcWorkshop&&draft.target?'<details><summary>'+html(t('Before','STMemoryBooks_Regeneration_Before'))+'</summary><pre data-stmb-workshop-translate>'+html(draft.target.content)+'</pre></details>':'') +
         (npcWorkshop&&draft.evidence?.length?'<details><summary>'+html(t('Source evidence','STMemoryBooks_SlothNpcWorkshopEvidence'))+'</summary><ul>'+draft.evidence.map(item=>'<li><span data-stmb-workshop-translate>'+html((source.find(row=>row.id===item.id)?.name||'')+' / '+item.quote)+'</span></li>').join('')+'</ul></details>':'') +
-        '<textarea '+(npcWorkshop?'data-stmb-workshop-translate ':'')+'class="text_pole stmb-sloth-side-review" rows="6" aria-label="' + html(draft.label||sidePromptName(preset)) + '"></textarea>' +
+        '<textarea '+(npcWorkshop?'data-stmb-workshop-translate data-stmb-workshop-editable ':'')+'class="text_pole stmb-sloth-side-review" rows="6" aria-label="' + html(draft.label||sidePromptName(preset)) + '"></textarea>' +
         (inline?'<div class="stmb-side-draft-toolbar"></div>':'')+
         (preset.recall === 'keyword' ? '<label class="stmb-sloth-edit">' +
             html(t('Recall keywords (comma-separated)', 'STMemoryBooks_SlothSideKeywordInput')) +
@@ -1563,8 +1563,8 @@ function startSlothTranslationNotice(){
     return startSlothProgressNotice(t('Translating…','STMemoryBooks_SlothTranslationInProgress'));
 }
 
-// The confirmed input popup has already closed. Release only its settings
-// owner, then keep a single operation-local toast/status for this AI stage.
+// The confirmed input popup has already closed. Leave the optional Workshop
+// menu available, with a single operation-local toast/status for this stage.
 // Never open a waiting modal; the caller presents the existing result review.
 async function runWorkshopModelTask({ref,kind,signal,onBackground,verifyOrigin=()=>{}},task,phase='analyze'){
     signal?.throwIfAborted();verifyOrigin();
@@ -1583,8 +1583,10 @@ async function runWorkshopModelTask({ref,kind,signal,onBackground,verifyOrigin=(
         setSlothCollectionProgress(key,'');
     }
 }
-function showSlothTranslationPreviewNotice(){
-    toastr.info(t('The translation is for review only. The original text is used when saving.',
+function showSlothTranslationPreviewNotice(editable=false){
+    toastr.info(editable?t('You can edit this translation. Changed paragraphs are translated back when saving.',
+        'STMemoryBooks_Workshop_EditTranslationNotice'):
+        t('The translation is for review only. The original text is used when saving.',
         'STMemoryBooks_SlothTranslationPreviewNotice'),'STMemoryBooks');
 }
 
@@ -1593,32 +1595,65 @@ function showSlothTranslationPreviewNotice(){
 async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin=()=>{},signal,translationCache}={}){
     const key=getStmbChatKey(ref);
     const verify=()=>{if(getStmbChatKey()!==key)throw slothWriteConflict();verifyOrigin();};
-    const locale=getCurrentLocale();
+    const locale=getCurrentLocale(),workshop=!!popup.dlg.querySelector('.stmb-workshop-dialog');
+    const translationProfile=()=>{
+        verify();
+        const settings=extension_settings.STMemoryBooks;
+        const choice=resolveSlothProfileChoice(settings,getSlothProfileChoice(settings,getSceneMarkers()));
+        const collection=choice.stConnectionProfileId?{stConnectionProfileId:choice.stConnectionProfileId}:settings.profiles?.[choice.profileIndex];
+        const profile=resolveSlothTranslationProfile(settings,collection);
+        if(!profile)throw new Error(t('Missing connection profile','STMemoryBooks_MissingConnectionProfile'));
+        return {profile,settings};
+    };
+    const translationError=(error,phase)=>{
+        console.warn('🦥 STMemoryBooks','Workshop translation failed',error);
+        const tooLarge=['STMB_SLOTH_INPUT_BUDGET','STMB_SLOTH_TRANSLATION_OUTPUT_BUDGET','PROVIDER_TRUNCATION','PROVIDER_TRUNCATION_FLAG'].includes(error?.code);
+        const invalid=['STMB_SLOTH_TRANSLATION_INVALID','STMB_SLOTH_MALFORMED_JSON'].includes(error?.code);
+        const message=error?.code==='STMB_SLOTH_TRANSLATION_AMBIGUOUS_EDIT'?
+            t('Identical translated paragraphs cannot be matched safely. Please edit the original for this change.','STMemoryBooks_Workshop_AmbiguousEdit'):
+            phase==='reverse'?t('Could not translate the edits back. Nothing was saved; your edits remain open.','STMemoryBooks_Workshop_ReverseFailed'):
+            tooLarge?t('The translation exceeds the selected model or response limit. Choose a larger-context translation AI or increase Max Response Length.','STMemoryBooks_SlothDraftTranslationTooLarge'):
+            invalid?t('The translation response is incomplete or invalid. The original text is unchanged.','STMemoryBooks_SlothDraftTranslationInvalid'):
+            t('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed');
+        toastr.warning(message,'STMemoryBooks');
+    };
+    const renderMarkdown=workshop?createSlothHealthMarkdownRenderer(showdown.Converter,(value,options)=>DOMPurify.sanitize(value,{
+        ...options,ALLOW_DATA_ATTR:false,ALLOW_ARIA_ATTR:false,FORBID_ATTR:[...options.FORBID_ATTR,'id','class','name'],
+        FORBID_TAGS:[...options.FORBID_TAGS,'img','video','audio','source','picture','svg','math'],
+    })):undefined;
     const session=createSlothWorkshopTranslationSession({
-        signal,locale,cache:translationCache,verifyOrigin:verify,
+        signal,locale,cache:translationCache,verifyOrigin:verify,renderMarkdown,
         onStart:startSlothTranslationNotice,onPreview:showSlothTranslationPreviewNotice,
+        onReverseStart:()=>startSlothProgressNotice(t('Translating edited paragraphs back…','STMemoryBooks_Workshop_ReverseProgress')),
         labels:{translate:t('View translation','STMemoryBooks_SlothHealthViewTranslation'),
-            original:t('View original','STMemoryBooks_SlothHealthViewOriginal')},
-        request:(sources,requestSignal,onTranslated)=>{
-            verify();
-            const settings=extension_settings.STMemoryBooks;
-            const choice=resolveSlothProfileChoice(settings,getSlothProfileChoice(settings,getSceneMarkers()));
-            const collection=choice.stConnectionProfileId?{stConnectionProfileId:choice.stConnectionProfileId}:settings.profiles?.[choice.profileIndex];
-            const profile=resolveSlothTranslationProfile(settings,collection);
-            if(!profile)throw new Error(t('Missing connection profile','STMemoryBooks_MissingConnectionProfile'));
-            return translateSlothWorkshopDrafts({sources,locale,profile,settings,signal:requestSignal,verifyOrigin:verify,onTranslated});
-        },
-        onError(error){console.warn('🦥 STMemoryBooks','Workshop preview translation failed',error);
-            const tooLarge=['STMB_SLOTH_INPUT_BUDGET','STMB_SLOTH_TRANSLATION_OUTPUT_BUDGET','PROVIDER_TRUNCATION','PROVIDER_TRUNCATION_FLAG'].includes(error?.code);
-            const invalid=['STMB_SLOTH_TRANSLATION_INVALID','STMB_SLOTH_MALFORMED_JSON'].includes(error?.code);
-            const message=tooLarge?t('The translation exceeds the selected model or response limit. Choose a larger-context translation AI or increase Max Response Length.','STMemoryBooks_SlothDraftTranslationTooLarge'):
-                invalid?t('The translation response is incomplete or invalid. The original text is unchanged.','STMemoryBooks_SlothDraftTranslationInvalid'):
-                t('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed');
-            toastr.warning(message,'STMemoryBooks');},
+            original:t('View original','STMemoryBooks_SlothHealthViewOriginal'),
+            edit:t('Edit','STMemoryBooks_Edit'),done:t('Done editing','STMemoryBooks_Workshop_EditDone'),
+            discard:t('Discard translation edits','STMemoryBooks_Workshop_DiscardTranslationEdits')},
+        request:(sources,requestSignal,onTranslated)=>translateSlothWorkshopDrafts({
+            sources,locale,...translationProfile(),signal:requestSignal,verifyOrigin:verify,onTranslated}),
+        reverseRequest:workshop?(tasks,requestSignal)=>translateSlothWorkshopEdits({
+            tasks,...translationProfile(),signal:requestSignal,verifyOrigin:verify}):undefined,
+        onError:translationError,
     });
+    const originalClose=popup.onClosing;
+    if(workshop)popup.onClosing=async self=>{
+        if(self.result===POPUP_RESULT.AFFIRMATIVE&&session.hasDirty()){
+            if(session.reverseBusy)return false;
+            const ok=popup.dlg.querySelector('.popup-button-ok'),wasDisabled=ok?.disabled;
+            if(ok)ok.disabled=true;
+            try{
+                await session.flush();
+                if(self.result!==POPUP_RESULT.AFFIRMATIVE||!popup.dlg.open||popup.dlg.hasAttribute('closing'))return false;
+            }catch(error){
+                if(popup.dlg.open&&!popup.dlg.hasAttribute('closing')&&!signal?.aborted)translationError(error,'reverse');
+                return false;
+            }finally{if(ok)ok.disabled=!!wasDisabled;}
+        }else if(self.result!==POPUP_RESULT.AFFIRMATIVE&&session.reverseBusy)session.abort();
+        return originalClose?await originalClose.call(popup,self):true;
+    };
     popup.stmbWorkshopTranslationMount=session.mount;
     try{session.mount(popup.dlg);return await showCollectionPopup(popup,signal);}
-    finally{delete popup.stmbWorkshopTranslationMount;session.dispose();}
+    finally{popup.onClosing=originalClose;delete popup.stmbWorkshopTranslationMount;session.dispose();}
 }
 
 async function loadServerWorld(name, signal) {
@@ -2464,12 +2499,13 @@ export async function runSlothRetcon(options={}){
             html(change.entry.title)+'</span><small>'+html(change.entry.book)+'</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>'+
             '<div class="stmb-retcon-detail-body"><div data-stmb-workshop-translation-toolbar></div>'+
             (change.title!==change.entry.title?'<p class="stmb-retcon-title-change" data-stmb-workshop-translate>'+html(change.entry.title+' → '+change.title)+'</p>':'')+
-            '<span class="stmb-workshop-muted">'+html(healthReviewLabel('Reason','Details'))+'</span><p class="stmb-workshop-reason" data-stmb-workshop-translate>'+html(change.reason)+'</p><div class="stmb-sloth-comparison has-before">'+
-            '<div><strong>'+html(t('Before','STMemoryBooks_Regeneration_Before'))+'</strong><pre data-stmb-workshop-translate>'+html(change.entry.content)+'</pre></div>'+
-            '<div><strong>'+html(t('After','STMemoryBooks_Regeneration_After'))+'</strong><pre data-stmb-workshop-translate>'+html(change.after)+'</pre></div></div></div></details></section>').join('');
+            '<span class="stmb-workshop-muted">'+html(healthReviewLabel('Reason','Details'))+'</span><p class="stmb-workshop-reason" data-stmb-workshop-translate>'+html(change.reason)+'</p>'+
+            workshopBefore(t('Before','STMemoryBooks_Regeneration_Before'),change.entry.content)+
+            '<section class="stmb-workshop-after"><h4>'+html(workshopDraftLabel())+'</h4><textarea data-stmb-workshop-translate data-stmb-workshop-editable data-retcon-edit="'+i+'" class="text_pole" rows="10">'+html(change.after)+'</textarea></section></div></details></section>').join('');
         const countLabel=count=>tr('Proposed','{{count}} proposed changes').replace('{{count}}',String(count));
         const applyLabel=count=>tr('ApplySelected','Revise {{count}} selected memories').replace('{{count}}',String(count));
-        const review=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-long-review stmb-retcon-review"><h3>'+html(title)+'</h3><p>'+
+        let staged=null;
+        const review=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-long-review stmb-retcon-review">'+workshopHeader(title,'pen-to-square')+'<p>'+
             html(tr('Review','Review the suggestions and select the memories to change.'))+'</p>'+
             '<div class="stmb-retcon-selection"><strong>'+html(countLabel(changes.length))+'</strong><label class="checkbox_label"><input type="checkbox" data-retcon-all checked>'+html(t('Select All','STMemoryBooks_SelectAll'))+'</label></div>'+
             '<small class="stmb-workshop-note">'+html(tr('Reviewed','Memories reviewed:'))+' '+catalog.entries.length+'</small>'+
@@ -2477,7 +2513,31 @@ export async function runSlothRetcon(options={}){
             '<p class="stmb-workshop-note" data-retcon-linked hidden>'+html(tr('Selection','The selected changes conflict or are invalid. Review the linked records together.'))+'</p>'+
             '<div class="stmb-retcon-list">'+rows+'</div>'+excluded+'</div>',
             POPUP_TYPE.CONFIRM,'',{wide:true,large:true,allowVerticalScrolling:true,okButton:applyLabel(changes.length),cancelButton:t('Cancel','STMemoryBooks_Cancel'),
-                onClosing:({result})=>result!==POPUP_RESULT.AFFIRMATIVE||canApply()}));
+                onClosing:({result})=>{
+                    if(result!==POPUP_RESULT.AFFIRMATIVE)return true;
+                    if(!canApply())return false;
+                    try{
+                        const ids=selected();
+                        const edited=changes.map((change,i)=>({...change,after:review.dlg.querySelector('[data-retcon-edit="'+i+'"]').value}));
+                        for(const [a,b] of catalog.pairs){
+                            if(!ids.includes(a)||!ids.includes(b))continue;
+                            const left=edited.find(change=>change.id===a),right=edited.find(change=>change.id===b);
+                            if(!left||!right||left.after===right.after)continue;
+                            const oldLeft=byId.get(a),oldRight=byId.get(b);
+                            if(oldLeft.after!==oldRight.after)throw new Error('Conflicting linked revisions.');
+                            if(left.after===oldLeft.after)left.after=right.after;
+                            else if(right.after===oldRight.after)right.after=left.after;
+                            else throw new Error('Conflicting linked revisions.');
+                        }
+                        if(edited.some(change=>ids.includes(change.id)&&!change.after.trim()))throw new Error('Empty memory.');
+                        staged=stageSlothRetcon(states,catalog,edited,ids);
+                        return true;
+                    }catch(error){
+                        console.warn('Workshop draft edit could not be staged',error);
+                        toastr.warning(t('Check the edited memory text and linked records. Nothing was saved.','STMemoryBooks_Workshop_EditInvalid'),'STMemoryBooks');
+                        return false;
+                    }
+                }}));
         const checks=[...review.dlg.querySelectorAll('[data-retcon-select]')];
         const all=review.dlg.querySelector('[data-retcon-all]');
         const partial=review.dlg.querySelector('[data-retcon-partial]');
@@ -2507,9 +2567,7 @@ export async function runSlothRetcon(options={}){
         refreshSelection();
         if(await showWorkshopPopup(review,{ref,verifyOrigin,signal})!==POPUP_RESULT.AFFIRMATIVE||!canApply())return {saved:false};
         const selectedIds=selected();
-        let staged;
-        try{staged=stageSlothRetcon(states,catalog,changes,selectedIds);}
-        catch(error){throw new Error(tr('Selection','The selected changes conflict or are invalid. Review the linked records together.'),{cause:error});}
+        if(!staged)return {saved:false};
         await verifySnapshots(states);
         if((await commitSlothRetconWithUndo(states,staged,storyKey,ref,commit,verifyOrigin))?.success===false)return {saved:false,reason:'save-cancelled'};
         toastr.success(t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks'),'STMemoryBooks');
@@ -2684,6 +2742,7 @@ export async function runSlothNexusHealthReview({profileIndex,stConnectionProfil
         const visible=changes=>changes.map(({uid,...change})=>({...change,...(change.before!==null?{uid}:{})}));
         if(stringify(visible(actual.changes))!==stringify(visible(approved.changes)))
             throw new Error(tr('Stale','Nexus changed during the review. Nothing was saved.'));
+        if(approved.bodyEdits?.length)applySlothHealthBodyEdits(actual,approved.bodyEdits);
         verifyOrigin();
         if((await commitWorkshopBooks(ref,roles,'cleanup',[{name:roles.nexus,original,staged:actual.staged}],{verifyOrigin,onSaveStart}))?.success===false)return {saved:false,reason:'save-cancelled'};
         try{await Promise.resolve(reloadEditor(roles.nexus));}
@@ -3403,20 +3462,23 @@ export async function runSlothSceneCompression({ profileIndex, stConnectionProfi
             if (!['STMB_SLOTH_COMPRESSION_FORMAT','STMB_SLOTH_COMPRESSION_VOICE','STMB_SLOTH_MALFORMED_JSON'].includes(cause.code)) throw cause;
             throw new Error(t('The draft did not meet the selected compression conditions. Try another length.','STMemoryBooks_SlothCompressInvalid'),{cause});
         }
-        const compare = (label,text) => `<div><p>${html(label)}</p><pre data-stmb-workshop-translate>${html(text)}</pre></div>`;
         const originalParts=getCompressibleScene(entry);
         const kept = Math.round((next.content.length-originalParts.before.length-originalParts.after.length) * 100 / originalParts.scene.length);
         const amountLabel = t('Target {{target}}% · Draft {{actual}}%', 'STMemoryBooks_SlothCompressActual')
             .replace('{{target}}',amount).replace('{{actual}}',kept);
         const generatedBody=next.content.slice(originalParts.before.length,next.content.length-originalParts.after.length);
         let editField, editError, accepted=next;
-        const review = new Popup(DOMPurify.sanitize(`<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-long-review" data-stmb-workshop-translation-group><h3>${title}</h3><strong data-stmb-workshop-translate>${html(entry.comment)}</strong>
-            <small>${html(amountLabel)}</small>
-            <div class="stmb-sloth-comparison has-before">${compare(t('Before','STMemoryBooks_Regeneration_Before'),entry.content)}
-            ${compare(t('After','STMemoryBooks_Regeneration_After'),next.content)}</div>
-            <details class="stmb-sloth-detail"><summary>${html(t('Edit','STMemoryBooks_Edit'))}</summary>
-            <textarea data-stmb-workshop-translate class="text_pole" data-stmb-compression-edit rows="5" aria-label="Scene">${html(generatedBody)}</textarea>
-            <small data-stmb-compression-error role="alert" hidden></small></details></div>`), POPUP_TYPE.CONFIRM, '',
+        const reviewMarkup='<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-long-review" data-stmb-workshop-translation-group>'+
+            workshopHeader(t('Shorten an event','STMemoryBooks_SlothCompress'),'compress')+
+            '<p class="stmb-workshop-record-title" data-stmb-workshop-translate>'+html(entry.comment)+'</p>'+
+            '<p class="stmb-workshop-entry-meta">'+html(amountLabel)+'</p>'+
+            workshopBefore(t('Before','STMemoryBooks_Regeneration_Before'),entry.content)+
+            '<section class="stmb-workshop-after"><h4>'+html(workshopDraftLabel())+'</h4>'+
+            '<pre class="stmb-workshop-fixed-text" data-stmb-workshop-translate>'+html(originalParts.before)+'</pre>'+
+            '<textarea data-stmb-workshop-translate data-stmb-workshop-editable class="text_pole" data-stmb-compression-edit rows="10" aria-label="Scene">'+html(generatedBody)+'</textarea>'+
+            '<pre class="stmb-workshop-fixed-text" data-stmb-workshop-translate>'+html(originalParts.after)+'</pre>'+
+            '<small data-stmb-compression-error role="alert" hidden></small></section></div>';
+        const review = new Popup(DOMPurify.sanitize(reviewMarkup), POPUP_TYPE.CONFIRM, '',
             {wide:true,allowVerticalScrolling:true,okButton:t('Save','STMemoryBooks_Save'),cancelButton:t('Cancel','STMemoryBooks_Cancel'),
                 onClosing:({result})=>{
                     if(result!==POPUP_RESULT.AFFIRMATIVE)return true;
@@ -3454,6 +3516,12 @@ function workshopDialog(body,ok,options={}){
 }
 function workshopDetails(text){
     return '<details class="stmb-workshop-more"><summary>'+html(t('Details','STMemoryBooks_SlothRetconDetails'))+'</summary><p>'+html(text)+'</p></details>';
+}
+function workshopBefore(label,content,translateLabel=false){
+    return '<details class="stmb-workshop-before"><summary><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> '+(translateLabel?'<span data-stmb-workshop-translate>'+html(label)+'</span>':html(label))+'</summary><pre data-stmb-workshop-translate>'+html(content)+'</pre></details>';
+}
+function workshopDraftLabel(){
+    return t('Revised memory','STMemoryBooks_Workshop_RevisedMemory');
 }
 function workshopScopeText(eligible,total,batches){
     return workshopText('Scope','Eligible: {{eligible}} / {{total}} Scenes · {{batches}} analysis requests')
@@ -3517,13 +3585,23 @@ async function runWorkshopScan(plan,options,scan){
     });
 }
 function scanReport(plan,failed,total){
-    const failedIds=new Set(failed.flat()),text=workshopText('ScanResult','Scope: {{count}} eligible of {{total}} Scenes · {{failed}} failed requests · {{excluded}} excluded Scenes')
-        .replace('{{count}}',plan.count).replace('{{total}}',total).replace('{{failed}}',failed.length).replace('{{excluded}}',Math.max(0,total-plan.count));
-    return '<p>'+html(text)+'</p>'+workshopExcerptNotice(plan)+(failedIds.size?'<p class="stmb-sloth-warning">'+html(workshopText('ScanPartial','Some requests failed; this is not a complete analysis. Try manual selection for those records.'))+'</p>':'');
+    const failedIds=new Set(failed.flat());
+    const metric=(label,value)=>'<div><small>'+html(label)+'</small><strong>'+html(value)+'</strong></div>';
+    return '<div class="stmb-workshop-metrics stmb-workshop-scan-metrics">'+
+        metric(workshopText('Analyzed','Analyzed'),(plan.count-failedIds.size)+' / '+total)+
+        metric(workshopText('Excluded','Excluded'),String(Math.max(0,total-plan.count)))+
+        metric(workshopText('Failed','Failed'),String(failed.length))+'</div>'+workshopExcerptNotice(plan)+
+        (failedIds.size?'<p class="stmb-sloth-warning">'+html(workshopText('ScanPartial','Some requests failed; this is not a complete analysis. Try manual selection for those records.'))+'</p>':'');
 }
 async function showWorkshopEmpty(title,report,options){
-    const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-workshop-compact"><h3>'+html(title)+'</h3>'+report+
-        '<p>'+html(workshopText('NoCandidates','No sufficiently supported candidates were found in the analyzed records. Nothing was saved.'))+'</p></div>',POPUP_TYPE.TEXT,'',{allowVerticalScrolling:true}));
+    const merge=options.kind==='merge';
+    const heading=merge?t('Merge Scenes','STMemoryBooks_SlothMergeButton'):t('Split a Scene','STMemoryBooks_SlothSplitButton');
+    const icon=merge?'code-merge':'code-branch';
+    const label=merge?workshopText('NoMerge','No merge candidates'):workshopText('NoSplit','No split candidates');
+    const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-workshop-compact">'+workshopHeader(heading,icon)+
+        '<section class="stmb-workshop-empty-result"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><strong>'+html(label)+'</strong><p>'+
+        html(workshopText('NoCandidates','No sufficiently supported candidates were found in the analyzed records. Nothing was saved.'))+'</p></section>'+report+
+        '</div>',POPUP_TYPE.TEXT,'',{allowVerticalScrolling:true,okButton:t('Close','STMemoryBooks_Close')}));
     await showCollectionPopup(popup,options.signal);
 }
 /** Select a suggested causal pair without changing any World Info or chat state. */
@@ -3546,16 +3624,17 @@ async function chooseSlothMergeCandidate(candidates,translationOptions,report=''
 /** Human correction of AI's proposed combined prose, before any save or backup. */
 async function reviewSlothMergeDraft(candidate,draft,translationOptions) {
     let edited={...draft};
-    const body='<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-long-review" data-stmb-workshop-translation-group><h3>'+
-        html(t('Review combined Scene text','STMemoryBooks_SlothMergeDraft'))+
-        '</h3><p data-stmb-workshop-translate>'+html(candidate.reason)+'</p><p>'+
+    const body='<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-long-review" data-stmb-workshop-translation-group>'+
+        workshopHeader(t('Review combined Scene text','STMemoryBooks_SlothMergeDraft'),'code-merge')+
+        '<p data-stmb-workshop-translate>'+html(candidate.reason)+'</p><p>'+
         html(t('Check the actual causal connection, individual voices, knowledge boundaries and completed ending. You can edit the title or prose. The original records are not deleted.',
             'STMemoryBooks_SlothMergeDraftHelp'))+'</p>'+
-        '<label><strong>'+html(t('Scene title','STMemoryBooks_SlothMergeTitle'))+'</strong>'+
-        '<input data-stmb-workshop-translate class="text_pole" id="stmb-sloth-merge-title" value="'+html(draft.title)+'" /></label>'+
-        '<label><strong>'+html(t('Combined Scene','STMemoryBooks_SlothMergeContent'))+'</strong>'+
-        '<textarea data-stmb-workshop-translate class="text_pole" id="stmb-sloth-merge-content" rows="14">'+
-        html(draft.content)+'</textarea></label></div>';
+        (candidate.plan?.sourceEntries??[]).map(entry=>workshopBefore(entry.comment,entry.content,true)).join('')+
+        '<section class="stmb-workshop-after"><label><strong>'+html(t('Scene title','STMemoryBooks_SlothMergeTitle'))+'</strong>'+
+        '<input data-stmb-workshop-translate data-stmb-workshop-editable class="text_pole" id="stmb-sloth-merge-title" value="'+html(draft.title)+'" /></label>'+
+        '<h4>'+html(t('Combined Scene','STMemoryBooks_SlothMergeContent'))+'</h4>'+
+        '<textarea data-stmb-workshop-translate data-stmb-workshop-editable class="text_pole" id="stmb-sloth-merge-content" rows="12">'+
+        html(draft.content)+'</textarea></section></div>';
     const popup=new Popup(DOMPurify.sanitize(body),POPUP_TYPE.CONFIRM,'',{
         wide:true,large:true,allowVerticalScrolling:true,
         okButton:t('Review merge draft','STMemoryBooks_SlothMergeReviewDraft'),
@@ -3807,14 +3886,13 @@ export async function runNexusSceneSplit({profileIndex, stConnectionProfileId,si
             '<div class="stmb-sloth-plan-item" data-stmb-workshop-translation-group><span data-stmb-workshop-translate>'+
             html(String(i+1)+'. '+part.title)+'</span><p data-stmb-workshop-translate>'+
             html(part.reason)+'</p><p data-stmb-workshop-translate>'+html(part.result)+'</p>'+
-            '<input data-stmb-workshop-translate class="text_pole stmb-sloth-split-title" data-index="'+i+
+            '<input data-stmb-workshop-translate data-stmb-workshop-editable class="text_pole stmb-sloth-split-title" data-index="'+i+
             '" value="'+html(part.title)+'" aria-label="Scene title" />'+
             '<input class="text_pole stmb-sloth-split-ranges" data-index="'+i+
             '" value="'+html(readableSegments(part.segments))+'" aria-label="Source ranges" />'+
             '</div>').join('');
-        const planBody='<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-long-review"><h3>'+
-            html(t('Review independent Scene events','STMemoryBooks_SlothSplitPlanTitle'))+
-            '</h3><p>'+html(t('Check the independent causes, endings and exact message ranges. Replacement Scenes keep their original place in completion order and receive new numbers. Shared message ranges are allowed. Preserve the original source range; do not add unrelated message IDs.',
+        const planBody='<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-long-review">'+
+            workshopHeader(t('Review independent Scene events','STMemoryBooks_SlothSplitPlanTitle'),'code-branch')+'<p>'+html(t('Check the independent causes, endings and exact message ranges. Replacement Scenes keep their original place in completion order and receive new numbers. Shared message ranges are allowed. Preserve the original source range; do not add unrelated message IDs.',
                 'STMemoryBooks_SlothSplitPlanHelp'))+'</p>'+
             '<details class="stmb-sloth-detail" data-stmb-workshop-translation-group><summary><span data-stmb-workshop-translate>'+html(sourcePlan.sourceTitle)+
             '</span> · UID '+html(sourcePlan.sourceUid)+'</summary><pre data-stmb-workshop-translate>'+
@@ -3861,16 +3939,16 @@ export async function runNexusSceneSplit({profileIndex, stConnectionProfileId,si
             }
             return results;
         },'draft');
-        const draftBody='<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-long-review"><h3>'+
-            html(t('Review split Scene prose','STMemoryBooks_SlothSplitDraftTitle'))+
-            '</h3><p>'+html(t('Edit each new Scene if needed. Preserve actor-specific voice, actual dialogue and a completed Result. Nothing is saved at this step.',
+        const draftBody='<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-long-review">'+
+            workshopHeader(t('Review split Scene prose','STMemoryBooks_SlothSplitDraftTitle'),'code-branch')+'<p>'+html(t('Edit each new Scene if needed. Preserve actor-specific voice, actual dialogue and a completed Result. Nothing is saved at this step.',
                 'STMemoryBooks_SlothSplitDraftHelp'))+'</p>'+
+            '<details class="stmb-workshop-before" data-stmb-workshop-translation-group><summary>'+html(sourcePlan.sourceTitle)+'</summary><pre data-stmb-workshop-translate>'+html(sourcePlan.sourceContent)+'</pre></details>'+
             drafts.map((item,i)=>
-                '<div class="stmb-sloth-plan-item" data-stmb-workshop-translation-group><strong>'+html(item.title)+
+                '<div class="stmb-sloth-plan-item stmb-workshop-after" data-stmb-workshop-translation-group><strong>'+html(item.title)+
                 ' · '+html(readableSegments(item.segments))+'</strong>'+
-                '<input data-stmb-workshop-translate class="text_pole stmb-sloth-split-draft-title" data-index="'+i+
+                '<input data-stmb-workshop-translate data-stmb-workshop-editable class="text_pole stmb-sloth-split-draft-title" data-index="'+i+
                 '" value="'+html(item.title)+'" aria-label="Scene title" />'+
-                '<textarea data-stmb-workshop-translate class="text_pole stmb-sloth-split-draft-content" rows="13" data-index="'+i+
+                '<h4>'+html(workshopDraftLabel())+'</h4><textarea data-stmb-workshop-translate data-stmb-workshop-editable class="text_pole stmb-sloth-split-draft-content" rows="13" data-index="'+i+
                 '" aria-label="Completed Scene">'+html(item.content)+'</textarea></div>').join('')+
             '</div>';
         const draftPopup=new Popup(DOMPurify.sanitize(draftBody),POPUP_TYPE.CONFIRM,'',{

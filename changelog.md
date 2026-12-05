@@ -7,6 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.5.0-ambasa.75 — unified Workshop review and editable translations
+- Keep the Workshop menu optional during model work; never force it closed.
+- Standardize revised-memory cards, collapsed originals, Markdown previews and inline editors. Simplify merge/split outcome statistics.
+- Reverse-translate only edited paragraphs or titles on explicit approval or original-view switching, with unchanged original paragraphs retained exactly. Failed reverse translation keeps local edits without saving.
+- Preserve existing source, identity, archive, save, undo and collection behavior.
+
 ## v9.5.0-ambasa.73 — bounded Workshop discovery
 - Replace repeated all-pairs merge scans with one full or excerpt inventory per source chat. Keep distant Scenes in the same analysis; never merge across origins.
 - Keep full split text for one or two calls; otherwise use bounded excerpts. Discovery uses at most three calls; oversized scopes require manual selection. Excerpts are preliminary and may miss candidates.
