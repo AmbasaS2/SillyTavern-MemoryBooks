@@ -171,7 +171,7 @@ test('health analysis uses exactly one guarded request; opening the original hea
     const ordinary=readSlice(source,'export async function showSlothNexusHealth(','export async function applySlothNexusRecallSettings(');
     assert.doesNotMatch(ordinary,/suggestSlothNexusHealthReview|commitSlothNexusMigration|requestCompletion/);
     const dialog=readFileSync(new URL('./slothNexusHealthReviewDialog.js',import.meta.url),'utf8');
-    assert.match(dialog,/onClosing:.*Boolean\(approved\)/);assert.match(dialog,/stageSlothHealthReviewBatch/);
+    assert.match(dialog,/if\(!approved\)return false/);assert.match(dialog,/stageSlothHealthReviewBatch/);
     assert.doesNotMatch(dialog,/requestCompletion|saveWorldInfo|MutationObserver|setInterval|requestAnimationFrame/);
 });
 

@@ -310,7 +310,7 @@ In a branch, check whether the current chat uses shared or independent memories.
 
 - **Remember collection AI for this chat:** remembers a separate collection AI for the current chat.
 - **Summary review AI:** choose a separate AI for Review and retry summaries.<br />Use collection AI is the default.
-- **Draft translation AI:** used by View translation in both Side Prompts and Memory Workshop.<br />Use collection AI is the default.<br />The translation language follows the SillyTavern UI language.<br />In Workshop, one button translates related content for a proposal; the original text is saved.
+- **Draft translation AI:** used by View translation in both Side Prompts and Memory Workshop.<br />Use collection AI is the default.<br />The translation language follows the SillyTavern UI language.<br />In Workshop, one button translates related content for a proposal. Editable drafts can also be edited in translation; only changed paragraphs are translated back to the original language before saving.
 - **Separate Memory Workshop AI:** choose an AI for memory analysis, revision, merging, splitting or shortening events, and NPC cleanup.
 
 Reminders work even when automatic memory collection is off.<br />
@@ -364,7 +364,7 @@ Normal memory collection does not automatically create an NPC book.
 
 On the Sloth home screen, select **Memory Workshop** next to Current memory.<br />
 Use Back to return to the home screen.<br />
-The tools appear in two columns on wide screens and one column on narrow screens.
+The tools appear in two columns on wide screens and one column on narrow screens. During AI work, you can leave the Workshop menu open or close it yourself. The progress notification does not block chat. In draft reviews, expand the original when needed and use Edit on the revised memory itself. In translated drafts, only modified paragraphs are translated back before saving; failed translation keeps the edits without saving.
 
 <img src="assets/readme/notion-guide/en/18-workshop.svg" width="640" alt="Memory Workshop" />
 
@@ -424,7 +424,7 @@ AI finds related memories and proposes revisions.
 3. **Revise N selected memories** → done!
 
 One View translation button translates the expanded proposal's reason, before and after texts together.<br />
-The original text is saved.
+Edit the revised memory directly in either the original or translated view; only modified translated paragraphs are translated back before saving.
 
 <img src="assets/readme/notion-guide/en/23-revision-review.svg" width="640" alt="Two of three revision proposals selected" />
 
@@ -862,7 +862,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 - <b>이 채팅 수집 AI 별도 기억:</b> 이 채팅에서 사용할 수집 AI를 따로 기억합니다.
 - <b>요약 검증 AI:</b> 요약 검증 및 재시도를 켠 경우에 사용할 AI를 따로 지정합니다.<br />기본값은 수집 AI 사용입니다.
-- <b>초안 번역 AI:</b> 사이드 프롬프트와 기억 정비소의 번역문 보기에 공통으로 사용합니다.<br />기본값은 수집 AI 사용입니다.<br />번역 언어는 실리태번 UI 언어를 따라갑니다.<br />정비소에서는 제안당 버튼 한 번으로 관련 내용을 함께 번역하며, 실제 저장은 원문으로 합니다.
+- <b>초안 번역 AI:</b> 사이드 프롬프트와 기억 정비소의 번역문 보기에 공통으로 사용합니다.<br />기본값은 수집 AI 사용입니다.<br />번역 언어는 실리태번 UI 언어를 따라갑니다.<br />정비소에서는 제안당 버튼 한 번으로 관련 내용을 함께 번역합니다. 편집 가능한 초안은 번역문도 수정할 수 있으며 저장 전 수정된 문단만 원문 언어로 역번역합니다.
 - <b>기억 정비소 AI 별도 설정:</b> AI 기억 분석, 기억 조작, 사건 합치기 / 나누기 / 줄이기, NPC 정리 등에 사용할 AI를 따로 지정합니다.
 
 알림은 자동 기억 수집을 꺼도 작동해요.<br />미니 메뉴에서 아이콘의 표시 여부, 모양, 위치, 크기(기본 14px)를 설정합니다.<br />아이콘은 20개 중 선택하며 기본값은 메모리북 책입니다.<br />작업 중에는 회전하는 모래시계가 표시되고, 작업이 끝나면 선택한 아이콘으로 돌아옵니다.
@@ -905,7 +905,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 ## ④ 메모리북을 통해 저장한 로어북을 정리시키고 싶다면? 기억 정비소!
 
-Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누르세요.<br />뒤로 버튼으로 기본 화면에 돌아갑니다.<br />넓은 화면에서는 2열, 좁은 화면에서는 1열로 표시됩니다.
+Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누르세요.<br />뒤로 버튼으로 기본 화면에 돌아갑니다.<br />넓은 화면에서는 2열, 좁은 화면에서는 1열로 표시됩니다.<br />AI 작업 중 정비소 메뉴는 유지하거나 직접 닫을 수 있습니다. 진행 토스트가 채팅을 막지 않습니다.<br />초안 검토에서는 이전 기억을 필요할 때 펼치고 수정된 기억의 편집 버튼으로 바로 편집합니다. 번역문에서 수정했다면 바뀐 문단만 역번역해 저장하고 실패 시 편집 내용을 유지합니다.
 
 <img src="assets/readme/notion-guide/ko/18-workshop.svg" width="640" alt="기억 정비소" />
 
@@ -953,7 +953,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 2. 수정 제안을 펼쳐 보고 바꿀 기억만 체크하세요.<br />모두 선택도 가능합니다.
 3. <b>선택한 기억 N개 수정</b> → 완료!
 
-번역문 보기를 한 번 누르면 펼친 기억의 변경 이유 / 이전 / 이후를 함께 번역해 줍니다.<br />실제 저장은 원문으로 이루어집니다.
+번역문 보기를 한 번 누르면 펼친 기억의 변경 이유 / 이전 / 이후를 함께 번역해 줍니다.<br />수정된 기억은 원문·번역문 어느 쪽에서도 바로 편집할 수 있습니다. 번역문에서 바뀐 문단만 역번역하여 원문 언어로 저장합니다.
 
 <img src="assets/readme/notion-guide/ko/23-revision-review.svg" width="640" alt="수정 제안 3개 중 2개 선택" />
 

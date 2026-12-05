@@ -337,3 +337,32 @@ export function validateWholeSlothHealthReview(catalog,raw){
     });
     return {findings,rejected:0};
 }
+
+
+// Explicit user edits apply only to the reviewed, still-active result body.
+// All existing proposal staging/identity/recall/disable/undo checks remain
+// in place. Archive contents are never editable via this preview.
+export function validateSlothHealthBodyEdits(changes,edits=[]){
+    const seen=new Set();
+    const archives=text=>[...String(text).matchAll(/=== BEGIN ORIGINAL [^\r\n]+ ===[\s\S]*?=== END ORIGINAL [^\r\n]+ ===/gu)].map(m=>m[0]);
+    for(const edit of edits){
+        const change=changes[edit.index];
+        requireSafe(Number.isSafeInteger(edit.index)&&!seen.has(edit.index)&&change&&!change.disabled&&
+            edit.before===change.after&&typeof edit.content==='string'&&edit.content.trim(),'Invalid reviewed memory edit.');
+        requireSafe(JSON.stringify(archives(edit.before))===JSON.stringify(archives(edit.content)),'Original source archive must remain unchanged.');
+        seen.add(edit.index);
+    }
+    return edits;
+}
+export function applySlothHealthBodyEdits(result,edits=[]){
+    validateSlothHealthBodyEdits(result.changes,edits);
+    const entries=Object.values(result.staged.entries);
+    // Validate every target first, then apply the explicitly reviewed text.
+    const writes=edits.map(edit=>{
+        const change=result.changes[edit.index],entry=entries.find(row=>row.uid===change.uid);
+        requireSafe(entry&&entry.content===change.after&&!entry.disable,'Edited memory target changed.');
+        return {entry,change,content:edit.content};
+    });
+    for(const {entry,change,content} of writes){entry.content=content;change.after=content;}
+    return result;
+}

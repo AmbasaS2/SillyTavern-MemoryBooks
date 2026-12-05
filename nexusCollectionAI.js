@@ -3,6 +3,7 @@
 // Sloth collector LLM calls; no data writes.
 import { requestCompletion, assertProviderDidNotTruncate } from './stmemory.js';
 import { buildSideDraftTranslationPrompt, buildWorkshopDraftTranslationPrompt } from './slothSideDraftTranslation.js';
+import { buildWorkshopReverseTranslationPrompt } from './slothWorkshopEditor.js';
 import { estimateWorkshopTranslationOutput, requestSlothWorkshopTranslationParts, validateSlothWorkshopTranslations } from './slothWorkshopDraftTranslation.js';
 import { getCurrentApiInfo, getUIModelSettings, normalizeCompletionSource,
     resolveEffectiveConnectionFromProfile } from './utils.js';
@@ -1202,4 +1203,18 @@ export async function translateSlothWorkshopDrafts({sources,locale,profile,setti
         signal?.throwIfAborted();verifyOrigin();
         return validateSlothWorkshopTranslations(raw,parts.length);
     },signal,onTranslated);
+}
+
+
+// Explicit reverse translation of changed paragraphs only. The same connection,
+// budget check, JSON mapping, cancellation and no-paid-retry policy is used.
+export async function translateSlothWorkshopEdits({tasks,profile,settings,signal,verifyOrigin=()=>{}}){
+    verifyOrigin();
+    const ask=requester(profile,settings,signal,true,()=>{},verifyOrigin);
+    return requestSlothWorkshopTranslationParts(tasks,async parts=>{
+        verifyOrigin();
+        const raw=await ask(buildWorkshopReverseTranslationPrompt(parts),'Workshop draft translation',parseStrictJSON,parts.map(item=>item.edited));
+        signal?.throwIfAborted();verifyOrigin();
+        return validateSlothWorkshopTranslations(raw,parts.length);
+    },signal);
 }

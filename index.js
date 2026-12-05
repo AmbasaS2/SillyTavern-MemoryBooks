@@ -12196,7 +12196,7 @@ async function runCancellableSlothButton(button, start, labels={}) {
       signal:controller.signal,
       onCancel:()=>controller.abort(),
       onBackground:async()=>{
-        if(currentPopupInstance?.dlg===run.owner&&run.owner?.open)
+        if((run.action==='collect'||run.action==='partial')&&currentPopupInstance?.dlg===run.owner&&run.owner?.open)
           await currentPopupInstance.completeCancelled();
       },
       onSaveStart:()=>{
@@ -12496,9 +12496,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     'boundary-set': () => runSlothMiniAction('boundary-set'),
     'boundary-clear': () => runSlothMiniAction('boundary-clear'),
     'legacy-coverage': () => reviewSlothLegacyCoverage(),
-    'npc-migrate': () => migrateSlothNpcBook({...maintenanceProfile,onBackground:async()=>{
-      if(currentPopupInstance?.dlg===popupElement&&popupElement.open)await currentPopupInstance.completeCancelled();
-    }}),
+    'npc-migrate': () => migrateSlothNpcBook(maintenanceProfile),
     'undo-latest': () => runSlothUndoLatest(),
     merge: () => runCancellableSlothButton(button, controls => runNexusSceneMerge({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),
     split: () => runCancellableSlothButton(button, controls => runNexusSceneSplit({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),
