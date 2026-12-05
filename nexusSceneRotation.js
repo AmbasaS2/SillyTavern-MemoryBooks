@@ -151,17 +151,36 @@ function requireKeywords(entry, uid) {
  * Important: this is a pure staging operation. A caller must review/save
  * the proposed book using the current World Info revision, not stale data.
  */
-export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecent = 3, collection = false } = {}) {
-    if (!memory || typeof memory !== 'object' || !memory.entries || Array.isArray(memory.entries)) {
-        throw new Error('Memory must be a World Info object with entries.');
-    }
-    if (olderMode !== 'vector' && olderMode !== 'keyword') {
-        throw new Error('Unsupported older Scene recall mode.');
-    }
-    if (!Number.isSafeInteger(keepRecent) || keepRecent < 1) {
-        throw new Error('keepRecent must be a positive integer.');
-    }
+// Injection flags are a presentation preference, not evidence coverage.
+export const sceneRecallMode=entry=>entry.disable?'disabled':entry.constant?'constant':entry.vectorized?'vector':'keyword';
+export function isSlothRecallScene(entry){
+    return isCompletedSceneEntry(entry)&&!isProtectedWorkshopScene(entry)&&
+        !entry.STMB_slothLegacyArchive&&!entry.STMB_slothSideNote&&!entry.STMB_sidePromptHistory&&
+        !entry[MERGED_INTO]&&!entry[SPLIT_ARCHIVE];
+}
+const recallModes=new Set(['constant','keyword','vector','disabled']);
 
+/** Detect explicit World Info edits at an existing operation boundary.
+ * A stored applied mode distinguishes the last automatic rotation from edits.
+ * Legacy entries have no such baseline: preserve deviations from their old
+ * default position, rather than treating a user's current choice as a reset.
+ */
+function preservedRecall(old,previousRecent,olderMode){
+    if(!old)return null;
+    const actual=sceneRecallMode(old),applied=old.STMB_slothSceneRecallApplied,override=old.STMB_slothSceneRecallOverride;
+    if(recallModes.has(applied))return actual!==applied?actual:recallModes.has(override)?override:null;
+    const expected=previousRecent?'constant':olderMode;
+    if(recallModes.has(override)){
+        // Older releases temporarily made recent entries constant even when
+        // a vector/keyword override existed.
+        return actual===override||previousRecent&&actual==='constant'?override:actual;
+    }
+    // Incomplete legacy activation flags do not describe a manual choice.
+    if(old.constant!==true&&old.vectorized!==true&&old.selective!==true&&old.disable!==true&&old.constant!==false&&old.vectorized!==false)return null;
+    return actual!==expected?actual:null;
+}
+
+function recallRotationOrder(memory,{collection,includeUninjected=false}){
     const entries = Object.values(memory.entries);
     let splitOrder=new Map(),excludeArchiveHistory=false;
     if(collection){
@@ -177,7 +196,7 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
     const originalByUid = new Map();
     const usedNumbers = new Set();
     for (const entry of entries) {
-        if(collection&&(!isCompletedSceneEntry(entry)||entry.disable||isProtectedWorkshopScene(entry)||!Number.isSafeInteger(entry.uid)||entry.uid<0||
+        if(collection&&(!isSlothRecallScene(entry)||!includeUninjected&&entry.disable||!Number.isSafeInteger(entry.uid)||entry.uid<0||
             excludeArchiveHistory&&(entry[MERGED_INTO]||entry[MERGE_HISTORY]||entry[SPLIT_ARCHIVE]||entry.STMB_slothSceneSplitFrom)))continue;
         const uid = requireValidUid(entry);
         const sequence = sceneNumberFromTitle(entry.comment);
@@ -196,8 +215,36 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
     }
 
     numbered.sort((a, b) => a.sequence - b.sequence || a.part - b.part || a.uid-b.uid);
+    return {numbered,originalByUid};
+}
+
+/** Chronological slots, including explicit non-injection choices; no clone
+ * or activation write is needed merely to display recall controls. */
+export function readSlothRecallOrder(memory,keepRecent=3){
+    const {numbered}=recallRotationOrder(memory,{collection:true,includeUninjected:true});
+    return {recentUids:numbered.slice(-keepRecent).map(row=>row.uid),
+        olderUids:numbered.slice(0,-keepRecent).map(row=>row.uid)};
+}
+
+export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecent = 3, collection = false, previousMemory = null, includeUninjected = false } = {}) {
+    if (!memory || typeof memory !== 'object' || !memory.entries || Array.isArray(memory.entries)) {
+        throw new Error('Memory must be a World Info object with entries.');
+    }
+    if (olderMode !== 'vector' && olderMode !== 'keyword') {
+        throw new Error('Unsupported older Scene recall mode.');
+    }
+    if (!Number.isSafeInteger(keepRecent) || keepRecent < 1) {
+        throw new Error('keepRecent must be a positive integer.');
+    }
+
+    const track=collection&&!!previousMemory;
+    const {numbered,originalByUid}=recallRotationOrder(memory,{collection,includeUninjected:track||includeUninjected});
     const recentUids = numbered.slice(-keepRecent).map(x => x.uid);
     const recent = new Set(recentUids);
+    // Compute the old order before newly created/replaced Scenes enter it.
+    // This is pure, on-demand, and does not watch World Info or make requests.
+    const previous=previousMemory?new Map(Object.values(previousMemory.entries||{}).map(entry=>[entry.uid,entry])):null;
+    const previousRecent=track?new Set(recallRotationOrder(previousMemory,{collection:true}).numbered.slice(-keepRecent).map(row=>row.uid)):null;
     const staged = structuredClone(memory);
     const changes = [],keywordless=[];
     for (const entry of Object.values(staged.entries)) {
@@ -207,11 +254,31 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
         const uid = requireValidUid(entry);
         const old = originalByUid.get(uid);
         const alwaysOn = recent.has(uid);
-        if (alwaysOn && entry.disable === true) {
+        if (alwaysOn && entry.disable === true && !collection) {
             throw new Error(`Scene ${uid} is disabled; it cannot be silently enabled.`);
         }
-        const override=entry.STMB_slothSceneRecallOverride;
+        if(collection&&entry.disable&&!track)continue;
+        const prior=previous?.get(uid);
+        const manual=track?preservedRecall(prior,previousRecent.has(uid),olderMode):null;
+        const override=manual??entry.STMB_slothSceneRecallOverride;
         const effective=['vector','keyword'].includes(override)?override:olderMode;
+        if(track&&manual){
+            if(manual==='keyword'&&sceneRecallMode(entry)!==manual&&!(Array.isArray(entry.key)&&entry.key.some(value=>typeof value==='string'&&value.trim()))){
+                keywordless.push(uid);continue;
+            }
+            entry.STMB_slothSceneRecallOverride=manual;
+            entry.STMB_slothSceneRecallApplied=manual;
+            // The native World Info flags are authoritative. Don't normalize
+            // other flags if the user's actual mode already matches.
+            if(sceneRecallMode(entry)===manual)continue;
+            entry.disable=manual==='disabled';entry.constant=manual==='constant';
+            entry.vectorized=manual==='vector';
+            if(manual==='keyword'||manual==='vector')entry.selective=true;
+            changes.push({uid,title:String(entry.comment),
+                from:{constant:old.constant,vectorized:old.vectorized,selective:old.selective,disable:old.disable},
+                to:{constant:entry.constant,vectorized:entry.vectorized,selective:entry.selective,disable:entry.disable}});
+            continue;
+        }
         if (!alwaysOn && effective === 'keyword') {
             if(collection&&!(Array.isArray(entry.key)&&entry.key.some(value=>typeof value==='string'&&value.trim()))){
                 // Do not make an already available Scene unreachable, and do
@@ -223,6 +290,7 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
         entry.constant = alwaysOn;
         entry.vectorized = !alwaysOn && effective === 'vector';
         if (!alwaysOn && effective === 'keyword') entry.selective = true;
+        if(track)entry.STMB_slothSceneRecallApplied=sceneRecallMode(entry);
         if (entry.constant !== old.constant || entry.vectorized !== old.vectorized ||
             entry.selective !== old.selective) {
             changes.push({

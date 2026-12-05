@@ -2203,26 +2203,33 @@ export async function applySlothNexusRecallSettings(){
         const tr=(key,fallback)=>workshopText(key,fallback);
         const field=(kind,label,allowed,opts={})=>renderWorkshopRecallField(kind,label,allowed,t,html,{iconOnly:true,...opts});
         const full=['preserve',...SLOTH_RECALL_CHOICES.map(([value])=>value)];
-        const bulk=field('core',t('Core Memory','STMemoryBooks_SlothCoreRecall'),full)+
+        const bulk=renderWorkshopRecallBook({role:'nexus',name:roles.nexus,bulk:true,
+            body:field('core',t('Core Memory','STMemoryBooks_SlothCoreRecall'),full)+
             field('continuity',t('Current Continuity','STMemoryBooks_SlothContinuityRecall'),full)+
             field('lt',t('Anchor','STMemoryBooks_SlothLTRecall'),full)+
-            field('npc',t('NPC','STMemoryBooks_SlothNPCRecall')+' (Nexus)',full)+
-            (npc?field('npcBook',t('NPC lorebook','STMemoryBooks_SlothNpcRole'),['preserve','vector','keyword']):'')+
-            field('older',t('Older Scenes','STMemoryBooks_SlothOlderScenes'),['preserve','vector','keyword']);
-        const rowMarkup=originals.map(spec=>{
-            const fields=rows.flatMap((row,i)=>row.book===spec.name?[field('entry-'+i,row.title,row.allowed.length?['preserve',...row.allowed]:[],{currentMode:row.current,needsKeywords:row.needsKeywords,lockedReason:row.recent?tr('RecallRecent','Latest three Scenes stay always-on.'):tr('RecallProtected','Protected entry')})]:[]);
-            return renderWorkshopRecallBook({...spec,count:fields.length,body:fields.join('')},html);
-        }).join('');
+            field('npc',t('NPC','STMemoryBooks_SlothNPCRecall')+' (Nexus)',full)},html)+
+            renderWorkshopRecallBook({role:'memory',name:roles.memory,bulk:true,
+                body:field('older',t('Older Scenes','STMemoryBooks_SlothOlderScenes'),['preserve','vector','keyword'])+
+                '<p class="stmb-workshop-recall-default">'+html(tr('RecallRecent','Latest three Scenes default to always-on; manual choices take priority.'))+'</p>'},html)+
+            (specs.some(spec=>spec.role==='npc')?renderWorkshopRecallBook({role:'npc',name:npc,bulk:true,
+                body:field('npcBook',t('NPC lorebook','STMemoryBooks_SlothNpcRole'),full)},html):'');
+        const groups=originals.map(spec=>({...spec,rows:rows.flatMap((row,i)=>row.book===spec.name?[{
+            ...row,kind:'entry-'+i,currentMode:row.current,allowed:row.allowed.length?['preserve',...row.allowed]:[],
+        }]:[])}));
+        const renderRow=row=>field(row.kind,row.title,row.allowed,{currentMode:row.currentMode,
+            needsKeywords:row.needsKeywords,lockedReason:tr('RecallProtected','Protected entry')});
+        const rowMarkup=groups.map(group=>renderWorkshopRecallBook({...group,count:group.rows.length,body:'',open:true,paged:true},html)).join('');
         const popup=workshopDialog(workshopHeader(t('Change memory injection','STMemoryBooks_SlothWorkshopRecall'),'sliders')+
             '<p>'+html(tr('RecallHelp','Use an entry icon to change its mode, or check entries and choose a mode above. Selecting the original icon cancels an individual change.'))+'</p>'+
 
-            '<details><summary>'+html(tr('BulkRecall','Change by role'))+'</summary><div class="stmb-workshop-recall-fields">'+bulk+'</div></details>'+
-            '<h4>'+html(tr('IndividualRecall','Individual lorebook entries'))+'</h4>'+renderWorkshopRecallBulk(t,html)+rowMarkup+
-            workshopDetails(tr('RecallDetails','The latest three Scenes stay always-on. Protected entries remain locked. Older Scene overrides persist through subsequent collections until changed by role or individually. These icons are configured injection modes, not proof of injection.')),
+            '<details class="stmb-workshop-recall-bulk-section"><summary>'+html(tr('BulkRecall','Change by role'))+'</summary><div class="stmb-workshop-recall-book-list">'+bulk+'</div></details>'+
+            '<h4>'+html(tr('IndividualRecall','Individual lorebook entries'))+'</h4>'+renderWorkshopRecallBulk(t,html)+
+            '<small class="stmb-workshop-note" data-recall-missing-keywords hidden></small><div class="stmb-workshop-recall-book-list">'+rowMarkup+'</div>'+
+            workshopDetails(tr('RecallDetails','The latest three Scenes default to always-on; manual injection choices take priority. Individual and bulk changes to existing memories persist. Managed Nexus bodies and the latest three Scene titles and Results are read independently of chat injection. Protected and archived entries remain excluded. Icons show configured injection, not actual injection.')),
             tr('ReviewChanges','Review changes'),{wide:true});
-        const picker=wireWorkshopRecallPicker(popup.dlg,available=>setSidePromptConfirmationAvailable(popup.dlg.querySelector('.popup-button-ok'),available));
+        const picker=wireWorkshopRecallPicker(popup.dlg,available=>setSidePromptConfirmationAvailable(popup.dlg.querySelector('.popup-button-ok'),available),{groups,renderRow,t,html});
         if(await showCollectionPopup(popup)!==POPUP_RESULT.AFFIRMATIVE||!picker.hasChanges())return {saved:false};
-        const picked=Object.fromEntries([...popup.dlg.querySelectorAll('[data-recall-kind]')].map(control=>[control.dataset.recallKind,control.value]));
+        const picked=picker.values();
         verifyOrigin();
         const staged=originals.map(s=>({...s,staged:structuredClone(s.original)})),notices=[];
         const current=getNexusRecallModes(settings.moduleSettings);
@@ -2234,8 +2241,8 @@ export async function applySlothNexusRecallSettings(){
             nexus.staged=result.staged;
             if(result.skipped.length)notices.push(tr('RecallSkipped','Skipped unsafe or keywordless entries: {{count}}').replace('{{count}}',result.skipped.length));
         }
-        if(npcState&&['vector','keyword'].includes(picked.npcBook)){
-            try{npcState.staged=applySlothNpcWorkshopRecall(npcState.staged,storyKey,picked.npcBook);}
+        if(npcState&&['constant','vector','keyword','disabled'].includes(picked.npcBook)){
+            try{npcState.staged=applySlothNpcWorkshopRecall(npcState.staged,storyKey,picked.npcBook,{includeDisabled:true,updateDefault:false});}
             catch{notices.push(t('Review the NPC lorebook connection before changing its injection.','STMemoryBooks_SlothWorkshopRecallNpcBlocked'));}
         }
         if(['vector','keyword'].includes(picked.older)){
@@ -2244,9 +2251,9 @@ export async function applySlothNexusRecallSettings(){
                 memory.staged=result.staged;
                 if(result.skipped.length)notices.push(tr('RecallSkipped','Skipped unsafe or keywordless entries: {{count}}').replace('{{count}}',result.skipped.length));
             }
-            catch{notices.push(t('Cannot change Scene injection safely. Check Scene numbering, archives, disabled recent Scenes or missing keywords.','STMemoryBooks_SlothWorkshopRecallMemoryBlocked'));}
+            catch{notices.push(t('Cannot change Scene injection safely. Check Scene numbering, archives or missing keywords.','STMemoryBooks_SlothWorkshopRecallMemoryBlocked'));}
         }
-        const typedKeywords=new Map([...popup.dlg.querySelectorAll('[data-workshop-recall-keywords]')].map(input=>[input.dataset.workshopRecallKeywords,input.value]));
+        const typedKeywords=picker.keywords();
         const individual=rows.flatMap((row,i)=>picked['entry-'+i]&&picked['entry-'+i]!=='preserve'?[{book:row.book,uid:row.uid,mode:picked['entry-'+i],keywords:typedKeywords.get('entry-'+i)}]:[]);
         if(individual.length){
             const overrides=stageWorkshopRecallEntries(staged.map(state=>({...state,original:state.staged})),storyKey,individual);

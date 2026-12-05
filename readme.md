@@ -141,18 +141,18 @@ You can choose the injection mode for each role.
 
 #### Memory: Even old event records keep their full text!
 
-🔵 Latest 3 completed Scenes: always on
+🔵 Latest 3 completed Scenes: always on by default
 
 Older Scenes: Vector or Keywords
 
-If there are fewer than three completed Scenes, all of them stay always on.
+If there are fewer than three completed Scenes, all are always on by default. Manual injection choices in World Info or Memory Workshop take priority.
 
 <details>
 <summary>💡 Changing recall modes</summary>
 
 Set up SillyTavern Vector Storage for vector recall.<br />
-Nexus settings apply to new entries; use ④ Memory Workshop to change existing entries.<br />Individual recall changes and their review are grouped by Memory, Nexus, and a connected NPC book, if present.<br />
-Managed older Scenes update their recall mode during the next collection.
+Nexus settings apply to new entries; use ④ Memory Workshop to change existing entries.<br />Individual recall changes are grouped by Memory, Nexus and a connected NPC book, if present. Each list initially shows five entries; Show more adds five and Show all reveals the rest. Select all covers all editable entries, including hidden rows.<br />
+Changes made in the Workshop or World Info persist through later collections; automatic rotation applies to memories without a manual choice. The collector still reads eligible Nexus bodies and the latest three Scene titles and Results regardless of chat injection. Protected and archived entries are excluded.
 
 </details>
 
@@ -479,7 +479,7 @@ Want to change the injection mode of memories you've already saved?<br />
 Select the icon next to the role.
 
 - Choose a mode → review the changes → apply
-- The latest 3 completed Scenes remain always on.<br />Text and default settings for new entries stay unchanged.
+- The latest 3 completed Scenes are always on by default; manual choices take priority.<br />Text and default settings for new entries stay unchanged.
 - If you try to switch an entry without keywords to keyword activation, a notification tells you it was excluded.
 
 ### ↩️ Undo the latest collection
@@ -726,16 +726,16 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 #### Memory: 오래되어도 사건 기록은 그대로!
 
-🔵 최근 완료 Scene 3개: 상시
+🔵 최근 완료 Scene 3개: 기본 상시
 
 그 이전 Scene: 벡터 또는 키워드
 
-3개보다 적으면 있는 만큼 상시로 관리합니다.
+3개보다 적으면 있는 만큼 기본 상시로 관리합니다. 월드인포나 기억 정비소에서 직접 지정한 방식이 우선합니다.
 
 <details>
 <summary>💡 호출 방식을 바꿀 때</summary>
 
-벡터를 쓰려면 실리태번 벡터 저장소를 설정합니다.<br />Nexus 설정은 새 항목에 적용하고 기존 항목은 ④ 기억 정비소에서 변경하세요.<br />개별 기억 주입 변경과 검토창에서 Memory·Nexus·연결된 NPC 책(있는 경우)을 각각 펼칠 수 있는 콜아웃으로 구분합니다.<br />관리되는 이전 Scene은 다음 수집 때 호출 방식이 갱신됩니다.
+벡터를 쓰려면 실리태번 벡터 저장소를 설정합니다.<br />Nexus 설정은 새 항목에 적용하고 기존 항목은 ④ 기억 정비소에서 변경하세요.<br />일괄 변경과 개별 기억을 Memory·Nexus·연결 NPC 책별 콜아웃으로 구분합니다. 개별 목록은 최초 5개, 더 보기로 5개씩 추가하며 전체 보기도 가능합니다. 전체 선택은 아직 표시되지 않은 항목을 포함한 변경 가능한 모든 기억에 적용합니다.<br />직접 변경한 주입 방식은 다음 수집에도 유지되고 자동 주입 규칙은 수동 변경하지 않은 기억에만 적용됩니다. 수집 AI의 읽기 범위는 롤플레이 주입 설정과 별개로, 수집 대상 Nexus 본문과 최근 Scene 3개의 제목·Result를 읽습니다. 보호·아카이브 항목은 제외합니다.
 </details>
 
 ---
@@ -996,7 +996,7 @@ Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누�
 이미 저장된 기억의 주입 방식도 바꾸고 싶다면?<br />역할 옆 아이콘을 누르세요.
 
 - 방식 선택 → 변경 내용 검토 → 적용
-- 최근 완료 Scene 3개는 상시 주입을 유지합니다.<br />본문과 신규 항목 기본 설정은 그대로예요.
+- 최근 완료 Scene 3개는 기본 상시 주입이며 수동 변경이 우선합니다.<br />본문과 신규 항목 기본 설정은 그대로예요.
 - 키워드가 없는 로어를 키워드 발동으로 바꾸려 하면 변경 대상에서 제외되었다는 알림이 뜹니다.
 
 ### ↩️ 마지막 수집 되돌리기

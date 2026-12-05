@@ -31,7 +31,7 @@ import { SLOTH_SCENE_OUTPUT_CONTRACT, validateSlothSceneResponse } from './nexus
 import { getActiveSlothSummaryPreset } from './slothSummaryPrompts.js';
 import { SLOTH_R07_OPENING, SLOTH_R07_CLOSING } from './slothR07Prompt.js';
 import { getCompressibleScene, getSlothCompressionInstructions, stageSlothSceneCompression } from './nexusSceneCompression.js';
-import { isCompletedSceneEntry, sceneNumberFromTitle,normalizeWorkshopSceneBody,workshopSceneTitle } from './nexusSceneRotation.js';
+import { isCompletedSceneEntry, sceneNumberFromTitle,isSlothRecallScene,normalizeWorkshopSceneBody,workshopSceneTitle } from './nexusSceneRotation.js';
 
 function canonicalizeNewNexusTitles(edits) {
     return edits.map(edit=>{
@@ -453,7 +453,7 @@ async function nexusStateEvidenceFor(messages, ask) {
 
 function slothNexusGuidance({nexus,plan,settings,initial,characterContext,partialSource,characterContextIncluded=false}) {
     const entries=Object.values(nexus.entries||{}).flatMap(e=>{
-        const {roles,legacyLayout,protected:protectedEntry}=describeNexusCollectionEntry(e);
+        const {roles,legacyLayout,protected:protectedEntry}=describeNexusCollectionEntry(e,{ignoreManagedInjection:true});
         if(roles.length&&!roles.some(role=>['core','continuity','lt'].includes(role)))return [];
         return [{uid:e.uid,title:e.comment,body:protectedEntry?'[protected; not included]':e.content,
             roles,legacyLayout,protected:protectedEntry,constant:e.constant,disabled:e.disable,
@@ -472,7 +472,7 @@ function slothNexusGuidance({nexus,plan,settings,initial,characterContext,partia
                 ['The character card reference above is for disambiguation only. New memories must reflect the actual chat.']:
                 ['The following character card is reference for disambiguation only. New memories must reflect the actual chat:',characterContext]),
         ]:[]),
-        'Do not modify Kinks, PanelAssets, special Outlets, historical Side Prompt templates, disabled items.',
+        'Do not modify protected Kinks, PanelAssets, special Outlets, historical Side Prompt templates or archived entries. A managed memory with injection disabled is still a valid collection reference and update target; keep its injection flags unchanged.',
         'Do not invent facts, remove unresolved matters by mere absence, or confuse reports with observations.',
         'Reuse any active in-place legacy slot listed with the requested role. Never migrate, rename or disable it. On a combined legacy entry, Core edits stay in the durable preamble. Continuity edits stay in the current sections; use "Active Threads" for [Active threads — still unconfirmed] and "Active Conditions" for [Physical carryover]. Add or edit Present Handoff on the same UID.',
         ...(plan ? ['Approved event classifications:',JSON.stringify({
@@ -689,18 +689,19 @@ export async function composeApprovedSlothCollection(options) {
 /** The live protocol carries complete replacement bodies, not exact-span edits. */
 function wholeSlothNexusGuidance({nexus,settings,initial,partialSource}){
     const entries=Object.values(nexus.entries||{}).flatMap(e=>{
-        const info=describeNexusCollectionEntry(e);
+        const info=describeNexusCollectionEntry(e,{ignoreManagedInjection:true});
         return info.protected||info.roles.length&&!info.roles.some(k=>['core','continuity','lt'].includes(k))?[]:
             [{uid:e.uid,title:e.comment,content:e.content,roles:info.roles,keywords:e.key,constant:e.constant,vectorized:e.vectorized}];
     });
-    const existing=new Set(Object.values(nexus.entries||{}).flatMap(e=>describeNexusCollectionEntry(e).roles));
+    const existing=new Set(Object.values(nexus.entries||{}).flatMap(e=>describeNexusCollectionEntry(e,{ignoreManagedInjection:true}).roles));
     const allowed=['core','continuity','lt'].filter(k=>k==='lt'||!existing.has(k));
     return [
         'Maintain the existing Nexus as the current baseline. Update only records that need a real change. Preserve every unaffected fact, voice, distinctive quote, relationship, promise, condition, secret, knowledge boundary and recall cue in the same entry. Keep historical facts as history; remove obsolete live assertions only when supported by the new source.',
         'Core Memory holds durable operative facts, habits, boundaries, promises, lasting changes and recall cues. Current Continuity holds the actual handoff, active threads, knowledge boundaries and current conditions. Anchor entries hold detailed retrievable memories. Match the subject to existing records first and reuse the existing UID. Separate observed facts, reports, beliefs, plans and outcomes. Do not promote a single incident into a habit.',
         ...(entries.length?[
             'For an existing entry return '+JSON.stringify({uid:entries[0].uid,content:'complete updated entry body in its original language'})+'. The example UID is an actual inventory address, not an instruction to edit that entry. Use only an existing UID from the inventory. Include each changed UID once. Do not repeat unchanged entries. Keep its title, UID, recall settings and keywords; the application will preserve them. Preserve any verbatim BEGIN ORIGINAL / END ORIGINAL archives unchanged.',
-            'Core and Continuity already present are update targets, never new entries.'
+            'Core and Continuity already present are update targets, never new entries.',
+            'The inventory includes managed memories regardless of chat injection mode. Use them as memory context and update targets, and keep their activation settings unchanged.'
         ]:['The editable Nexus inventory is EMPTY. There are no existing memory targets. Every proposed Nexus record is a NEW entry; do not produce updates or assign UIDs.']),
         'For a new entry return {"action":"create","kind":"lt","title":"specific subject","content":"complete memory","keywords":["specific recall phrase"]}. Allowed NEW kinds: '+allowed.join(', ')+'. Create at most one complete Core Memory and one complete Current Continuity, with all their relevant paragraphs together. The application allocates every new UID. An empty edits array is valid.',
         'Use Present Handoff, Active Threads, Knowledge Boundaries and Active Conditions as useful Continuity writing headings. Keep an undertaking distinct from fulfillment; preserve responsible actor, conditions and chooser-owned exceptions. Write the actual next-response position and last meaningful action.',
@@ -718,7 +719,7 @@ export async function composeWholeSlothCollection(options) {
         onRequestMetric=null,onPhase=null,oneTimeRequest=''}=options;
     if(reviewSummaries&&reviewProfile===null)throw new Error('Missing summary review profile.');
     const ids=messages.map(m=>m.id);
-    const recent=Object.values(memory?.entries||{}).filter(e=>!e.disable&&isCompletedSceneEntry(e))
+    const recent=Object.values(memory?.entries||{}).filter(isSlothRecallScene)
         .sort((a,b)=>sceneNumberFromTitle(a.comment)-sceneNumberFromTitle(b.comment))
         .slice(-3).map(e=>({title:e.comment,result:String(e.content).split(/^\s*(?:\*\*Result\*\*|#{1,6}\s+Result)\s*$/im).at(-1).trim()}));
     const preset=getActiveSlothSummaryPreset(settings);
@@ -829,7 +830,7 @@ export async function composeSingleSlothCollection(options) {
         rawDraft=null,onDraft=()=>{},lockedScenes=[],committedEdits=[],strictNexusEvidence=false,evidencePolicyVersion=6,onRequestMetric=null,onPhase=null,
         legacyNpcEdits=typeof rawDraft==='string',oneTimeRequest='',recoveryRetry=null,manualApproval=false}=options;
     const ids=messages.map(m=>m.id);
-    const recent=Object.values(memory?.entries||{}).filter(e=>!e.disable&&isCompletedSceneEntry(e))
+    const recent=Object.values(memory?.entries||{}).filter(isSlothRecallScene)
         .sort((a,b)=>sceneNumberFromTitle(a.comment)-sceneNumberFromTitle(b.comment))
         .slice(-3).map(e=>({title:e.comment,result:String(e.content).split(/^\s*(?:\*\*Result\*\*|#{1,6}\s+Result)\s*$/im).at(-1).trim()}));
     const preset=getActiveSlothSummaryPreset(settings);

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Pure, loss-averse event validation and World Info staging.
 
-import { isCompletedSceneEntry, planNexusSceneRotation, sceneNumberFromTitle } from './nexusSceneRotation.js';
+import { isCompletedSceneEntry, planNexusSceneRotation, sceneNumberFromTitle, isSlothRecallScene } from './nexusSceneRotation.js';
 import { appendContinuitySection, guardContinuityChange, legacyContinuitySectionStart,
     guardNewContinuityContent } from './nexusContinuitySections.js';
 import { classifyNexusLegacyTitle } from './nexusLegacyMigration.js';
@@ -339,7 +339,7 @@ export function getNexusRecallModes(moduleSettings={}) {
 function isUninjectedManagedEntry(entry) {
     return entry?.disable===true && entry.STMB_slothRecallMode==='disabled';
 }
-export function describeNexusCollectionEntry(entry) {
+export function describeNexusCollectionEntry(entry,{ignoreManagedInjection=false}={}) {
     const title = str(entry?.comment);
     const content = str(entry?.content);
     const singleton = SINGLETON_ROLES.get(normalizedTitle(title));
@@ -349,7 +349,7 @@ export function describeNexusCollectionEntry(entry) {
         /^\[Enduring relationship \/ shared priorities\][ \t]*\r?$/imu.test(content);
     const roles = [];
     if (singleton) roles.push(singleton);
-    else if (legacy || (recognizedCore && (entry?.constant === true || entry?.STMB_slothManagedLegacyRole === true))) {
+    else if (legacy || (recognizedCore && (ignoreManagedInjection || entry?.constant === true || entry?.STMB_slothManagedLegacyRole === true))) {
         if (legacy === 'core' || recognizedCore) roles.push('core');
         if (legacy === 'continuity' || legacy === 'status' || recognizedState) roles.push('continuity');
     }
@@ -359,9 +359,10 @@ export function describeNexusCollectionEntry(entry) {
         if (kind === 'lt' || kind === 'npc') roles.push(kind);
     }
     const legacyLayout = !singleton && roles.some(role => role === 'core' || role === 'continuity');
-    const protectedEntry = !!((entry?.disable && !isUninjectedManagedEntry(entry)) || Number(entry?.position) === 7 || str(entry?.outletName) ||
+    const managed=roles.some(role=>['core','continuity','lt','npc'].includes(role));
+    const protectedEntry = !!((entry?.disable && !isUninjectedManagedEntry(entry) && !(ignoreManagedInjection&&managed)) || Number(entry?.position) === 7 || str(entry?.outletName) ||
         /^(?:Kinks|PanelAssets)(?:\b|$)/iu.test(title) || entry?.STMB_sidePromptHistory ||
-        entry?.STMB_slothLegacyArchive || (legacy && !roles.length) ||
+        entry?.STMB_slothLegacyArchive || entry?.STMB_slothSceneMergedInto || entry?.STMB_slothSceneSplitArchive || (legacy && !roles.length) ||
         entry?.stmemorybooks || entry?.stmbSummary || entry?.stmbArc);
     return {roles, legacyLayout, protected: protectedEntry};
 }
@@ -396,8 +397,9 @@ export function stageNexusEdits(original, edits, createEntry, {detailRecallMode=
             if(title==='Current Continuity')requireThat(kind==='continuity','Continuity must use continuity kind.');
             const identities = detailIdentities(title,kind,content);
             const target = Object.values(staged.entries).find(entry => {
-                if (!entry || (entry.disable && !isUninjectedManagedEntry(entry)) || entry.STMB_slothLegacyArchive) return false;
-                const {roles} = describeNexusCollectionEntry(entry);
+                if (!entry) return false;
+                const {roles,protected:isProtected} = describeNexusCollectionEntry(entry,{ignoreManagedInjection:true});
+                if(entry.STMB_slothLegacyArchive||entry.disable&&isProtected)return false;
                 if (kind === 'core' || kind === 'continuity' || kind === 'npc-index') return roles.includes(kind);
                 return (roles.includes(kind) || !roles.length) &&
                     [...detailIdentities(entry.comment,kind,entry.content)].some(identity=>identities.has(identity));
@@ -427,7 +429,7 @@ export function stageNexusEdits(original, edits, createEntry, {detailRecallMode=
         const uid=intUid(op?.uid);
         requireThat(uid!==null,'Nexus edit needs existing numeric UID.');
         const entry=getUidEntry(staged,uid), title=str(entry.comment);
-        const {roles,legacyLayout,protected:isProtected} = describeNexusCollectionEntry(entry);
+        const {roles,legacyLayout,protected:isProtected} = describeNexusCollectionEntry(entry,{ignoreManagedInjection:true});
         requireThat(!isProtected,'Special/disabled Nexus entry cannot be edited.');
         requireThat(roles.includes(kind) || (!roles.length && (kind === 'lt' || kind === 'npc')),
             'Nexus UID does not match the requested role: '+title);
@@ -483,7 +485,7 @@ export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMod
     const staged=structuredClone(original),changes=[],updated=new Map(),newSingletons=new Map();
     const modes=getNexusRecallModes({nexusDetailRecallMode:detailRecallMode,nexusRecallModes:recallModes});
     const originalEntries=Object.values(original.entries),used=new Set(originalEntries.map(e=>intUid(e.uid)));
-    const singletons=new Set(originalEntries.flatMap(e=>describeNexusCollectionEntry(e).roles).filter(k=>k==='core'||k==='continuity'));
+    const singletons=new Set(originalEntries.flatMap(e=>describeNexusCollectionEntry(e,{ignoreManagedInjection:true}).roles).filter(k=>k==='core'||k==='continuity'));
     const reject=(code,message)=>{throw Object.assign(new Error(message),{code});};
     const keywords=row=>[...new Set((Array.isArray(row.keywords)?row.keywords:typeof row.keywords==='string'?[row.keywords]:[]).map(str).filter(Boolean))].slice(0,16);
     const newRole=row=>{
@@ -511,7 +513,7 @@ export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMod
         if(!creating){
             const uid=intUid(row.uid);
             requireThat(uid!==null,'Nexus edit needs an existing unique UID.');
-            const prior=getUidEntry(original,uid),info=describeNexusCollectionEntry(prior);
+            const prior=getUidEntry(original,uid),info=describeNexusCollectionEntry(prior,{ignoreManagedInjection:true});
             requireThat(!info.protected&&(!info.roles.length||info.roles.some(k=>['core','continuity','lt'].includes(k))),
                 'Special/disabled Nexus entry cannot be edited.');
             if(updated.has(uid)){
@@ -567,7 +569,7 @@ export function stageNexusRecallSettings(original,moduleSettings,{selectedKinds=
     const modes=getNexusRecallModes(moduleSettings),staged=structuredClone(original);
     const changed=[],skipped=[];
     for(const entry of Object.values(staged.entries)){
-        const {roles,legacyLayout,protected:isProtected}=describeNexusCollectionEntry(entry);
+        const {roles,legacyLayout,protected:isProtected}=describeNexusCollectionEntry(entry,{ignoreManagedInjection:true});
         if(isProtected||!roles.length||roles.includes('npc-index'))continue;
         if(selectedKinds&&!roles.every(role=>selectedKinds.includes(role))){
             if(roles.some(role=>selectedKinds.includes(role)))skipped.push(entry.uid);
@@ -620,9 +622,9 @@ export function stageMemoryScenes(original,scenes,createEntry,{chatId='',olderMo
                 item.segments.some(([a,b])=>a<=pair[0]&&pair[1]<=b)),
                 'Collected coverage must be inside verified Scene references.');
             // A paid response can be replayed after a partial commit. Reuse only
-            // an exact, active same-chat Scene, never a guessed semantic match.
+            // an exact, non-archived same-chat Scene, independent of injection.
             const existing=chatId&&Object.values(staged.entries).find(e=>e.STMB_chatId===chatId&&
-                !e.disable&&!e.STMB_slothSceneSplitFrom&&!e.STMB_slothSceneMerge&&
+                isSlothRecallScene(e)&&!e.STMB_slothSceneSplitFrom&&!e.STMB_slothSceneMerge&&
                 e.stmemorybooks===true&&e.content===content&&
                 slothUnnumberedSceneTitle(e.comment)===title&&
                 JSON.stringify(e.STMB_sourceRanges??(Number.isSafeInteger(e.STMB_start)&&Number.isSafeInteger(e.STMB_end)
@@ -661,12 +663,12 @@ export function stageMemoryScenes(original,scenes,createEntry,{chatId='',olderMo
         writes.push({uid:entry.uid,title:entry.comment,segments:item.segments});
     }
     const entries=Object.fromEntries(Object.entries(staged.entries).filter(([,entry])=>
-        (!entry.disable && !entry.outletName && Number(entry.position)!==7 &&
+        (!entry.outletName && Number(entry.position)!==7 &&
             !entry.STMB_slothSideNote && !entry.STMB_sidePromptHistory &&
             ((entry.stmemorybooks===true && Array.isArray(entry.STMB_sourceRanges)) || isCompletedSceneEntry(entry))) ||
         entry.STMB_slothSceneMergedInto || entry.STMB_slothSceneMerge ||
         entry.STMB_slothSceneSplitArchive || entry.STMB_slothSceneSplitFrom));
-    const rotated=planNexusSceneRotation({entries},{olderMode,collection:true});
+    const rotated=planNexusSceneRotation({entries},{olderMode,collection:true,previousMemory:original});
     Object.assign(staged.entries,rotated.proposedMemory.entries);
     return {staged,writes,rotation:rotated.changes,keywordless:rotated.keywordless};
 }

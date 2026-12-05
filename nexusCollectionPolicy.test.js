@@ -327,9 +327,11 @@ test('new scenes rotate structurally complete manual Scenes without assigning pr
   }};
   const before=structuredClone(book);
   const {staged}=stageMemoryScenes(book,[{title:'New',content:story,segments:[[4,4]],messageIds:[4]}],maker);
-  assert.deepEqual(staged.entries[0],{...before.entries[0],constant:false,vectorized:true});
-  for (const uid of [1,2,6]) assert.equal(staged.entries[uid].constant,true);
-  for (const uid of [3,4,5]) assert.deepEqual(staged.entries[uid],before.entries[uid]);
+  assert.deepEqual(staged.entries[0],{...before.entries[0],constant:false,vectorized:true,STMB_slothSceneRecallApplied:'vector'});
+  assert.equal(staged.entries[1].constant,false);
+  for (const uid of [2,6]) assert.equal(staged.entries[uid].constant,true);
+  assert.deepEqual(staged.entries[3],{...before.entries[3],STMB_slothSceneRecallOverride:'disabled',STMB_slothSceneRecallApplied:'disabled'});
+  for (const uid of [4,5]) assert.deepEqual(staged.entries[uid],before.entries[uid]);
   assert.deepEqual(book,before);
 });
 

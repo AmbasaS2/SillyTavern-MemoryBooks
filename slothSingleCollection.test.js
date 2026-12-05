@@ -5,7 +5,7 @@ import { SLOTH_R07_OPENING, SLOTH_R07_CLOSING, SLOTH_R07_DISPLAY_TEXT, SLOTH_R07
 import { getActiveSlothSummaryPreset, getSlothSummaryPresets, SLOTH_BUILTIN_SUMMARY_PRESETS, isSlothBuiltinSummaryPresetId } from './slothSummaryPrompts.js';
 import {readFileSync} from 'node:fs';
 import {validateNexusEventPlan,stageNexusEdits,describeNexusCollectionEntry,getNexusRecallModes,stageNexusRecallSettings} from './nexusCollectionPolicy.js';
-import {isCompletedSceneEntry,sceneNumberFromTitle} from './nexusSceneRotation.js';
+import {isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene} from './nexusSceneRotation.js';
 import {validateSlothSceneResponse} from './nexusSlothScenePrompt.js';
 import {parseSingleSlothCollectionDraft,normalizeSingleSlothPlan,finalizeSingleSlothScenes,joinSlothRecoveryScenes,buildSlothPendingDraft,filterSlothLockedRetryRows} from './slothSingleRecovery.js';
 import {buildSidePromptHistoryRequest,resolveSidePromptHistory} from './sidePromptHistory.js';
@@ -27,7 +27,7 @@ test('single collection sends the source once, reads active Nexus and only recen
         DEFAULT_SLOTH_COLLECTION_PROMPTS:{plan:'Plan'},getActiveSlothSummaryPreset:()=>preset,
         SLOTH_R07_OPENING,SLOTH_R07_CLOSING,
         SCENE_KEYWORD_GUIDANCE:'Recall',compact:JSON.stringify,slothNexusGuidance:({nexus})=>JSON.stringify(nexus),
-        isCompletedSceneEntry,sceneNumberFromTitle,validateNexusEventPlan,validateSlothSceneResponse,
+        isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene,validateNexusEventPlan,validateSlothSceneResponse,
         parseSingleSlothCollectionDraft,normalizeSingleSlothPlan,finalizeSingleSlothScenes,joinSlothRecoveryScenes,buildSlothPendingDraft,filterSlothLockedRetryRows,
         readSlothNexusEdits:raw=>({edits:raw.edits,skippedNexusEdits:0,pendingEdits:[],acceptedRawEdits:raw.edits}),
         requester:(_p,_s,_sig,one)=>async (prompt,phase,parse)=>{assert.equal(one,true);calls.push(prompt);routes.push([phase,_p]);return parse(JSON.stringify(draft),phase);},
@@ -36,6 +36,8 @@ test('single collection sends the source once, reads active Nexus and only recen
     });
     const memory={entries:Object.fromEntries([1,2,3,4].map(i=>[i,{uid:i,comment:i+' - Event',
         content:'**Timeline**: Unknown\n\n**Scene**\nPrivateScene'+i+'\n\n**Result**\nOutcome'+i}]))};
+    memory.entries[4].disable=true;
+    memory.entries[5]={...memory.entries[4],uid:5,comment:'005 - Archive',STMB_slothLegacyArchive:true,content:memory.entries[4].content.replace('Outcome4','ArchivedOutcome')};
     const opt={memory,nexus:{entries:{1:{content:'Core reference'}}},messages,settings:{}};
     const result=await run(opt);
     assert.equal(calls.length,1);
@@ -43,7 +45,7 @@ test('single collection sends the source once, reads active Nexus and only recen
     assert.match(calls[0],/Summary/);
     assert.doesNotMatch(calls[0],/Reading section/);
     assert.match(calls[0],/Core reference/);assert.match(calls[0],/Outcome4/);
-    assert.doesNotMatch(calls[0],/Outcome1|PrivateScene/);
+    assert.doesNotMatch(calls[0],/Outcome1|PrivateScene|ArchivedOutcome/);
     assert.equal(result.scenes.length,1);assert.equal(result.plan.deferred.length,1);
     draft.events[0].segments=[[1,3]];
     let captured;

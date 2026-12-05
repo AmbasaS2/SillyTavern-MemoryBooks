@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Pure, on-demand Workshop planning. No host I/O, listeners or timers.
 import {describeNexusCollectionEntry} from './nexusCollectionPolicy.js';
-import {isCompletedSceneEntry,planNexusSceneRotation,isProtectedWorkshopScene} from './nexusSceneRotation.js';
+import {isCompletedSceneEntry,planNexusSceneRotation,isProtectedWorkshopScene,isSlothRecallScene,readSlothRecallOrder} from './nexusSceneRotation.js';
 import {listSlothNpcRecords} from './slothNpcRecords.js';
 import {MAX_UNDO_BYTES} from './slothUndoJournal.js';
 import {normalizeSlothSideKeywords} from './slothSidePrompts.js';
@@ -120,11 +120,11 @@ export function workshopRecallMode(entry){
 export function workshopRecallRows(states,storyKey){
     const rows=[];
     for(const state of states){
-        let recent=new Set(),older=new Set(),ownedNpc=new Set();
+        let recent=new Set(),ownedNpc=new Set();
         const all=Object.values(state.original.entries||{});
         check(new Set(all.map(e=>e.uid)).size===all.length,'Ambiguous lorebook entry UIDs.');
         if(state.role==='memory'){
-            try{const plan=planNexusSceneRotation(state.original,{collection:true});recent=new Set(plan.recentUids);older=new Set(plan.olderUids);}
+            try{recent=new Set(readSlothRecallOrder(state.original).recentUids);}
             catch{}
         }
         if(state.role==='npc'){
@@ -137,10 +137,10 @@ export function workshopRecallRows(states,storyKey){
             const protectedEntry=Number(entry.position)===7||!!entry.outletName||!!entry.group||!!entry.STMB_slothLegacyArchive||
                 !!entry.STMB_slothSceneMergedInto||!!entry.STMB_slothSceneSplitArchive;
             if(!protectedEntry&&state.role==='nexus'){
-                const info=describeNexusCollectionEntry(entry);
+                const info=describeNexusCollectionEntry(entry,{ignoreManagedInjection:true});
                 if(!info.protected&&info.roles.length===1&&['core','continuity','lt','npc'].includes(info.roles[0]))allowed=[...modes];
-            }else if(!protectedEntry&&state.role==='memory'&&older.has(entry.uid)&&!isProtectedWorkshopScene(entry))allowed=['keyword','vector'];
-            else if(!protectedEntry&&state.role==='npc'&&!entry.disable&&ownedNpc.has(entry.uid))allowed=['keyword','vector'];
+            }else if(!protectedEntry&&state.role==='memory'&&isSlothRecallScene(entry))allowed=[...modes];
+            else if(!protectedEntry&&state.role==='npc'&&ownedNpc.has(entry.uid))allowed=[...modes];
             const needsKeywords=allowed.includes('keyword')&&!(Array.isArray(entry.key)&&entry.key.some(k=>typeof k==='string'&&k.trim()));
             rows.push({book:state.name,role:state.role,uid:entry.uid,title:String(entry.comment||'#'+entry.uid),current,allowed,needsKeywords,recent:recent.has(entry.uid)});
         }
@@ -148,21 +148,19 @@ export function workshopRecallRows(states,storyKey){
     return rows;
 }
 export function stageWorkshopBulkSceneRecall(memory,mode){
+    check(['vector','keyword'].includes(mode),'Invalid older Scene recall mode.');
     const staged=structuredClone(memory);
-    const plan=planNexusSceneRotation(memory,{collection:true});
-    const older=new Set(plan.olderUids),eligible=new Set([...plan.olderUids,...plan.recentUids]);
-    const skipped=[],preserve=[];
-    for(const [key,entry] of Object.entries(staged.entries)){
-        if(!eligible.has(entry.uid))continue;
-        if(mode==='keyword'&&older.has(entry.uid)&&!(Array.isArray(entry.key)&&entry.key.some(key=>typeof key==='string'&&key.trim()))){
-            skipped.push(entry.uid);preserve.push(key);continue;
-        }
-        delete entry.STMB_slothSceneRecallOverride;
+    const plan=readSlothRecallOrder(memory);
+    const older=new Set(plan.olderUids),skipped=[];
+    // A bulk change applies to the existing older Scenes, not future defaults.
+    // Persist the actual choice, including when the flag already matches.
+    for(const entry of Object.values(staged.entries)){
+        if(!older.has(entry.uid)||!isSlothRecallScene(entry))continue;
+        if(mode==='keyword'&&!(Array.isArray(entry.key)&&entry.key.some(key=>typeof key==='string'&&key.trim()))){skipped.push(entry.uid);continue;}
+        entry.disable=false;entry.constant=false;entry.vectorized=mode==='vector';entry.selective=true;
+        entry.STMB_slothSceneRecallOverride=mode;entry.STMB_slothSceneRecallApplied=mode;
     }
-    const next=planNexusSceneRotation(staged,{olderMode:mode,collection:true});
-    // Preserve the previous flags and override when there is no keyword.
-    for(const key of preserve)next.proposedMemory.entries[key]=structuredClone(memory.entries[key]);
-    return {staged:next.proposedMemory,skipped};
+    return {staged,skipped};
 }
 export function stageWorkshopRecallEntries(states,storyKey,picks){
     const rows=workshopRecallRows(states,storyKey),lookup=new Map(rows.map(row=>[JSON.stringify([row.book,row.uid]),row]));
@@ -175,14 +173,21 @@ export function stageWorkshopRecallEntries(states,storyKey,picks){
         const addKeywords=pick.mode==='keyword'&&row.needsKeywords;
         const keywords=addKeywords?normalizeSlothSideKeywords(pick.keywords):[];
         check(!addKeywords||keywords.length,'Keyword recall requires at least one explicit keyword.');
-        if(row.current===pick.mode&&!addKeywords)continue;
         const state=staged.find(s=>s.name===pick.book),entry=Object.values(state.staged.entries).find(e=>e.uid===pick.uid);
+        if(row.current===pick.mode&&!addKeywords){
+            // An explicit multi-selection can pin the current automatic mode.
+            // Keep every native activation flag intact in this case.
+            if(state.role==='memory'){
+                entry.STMB_slothSceneRecallOverride=pick.mode;entry.STMB_slothSceneRecallApplied=pick.mode;
+            }
+            continue;
+        }
         if(addKeywords)entry.key=keywords;
         entry.disable=pick.mode==='disabled';entry.constant=pick.mode==='constant';entry.vectorized=pick.mode==='vector';
         entry.selective=pick.mode==='keyword'||pick.mode==='vector';
-        if(state.role==='memory')entry.STMB_slothSceneRecallOverride=pick.mode;
+        if(state.role==='memory'){entry.STMB_slothSceneRecallOverride=pick.mode;entry.STMB_slothSceneRecallApplied=pick.mode;}
         else if(state.role==='nexus'){
-            if(describeNexusCollectionEntry(Object.values(state.original.entries).find(e=>e.uid===pick.uid)).legacyLayout)entry.STMB_slothManagedLegacyRole=true;
+            if(describeNexusCollectionEntry(Object.values(state.original.entries).find(e=>e.uid===pick.uid),{ignoreManagedInjection:true}).legacyLayout)entry.STMB_slothManagedLegacyRole=true;
             if(pick.mode==='disabled')entry.STMB_slothRecallMode='disabled';
             else delete entry.STMB_slothRecallMode;
         }

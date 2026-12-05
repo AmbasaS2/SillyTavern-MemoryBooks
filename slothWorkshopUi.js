@@ -75,13 +75,18 @@ export function renderWorkshopRecallField(kind,label,allowed,t,html,{iconOnly=fa
 
 /** Separate each connected book visually while retaining native disclosure
  * and the existing global selection / form-local controls. */
-export function renderWorkshopRecallBook({role,name,count,body,open=false},html){
+export function renderWorkshopRecallBook({role,name,count,body,open=false,bulk=false,paged=false},html){
     const [label,icon]=({memory:['Memory','fa-book-open'],nexus:['Nexus','fa-brain'],npc:['NPC','fa-user']})[role]??['Lorebook','fa-book'];
-    return '<details class="stmb-workshop-book-picker stmb-workshop-recall-book" data-workshop-recall-book="'+html(role)+'"'+(open?' open':'')+'>'+
-        '<summary><span class="stmb-workshop-recall-book-icon"><i class="fa-solid '+icon+'" aria-hidden="true"></i></span>'+
+    const heading='<span class="stmb-workshop-recall-book-icon"><i class="fa-solid '+icon+'" aria-hidden="true"></i></span>'+
         '<span class="stmb-workshop-recall-book-name"><strong>'+html(label)+'</strong><small>'+html(name)+'</small></span>'+
-        '<span class="stmb-workshop-recall-book-count">'+html(String(count))+'</span><i class="fa-solid fa-chevron-down stmb-workshop-recall-book-chevron" aria-hidden="true"></i></summary>'+
-        '<div class="stmb-workshop-recall-fields">'+body+'</div></details>';
+        (count==null?'':'<span class="stmb-workshop-recall-book-count">'+html(String(count))+'</span>');
+    const fields='<div class="stmb-workshop-recall-fields">'+body+'</div>';
+    if(bulk)return '<section class="stmb-workshop-book-picker stmb-workshop-recall-book stmb-workshop-bulk-book">'+
+        '<header class="stmb-workshop-recall-book-heading">'+heading+'</header>'+fields+'</section>';
+    return '<details class="stmb-workshop-book-picker stmb-workshop-recall-book" data-workshop-recall-book="'+html(role)+'"'+(open?' open':'')+'>'+
+        '<summary>'+heading+'<i class="fa-solid fa-chevron-down stmb-workshop-recall-book-chevron" aria-hidden="true"></i></summary>'+
+        fields+(paged?'<div class="stmb-workshop-recall-page" data-recall-page hidden><span data-recall-page-count></span><div class="stmb-workshop-recall-page-actions">'+
+            '<button type="button" class="menu_button" data-recall-more></button><button type="button" class="menu_button" data-recall-show-all></button></div></div>':'')+'</details>';
 }
 
 /** Form-local selections only. No book writes or global listeners. */
@@ -93,73 +98,148 @@ export function renderWorkshopRecallBulk(t,html){
         '</div></div>';
 }
 
-export function wireWorkshopRecallPicker(root, setAvailable){
-    const fields=[...root.querySelectorAll('[data-recall-kind]')];
-    const fieldMap=new Map(fields.map(select=>[select.dataset.recallKind,select]));
-    const inputs=new Map([...root.querySelectorAll('[data-workshop-recall-keywords]')].map(input=>[input.dataset.workshopRecallKeywords,input]));
-    const checks=[...root.querySelectorAll('[data-workshop-recall-check]')];
-    const all=root.querySelector('[data-recall-all]'),count=root.querySelector('[data-recall-count]');
-    const bulk=[...root.querySelectorAll('[data-recall-bulk-mode]')];
-    const supports=(select,mode)=>Array.from(select.options).some(item=>item.value===mode);
-    const selected=()=>checks.filter(check=>check.checked).map(check=>fieldMap.get(check.dataset.workshopRecallCheck)).filter(Boolean);
-    const valid=()=>fields.every(select=>select.value!=='keyword'||!inputs.has(select.dataset.recallKind)||normalizeSlothSideKeywords(inputs.get(select.dataset.recallKind).value).length>0);
-    const changed=()=>fields.some(select=>select.value!=='preserve');
-    const refresh=()=>{
-        setAvailable(changed()&&valid());
-        const picks=selected();
-        if(all){all.checked=checks.length>0&&picks.length===checks.length;all.indeterminate=picks.length>0&&picks.length<checks.length;all.disabled=!checks.length;}
-        if(count)count.textContent=count.dataset.countLabel.replace('{{count}}',String(picks.length));
-        for(const button of bulk)button.disabled=!picks.length||!picks.every(select=>supports(select,button.dataset.recallBulkMode));
+/** All draft choices live in one operation-local map. A row need not exist
+ * in the DOM to be selected or changed by the all-entries controls. */
+export function createWorkshopRecallDraft(rows=[]){
+    const entries=new Map(rows.filter(row=>row.allowed.length).map(row=>[row.kind,{
+        ...row,value:'preserve',keywords:'',checked:false,
+    }]));
+    const selected=()=>[...entries.values()].filter(row=>row.checked);
+    const change=(row,mode,{toggle=false,force=false}={})=>{
+        if(!row?.allowed.includes(mode))return false;
+        row.value=!force&&(mode===row.currentMode||toggle&&row.currentMode==='preserve'&&mode===row.value)?'preserve':mode;
+        return true;
     };
-    function apply(select,mode,{toggle=false,focus=false}={}){
-        if(!select||!supports(select,mode))return;
+    const missing=()=>[...entries.values()].filter(row=>row.value==='keyword'&&row.needsKeywords&&!normalizeSlothSideKeywords(row.keywords).length);
+    return {entries,selected,change,missing,
+        all(checked){for(const row of entries.values())row.checked=checked;},
+        hasChanges:()=>[...entries.values()].some(row=>row.value!=='preserve')&&!missing().length};
+}
+
+export function wireWorkshopRecallPicker(root,setAvailable,{groups=[],renderRow,t,html}={}){
+    const rows=groups.flatMap(group=>group.rows),draft=createWorkshopRecallDraft(rows);
+    const fields=new Map(),inputs=new Map(),checks=new Map();
+    const bulkFields=new Map(),all=root.querySelector('[data-recall-all]'),count=root.querySelector('[data-recall-count]');
+    const bulk=[...root.querySelectorAll('[data-recall-bulk-mode]')];
+    const missingStatus=root.querySelector('[data-recall-missing-keywords]');
+    const register=scope=>{
+        for(const select of scope.querySelectorAll('[data-recall-kind]')){
+            const kind=select.dataset.recallKind;fields.set(kind,select);
+            if(!draft.entries.has(kind)&&!kind.startsWith('entry-')){
+                bulkFields.set(kind,{kind,currentMode:select.dataset.currentMode||'preserve',
+                    allowed:Array.from(select.options).map(item=>item.value),value:select.value,keywords:'',needsKeywords:false});
+            }
+        }
+        for(const input of scope.querySelectorAll('[data-workshop-recall-keywords]'))inputs.set(input.dataset.workshopRecallKeywords,input);
+        for(const check of scope.querySelectorAll('[data-workshop-recall-check]'))checks.set(check.dataset.workshopRecallCheck,check);
+    };
+    register(root);
+    // Backwards-compatible initial DOM form path; the paged picker instead
+    // receives the complete lightweight row catalog above.
+    if(!groups.length)for(const [kind,select] of fields){
+        if(!checks.has(kind))continue;
+        draft.entries.set(kind,{kind,currentMode:select.dataset.currentMode||'preserve',
+            allowed:Array.from(select.options).map(item=>item.value),value:select.value,checked:checks.get(kind).checked,
+            keywords:inputs.get(kind)?.value||'',needsKeywords:inputs.has(kind)});
+    }
+    const rowFor=kind=>draft.entries.get(kind)||bulkFields.get(kind);
+    const changed=()=>draft.hasChanges()||[...bulkFields.values()].some(row=>row.value!=='preserve')&&!draft.missing().length;
+    function paint(row,{focus=false}={}){
+        const select=fields.get(row.kind);if(!select)return;
+        select.value=row.value;
         const control=select.closest('.stmb-workshop-recall-value'),details=control.querySelector('details'),summary=details.querySelector('summary');
-        const initial=select.dataset.currentMode||'preserve';
-        const compact=details.classList.contains('stmb-workshop-icon-picker');
-        // Explicitly selecting the original icon removes an individual draft.
-        // A role-wide draft can be removed by pressing its selected mode again.
-        const value=compact&&(mode===initial||toggle&&initial==='preserve'&&mode===select.value)?'preserve':mode;
-        select.value=value;
-        const displayed=value==='preserve'?initial:value;
-        const chosen=allChoices.find(row=>row[0]===displayed)||preserve;
+        const displayed=row.value==='preserve'?row.currentMode:row.value;
+        const chosen=allChoices.find(item=>item[0]===displayed)||preserve;
         const target=summary.querySelector('[data-workshop-target-icon] .stmb-sloth-recall-icon')||summary.querySelector('.stmb-sloth-recall-icon');
         target.dataset.mode=displayed;target.querySelector('i').className=chosen[3];
         const choice=[...details.querySelectorAll('[data-workshop-recall-choice]')].find(item=>item.dataset.workshopRecallChoice===displayed);
         const label=choice?.title||select.selectedOptions[0].textContent;
         summary.querySelector('[data-workshop-recall-label]').textContent=label;
-        if(compact){
+        if(details.classList.contains('stmb-workshop-icon-picker')){
             const title=root.querySelector('#'+CSS.escape(select.getAttribute('aria-labelledby')))?.textContent||'';
             summary.title=label;summary.setAttribute('aria-label',title+' · '+label);
             target.title=label;target.setAttribute('aria-label',label);
-            control.closest('.stmb-workshop-icon-row').classList.toggle('stmb-workshop-recall-changed',value!=='preserve');
+            control.closest('.stmb-workshop-icon-row').classList.toggle('stmb-workshop-recall-changed',row.value!=='preserve');
         }
-        const input=inputs.get(select.dataset.recallKind);
-        if(input){input.closest('label').hidden=value!=='keyword';}
+        const input=inputs.get(row.kind);
+        if(input){input.value=row.keywords;input.closest('label').hidden=row.value!=='keyword';}
+        const check=checks.get(row.kind);if(check)check.checked=row.checked;
         for(const item of details.querySelectorAll('[data-workshop-recall-choice]'))
             item.setAttribute('aria-pressed',String(item.dataset.workshopRecallChoice===displayed));
         details.open=false;
-        if(focus){if(value==='keyword'&&input)input.focus({preventScroll:true});else summary.focus({preventScroll:true});}
+        if(focus){if(row.value==='keyword'&&input)input.focus({preventScroll:true});else summary.focus({preventScroll:true});}
     }
-    if(inputs.size)root.addEventListener('input',event=>{if(event.target.matches?.('[data-workshop-recall-keywords]'))refresh();});
-    if(checks.length)root.addEventListener('change',event=>{
-        if(event.target===all){for(const check of checks)check.checked=all.checked;refresh();}
-        else if(event.target.matches?.('[data-workshop-recall-check]'))refresh();
+    function refresh(){
+        const missing=draft.missing(),picks=draft.selected(),total=draft.entries.size;
+        setAvailable(changed()&&!missing.length);
+        if(all){all.checked=total>0&&picks.length===total;all.indeterminate=picks.length>0&&picks.length<total;all.disabled=!total;}
+        if(count)count.textContent=count.dataset.countLabel.replace('{{count}}',String(picks.length));
+        if(missingStatus){
+            missingStatus.hidden=!missing.length;
+            missingStatus.textContent=missing.length?t('Enter keywords for {{count}} selected memories before reviewing.','STMemoryBooks_Workshop_RecallMissingKeywords').replace('{{count}}',String(missing.length)):'';
+        }
+        for(const button of bulk)button.disabled=!picks.length||!picks.every(row=>row.allowed.includes(button.dataset.recallBulkMode));
+    }
+    function apply(row,mode,{toggle=false,focus=false,force=false}={}){
+        if(!draft.change(row,mode,{toggle,force}))return;
+        paint(row,{focus});
+    }
+    const pages=new Map();
+    function appendRows(page,limit){
+        const next=page.group.rows.slice(page.shown,Math.min(page.group.rows.length,page.shown+limit));
+        if(next.length){
+            const frag=document.createElement('template');
+            frag.innerHTML=next.map(renderRow).join('');
+            register(frag.content);
+            page.fields.append(frag.content);
+            page.shown+=next.length;
+            for(const row of next){const state=draft.entries.get(row.kind);if(state)paint(state);}
+        }
+        const remaining=page.group.rows.length-page.shown;
+        page.footer.hidden=page.group.rows.length<=5;
+        page.footer.querySelector('[data-recall-page-count]').textContent=t('{{shown}} / {{total}} shown','STMemoryBooks_Workshop_RecallPageCount').replace('{{shown}}',String(page.shown)).replace('{{total}}',String(page.group.rows.length));
+        const more=page.footer.querySelector('[data-recall-more]'),showAll=page.footer.querySelector('[data-recall-show-all]');
+        more.hidden=showAll.hidden=!remaining;
+        more.textContent=t('Show more (+{{count}})','STMemoryBooks_Workshop_RecallMore').replace('{{count}}',String(Math.min(5,remaining)));
+        showAll.textContent=t('Show all','STMemoryBooks_Workshop_RecallShowAll');
+    }
+    for(const group of groups){
+        const box=root.querySelector('[data-workshop-recall-book="'+group.role+'"]');
+        const page={group,fields:box.querySelector('.stmb-workshop-recall-fields'),footer:box.querySelector('[data-recall-page]'),shown:0};
+        pages.set(box,page);appendRows(page,5);
+    }
+    root.addEventListener('input',event=>{
+        const kind=event.target.dataset?.workshopRecallKeywords,row=draft.entries.get(kind);
+        if(row){row.keywords=event.target.value;refresh();}
+    });
+    root.addEventListener('change',event=>{
+        if(event.target===all){draft.all(all.checked);for(const [kind,check] of checks)check.checked=draft.entries.get(kind).checked;refresh();}
+        else if(event.target.matches?.('[data-workshop-recall-check]')){
+            const row=draft.entries.get(event.target.dataset.workshopRecallCheck);if(row)row.checked=event.target.checked;refresh();
+        }
     });
     root.addEventListener('click',event=>{
+        const more=event.target.closest?.('[data-recall-more],[data-recall-show-all]');
+        if(more){
+            const page=pages.get(more.closest('[data-workshop-recall-book]'));
+            if(page){appendRows(page,more.hasAttribute('data-recall-show-all')?page.group.rows.length:5);refresh();}return;
+        }
         const bulkButton=event.target.closest?.('[data-recall-bulk-mode]');
         if(bulkButton&&root.contains(bulkButton)){
-            const picks=selected(),mode=bulkButton.dataset.recallBulkMode;
-            if(bulkButton.disabled||!picks.length||!picks.every(select=>supports(select,mode)))return;
-            for(const select of picks)apply(select,mode);
+            const picks=draft.selected(),mode=bulkButton.dataset.recallBulkMode;
+            if(bulkButton.disabled||!picks.length||!picks.every(row=>row.allowed.includes(mode)))return;
+            for(const row of picks)apply(row,mode,{force:true});
             refresh();return;
         }
         const option=event.target.closest?.('[data-workshop-recall-choice]');
         if(!option||!root.contains(option))return;
         const select=option.closest('.stmb-workshop-recall-value').querySelector('[data-recall-kind]');
-        apply(select,option.dataset.workshopRecallChoice,{toggle:true,focus:true});refresh();
+        apply(rowFor(select.dataset.recallKind),option.dataset.workshopRecallChoice,{toggle:true,focus:true});refresh();
     });
     refresh();
-    return {hasChanges:()=>changed()&&valid()};
+    return {hasChanges:()=>changed()&&!draft.missing().length,
+        values:()=>Object.fromEntries([...bulkFields.values(),...draft.entries.values()].map(row=>[row.kind,row.value])),
+        keywords:()=>new Map([...draft.entries.values()].map(row=>[row.kind,row.keywords]))};
 }
 
 /** Host themes sometimes hide file inputs. Only a visible button opens the

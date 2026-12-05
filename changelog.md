@@ -7,6 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.5.0-ambasa.78 — persistent recall choices and paged Workshop lists
+- Preserve explicit injection choices across collections, including native World Info changes, with the latest-three always-on rotation as the default rather than a forced setting.
+- Keep collection context independent of injection: eligible Nexus bodies and the latest three Scene titles/Results remain readable; protected and archived records remain excluded.
+- Group bulk controls by book; render five individual rows per book initially, with five-more/show-all controls and selection across unloaded rows. Preserve existing icons, keywords, review/save behavior and new-entry defaults.
+- No polling, observers, timers or additional model requests.
+
 ## v9.5.0-ambasa.77 — Scene length presets and recall book callouts
 - Add optional Dense, Compact, and Essential R07 variants with explicit per-Scene word targets and maxima. Keep Default, custom presets, source coverage, Nexus updates and response handling unchanged.
 - Group individual recall choices and the approval preview into separate native-disclosure callouts for connected Memory, Nexus and NPC books.
