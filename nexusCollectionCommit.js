@@ -28,8 +28,9 @@ export async function commitVerifiedWorldInfoBooks(states,{loadFresh,save,withLo
     const ordered=[...states].sort((a,b)=>a.name.localeCompare(b.name));
     return await withLocks(ordered.map(s=>s.name),async()=>{
         verifyOrigin();
-        // Validate every book before the first write; fail closed on parallel edits.
-        for(const state of ordered){
+        // Preflight every book before writing, checking the first write target
+        // last so its fresh snapshot can also serve as its immediate write guard.
+        for(const state of [...ordered].reverse()){
             const fresh=await loadFresh(state.name);
             if(!equals(fresh,state.original)){
                 throw new Error('World Info conflict in '+state.name+' before commit. No changes saved.');
@@ -38,13 +39,13 @@ export async function commitVerifiedWorldInfoBooks(states,{loadFresh,save,withLo
         }
         const attempted=[];
         try {
-            for(const state of ordered){
-                // Other writers can change even the first book while the remaining
-                // preflight reads run. Keep the single-book fast path unless an async
-                // forward guard creates another gap. This is not a server-side CAS.
+            for(const [index,state] of ordered.entries()){
+                // Later writes or an async forward guard introduce a new gap;
+                // recheck those targets. The first preflight read immediately
+                // preceding its write is sufficient otherwise (not server CAS).
                 // Async guard is forward-only, never compensation.
                 if(verifyForward)await verifyForward();
-                if((ordered.length>1||verifyForward) && !equals(await loadFresh(state.name),state.original)){
+                if((index>0||verifyForward) && !equals(await loadFresh(state.name),state.original)){
                     throw new Error('World Info conflict in '+state.name+' during commit.');
                 }
                 verifyOrigin();

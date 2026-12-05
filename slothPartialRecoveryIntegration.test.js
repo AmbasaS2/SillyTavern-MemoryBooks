@@ -35,12 +35,12 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
 function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
     failUpload=false,failRead=false,legacyDraft=false,invalidUid=false,cancelRange=false,hideAfter=true,keepRecent=0,
     oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,truncated=false,noComplete=false,
-    failBook='',sideFailure=false,sideEnabled=false,signalController=null,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,sideTargetFailure=false,summaryReviewResponse=null,missingReviewProfile=false,olderMode="vector",recallModes=null,initialScenes=null,realSide=false,legacySwipeDefaults=false,externalSwipeEdit=false,cancelReview=false,editDuringReview=false,undoEnabled=false,nexusOnly=false}={}) {
+    failBook='',sideFailure=false,sideEnabled=false,failHide=false,signalController=null,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,sideTargetFailure=false,summaryReviewResponse=null,missingReviewProfile=false,olderMode="vector",recallModes=null,initialScenes=null,realSide=false,legacySwipeDefaults=false,externalSwipeEdit=false,cancelReview=false,editDuringReview=false,undoEnabled=false,nexusOnly=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
     const chat=Array.from({length:initial?15:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
     if(extraHidden)chat.push({name:'A',mes:'Previously hidden message',is_system:true});
-    let diskChat=clone(chat),diskMarkers={},metadataWrites=0,bookWrites=0,fileWrites=0;
+    let diskChat=clone(chat),diskMarkers={},metadataWrites=0,bookWrites=0,fileWrites=0,legacyReads=0;
     if(legacySwipeDefaults){
         for(const message of chat){message.swipes=[message.mes];message.swipe_id=0;message.swipe_info=[{extra:{}}];}
         if(externalSwipeEdit)diskChat[0].swipes=['An externally changed alternative.'];
@@ -130,6 +130,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         loadServerWorld:async name=>clone(books[name]),splitSlothCollectionSource:async source=>[source],
         getRequestHeaders:()=>({}),fetch:async(url,options)=>{
             if(url.startsWith('/user/files/')){
+                if(url==='/user/files/'+fileName)legacyReads++;
                 if(failRead)return {ok:false,status:503};
                 const name=url.slice('/user/files/'.length);
                 return files.has(name)?{ok:true,status:200,text:async()=>files.get(name)}:{ok:false,status:404};
@@ -207,6 +208,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         },
         commitSlothBooks,commitVerifiedWorldInfoBooks,commitPreparedSlothBooks,commitSlothNexusMigration,withStmbWriteLane:async(_key,task)=>task(),withBothWriteLanes:async(_names,task)=>task(),
         assertReviewedCache:()=>{},worldInfoCache:new Map(),hideChatMessageRange:async(a,b,unhide=false)=>{
+            if(failHide)throw Error('Synthetic Hide failure');
             for(let i=a;i<=b;i++)chat[i].is_system=!unhide;
             diskChat=clone(chat);
         },
@@ -222,7 +224,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         nextCollection({events,edits=[],fail=''}){response.events=events;response.edits=edits;failBook=fail;},
         runAutomatic:()=>makeRun().run({automaticChatKey:key}),runSameSession:()=>session.run({}),allowUpload:()=>{failUpload=false;},
         get diskChat(){return diskChat;},get metadataWrites(){return metadataWrites;},get recoveryRecord(){return recoveryRecord();},
-        get fileWrites(){return fileWrites;},get bookWrites(){return bookWrites;},get markers(){return markers;},get calls(){return calls;},get dialogs(){return dialogs;}};
+        get legacyReads(){return legacyReads;},get fileWrites(){return fileWrites;},get bookWrites(){return bookWrites;},get markers(){return markers;},get calls(){return calls;},get dialogs(){return dialogs;}};
 }
 
 test('whole collection stores every prepared Scene and Nexus body in a single operation, never an AI response file',async()=>{
@@ -304,10 +306,24 @@ test('automatic collection uses the same verified Hide ranges and recent-message
         assert.deepEqual(h.markers.slothCollection.savedRanges,[[0,1]]);assert.equal(h.confirmedRanges.length,0);
     }
 });
-test('an unverified chat receipt never hides messages or reports a verified success',async()=>{
+test('a verified book save stays saved when the chat receipt cannot be verified; no Hide or retry',async()=>{
     const h=harness({editAfterBookCommit:true});const result=await h.run({presentResult:true});
-    assert.equal(result.saved,false);assert.equal(result.receiptVerified,false);assert.equal(result.hiddenMessages,null);
-    assert.ok(h.chat.every(m=>!m.is_system));assert.equal(h.recoveryRecord,null);assert.equal(h.results[0].status,'failed');
+    assert.equal(result.saved,true);assert.equal(result.receiptVerified,false);assert.equal(result.hiddenMessages,null);
+    assert.ok(h.chat.every(m=>!m.is_system));assert.equal(h.recoveryRecord,null);
+    assert.equal(h.results[0].status,'saved');assert.equal(h.results[0].canRetry,false);
+    assert.match(h.results[0].message,/Memories were saved/);assert.equal(h.stats[0].status,'saved');
+    assert.equal(h.stats[0].receiptVerified,false);assert.equal(h.calls,1);assert.equal(h.bookWrites,2);
+});
+test('Hide failure warns without retrying or marking verified memories failed',async()=>{
+    const h=harness({failHide:true});const result=await h.run({presentResult:true});
+    assert.equal(result.saved,true);assert.equal(result.receiptVerified,true);assert.equal(result.hiddenMessages,null);
+    assert.equal(h.results[0].status,'saved');assert.equal(h.results[0].canRetry,false);
+    assert.match(h.results[0].message,/memories are saved/i);assert.equal(h.calls,1);assert.equal(h.bookWrites,2);
+    assert.ok(h.chat.every(m=>!m.is_system));
+});
+test('repeat collections in the same session do not reread the retired AI response file',async()=>{
+    const h=harness({noComplete:true});await h.runSameSession();await h.runSameSession();
+    assert.equal(h.calls,2);assert.equal(h.legacyReads,1);assert.equal(h.fileWrites,0);
 });
 
 test('whole-body Nexus updates preserve UID, recall and title and permit duplicate Anchor titles',()=>{

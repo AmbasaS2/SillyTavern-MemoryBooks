@@ -7,6 +7,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.5.0-ambasa.80 — clearer collection results and fewer repeated reads
+- Verified lorebook saves remain successful when the subsequent collection receipt or Hide cannot be verified. Show a warning instead of a fresh AI retry; unverified receipts still prevent Hide and batch advancement.
+- Reuse the last preflight read for the first book write; retain later write guards, read-back verification and compensation. Skip repeated retired-response file reads for the last successfully cleaned chat in this page session.
+
 ## v9.5.0-ambasa.79 — actual bulk recall indicators
 - Show the stored injection modes for each role in bulk recall controls, including mixed modes and empty roles.
 - Keep the current indicators separate from draft choices; cancelling a choice restores the original icons. No changes to collection, persistence or paging.
