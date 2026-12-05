@@ -199,18 +199,39 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
             const fields=sources.map(source=>{
                 const editable=source.tagName==='TEXTAREA'||source.tagName==='INPUT';
                 const canEdit=!!reverseRequest&&editable&&source.hasAttribute?.('data-stmb-workshop-editable');
-                const markdown=!!renderMarkdown&&!editable&&(source.tagName==='PRE'||source.matches?.('.stmb-workshop-full-text'));
+                const displayOnly=!!renderMarkdown&&!editable;
+                const markdown=displayOnly&&(source.tagName==='PRE'||source.matches?.('.stmb-workshop-full-text'));
                 const raw=source.textContent;
-                if(markdown){
-                    source.classList.add('stmb-workshop-markdown');
-                    const detail=source.closest('details:not([open])');
-                    if(detail){
-                        const render=()=>{if(detail.open){renderMarkdown(source,raw);detail.removeEventListener('toggle',render);}};
-                        detail.addEventListener('toggle',render);
-                    }else renderMarkdown(source,raw);
+                // Workshop read-only text keeps the same element, layout and
+                // theme classes on both sides of a language toggle. Markdown
+                // uses a block container, never a host-styled input/pre box.
+                if(markdown&&source.tagName==='PRE'){
+                    const view=doc.createElement('div');
+                    for(const {name,value} of source.attributes)view.setAttribute(name,value);
+                    view.textContent=raw;source.replaceWith(view);source=view;
                 }
-                return {source,editable,canEdit,markdown,read:()=>editable?source.value:markdown?raw:source.textContent,
+                const field={source,editable,canEdit,markdown,displayOnly,displayTranslation:null,
+                    read:()=>editable?source.value:displayOnly?raw:source.textContent,
                     translation:null,baseline:null,editor:null};
+                if(displayOnly){
+                    let value=raw,rendered;
+                    const detail=markdown?source.closest('details:not([open])'):null;
+                    const render=()=>{
+                        if(detail&&!detail.open)return;
+                        if(value===rendered)return;
+                        if(markdown)renderMarkdown(source,value);
+                        else source.textContent=value;
+                        rendered=value;
+                    };
+                    field.showDisplay=show=>{
+                        value=show?field.displayTranslation??raw:raw;
+                        render();
+                    };
+                    if(markdown)source.classList.add('stmb-workshop-markdown');
+                    if(detail)detail.addEventListener('toggle',render);
+                    else render();
+                }
+                return field;
             });
             const button=doc.createElement('button');
             button.type='button';button.className='menu_button whitespacenowrap stmb-sloth-side-translate stmb-workshop-translate-button';
@@ -251,7 +272,8 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
             const view=show=>{
                 showing=show;
                 for(const field of fields){
-                    if(field.editor)field.editor.refresh();
+                    if(field.displayOnly)field.showDisplay(show);
+                    else if(field.editor)field.editor.refresh();
                     else{
                         field.source.hidden=show&&!!field.translation;
                         if(field.translation)field.translation.hidden=!show;
@@ -302,6 +324,10 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
                         if(field.canEdit&&field.source.tagName==='INPUT')translated=translated.map(value=>value.replace(/[\r\n]+/gu,' '));
                         if(field.canEdit)field.baseline=job.cached??makeWorkshopEditBaseline(originals[i],translated);
                         const value=field.canEdit?field.baseline.text:translated[0];
+                        if(field.displayOnly){
+                            field.displayTranslation=value===originals[i]?null:value;
+                            continue;
+                        }
                         if(value===originals[i]){
                             if(field.translation){field.translation.remove();field.translation=null;}
                             continue;
@@ -317,11 +343,10 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
                             field.source.after(node);field.translation=node;
                         }
                         if(field.editable)field.translation.value=value;
-                        else if(field.markdown){field.translation.classList.add('stmb-workshop-markdown');renderMarkdown(field.translation,value);}
                         else field.translation.textContent=value;
                     }
                     view(true);
-                    if(fields.some(field=>field.translation))onPreview?.(fields.some(field=>field.canEdit&&field.translation));
+                    if(fields.some(field=>field.translation||field.displayTranslation!==null))onPreview?.(fields.some(field=>field.canEdit&&field.translation));
                 }catch(error){if(!controller.signal.aborted&&group.isConnected)onError?.(error);}
                 finally{pending=false;button.disabled=false;button.setAttribute('aria-busy','false');}
             });

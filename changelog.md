@@ -7,6 +7,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.5.0-ambasa.76 — consistent Workshop translation view
+- Present the complete shortened-memory draft in one Markdown preview and one inline editor, in either language.
+- Reuse the same display elements when toggling Workshop translations; read-only text no longer acquires input styling.
+- Keep AI compression scoped to Scene, preserve the original snapshot, and reverse-translate only explicitly edited paragraphs.
+
 ## v9.5.0-ambasa.75 — unified Workshop review and editable translations
 - Keep the Workshop menu optional during model work; never force it closed.
 - Standardize revised-memory cards, collapsed originals, Markdown previews and inline editors. Simplify merge/split outcome statistics.
