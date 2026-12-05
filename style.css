@@ -3164,3 +3164,9 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-recall-page > span { font-size:.8em; opacity:.8; }
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-recall-page-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; }
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-recall-page-actions button { width:auto; min-height:28px; padding:3px 8px; font-size:.85em; white-space:normal; }
+
+/* Actual role-wide recall modes: bounded to the four existing native icons. */
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-bulk-book [data-workshop-current-preview] { gap:2px; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-bulk-book [data-workshop-current-preview] > .stmb-sloth-recall-icon {
+    width:22px; min-width:22px; height:24px;
+}

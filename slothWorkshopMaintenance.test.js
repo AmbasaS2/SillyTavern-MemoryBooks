@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {buildNexusSceneMergeCatalog,validateNexusSceneMergeCandidates} from './nexusSceneMergeProposals.js';
-import {workshopSceneBatches,workshopDiscoveryRow,WORKSHOP_DISCOVERY_CHARS,workshopRecallRows,stageWorkshopBulkSceneRecall,stageWorkshopRecallEntries,makeWorkshopRecord,readWorkshopHistory,appendWorkshopHistory,inspectWorkshopRecord} from './slothWorkshopMaintenance.js';
+import {workshopSceneBatches,workshopDiscoveryRow,WORKSHOP_DISCOVERY_CHARS,workshopRecallRows,workshopBulkRecallModes,stageWorkshopBulkSceneRecall,stageWorkshopRecallEntries,makeWorkshopRecord,readWorkshopHistory,appendWorkshopHistory,inspectWorkshopRecord} from './slothWorkshopMaintenance.js';
 import {planNexusSceneRotation} from './nexusSceneRotation.js';
 import {renderWorkshopRecallField} from './slothWorkshopUi.js';
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -199,4 +199,36 @@ test('bulk recall preserves keywordless and unrelated malformed or protected Sce
     assert.equal(result.staged.entries[0].vectorized,false);
     for(const uid of [1,7,8])assert.deepEqual(result.staged.entries[uid],snapshot.entries[uid]);
     assert.deepEqual(original,snapshot);
+});
+
+
+test('role-wide current recall indicators reflect real flags, including mixed and disabled modes, without defaults or writes',()=>{
+    const memory={entries:Object.fromEntries(inventory(8,30).map(({uid,title,content})=>[uid,{uid,comment:title,content,
+        constant:uid===0||uid>=5,vectorized:uid===1,selective:true,disable:uid===3,key:['memory']}]))};
+    memory.entries[4].STMB_slothLegacyArchive=true;
+    // Excluded protected records and the latest three must not contaminate
+    // the older-Scene summary.
+    memory.entries[8]={...memory.entries[5],uid:8,comment:'999 - Protected',position:7,disable:true};
+    const nexus={entries:{
+        0:{uid:0,comment:'Core Memory',content:'Core',constant:true},
+        1:{uid:1,comment:'Current Continuity',content:'Continuity',vectorized:true},
+        2:{uid:2,comment:'Anchor - A',content:'A',constant:false,vectorized:false},
+        3:{uid:3,comment:'Anchor - B',content:'B',vectorized:true},
+        4:{uid:4,comment:'Anchor - C',content:'C',disable:true},
+        5:{uid:5,comment:'Anchor - D',content:'D',constant:true},
+        6:{uid:6,comment:'Core Memory',content:'Archive',disable:true,STMB_slothLegacyArchive:true},
+    }};
+    const npc={extensions:{stmbSlothNpcBook:{version:1,storyKey:'story'}},entries:{
+        1:{uid:1,comment:'NPC - Person',content:'NPC record',vectorized:true,
+            STMB_slothNpcRecord:{version:1,storyKey:'story',name:'Person',aliases:[]}},
+        2:{uid:2,comment:'NPC - Foreign',content:'Foreign record',disable:true,
+            STMB_slothNpcRecord:{version:1,storyKey:'different',name:'Foreign',aliases:[]}},
+    }};
+    const states=[{role:'memory',name:'Memory',original:memory},{role:'nexus',name:'Nexus',original:nexus},{role:'npc',name:'NPC',original:npc}];
+    const before=structuredClone(states);
+    const summary=workshopBulkRecallModes(workshopRecallRows(states,'story'));
+    assert.deepEqual(summary,{core:['constant'],continuity:['vector'],lt:['constant','keyword','vector','disabled'],
+        npc:[],older:['constant','keyword','vector','disabled'],npcBook:['vector']});
+    assert.deepEqual(states,before);
+    assert.deepEqual(workshopBulkRecallModes([]),{core:[],continuity:[],lt:[],npc:[],older:[],npcBook:[]});
 });

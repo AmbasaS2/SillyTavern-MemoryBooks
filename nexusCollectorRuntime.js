@@ -38,7 +38,7 @@ import { parseReviewedSegments, fingerprintSlothChat, fingerprintSlothReviewedRa
     getSlothHideRanges, normalizeSlothVisibleTail, slothSourceRanges, stageNexusRecallSettings, getNexusRecallModes, slothDisplayAnchorTitle } from './nexusCollectionPolicy.js';
 import { composeWholeSlothCollection, composeSlothScene,
     suggestSlothSceneMerges, composeSlothMergedScene, suggestSlothSceneSplit, suggestSlothSplitCandidates, compressSlothScene, suggestSlothNexusHealthReview, translateSlothSideDraft, translateSlothWorkshopDrafts, translateSlothWorkshopEdits, suggestSlothRetcon } from './nexusCollectionAI.js';
-import { workshopSceneBatches, workshopRecallMode, workshopRecallRows, stageWorkshopBulkSceneRecall, stageWorkshopRecallEntries, workshopHistoryKey, makeWorkshopRecord, readWorkshopHistory, appendWorkshopHistory, inspectWorkshopRecord } from './slothWorkshopMaintenance.js';
+import { workshopSceneBatches, workshopRecallMode, workshopRecallRows, workshopBulkRecallModes, stageWorkshopBulkSceneRecall, stageWorkshopRecallEntries, workshopHistoryKey, makeWorkshopRecord, readWorkshopHistory, appendWorkshopHistory, inspectWorkshopRecord } from './slothWorkshopMaintenance.js';
 import { getCompressibleScene, SLOTH_COMPRESSION_AMOUNTS, stageSlothCompressionReview } from './nexusSceneCompression.js';
 import { commitSlothBooks, commitVerifiedWorldInfoBooks, commitPreparedSlothBooks } from './nexusCollectionCommit.js';
 import { createSlothUndoJournal, appendSlothUndoBook, readySlothUndoJournal, validateSlothUndoOrigin, stageSlothUndoBooks, restoreSlothUndoMarkers, getInheritedSlothUndoOrigin, hasLocalSlothUndoPending } from './slothUndoJournal.js';
@@ -2203,16 +2203,18 @@ export async function applySlothNexusRecallSettings(){
         const tr=(key,fallback)=>workshopText(key,fallback);
         const field=(kind,label,allowed,opts={})=>renderWorkshopRecallField(kind,label,allowed,t,html,{iconOnly:true,...opts});
         const full=['preserve',...SLOTH_RECALL_CHOICES.map(([value])=>value)];
+        const bulkModes=workshopBulkRecallModes(rows);
+        const bulkField=(kind,label,allowed=full)=>field(kind,label,allowed,{currentModes:bulkModes[kind]});
         const bulk=renderWorkshopRecallBook({role:'nexus',name:roles.nexus,bulk:true,
-            body:field('core',t('Core Memory','STMemoryBooks_SlothCoreRecall'),full)+
-            field('continuity',t('Current Continuity','STMemoryBooks_SlothContinuityRecall'),full)+
-            field('lt',t('Anchor','STMemoryBooks_SlothLTRecall'),full)+
-            field('npc',t('NPC','STMemoryBooks_SlothNPCRecall')+' (Nexus)',full)},html)+
+            body:bulkField('core',t('Core Memory','STMemoryBooks_SlothCoreRecall'),full)+
+            bulkField('continuity',t('Current Continuity','STMemoryBooks_SlothContinuityRecall'),full)+
+            bulkField('lt',t('Anchor','STMemoryBooks_SlothLTRecall'),full)+
+            bulkField('npc',t('NPC','STMemoryBooks_SlothNPCRecall')+' (Nexus)',full)},html)+
             renderWorkshopRecallBook({role:'memory',name:roles.memory,bulk:true,
-                body:field('older',t('Older Scenes','STMemoryBooks_SlothOlderScenes'),['preserve','vector','keyword'])+
+                body:bulkField('older',t('Older Scenes','STMemoryBooks_SlothOlderScenes'),['preserve','vector','keyword'])+
                 '<p class="stmb-workshop-recall-default">'+html(tr('RecallRecent','Latest three Scenes default to always-on; manual choices take priority.'))+'</p>'},html)+
             (specs.some(spec=>spec.role==='npc')?renderWorkshopRecallBook({role:'npc',name:npc,bulk:true,
-                body:field('npcBook',t('NPC lorebook','STMemoryBooks_SlothNpcRole'),full)},html):'');
+                body:bulkField('npcBook',t('NPC lorebook','STMemoryBooks_SlothNpcRole'),full)},html):'');
         const groups=originals.map(spec=>({...spec,rows:rows.flatMap((row,i)=>row.book===spec.name?[{
             ...row,kind:'entry-'+i,currentMode:row.current,allowed:row.allowed.length?['preserve',...row.allowed]:[],
         }]:[])}));

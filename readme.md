@@ -151,7 +151,7 @@ If there are fewer than three completed Scenes, all are always on by default. Ma
 <summary>💡 Changing recall modes</summary>
 
 Set up SillyTavern Vector Storage for vector recall.<br />
-Nexus settings apply to new entries; use ④ Memory Workshop to change existing entries.<br />Individual recall changes are grouped by Memory, Nexus and a connected NPC book, if present. Each list initially shows five entries; Show more adds five and Show all reveals the rest. Select all covers all editable entries, including hidden rows.<br />
+Nexus settings apply to new entries; use ④ Memory Workshop to change existing entries.<br />Bulk controls show the actual stored injection modes for each role (multiple icons for mixed modes, a dash for no eligible entries). Individual recall changes are grouped by Memory, Nexus and a connected NPC book, if present. Each list initially shows five entries; Show more adds five and Show all reveals the rest. Select all covers all editable entries, including hidden rows.<br />
 Changes made in the Workshop or World Info persist through later collections; automatic rotation applies to memories without a manual choice. The collector still reads eligible Nexus bodies and the latest three Scene titles and Results regardless of chat injection. Protected and archived entries are excluded.
 
 </details>
@@ -735,7 +735,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 <details>
 <summary>💡 호출 방식을 바꿀 때</summary>
 
-벡터를 쓰려면 실리태번 벡터 저장소를 설정합니다.<br />Nexus 설정은 새 항목에 적용하고 기존 항목은 ④ 기억 정비소에서 변경하세요.<br />일괄 변경과 개별 기억을 Memory·Nexus·연결 NPC 책별 콜아웃으로 구분합니다. 개별 목록은 최초 5개, 더 보기로 5개씩 추가하며 전체 보기도 가능합니다. 전체 선택은 아직 표시되지 않은 항목을 포함한 변경 가능한 모든 기억에 적용합니다.<br />직접 변경한 주입 방식은 다음 수집에도 유지되고 자동 주입 규칙은 수동 변경하지 않은 기억에만 적용됩니다. 수집 AI의 읽기 범위는 롤플레이 주입 설정과 별개로, 수집 대상 Nexus 본문과 최근 Scene 3개의 제목·Result를 읽습니다. 보호·아카이브 항목은 제외합니다.
+벡터를 쓰려면 실리태번 벡터 저장소를 설정합니다.<br />Nexus 설정은 새 항목에 적용하고 기존 항목은 ④ 기억 정비소에서 변경하세요.<br />일괄 변경은 역할별 실제 저장된 주입 방식을 아이콘으로 표시합니다(혼합 방식은 함께 표시, 대상이 없으면 대시). 일괄 변경과 개별 기억을 Memory·Nexus·연결 NPC 책별 콜아웃으로 구분합니다. 개별 목록은 최초 5개, 더 보기로 5개씩 추가하며 전체 보기도 가능합니다. 전체 선택은 아직 표시되지 않은 항목을 포함한 변경 가능한 모든 기억에 적용합니다.<br />직접 변경한 주입 방식은 다음 수집에도 유지되고 자동 주입 규칙은 수동 변경하지 않은 기억에만 적용됩니다. 수집 AI의 읽기 범위는 롤플레이 주입 설정과 별개로, 수집 대상 Nexus 본문과 최근 Scene 3개의 제목·Result를 읽습니다. 보호·아카이브 항목은 제외합니다.
 </details>
 
 ---
