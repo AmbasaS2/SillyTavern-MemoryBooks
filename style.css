@@ -2320,10 +2320,7 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup .stmb-nexus-health p{margin:0}
 .popup.stmb-popup .stmb-health-book{font-size:.86em;opacity:.85;overflow-wrap:anywhere}
 .popup.stmb-popup .stmb-health-help{font-size:.88em;line-height:1.45;color:var(--SmartThemeBodyColor);padding:8px;border-inline-start:2px solid var(--stmb-health-border,var(--SmartThemeBorderColor))}
-.popup.stmb-popup .stmb-health-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,87px),1fr));gap:8px}
-.popup.stmb-popup .stmb-health-stat{display:flex;flex-direction:column;gap:5px;min-width:0;padding:10px;border:1px solid var(--stmb-health-border,var(--SmartThemeBorderColor));border-radius:9px}
-.popup.stmb-popup .stmb-health-stat>span{font-size:.8em;line-height:1.35;overflow-wrap:normal;word-break:normal}
-.popup.stmb-popup .stmb-health-stat strong{font-size:clamp(1.05em,4vw,1.4em);font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}
+.popup.stmb-popup .stmb-health-stats{min-width:0}
 .popup.stmb-popup .stmb-health-unknown{display:block;font-size:.76em;line-height:1.3;opacity:.9;white-space:normal}
 .popup.stmb-popup .stmb-health-breakdown{border-block:1px solid var(--stmb-health-border,var(--SmartThemeBorderColor));min-width:0}
 .popup.stmb-popup .stmb-health-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);gap:7px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--stmb-health-border,var(--SmartThemeBorderColor));font-size:.9em;line-height:1.4}
@@ -2340,7 +2337,6 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup .stmb-health-section .stmb-health-help{margin-top:7px}
 .popup.stmb-popup .stmb-health-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:36dvh;overflow:auto;padding:8px;margin-top:6px;border-inline-start:2px solid var(--stmb-health-border,var(--SmartThemeBorderColor));font-size:.9em;line-height:1.45}
 .popup.stmb-popup .stmb-health-scenes{display:grid;gap:6px;min-width:0}
-.popup.stmb-popup .stmb-health-scenes h4{margin:4px 0;font-size:.95em}
 .popup.stmb-popup .stmb-health-scenes summary{overflow-wrap:anywhere}
 .popup.stmb-popup .stmb-health-reader-controls{display:flex;justify-content:flex-end;margin-top:6px}
 .popup.stmb-popup .stmb-health-reader-controls[hidden]{display:none}
@@ -2362,7 +2358,6 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 @media(max-width:450px){
     .popup.stmb-popup.stmb-nexus-health-popup{padding-inline:9px}
     .popup.stmb-popup.stmb-nexus-health-popup .popup-content{padding-inline:4px}
-    .popup.stmb-popup .stmb-health-stat{padding:8px}
     .popup.stmb-popup .stmb-health-row{gap:5px;font-size:.84em}
     .popup.stmb-popup .stmb-health-labels{font-size:.72em}
 }
@@ -2833,9 +2828,8 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup .stmb-workshop-dialog h3 { font-size:1.1em; line-height:1.35; font-weight:600; text-align:start; }
 .popup.stmb-popup .stmb-workshop-dialog :is(h4,summary,strong,legend) { font-size:inherit; font-weight:500; }
 .popup.stmb-popup .stmb-workshop-dialog :is(.checkbox_label strong,.stmb-workshop-item-header strong,.stmb-retcon-title,.stmb-workshop-book-row > span,.stmb-workshop-full-entry h4,.stmb-sloth-plan-item > strong) { font-weight:400; }
-.popup.stmb-popup .stmb-workshop-dialog .stmb-health-stat strong,
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-metrics strong { font-size:1.3em; font-weight:600; }
-.popup.stmb-popup .stmb-workshop-dialog :is(.stmb-health-stat > span,.stmb-workshop-metrics span,.stmb-health-role small,.stmb-retcon-title small,.stmb-workshop-book-row > span,.stmb-workshop-book-row > small,.stmb-workshop-file > span,.stmb-workshop-evidence summary,.stmb-workshop-preview summary,.stmb-stats-phase summary) { font-size:inherit; opacity:1; }
+.popup.stmb-popup .stmb-workshop-dialog :is(.stmb-workshop-metrics span,.stmb-health-role small,.stmb-retcon-title small,.stmb-workshop-book-row > span,.stmb-workshop-book-row > small,.stmb-workshop-file > span,.stmb-workshop-evidence summary,.stmb-workshop-preview summary,.stmb-stats-phase summary) { font-size:inherit; opacity:1; }
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-books { gap:5px; padding:8px; }
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-books h4 { opacity:1; }
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-book-row { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:8px; align-items:start; }
@@ -2961,7 +2955,6 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup:has(.stmb-workshop-dialog) .popup-button-close { font-size:inherit; font-weight:400; min-height:30px; padding:4px 9px; white-space:normal; }
 @media (max-width:390px) {
     .popup.stmb-popup .stmb-workshop-dialog { gap:8px; }
-    .popup.stmb-popup .stmb-workshop-dialog .stmb-health-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .popup.stmb-popup .stmb-workshop-dialog .stmb-health-row { font-size:inherit; gap:4px; }
     .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-book-row { grid-template-columns:minmax(0,1fr); gap:1px; }
     .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-book-row > small { text-align:start; }
@@ -3017,3 +3010,10 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-icon-row .stmb-workshop-icon-picker .stmb-workshop-recall-options {
     position:absolute; inset-inline-end:0; bottom:2px; top:auto;
 }
+
+/* Compact, read-only Memory overview. Native disclosure; no layout polling. */
+.popup.stmb-popup .stmb-nexus-health .stmb-health-disclosure { border:0; border-radius:0; padding:5px 0; border-top:1px solid var(--stmb-health-border); }
+.popup.stmb-popup .stmb-nexus-health .stmb-health-details-content,
+.popup.stmb-popup .stmb-nexus-health .stmb-health-scenes { display:grid; gap:8px; min-width:0; margin-top:8px; }
+.popup.stmb-popup .stmb-nexus-health .stmb-health-scene-count { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline; font-variant-numeric:tabular-nums; }
+.popup.stmb-popup .stmb-nexus-health .stmb-health-labels > span { overflow-wrap:anywhere; word-break:keep-all; }

@@ -117,6 +117,7 @@ function host({consent=true,approve=true,pending=false,latePending=false,stale=f
         refreshSlothPaidDraft:async()=>{recoveryReads++;return pending||latePending&&recoveryReads>1?{}:null;},
         loadServerWorld:async()=>{reads++;return structuredClone(book);},assertReviewedCache:()=>{},
         buildSlothHealthCatalog,stageSlothHealthReviewBatch,
+        runWorkshopModelTask:async(options,task)=>{await options.onBackground?.();options.verifyOrigin();return task();},
         suggestSlothNexusHealthReview:async({catalog})=>{
             requests++;
             if(stale)book.entries[1].content+=' External edit.';

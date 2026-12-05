@@ -44,7 +44,7 @@ export function buildWorkshopDraftTranslationPrompt(sources,locale){
     ].join('\n');
 }
 
-export function wireSideDraftTranslation({row,content,toolbar,signal,labels,request,onError}) {
+export function wireSideDraftTranslation({row,content,toolbar,signal,labels,request,onError,onStart,onPreview}) {
     const label=row.querySelector('.checkbox_label');
     if(!label)return;
     const doc=row.ownerDocument;
@@ -83,13 +83,15 @@ export function wireSideDraftTranslation({row,content,toolbar,signal,labels,requ
         if(showing){view(false);return;}
         const source=content.value;
         if(!source.trim())return;
-        if(cachedSource===source&&cachedText){view(true);return;}
+        if(cachedSource===source&&cachedText){view(true);onPreview?.();return;}
         pending=true;button.disabled=true;button.setAttribute('aria-busy','true');
         try{
-            const result=await request(source,signal);
+            const finish=onStart?.();
+            let result;
+            try{result=await request(source,signal);}finally{finish?.();}
             if(signal?.aborted||source!==content.value)return;
             if(typeof result!=='string'||!result.trim())throw new Error('Empty Side Prompt translation.');
-            cachedSource=source;cachedText=result;translated.value=result;view(true);
+            cachedSource=source;cachedText=result;translated.value=result;view(true);onPreview?.();
         }catch(error){
             if(!signal?.aborted)onError?.(error);
         }finally{

@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_Analyzing": "正在分析記憶…",
+    "STMemoryBooks_Workshop_Drafting": "正在撰寫記憶草稿…",
     "STMemoryBooks_Workshop_UndoUnavailableTitle": "無法儲存復原記錄",
     "STMemoryBooks_Workshop_UndoUnavailableHelp": "無法儲存復原記錄。繼續後可能無法復原此次維護操作。仍要儲存已審查的世界書變更嗎？",
     "STMemoryBooks_Workshop_UndoUnavailableDetails": "復原記錄會另外保留維護前受影響的記憶，以便日後復原此次維護。\n\n以下情況可能導致記錄無法儲存：\n• 伺服器連線錯誤或暫時故障\n• 儲存空間不足或超出復原記錄的大小限制\n• 無法讀取現有復原記錄或記錄格式有誤\n\n此提示本身並不代表 AI 回覆或世界書正文有誤。",
@@ -2058,6 +2060,9 @@
     "STMemoryBooks_SlothManageBooks": "記憶工坊",
     "STMemoryBooks_SlothHealthContinuity": "目前狀態",
     "STMemoryBooks_SlothHealthViewTranslation": "查看譯文",
+    "STMemoryBooks_SlothTranslationInProgress": "正在翻譯…",
+    "STMemoryBooks_SlothTranslationPreviewNotice": "譯文僅供確認。儲存時使用原文。",
+    "STMemoryBooks_SlothStoredTranslationPreviewNotice": "譯文僅供閱讀。原文不會變更。",
     "STMemoryBooks_SlothHealthViewOriginal": "查看原文",
     "STMemoryBooks_SlothWorkshopOverviewHelp": "條目 · token · 注入狀態",
     "STMemoryBooks_SlothWorkshopExisting": "記憶管理",

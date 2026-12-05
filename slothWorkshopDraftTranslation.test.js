@@ -129,3 +129,34 @@ test('Workshop title translation stays inline and editable titles retain their i
     await group.button.fire('click');assert.ok(nodes.every(n=>!n.hidden));
     session.dispose();
 });
+
+test('shared Workshop preview notices start only for missing translations and finish before displaying',async()=>{
+    const {group,nodes}=fakeGroup(['Original'],true),events=[];
+    const session=createSlothWorkshopTranslationSession({
+        labels:{translate:'Translate',original:'Original'},locale:'ko',
+        onStart:()=>{events.push('start');return ()=>events.push('finish');},
+        onPreview:()=>{assert.ok(nodes[0].hidden&&nodes[0].preview.readOnly);events.push('preview');},
+        request:async sources=>{events.push('request');return sources.map(x=>'T '+x);}
+    });
+    session.mount(group);
+    await group.button.fire('click');
+    assert.deepEqual(events,['start','request','finish','preview']);
+    await group.button.fire('click');
+    assert.deepEqual(events,['start','request','finish','preview']);
+    await group.button.fire('click');
+    assert.deepEqual(events,['start','request','finish','preview','preview']);
+    assert.equal(nodes[0].value,'Original');
+    session.dispose();
+});
+test('Workshop translation failure and aborted results clear progress without a preview notice',async()=>{
+    const {group}=fakeGroup(['Original']),events=[];let finish;
+    const session=createSlothWorkshopTranslationSession({labels:{translate:'Translate',original:'Original'},locale:'ko',
+        onStart:()=>{events.push('start');return ()=>events.push('finish');},
+        onPreview:()=>events.push('preview'),onError:()=>events.push('error'),
+        request:()=>new Promise((resolve,reject)=>finish={resolve,reject})});
+    session.mount(group);
+    let pending=group.button.fire('click');finish.reject(Error('offline'));await pending;
+    assert.deepEqual(events,['start','finish','error']);
+    pending=group.button.fire('click');session.dispose();finish.resolve(['late']);await pending;
+    assert.deepEqual(events,['start','finish','error','start','finish']);
+});

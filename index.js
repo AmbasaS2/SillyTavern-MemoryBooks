@@ -12196,7 +12196,7 @@ async function runCancellableSlothButton(button, start, labels={}) {
       signal:controller.signal,
       onCancel:()=>controller.abort(),
       onBackground:async()=>{
-        if((run.action==='collect'||run.action==='partial')&&currentPopupInstance?.dlg===run.owner&&run.owner?.open)
+        if(currentPopupInstance?.dlg===run.owner&&run.owner?.open)
           await currentPopupInstance.completeCancelled();
       },
       onSaveStart:()=>{
@@ -12243,6 +12243,9 @@ const SLOTH_MINI_LABELS={
   merge:['Merge Scenes','STMemoryBooks_SlothMergeButton'],
   split:['Split a Scene','STMemoryBooks_SlothSplitButton'],
   compress:['Shorten an event','STMemoryBooks_SlothCompress'],
+  retcon:['Memory revision','STMemoryBooks_SlothRetconTitle'],
+  cleanup:['Nexus analysis and cleanup','STMemoryBooks_SlothWorkshopCleanup'],
+  npc:['Organize NPCs','STMemoryBooks_SlothNpcMigrateAction'],
   'boundary-set':['Set collection start','STMemoryBooks_SlothMiniSetBoundary'],
   'boundary-clear':['Clear collection start','STMemoryBooks_SlothMiniClearBoundary'],
   'collect-hint':['Find completed events in uncollected messages','STMemoryBooks_SlothMiniCollectHint'],
@@ -12493,7 +12496,9 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     'boundary-set': () => runSlothMiniAction('boundary-set'),
     'boundary-clear': () => runSlothMiniAction('boundary-clear'),
     'legacy-coverage': () => reviewSlothLegacyCoverage(),
-    'npc-migrate': () => migrateSlothNpcBook(maintenanceProfile),
+    'npc-migrate': () => migrateSlothNpcBook({...maintenanceProfile,onBackground:async()=>{
+      if(currentPopupInstance?.dlg===popupElement&&popupElement.open)await currentPopupInstance.completeCancelled();
+    }}),
     'undo-latest': () => runSlothUndoLatest(),
     merge: () => runCancellableSlothButton(button, controls => runNexusSceneMerge({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),
     split: () => runCancellableSlothButton(button, controls => runNexusSceneSplit({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),

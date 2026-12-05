@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_Analyzing": "Analizando recuerdos…",
+    "STMemoryBooks_Workshop_Drafting": "Redactando recuerdos…",
     "STMemoryBooks_Workshop_UndoUnavailableTitle": "Historial de deshacer no disponible",
     "STMemoryBooks_Workshop_UndoUnavailableHelp": "No se pudo guardar el registro para deshacer. Si continúa, es posible que no pueda deshacer este cambio del taller. ¿Guardar de todos modos los cambios revisados del libro de lore?",
     "STMemoryBooks_Workshop_UndoUnavailableDetails": "El registro para deshacer conserva por separado los recuerdos afectados tal como estaban antes del cambio del taller, para poder revertirlo más adelante.\n\nPosibles causas:\n• Error de conexión o fallo temporal del servidor\n• Espacio insuficiente o límite de tamaño del registro para deshacer superado\n• No se puede leer un registro existente o su formato no es válido\n\nEste aviso por sí solo no significa que la respuesta de la IA o el contenido del libro de lore sean incorrectos.",
@@ -2058,6 +2060,9 @@
     "STMemoryBooks_SlothManageBooks": "Taller de recuerdos",
     "STMemoryBooks_SlothHealthContinuity": "Continuidad",
     "STMemoryBooks_SlothHealthViewTranslation": "Ver traducción",
+    "STMemoryBooks_SlothTranslationInProgress": "Traduciendo…",
+    "STMemoryBooks_SlothTranslationPreviewNotice": "La traducción es solo para revisión. Al guardar se utiliza el texto original.",
+    "STMemoryBooks_SlothStoredTranslationPreviewNotice": "La traducción es solo para lectura. El texto original no cambia.",
     "STMemoryBooks_SlothHealthViewOriginal": "Ver original",
     "STMemoryBooks_SlothWorkshopOverviewHelp": "Entradas · tokens · inyección",
     "STMemoryBooks_SlothWorkshopExisting": "Gestión de recuerdos",

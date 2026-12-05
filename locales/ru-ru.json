@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_Analyzing": "Анализ воспоминаний…",
+    "STMemoryBooks_Workshop_Drafting": "Подготовка черновиков воспоминаний…",
     "STMemoryBooks_Workshop_UndoUnavailableTitle": "История отмены недоступна",
     "STMemoryBooks_Workshop_UndoUnavailableHelp": "Не удалось сохранить запись для отмены. Если продолжить, возможно, отменить это изменение в мастерской не получится. Всё равно сохранить проверенные изменения книги знаний?",
     "STMemoryBooks_Workshop_UndoUnavailableDetails": "Запись для отмены отдельно сохраняет затронутые воспоминания в состоянии до изменения в мастерской, чтобы его можно было отменить позже.\n\nВозможные причины:\n• Ошибка подключения или временный сбой сервера\n• Недостаточно места или превышен предел размера записи для отмены\n• Существующая запись недоступна для чтения или имеет неверный формат\n\nСамо по себе это уведомление не означает, что ответ ИИ или содержимое книги знаний неверны.",
@@ -2058,6 +2060,9 @@
     "STMemoryBooks_SlothManageBooks": "Мастерская воспоминаний",
     "STMemoryBooks_SlothHealthContinuity": "Текущее состояние",
     "STMemoryBooks_SlothHealthViewTranslation": "Показать перевод",
+    "STMemoryBooks_SlothTranslationInProgress": "Перевод…",
+    "STMemoryBooks_SlothTranslationPreviewNotice": "Перевод предназначен только для проверки. При сохранении используется исходный текст.",
+    "STMemoryBooks_SlothStoredTranslationPreviewNotice": "Перевод предназначен только для чтения. Исходный текст не изменяется.",
     "STMemoryBooks_SlothHealthViewOriginal": "Показать оригинал",
     "STMemoryBooks_SlothWorkshopOverviewHelp": "Записи · токены · внедрение",
     "STMemoryBooks_SlothWorkshopExisting": "Управление воспоминаниями",

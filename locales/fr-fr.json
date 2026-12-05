@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_Analyzing": "Analyse des souvenirs…",
+    "STMemoryBooks_Workshop_Drafting": "Rédaction des souvenirs…",
     "STMemoryBooks_Workshop_UndoUnavailableTitle": "Historique d’annulation indisponible",
     "STMemoryBooks_Workshop_UndoUnavailableHelp": "Impossible d’enregistrer l’historique d’annulation. Si vous continuez, vous risquez de ne pas pouvoir annuler cette modification de l’atelier. Enregistrer malgré tout les modifications vérifiées du lorebook ?",
     "STMemoryBooks_Workshop_UndoUnavailableDetails": "L’historique d’annulation conserve séparément les souvenirs concernés dans leur état avant la modification de l’atelier, afin de pouvoir annuler celle-ci plus tard.\n\nCauses possibles :\n• Erreur de connexion ou panne temporaire du serveur\n• Espace insuffisant ou limite de taille de l’historique dépassée\n• Historique existant illisible ou de format invalide\n\nCe message seul ne signifie pas que la réponse de l’IA ou le contenu du lorebook est incorrect.",
@@ -2058,6 +2060,9 @@
     "STMemoryBooks_SlothManageBooks": "Atelier des souvenirs",
     "STMemoryBooks_SlothHealthContinuity": "Continuité",
     "STMemoryBooks_SlothHealthViewTranslation": "Voir la traduction",
+    "STMemoryBooks_SlothTranslationInProgress": "Traduction en cours…",
+    "STMemoryBooks_SlothTranslationPreviewNotice": "La traduction sert uniquement à la vérification. Le texte original est utilisé lors de l’enregistrement.",
+    "STMemoryBooks_SlothStoredTranslationPreviewNotice": "La traduction sert uniquement à la lecture. Le texte original reste inchangé.",
     "STMemoryBooks_SlothHealthViewOriginal": "Voir l’original",
     "STMemoryBooks_SlothWorkshopOverviewHelp": "Entrées · tokens · injection",
     "STMemoryBooks_SlothWorkshopExisting": "Gestion des souvenirs",
