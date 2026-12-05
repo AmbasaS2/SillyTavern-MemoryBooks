@@ -69,9 +69,13 @@ test('health UI keeps two summary values, on-demand help and list bodies, withou
     const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
     const source=read('./nexusCollectorRuntime.js');
     const fn=source.slice(source.indexOf('export async function showSlothNexusHealth('),source.indexOf('export async function applySlothNexusRecallSettings('));
-    assert.match(fn,/report\.alwaysOnUncounted/);
+    assert.match(fn,/counts\.alwaysOnUncounted/);
     assert.match(fn,/group\.alwaysOnUncounted/);
-    assert.match(fn,/workshopDetails\(tr\('Help'/);
+    assert.match(fn,/data-health-details><summary>/);
+    assert.match(fn,/html\(tr\('Help'/);
+    assert.match(fn,/data-health-scenes><summary>/);
+    assert.match(fn,/tokenRow\('Nexus',report\)\+tokenRow\('Memory',memoryCounts\)/);
+    assert.doesNotMatch(fn,/class="stmb-health-stat"|<details[^>]*\sopen[=> ]/);
     assert.doesNotMatch(fn,/data-health-help-toggle/);
     assert.match(fn,/details\.addEventListener\('toggle'/);
     assert.match(fn,/if\(!details\.open\|\|populated\)return/);

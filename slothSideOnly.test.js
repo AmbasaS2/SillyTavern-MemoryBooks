@@ -47,7 +47,7 @@ test('collection closes only the preparation popup and releases its settings own
     assert.match(run,/await closeProgress\(\);\s*await onBackground\?\.\(\);\s*checkBeforeSave\(\);\s*showProgress\('Waiting for response'/);
     assert.match(run,/setSlothCollectionProgress\(progressChatKey,text,\{kind,\.\.\.extra\}\)/);
     assert.match(run,/setSlothCollectionProgress\(progressChatKey, ''\)/);
-    assert.match(index,/onBackground:async\(\)=>\{\s*if\(\(run\.action==='collect'\|\|run\.action==='partial'\).*currentPopupInstance\?\.dlg===run\.owner&&run\.owner\?\.open\)\s*await currentPopupInstance\.completeCancelled\(\)/);
+    assert.match(index,/onBackground:async\(\)=>\{\s*if\(currentPopupInstance\?\.dlg===run\.owner&&run\.owner\?\.open\)\s*await currentPopupInstance\.completeCancelled\(\)/);
     assert.match(index,/const standaloneSide=\(\)=>runSlothMiniAction\('side','',\{onBackground:async\(\)=>\{/);
     assert.match(index,/'home-side': standaloneSide,\s*followup: standaloneSide/);
     assert.match(runtime,/await verifySource\(\);verifyOrigin\(\);\s*await onBackground\?\.\(\);verifyOrigin\(\);\s*return await runReviewedSlothSidePrompts/);

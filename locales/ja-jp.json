@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_Analyzing": "記憶を分析中…",
+    "STMemoryBooks_Workshop_Drafting": "記憶の下書きを作成中…",
     "STMemoryBooks_Workshop_UndoUnavailableTitle": "元に戻すための履歴を保存できません",
     "STMemoryBooks_Workshop_UndoUnavailableHelp": "元に戻すための履歴を保存できませんでした。続行すると、今回の編集を元に戻せなくなる可能性があります。確認済みのロアブックの変更を保存しますか？",
     "STMemoryBooks_Workshop_UndoUnavailableDetails": "元に戻すための履歴には、編集前の対象記憶を別に保存し、後から編集を取り消せるようにします。\n\n次のような場合、履歴を保存できないことがあります。\n• サーバーへの接続エラーや一時的な障害\n• 保存容量の不足や履歴のサイズ上限超過\n• 既存の履歴を読み込めない、または形式に問題がある場合\n\nこの通知だけで、AIの応答やロアブックの本文に問題があるという意味ではありません。",
@@ -2058,6 +2060,9 @@
     "STMemoryBooks_SlothManageBooks": "記憶の整備室",
     "STMemoryBooks_SlothHealthContinuity": "現在の状態",
     "STMemoryBooks_SlothHealthViewTranslation": "翻訳を表示",
+    "STMemoryBooks_SlothTranslationInProgress": "翻訳中…",
+    "STMemoryBooks_SlothTranslationPreviewNotice": "翻訳文は確認用です。保存時には原文が使用されます。",
+    "STMemoryBooks_SlothStoredTranslationPreviewNotice": "翻訳文は閲覧用です。原文は変更されません。",
     "STMemoryBooks_SlothHealthViewOriginal": "原文を表示",
     "STMemoryBooks_SlothWorkshopOverviewHelp": "項目数・トークン・注入状態",
     "STMemoryBooks_SlothWorkshopExisting": "記憶管理",

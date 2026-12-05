@@ -10,12 +10,12 @@ function element(tag='textarea'){
         setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,fn){listeners[k]=fn;},
         fire(k){return listeners[k]?.();}};
 }
-function fixture(request=async source=>'KO '+source,toolbar=null){
+function fixture(request=async source=>'KO '+source,toolbar=null,notices={}){
     const label=element('label'),content=element();content.value='original';
     const row={ownerDocument:{createElement:element},querySelector:()=>label};
     const controller=new AbortController(),state={calls:0,errors:0};
     wireSideDraftTranslation({row,content,toolbar,signal:controller.signal,labels:{translate:'번역',original:'원문'},
-        request:(source,signal)=>{state.calls++;return request(source,signal);},onError:()=>state.errors++});
+        request:(source,signal)=>{state.calls++;return request(source,signal);},onError:()=>state.errors++,...notices});
     const button=toolbar?toolbar.children[0]:label.beforeNode.children[1];
     return {content,button,translated:(toolbar||content).afterNode,controller,state};
 }
@@ -67,4 +67,26 @@ test('review returns the original text only; translation UI is scoped and horizo
     assert.doesNotMatch(review,/translationBridge|saveTranslation|translation-storage|lore-manager-translations/);
     const style=readFileSync(new URL('./style.css',import.meta.url),'utf8');
     assert.match(style,/\.stmb-sloth-side-draft-heading > \.stmb-sloth-side-translate \{[^}]*white-space:nowrap;[^}]*writing-mode:horizontal-tb;/);
+});
+
+test('Side Prompt translation uses the same progress and read-only preview notice flow',async()=>{
+    const events=[];
+    const f=fixture(async source=>{events.push('request');return 'KO '+source;},null,{
+        onStart:()=>{events.push('start');return ()=>events.push('finish');},
+        onPreview:()=>{assert.equal(f.translated.hidden,false);events.push('preview');}
+    });
+    await f.button.fire('click');
+    assert.deepEqual(events,['start','request','finish','preview']);
+    await f.button.fire('click');
+    await f.button.fire('click');
+    assert.deepEqual(events,['start','request','finish','preview','preview']);
+    assert.equal(f.state.calls,1);
+    assert.equal(f.content.value,'original');
+    const failed=fixture(async()=>{throw Error('offline');},null,{
+        onStart:()=>{events.push('failed-start');return ()=>events.push('failed-finish');},
+        onPreview:()=>events.push('unexpected-preview')
+    });
+    await failed.button.fire('click');
+    assert.deepEqual(events.slice(-2),['failed-start','failed-finish']);
+    assert.equal(failed.state.errors,1);
 });

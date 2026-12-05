@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_Analyzing": "正在分析记忆…",
+    "STMemoryBooks_Workshop_Drafting": "正在撰写记忆草稿…",
     "STMemoryBooks_Workshop_UndoUnavailableTitle": "无法保存撤销记录",
     "STMemoryBooks_Workshop_UndoUnavailableHelp": "无法保存撤销记录。继续后可能无法撤销此次维护操作。仍要保存已审核的世界书更改吗？",
     "STMemoryBooks_Workshop_UndoUnavailableDetails": "撤销记录会单独保留维护前受影响的记忆，以便日后撤销此次维护。\n\n以下情况可能导致记录无法保存：\n• 服务器连接错误或临时故障\n• 存储空间不足或超出撤销记录的大小限制\n• 无法读取现有撤销记录或记录格式有误\n\n此提示本身并不意味着 AI 回复或世界书正文有误。",
@@ -2058,6 +2060,9 @@
     "STMemoryBooks_SlothManageBooks": "记忆工坊",
     "STMemoryBooks_SlothHealthContinuity": "当前状态",
     "STMemoryBooks_SlothHealthViewTranslation": "查看译文",
+    "STMemoryBooks_SlothTranslationInProgress": "正在翻译…",
+    "STMemoryBooks_SlothTranslationPreviewNotice": "译文仅供确认。保存时使用原文。",
+    "STMemoryBooks_SlothStoredTranslationPreviewNotice": "译文仅供阅读。原文不会更改。",
     "STMemoryBooks_SlothHealthViewOriginal": "查看原文",
     "STMemoryBooks_SlothWorkshopOverviewHelp": "条目 · token · 注入状态",
     "STMemoryBooks_SlothWorkshopExisting": "记忆管理",

@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_Analyzing": "Menganalisis ingatan…",
+    "STMemoryBooks_Workshop_Drafting": "Menulis draf ingatan…",
     "STMemoryBooks_Workshop_UndoUnavailableTitle": "Sejarah buat asal tidak tersedia",
     "STMemoryBooks_Workshop_UndoUnavailableHelp": "Rekod buat asal tidak dapat disimpan. Jika diteruskan, perubahan bengkel ini mungkin tidak dapat dibuat asal. Tetap simpan perubahan buku lore yang telah disemak?",
     "STMemoryBooks_Workshop_UndoUnavailableDetails": "Rekod buat asal menyimpan secara berasingan ingatan yang terlibat sebelum perubahan bengkel supaya perubahan itu boleh dibuat asal kemudian.\n\nPunca yang mungkin:\n• Ralat sambungan atau gangguan pelayan sementara\n• Ruang storan tidak mencukupi atau had saiz rekod buat asal terlampaui\n• Rekod buat asal sedia ada tidak dapat dibaca atau formatnya tidak sah\n\nNotis ini sahaja tidak bermaksud respons AI atau kandungan buku lore salah.",
@@ -2058,6 +2060,9 @@
     "STMemoryBooks_SlothManageBooks": "Bengkel ingatan",
     "STMemoryBooks_SlothHealthContinuity": "Kesinambungan",
     "STMemoryBooks_SlothHealthViewTranslation": "Lihat terjemahan",
+    "STMemoryBooks_SlothTranslationInProgress": "Sedang menterjemah…",
+    "STMemoryBooks_SlothTranslationPreviewNotice": "Terjemahan hanya untuk semakan. Teks asal digunakan semasa menyimpan.",
+    "STMemoryBooks_SlothStoredTranslationPreviewNotice": "Terjemahan hanya untuk bacaan. Teks asal tidak berubah.",
     "STMemoryBooks_SlothHealthViewOriginal": "Lihat teks asal",
     "STMemoryBooks_SlothWorkshopOverviewHelp": "Entri · token · suntikan",
     "STMemoryBooks_SlothWorkshopExisting": "Pengurusan ingatan",

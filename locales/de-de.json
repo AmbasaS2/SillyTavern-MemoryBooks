@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_Analyzing": "Erinnerungen werden analysiert…",
+    "STMemoryBooks_Workshop_Drafting": "Erinnerungsentwürfe werden erstellt…",
     "STMemoryBooks_Workshop_UndoUnavailableTitle": "Rückgängig-Verlauf nicht verfügbar",
     "STMemoryBooks_Workshop_UndoUnavailableHelp": "Der Rückgängig-Eintrag konnte nicht gespeichert werden. Wenn Sie fortfahren, können Sie diese Werkstattänderung möglicherweise nicht rückgängig machen. Die geprüften Lorebook-Änderungen trotzdem speichern?",
     "STMemoryBooks_Workshop_UndoUnavailableDetails": "Der Rückgängig-Eintrag bewahrt die betroffenen Erinnerungen vor der Werkstattänderung separat auf, damit die Änderung später rückgängig gemacht werden kann.\n\nMögliche Ursachen:\n• Verbindungsfehler oder vorübergehende Serverstörung\n• Zu wenig Speicherplatz oder Überschreitung der Größenbeschränkung für den Rückgängig-Eintrag\n• Ein vorhandener Eintrag ist nicht lesbar oder hat ein ungültiges Format\n\nDieser Hinweis allein bedeutet nicht, dass die KI-Antwort oder der Lorebook-Inhalt fehlerhaft ist.",
@@ -2058,6 +2060,9 @@
     "STMemoryBooks_SlothManageBooks": "Erinnerungswerkstatt",
     "STMemoryBooks_SlothHealthContinuity": "Kontinuität",
     "STMemoryBooks_SlothHealthViewTranslation": "Übersetzung anzeigen",
+    "STMemoryBooks_SlothTranslationInProgress": "Übersetzung läuft…",
+    "STMemoryBooks_SlothTranslationPreviewNotice": "Die Übersetzung dient nur zur Prüfung. Beim Speichern wird der Originaltext verwendet.",
+    "STMemoryBooks_SlothStoredTranslationPreviewNotice": "Die Übersetzung dient nur zum Lesen. Der Originaltext bleibt unverändert.",
     "STMemoryBooks_SlothHealthViewOriginal": "Original anzeigen",
     "STMemoryBooks_SlothWorkshopOverviewHelp": "Einträge · Tokens · Einbindung",
     "STMemoryBooks_SlothWorkshopExisting": "Erinnerungsverwaltung",

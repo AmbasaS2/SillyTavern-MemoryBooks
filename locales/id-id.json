@@ -1,4 +1,6 @@
 {
+    "STMemoryBooks_Workshop_Analyzing": "Menganalisis ingatan…",
+    "STMemoryBooks_Workshop_Drafting": "Menulis draf ingatan…",
     "STMemoryBooks_Workshop_UndoUnavailableTitle": "Riwayat pembatalan tidak tersedia",
     "STMemoryBooks_Workshop_UndoUnavailableHelp": "Catatan pembatalan tidak dapat disimpan. Jika dilanjutkan, perubahan lokakarya ini mungkin tidak dapat dibatalkan. Tetap simpan perubahan lorebook yang telah ditinjau?",
     "STMemoryBooks_Workshop_UndoUnavailableDetails": "Catatan pembatalan menyimpan secara terpisah ingatan yang terdampak sebelum perubahan lokakarya, agar perubahan dapat dibatalkan nanti.\n\nKemungkinan penyebab:\n• Kesalahan koneksi atau gangguan sementara pada server\n• Ruang penyimpanan tidak cukup atau batas ukuran catatan terlampaui\n• Catatan pembatalan yang ada tidak dapat dibaca atau formatnya tidak valid\n\nPemberitahuan ini saja tidak berarti respons AI atau isi lorebook salah.",
@@ -2058,6 +2060,9 @@
     "STMemoryBooks_SlothManageBooks": "Bengkel memori",
     "STMemoryBooks_SlothHealthContinuity": "Kontinuitas",
     "STMemoryBooks_SlothHealthViewTranslation": "Lihat terjemahan",
+    "STMemoryBooks_SlothTranslationInProgress": "Sedang menerjemahkan…",
+    "STMemoryBooks_SlothTranslationPreviewNotice": "Terjemahan hanya untuk peninjauan. Teks asli digunakan saat menyimpan.",
+    "STMemoryBooks_SlothStoredTranslationPreviewNotice": "Terjemahan hanya untuk dibaca. Teks asli tidak berubah.",
     "STMemoryBooks_SlothHealthViewOriginal": "Lihat teks asli",
     "STMemoryBooks_SlothWorkshopOverviewHelp": "Entri · token · injeksi",
     "STMemoryBooks_SlothWorkshopExisting": "Pengelolaan memori",

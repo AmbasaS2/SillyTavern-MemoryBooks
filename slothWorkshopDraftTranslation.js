@@ -101,7 +101,7 @@ export async function resolveSlothWorkshopTranslations(sources,{locale,cache,req
     return sources.map(source=>values.get(source));
 }
 
-export function createSlothWorkshopTranslationSession({labels,request,onError,signal,locale='en',cache,verifyOrigin=()=>{}}){
+export function createSlothWorkshopTranslationSession({labels,request,onError,onStart,onPreview,signal,locale='en',cache,verifyOrigin=()=>{}}){
     const ownsCache=!cache;
     cache??=createSlothWorkshopTranslationCache();
     const controller=new AbortController(),mounted=new WeakSet();
@@ -156,7 +156,11 @@ export function createSlothWorkshopTranslationSession({labels,request,onError,si
                 pending=true;button.disabled=true;button.setAttribute('aria-busy','true');
                 try{
                     verifyOrigin();
-                    const values=await resolveSlothWorkshopTranslations(originals,{locale,cache,request,signal:controller.signal});
+                    const values=await resolveSlothWorkshopTranslations(originals,{locale,cache,signal:controller.signal,
+                        request:async(...args)=>{
+                            const finish=onStart?.();
+                            try{return await request(...args);}finally{finish?.();}
+                        }});
                     if(controller.signal.aborted||!group.isConnected||fields.some((f,i)=>!f.source.isConnected||f.read()!==originals[i]))return;
                     verifyOrigin();
                     for(let i=0;i<fields.length;i++){
@@ -177,6 +181,7 @@ export function createSlothWorkshopTranslationSession({labels,request,onError,si
                         else field.translation.textContent=value;
                     }
                     view(true);
+                    if(fields.some(field=>field.translation))onPreview?.();
                 }catch(error){if(!controller.signal.aborted&&group.isConnected)onError?.(error);}
                 finally{pending=false;button.disabled=false;button.setAttribute('aria-busy','false');}
             });
