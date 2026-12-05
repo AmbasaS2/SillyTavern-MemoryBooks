@@ -120,11 +120,11 @@ export function workshopRecallMode(entry){
 export function workshopRecallRows(states,storyKey){
     const rows=[];
     for(const state of states){
-        let recent=new Set(),ownedNpc=new Set();
+        let recent=new Set(),older=new Set(),ownedNpc=new Set();
         const all=Object.values(state.original.entries||{});
         check(new Set(all.map(e=>e.uid)).size===all.length,'Ambiguous lorebook entry UIDs.');
         if(state.role==='memory'){
-            try{recent=new Set(readSlothRecallOrder(state.original).recentUids);}
+            try{const order=readSlothRecallOrder(state.original);recent=new Set(order.recentUids);older=new Set(order.olderUids);}
             catch{}
         }
         if(state.role==='npc'){
@@ -132,20 +132,34 @@ export function workshopRecallRows(states,storyKey){
         }
         for(const entry of Object.values(state.original.entries||{})){
             if(!Number.isSafeInteger(entry.uid)||entry.uid<0)continue;
-            let allowed=[];
+            let allowed=[],bulkKinds=[];
             const current=workshopRecallMode(entry);
             const protectedEntry=Number(entry.position)===7||!!entry.outletName||!!entry.group||!!entry.STMB_slothLegacyArchive||
                 !!entry.STMB_slothSceneMergedInto||!!entry.STMB_slothSceneSplitArchive;
             if(!protectedEntry&&state.role==='nexus'){
                 const info=describeNexusCollectionEntry(entry,{ignoreManagedInjection:true});
-                if(!info.protected&&info.roles.length===1&&['core','continuity','lt','npc'].includes(info.roles[0]))allowed=[...modes];
-            }else if(!protectedEntry&&state.role==='memory'&&isSlothRecallScene(entry))allowed=[...modes];
-            else if(!protectedEntry&&state.role==='npc'&&ownedNpc.has(entry.uid))allowed=[...modes];
+                if(!info.protected&&info.roles.length&&info.roles.every(role=>['core','continuity','lt','npc'].includes(role))){
+                    bulkKinds=info.roles;
+                    if(info.roles.length===1)allowed=[...modes];
+                }
+            }else if(!protectedEntry&&state.role==='memory'&&isSlothRecallScene(entry)){
+                allowed=[...modes];if(older.has(entry.uid))bulkKinds=['older'];
+            }else if(!protectedEntry&&state.role==='npc'&&ownedNpc.has(entry.uid)){
+                allowed=[...modes];bulkKinds=['npcBook'];
+            }
             const needsKeywords=allowed.includes('keyword')&&!(Array.isArray(entry.key)&&entry.key.some(k=>typeof k==='string'&&k.trim()));
-            rows.push({book:state.name,role:state.role,uid:entry.uid,title:String(entry.comment||'#'+entry.uid),current,allowed,needsKeywords,recent:recent.has(entry.uid)});
+            rows.push({book:state.name,role:state.role,uid:entry.uid,title:String(entry.comment||'#'+entry.uid),current,allowed,bulkKinds,needsKeywords,recent:recent.has(entry.uid)});
         }
     }
     return rows;
+}
+/** Summarize actual stored activation flags, not the draft/default setting.
+ * Use the already loaded recall catalog; one pass and a bounded set per role. */
+export function workshopBulkRecallModes(rows){
+    const kinds=['core','continuity','lt','npc','older','npcBook'];
+    const byKind=new Map(kinds.map(kind=>[kind,new Set()]));
+    for(const row of rows)for(const kind of row.bulkKinds??[])byKind.get(kind)?.add(row.current);
+    return Object.fromEntries(kinds.map(kind=>[kind,modes.filter(mode=>byKind.get(kind).has(mode))]));
 }
 export function stageWorkshopBulkSceneRecall(memory,mode){
     check(['vector','keyword'].includes(mode),'Invalid older Scene recall mode.');

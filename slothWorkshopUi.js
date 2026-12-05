@@ -34,19 +34,27 @@ const allChoices=[preserve,...SLOTH_RECALL_CHOICES];
 /** Native disclosure, compact icons and labels, and a form-local select.
  * Opening the Workshop must never run the settings-page persistence handler.
  */
-export function renderWorkshopRecallField(kind,label,allowed,t,html,{iconOnly=false,currentMode=null,needsKeywords=false,lockedReason=null}={}){
+export function renderWorkshopRecallField(kind,label,allowed,t,html,{iconOnly=false,currentMode=null,currentModes=null,needsKeywords=false,lockedReason=null}={}){
     const options=allChoices.filter(([mode])=>allowed.includes(mode));
     const keep=t(preserve[1],preserve[2]);
     const field='stmb-workshop-recall-'+kind;
-    const modeIcon=mode=>{
+    const modeIcon=(mode,labelOverride)=>{
         const choice=allChoices.find(row=>row[0]===mode)||preserve;
-        const name=t(choice[1],choice[2]);
+        const name=labelOverride??t(choice[1],choice[2]);
         return '<span class="stmb-sloth-recall-icon" data-mode="'+html(choice[0])+'" title="'+html(name)+'" aria-label="'+html(name)+'"><i class="'+html(choice[3])+'" aria-hidden="true"></i></span>';
     };
     if(!options.length)return '<div class="stmb-workshop-recall-row stmb-workshop-locked-row"><span>'+html(label)+'</span><div class="stmb-workshop-current-mode">'+modeIcon(currentMode)+' <i class="fa-solid fa-lock" title="'+html(lockedReason||t('Protected entry','STMemoryBooks_Workshop_RecallProtected'))+'" aria-label="'+html(lockedReason||t('Protected entry','STMemoryBooks_Workshop_RecallProtected'))+'"></i></div></div>';
     if(iconOnly){
-        const initial=currentMode||'preserve',currentChoice=allChoices.find(row=>row[0]===initial)||preserve;
-        const currentName=t(currentChoice[1],currentChoice[2]),individual=kind.startsWith('entry-');
+        // Aggregate displays are separate from the draft's preserve sentinel.
+        // Selecting an already-uniform role must still be an explicit change.
+        const aggregate=Array.isArray(currentModes);
+        const initial=aggregate?'preserve':currentMode||'preserve',currentChoice=allChoices.find(row=>row[0]===initial)||preserve;
+        const actual=aggregate?SLOTH_RECALL_CHOICES.filter(row=>currentModes.includes(row[0])):[];
+        const emptyName=aggregate&&!actual.length?t('No entries found','STMemoryBooks_Profile_AlsoIncludeNoEntries'):'';
+        const currentName=aggregate?(actual.length?actual.map(row=>t(row[1],row[2])).join(' · '):emptyName):t(currentChoice[1],currentChoice[2]);
+        const currentPreview=aggregate?'<span data-workshop-current-preview title="'+html(currentName)+'" aria-label="'+html(currentName)+'">'+
+            (actual.length?actual.map(row=>modeIcon(row[0])).join(''):modeIcon('preserve',emptyName))+'</span>':'';
+        const individual=kind.startsWith('entry-');
         return '<div class="stmb-workshop-recall-row stmb-workshop-icon-row">'+
             (individual?'<input type="checkbox" class="stmb-workshop-recall-check" data-workshop-recall-check="'+html(kind)+'" aria-label="'+html(label)+'">':'')+
             '<span id="'+html(field)+'-label" class="stmb-sloth-recall-label">'+html(label)+'</span>'+
@@ -54,8 +62,8 @@ export function renderWorkshopRecallField(kind,label,allowed,t,html,{iconOnly=fa
             '<select hidden aria-labelledby="'+html(field)+'-label" data-recall-kind="'+html(kind)+'" data-current-mode="'+html(initial)+'">'+options.map(([value,source,key])=>'<option value="'+html(value)+'">'+html(t(source,key))+'</option>').join('')+
             '</select><details name="stmb-workshop-recall" class="stmb-workshop-recall-picker stmb-workshop-icon-picker"><summary aria-label="'+html(label+' · '+currentName)+'">'+
             '<span class="stmb-workshop-mode-control">'+
-            '<span data-workshop-target-icon>'+modeIcon(initial)+'</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>'+
-            '<span data-workshop-recall-label class="stmb-workshop-sr-only">'+html(keep)+'</span></span></summary><div class="stmb-workshop-recall-options" role="group" aria-labelledby="'+html(field)+'-label">'+
+            currentPreview+'<span data-workshop-target-icon'+(aggregate?' hidden':'')+'>'+modeIcon(initial)+'</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>'+
+            '<span data-workshop-recall-label class="stmb-workshop-sr-only">'+html(aggregate?currentName:keep)+'</span></span></summary><div class="stmb-workshop-recall-options" role="group" aria-labelledby="'+html(field)+'-label">'+
             options.filter(([value])=>value!=='preserve').map(([value,source,key])=>'<button type="button" data-workshop-recall-choice="'+html(value)+'" data-mode="'+html(value)+'" aria-pressed="'+String(value===initial)+'" aria-label="'+html(t(source,key))+'" title="'+html(t(source,key))+'">'+modeIcon(value)+'</button>').join('')+
             '</div></details></div>'+
             (needsKeywords?'<label class="stmb-workshop-keywords" hidden><span>'+html(t('Enter keywords to enable keyword recall','STMemoryBooks_Workshop_RecallKeywordsInput'))+'</span><input type="text" class="text_pole" maxlength="800" data-workshop-recall-keywords="'+html(kind)+'" placeholder="'+html(t('Separate keywords with commas','STMemoryBooks_Workshop_RecallKeywordsHint'))+'"></label>':'')+
@@ -153,7 +161,13 @@ export function wireWorkshopRecallPicker(root,setAvailable,{groups=[],renderRow,
         const target=summary.querySelector('[data-workshop-target-icon] .stmb-sloth-recall-icon')||summary.querySelector('.stmb-sloth-recall-icon');
         target.dataset.mode=displayed;target.querySelector('i').className=chosen[3];
         const choice=[...details.querySelectorAll('[data-workshop-recall-choice]')].find(item=>item.dataset.workshopRecallChoice===displayed);
-        const label=choice?.title||select.selectedOptions[0].textContent;
+        const currentPreview=summary.querySelector('[data-workshop-current-preview]');
+        const showCurrent=!!currentPreview&&row.value==='preserve';
+        if(currentPreview){
+            currentPreview.hidden=!showCurrent;
+            summary.querySelector('[data-workshop-target-icon]').hidden=showCurrent;
+        }
+        const label=showCurrent?currentPreview.getAttribute('aria-label'):choice?.title||select.selectedOptions[0].textContent;
         summary.querySelector('[data-workshop-recall-label]').textContent=label;
         if(details.classList.contains('stmb-workshop-icon-picker')){
             const title=root.querySelector('#'+CSS.escape(select.getAttribute('aria-labelledby')))?.textContent||'';

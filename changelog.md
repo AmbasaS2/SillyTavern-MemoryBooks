@@ -7,6 +7,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.5.0-ambasa.79 — actual bulk recall indicators
+- Show the stored injection modes for each role in bulk recall controls, including mixed modes and empty roles.
+- Keep the current indicators separate from draft choices; cancelling a choice restores the original icons. No changes to collection, persistence or paging.
+
 ## v9.5.0-ambasa.78 — persistent recall choices and paged Workshop lists
 - Preserve explicit injection choices across collections, including native World Info changes, with the latest-three always-on rotation as the default rather than a forced setting.
 - Keep collection context independent of injection: eligible Nexus bodies and the latest three Scene titles/Results remain readable; protected and archived records remain excluded.

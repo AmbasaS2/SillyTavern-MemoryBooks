@@ -135,3 +135,27 @@ test('lazy recall drafts select and change unmounted entries and retain keyword 
     assert.match(code,/page\.group\.rows\.slice\(page\.shown/);
     assert.doesNotMatch(code,/MutationObserver|ResizeObserver|setInterval|setTimeout|requestAnimationFrame/);
 });
+
+
+test('bulk recall renders real mode icons independently of the untouched draft sentinel',()=>{
+    const allowed=['preserve','constant','keyword','vector','disabled'];
+    const row=renderWorkshopRecallField('lt','Anchor',allowed,x=>x,String,{iconOnly:true,currentModes:['disabled','keyword','vector','constant','vector']});
+    const summary=row.match(/<span data-workshop-current-preview[^>]*>(.*?)<\/span><span data-workshop-target-icon hidden>/s)?.[1];
+    assert.ok(summary);
+    assert.deepEqual([...summary.matchAll(/data-mode="([^"]+)"/g)].map(m=>m[1]),['constant','keyword','vector','disabled']);
+    assert.match(row,/data-current-mode="preserve"/);
+    assert.match(row,/<option value="preserve">Keep unchanged<\/option>/);
+    assert.doesNotMatch(row,/data-workshop-recall-choice="[^"]+"[^>]*aria-pressed="true"/);
+    const empty=renderWorkshopRecallField('npc','NPC',allowed,x=>x,String,{iconOnly:true,currentModes:[]});
+    assert.match(empty,/data-workshop-current-preview title="No entries found"/);
+    assert.match(empty,/data-mode="preserve" title="No entries found"/);
+    const uniform=renderWorkshopRecallField('core','Core',allowed,x=>x,String,{iconOnly:true,currentModes:['constant']});
+    assert.match(uniform,/data-workshop-current-preview title="Always on"/);
+    const draft=createWorkshopRecallDraft([]);
+    const field={currentMode:'preserve',allowed,value:'preserve'};
+    draft.change(field,'constant',{toggle:true});assert.equal(field.value,'constant');
+    draft.change(field,'constant',{toggle:true});assert.equal(field.value,'preserve');
+    const runtime=read('./nexusCollectorRuntime.js');
+    assert.match(runtime,/const bulkModes=workshopBulkRecallModes\(rows\)/);
+    assert.match(runtime,/currentModes:bulkModes\[kind\]/);
+});
