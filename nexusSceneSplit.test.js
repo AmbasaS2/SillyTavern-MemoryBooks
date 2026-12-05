@@ -63,7 +63,7 @@ test('approved split covers every original message exactly once without touching
     assert.deepEqual(b,original);
     assert.deepEqual(result.plan.sourceSnapshot,original.entries[9]);
     const after=result.proposedMemory.entries;
-    assert.deepEqual(after[4],{...original.entries[4],constant:false,vectorized:true});
+    assert.deepEqual(after[4],{...original.entries[4],constant:false,vectorized:true,STMB_slothSceneRecallApplied:'vector'});
     assert.equal(after[9].content,original.entries[9].content);
     assert.equal(after[9].disable,true);
     assert.equal(after[9].constant,false);

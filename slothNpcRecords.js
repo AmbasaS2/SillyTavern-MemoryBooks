@@ -266,21 +266,24 @@ export function listSlothNpcWorkshopSources(book,storyKey){
 }
 
 /** The user chooses injection for this dedicated book, not every character. */
-export function applySlothNpcWorkshopRecall(book,storyKey,recall){
+export function applySlothNpcWorkshopRecall(book,storyKey,recall,{includeDisabled=false,updateDefault=true}={}){
     if(recall==='preserve')return structuredClone(book);
     if(!['vector','keyword','constant','disabled'].includes(recall))throw new Error('Invalid NPC recall mode.');
     const staged=structuredClone(book);
     for(const record of listSlothNpcRecords(staged,storyKey)){
         const entry=staged.entries[record.uid];
-        // Preserve intentional disabled records; do not silently re-enable them.
-        if(entry.disable&&recall!=='disabled')continue;
+        // Explicit recall bulk changes may include managed disabled records,
+        // but never special or archived ones. NPC setup keeps its prior policy.
+        if(includeDisabled&&(Number(entry.position)===7||entry.outletName||entry.group||
+            entry.STMB_slothLegacyArchive||entry.STMB_slothSceneMergedInto||entry.STMB_slothSceneSplitArchive))continue;
+        if(entry.disable&&recall!=='disabled'&&!includeDisabled)continue;
         entry.constant=recall==='constant';
         entry.vectorized=recall==='vector';
         entry.selective=recall==='keyword'||recall==='vector';
         entry.disable=recall==='disabled';
         if(recall==='keyword'&&!(entry.key||[]).some(key=>typeof key==='string'&&key.trim()))entry.key=[record.name];
     }
-    staged.extensions.stmbSlothNpcBook.recall=recall;
+    if(updateDefault)staged.extensions.stmbSlothNpcBook.recall=recall;
     return staged;
 }
 

@@ -102,11 +102,11 @@ test('discovery notice is wired before the request and in results, with localize
         assert.ok(data.STMemoryBooks_Workshop_ExcerptNotice?.trim(),locale);
     }
 });
-test('individual recall modes persist through rotation without changing latest three or outlets',()=>{
+test('individual recall modes persist through rotation and explicitly override the recent-three default',()=>{
  const entries=Object.fromEntries(Array.from({length:5},(_,uid)=>[uid,{uid,comment:'Scene '+(uid+1),content:'**Scene**\nA.\n**Result**\nDone.',key:['a'],constant:uid>=2,vectorized:uid<2,selective:true,disable:false}]));
  const state={role:'memory',name:'Memory',original:{entries}};
  const rows=workshopRecallRows([state],'story');
- assert.deepEqual(rows[2].allowed,[]);
+ assert.deepEqual(rows[2].allowed,['constant','keyword','vector','disabled']);
  assert.equal(rows[0].current,'vector');
  const {states}=stageWorkshopRecallEntries([state],'story',[{book:'Memory',uid:0,mode:'keyword'}]);
  assert.equal(state.original.entries[0].vectorized,true);
@@ -114,7 +114,11 @@ test('individual recall modes persist through rotation without changing latest t
  assert.equal(rotated.entries[0].vectorized,false);
  assert.equal(rotated.entries[0].selective,true);
  assert.ok([2,3,4].every(uid=>rotated.entries[uid].constant));
- assert.throws(()=>stageWorkshopRecallEntries([state],'story',[{book:'Memory',uid:3,mode:'keyword'}]),/protected/);
+ const recent=stageWorkshopRecallEntries([state],'story',[{book:'Memory',uid:3,mode:'keyword'}]).states[0].staged;
+ const rerotated=planNexusSceneRotation(recent,{olderMode:'vector',collection:true,previousMemory:recent}).proposedMemory;
+ assert.equal(rerotated.entries[3].constant,false);
+ assert.equal(rerotated.entries[3].vectorized,false);
+ assert.equal(rerotated.entries[3].STMB_slothSceneRecallOverride,'keyword');
 });
 test('icon-only selector uses existing blue/green circles and chain, with accessible text',()=>{
  const field=renderWorkshopRecallField('entry','Scene 1',['preserve','keyword','vector'],x=>x,x=>x,{iconOnly:true,currentMode:'vector'});
@@ -142,16 +146,20 @@ test('keywordless older vector Scene can switch only with explicit keywords and 
     const entries=Object.fromEntries(Array.from({length:5},(_,uid)=>[uid,{uid,comment:'Scene '+(uid+1),content:'**Scene**\nA.\n**Result**\nDone.',key:[],constant:uid>=2,vectorized:uid<2,selective:true,disable:false}]));
     const state={role:'memory',name:'Memory',original:{entries}};
     const rows=workshopRecallRows([state],'story');
-    assert.deepEqual(rows[0].allowed,['keyword','vector']);
+    assert.deepEqual(rows[0].allowed,['constant','keyword','vector','disabled']);
     assert.equal(rows[0].needsKeywords,true);
-    assert.deepEqual(rows[2].allowed,[]);
+    assert.deepEqual(rows[2].allowed,['constant','keyword','vector','disabled']);
     assert.throws(()=>stageWorkshopRecallEntries([state],'story',[{book:'Memory',uid:0,mode:'keyword',keywords:', , '}]),/requires at least one explicit keyword/);
     const {states}=stageWorkshopRecallEntries([state],'story',[{book:'Memory',uid:0,mode:'keyword',keywords:'red letter, Red Letter, promise'}]);
     assert.deepEqual(states[0].staged.entries[0].key,['red letter','promise']);
     assert.deepEqual(entries[0].key,[]);
     assert.equal(states[0].staged.entries[0].content,entries[0].content);
     assert.equal(planNexusSceneRotation(states[0].staged).proposedMemory.entries[0].vectorized,false);
-    assert.throws(()=>stageWorkshopRecallEntries([state],'story',[{book:'Memory',uid:4,mode:'keyword',keywords:'x'}]),/protected/);
+    const recent=stageWorkshopRecallEntries([state],'story',[{book:'Memory',uid:4,mode:'keyword',keywords:'x'}]).states[0].staged;
+    assert.deepEqual(recent.entries[4].key,['x']);
+    assert.equal(recent.entries[4].constant,false);
+    const protectedBook=structuredClone(state);protectedBook.original.entries[4].position=7;
+    assert.throws(()=>stageWorkshopRecallEntries([protectedBook],'story',[{book:'Memory',uid:4,mode:'keyword',keywords:'x'}]),/protected/);
 });
 test('one icon trigger displays current mode and allows explicit missing-keyword entry',()=>{
     const field=renderWorkshopRecallField('entry-0','Long memory',['preserve','keyword','vector'],x=>x,x=>x,{iconOnly:true,currentMode:'vector',needsKeywords:true});

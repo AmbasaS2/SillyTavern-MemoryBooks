@@ -220,3 +220,14 @@ test('reviewed keywords are applied to an existing keyword-recalled NPC without 
     assert.equal(saved.entries[5].constant,false);assert.equal(saved.entries[5].selective,true);
     assert.equal(saved.entries[5].uid,5);assert.deepEqual(book,before);
 });
+
+
+test('explicit NPC injection changes preserve the default for future records and allow a managed disabled record',()=>{
+    const {book}=migrate();
+    book.extensions.stmbSlothNpcBook.recall='vector';
+    const changed=applySlothNpcWorkshopRecall(book,storyKey,'constant',{includeDisabled:true,updateDefault:false});
+    assert.equal(changed.entries[8].disable,false);
+    assert.equal(changed.entries[8].constant,true);
+    assert.equal(changed.extensions.stmbSlothNpcBook.recall,'vector');
+    assert.equal(book.entries[8].disable,true);
+});

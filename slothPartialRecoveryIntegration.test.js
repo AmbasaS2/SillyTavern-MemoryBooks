@@ -8,7 +8,7 @@ import { isSlothRoleSyncPending } from './nexusAuxLinks.js';
 import { getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers } from './slothUndoJournal.js';
 import {stageMemoryScenes,stageNexusEdits,stageWholeSlothNexus,describeNexusCollectionEntry,getSlothHideRanges,normalizeSlothVisibleTail,
     fingerprintSlothChat,fingerprintSlothReviewedRanges,slothSourceRanges} from './nexusCollectionPolicy.js';
-import {isCompletedSceneEntry,sceneNumberFromTitle} from './nexusSceneRotation.js';
+import {isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene} from './nexusSceneRotation.js';
 import {readSlothBookCoverage,mergeSlothCoverageRanges} from './slothMemoryBoundary.js';
 import {getSlothSourceConflict,verifiedSlothDeletionRebase} from './slothSourceIntegrity.js';
 import {validateSlothSceneResponse} from './nexusSlothScenePrompt.js';
@@ -83,7 +83,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         section(ai,'export async function composeWholeSlothCollection(','export async function composeSingleSlothCollection(').replace('export async','async'),
         'composeWholeSlothCollection',
     ].join('\n'),{
-        ...recovery,describeNexusCollectionEntry,isCompletedSceneEntry,sceneNumberFromTitle,
+        ...recovery,describeNexusCollectionEntry,isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene,
         DEFAULT_SLOTH_COLLECTION_PROMPTS:{plan:'Plan'},getActiveSlothSummaryPreset:()=>({text:'Summary'}),
         SCENE_KEYWORD_GUIDANCE:'Keywords',compact:JSON.stringify,
         requester:(_p,_s,_sig,_single,_usage,_verify,onRequestMetric)=>async(prompt,phase,parse)=>{

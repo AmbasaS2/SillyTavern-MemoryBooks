@@ -65,7 +65,11 @@ test('reviewed clone-only merge keeps exact original records, UIDs, source spans
         [original.entries[10],original.entries[25]]);
     assert.deepEqual(out[25].key,
         ['actor-10','actor-25','old fight','apology']);
-    assert.deepEqual(result.rotation.map(x=>x.uid),[12]);
+    assert.deepEqual(result.rotation.map(x=>x.uid),[]);
+    // This legacy fixture deliberately has five constant Scenes; its older
+    // independent Scene is a manual deviation, not an automatic default.
+    assert.equal(out[12].constant,true);
+    assert.equal(out[12].STMB_slothSceneRecallOverride,'constant');
     assert.deepEqual(planNexusSceneRotation(result.proposedMemory).recentUids,[25,40,50]);
 });
 test('new scene can be appended after a reviewed merge without reactivating archived source',()=>{

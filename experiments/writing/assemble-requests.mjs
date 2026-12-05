@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import {SLOTH_R07_OPENING,SLOTH_R07_CLOSING} from '../../slothR07Prompt.js';
 import {getActiveSlothSummaryPreset} from '../../slothSummaryPrompts.js';
 import {describeNexusCollectionEntry} from '../../nexusCollectionPolicy.js';
-import {isCompletedSceneEntry,sceneNumberFromTitle} from '../../nexusSceneRotation.js';
+import {isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene} from '../../nexusSceneRotation.js';
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
 const source=read('../../nexusCollectionAI.js');
@@ -24,7 +24,7 @@ const assembly=[
     'assemble',
 ].join('\n');
 const assemble=vm.runInNewContext(assembly,{SLOTH_R07_OPENING,SLOTH_R07_CLOSING,getActiveSlothSummaryPreset,
-    describeNexusCollectionEntry,isCompletedSceneEntry,sceneNumberFromTitle});
+    describeNexusCollectionEntry,isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene});
 export const CANDIDATES=Object.freeze(['R07','B','B2','B3']);
 export function assembleWritingRequest(fixture,candidate){
     if(!CANDIDATES.includes(candidate))throw new Error('Unknown writing candidate.');

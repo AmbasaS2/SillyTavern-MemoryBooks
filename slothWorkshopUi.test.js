@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {SLOTH_RECALL_CHOICES,readSlothWorkshopScenes,recentSlothWorkshopScenes,renderWorkshopRecallField,renderWorkshopRecallBook,wireWorkshopBackupPicker,wireWorkshopRecallPicker} from './slothWorkshopUi.js';
+import {SLOTH_RECALL_CHOICES,readSlothWorkshopScenes,recentSlothWorkshopScenes,renderWorkshopRecallField,renderWorkshopRecallBook,createWorkshopRecallDraft,wireWorkshopBackupPicker,wireWorkshopRecallPicker} from './slothWorkshopUi.js';
 const read=f=>readFileSync(new URL(f,import.meta.url),'utf8');
 test('Workshop counts saved Scenes and actual always-on flags without counting archived originals',()=>{
     const scene=(number,fields={})=>({comment:'Scene '+number,content:'**Scene**\nA memory.\n**Result**\nIt ended.',...fields});
@@ -104,6 +104,34 @@ test('recall book callouts separate roles and retain native disclosure and exist
     assert.match(nexus,/data-workshop-recall-book="nexus" open/);
     assert.match(nexus,/<strong>Nexus<\/strong>/);
     const runtime=read('./nexusCollectorRuntime.js');
-    assert.match(runtime,/renderWorkshopRecallBook\(\{\.\.\.spec,count:fields\.length,body:fields\.join\(''\)\},html\)/);
+    assert.match(runtime,/renderWorkshopRecallBook\(\{\.\.\.group,count:group\.rows\.length,body:'',open:true,paged:true\},html\)/);
     assert.match(runtime,/renderWorkshopRecallBook\(\{role:state\.role,name:state\.name,count:entries\.length,body,open:true\},html\)/);
+});
+
+
+test('lazy recall drafts select and change unmounted entries and retain keyword requirements',()=>{
+    const rows=Array.from({length:13},(_,i)=>({kind:'entry-'+i,allowed:i===12?[]:['preserve','constant','keyword','vector','disabled'],
+        currentMode:'vector',needsKeywords:i===9}));
+    const draft=createWorkshopRecallDraft(rows);
+    draft.all(true);assert.equal(draft.selected().length,12);
+    for(const row of draft.selected())draft.change(row,'keyword');
+    assert.equal(draft.entries.get('entry-11').value,'keyword');
+    assert.deepEqual(draft.missing().map(row=>row.kind),['entry-9']);
+    assert.equal(draft.hasChanges(),false);
+    draft.entries.get('entry-9').keywords='specific key';
+    assert.equal(draft.hasChanges(),true);
+    draft.change(draft.entries.get('entry-11'),'vector');
+    assert.equal(draft.entries.get('entry-11').value,'preserve');
+    draft.change(draft.entries.get('entry-11'),'vector',{force:true});
+    assert.equal(draft.entries.get('entry-11').value,'vector');
+    const bulk=renderWorkshopRecallBook({role:'nexus',name:'Nexus',body:'controls',bulk:true},String);
+    assert.match(bulk,/<section[^>]*stmb-workshop-bulk-book/);
+    assert.doesNotMatch(bulk,/<details/);
+    const paged=renderWorkshopRecallBook({role:'memory',name:'Memory',count:13,body:'',open:true,paged:true},String);
+    assert.match(paged,/data-recall-more/);assert.match(paged,/data-recall-show-all/);
+    assert.doesNotMatch(paged,/data-recall-kind/);
+    const code=read('./slothWorkshopUi.js');
+    assert.match(code,/appendRows\(page,5\)/);
+    assert.match(code,/page\.group\.rows\.slice\(page\.shown/);
+    assert.doesNotMatch(code,/MutationObserver|ResizeObserver|setInterval|setTimeout|requestAnimationFrame/);
 });
