@@ -73,6 +73,17 @@ export function renderWorkshopRecallField(kind,label,allowed,t,html,{iconOnly=fa
         '</div></details></div></div>';
 }
 
+/** Separate each connected book visually while retaining native disclosure
+ * and the existing global selection / form-local controls. */
+export function renderWorkshopRecallBook({role,name,count,body,open=false},html){
+    const [label,icon]=({memory:['Memory','fa-book-open'],nexus:['Nexus','fa-brain'],npc:['NPC','fa-user']})[role]??['Lorebook','fa-book'];
+    return '<details class="stmb-workshop-book-picker stmb-workshop-recall-book" data-workshop-recall-book="'+html(role)+'"'+(open?' open':'')+'>'+
+        '<summary><span class="stmb-workshop-recall-book-icon"><i class="fa-solid '+icon+'" aria-hidden="true"></i></span>'+
+        '<span class="stmb-workshop-recall-book-name"><strong>'+html(label)+'</strong><small>'+html(name)+'</small></span>'+
+        '<span class="stmb-workshop-recall-book-count">'+html(String(count))+'</span><i class="fa-solid fa-chevron-down stmb-workshop-recall-book-chevron" aria-hidden="true"></i></summary>'+
+        '<div class="stmb-workshop-recall-fields">'+body+'</div></details>';
+}
+
 /** Form-local selections only. No book writes or global listeners. */
 export function renderWorkshopRecallBulk(t,html){
     const label=t('Select all editable entries','STMemoryBooks_Workshop_RecallSelectAll');

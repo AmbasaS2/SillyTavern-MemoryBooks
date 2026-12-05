@@ -25,7 +25,7 @@ import { escapeHtml } from '../../../utils.js';
 import { translate, getCurrentLocale } from '../../../i18n.js';
 import { wireSideDraftTranslation } from './slothSideDraftTranslation.js';
 import { createSlothWorkshopTranslationSession, createSlothWorkshopTranslationCache } from './slothWorkshopDraftTranslation.js';
-import { SLOTH_RECALL_CHOICES, renderWorkshopRecallField, renderWorkshopRecallBulk, wireWorkshopRecallPicker, wireWorkshopBackupPicker,
+import { SLOTH_RECALL_CHOICES, renderWorkshopRecallField, renderWorkshopRecallBook, renderWorkshopRecallBulk, wireWorkshopRecallPicker, wireWorkshopBackupPicker,
     readSlothWorkshopScenes, recentSlothWorkshopScenes } from './slothWorkshopUi.js';
 import { RETCON_MAX_INSTRUCTION, hasForeignSlothRetconRole, buildSlothRetconCatalog, stageSlothRetcon, stageSlothRetconRestore } from './slothWorkshopRetcon.js';
 import { slothRetconUndoKey, makeSlothRetconUndo, stageSlothRetconUndo } from './slothRetconUndo.js';
@@ -1533,7 +1533,7 @@ function renderWorkshopAI(profile) {
 async function confirmSlothSourceRange(messages, signal, { profile, settings, ...options }) {
     const profileName=slothOperationProfileName(profile);
     const preset = getActiveSlothSummaryPreset(settings);
-    const promptName = preset.name || (preset.id === 'previous'
+    const promptName = (preset.builtin&&preset.nameKey?t(preset.name,'STMemoryBooks_'+preset.nameKey):preset.name) || (preset.id === 'previous'
         ? t('Previous collection prompt', 'STMemoryBooks_SlothRunPreviousPrompt')
         : t('Default summary prompt', 'STMemoryBooks_SlothRunDefaultPrompt'));
     return showSlothCollectionPreflight(messages, {
@@ -2209,8 +2209,10 @@ export async function applySlothNexusRecallSettings(){
             field('npc',t('NPC','STMemoryBooks_SlothNPCRecall')+' (Nexus)',full)+
             (npc?field('npcBook',t('NPC lorebook','STMemoryBooks_SlothNpcRole'),['preserve','vector','keyword']):'')+
             field('older',t('Older Scenes','STMemoryBooks_SlothOlderScenes'),['preserve','vector','keyword']);
-        const rowMarkup=originals.map(spec=>'<details class="stmb-workshop-book-picker"><summary>'+html(spec.name)+'</summary><div class="stmb-workshop-recall-fields">'+
-            rows.map((row,i)=>row.book===spec.name?field('entry-'+i,row.title,row.allowed.length?['preserve',...row.allowed]:[],{currentMode:row.current,needsKeywords:row.needsKeywords,lockedReason:row.recent?tr('RecallRecent','Latest three Scenes stay always-on.'):tr('RecallProtected','Protected entry')}):'').join('')+'</div></details>').join('');
+        const rowMarkup=originals.map(spec=>{
+            const fields=rows.flatMap((row,i)=>row.book===spec.name?[field('entry-'+i,row.title,row.allowed.length?['preserve',...row.allowed]:[],{currentMode:row.current,needsKeywords:row.needsKeywords,lockedReason:row.recent?tr('RecallRecent','Latest three Scenes stay always-on.'):tr('RecallProtected','Protected entry')})]:[]);
+            return renderWorkshopRecallBook({...spec,count:fields.length,body:fields.join('')},html);
+        }).join('');
         const popup=workshopDialog(workshopHeader(t('Change memory injection','STMemoryBooks_SlothWorkshopRecall'),'sliders')+
             '<p>'+html(tr('RecallHelp','Use an entry icon to change its mode, or check entries and choose a mode above. Selecting the original icon cancels an individual change.'))+'</p>'+
 
@@ -2254,8 +2256,9 @@ export async function applySlothNexusRecallSettings(){
         const modeIcon=mode=>{const choice=SLOTH_RECALL_CHOICES.find(c=>c[0]===mode);return '<span class="stmb-sloth-recall-icon" data-mode="'+mode+'" title="'+html(t(choice[1],choice[2]))+'" aria-label="'+html(t(choice[1],choice[2]))+'"><i class="'+choice[3]+'" aria-hidden="true"></i></span>';};
         const preview=changed.map(state=>{
             const entries=Object.values(state.staged.entries).filter(entry=>canonicalSlothWriteSnapshot(entry)!==canonicalSlothWriteSnapshot(state.original.entries[entry.uid]));
-            return '<h4>'+html(state.name)+'</h4><div class="stmb-workshop-recall-fields">'+entries.map(entry=>'<div class="stmb-workshop-recall-row" data-stmb-workshop-translation-group><div class="stmb-workshop-recall-preview-title"><span data-stmb-workshop-translate>'+html(entry.comment)+'</span></div><div class="stmb-workshop-current-mode">'+
-                modeIcon(workshopRecallMode(state.original.entries[entry.uid]))+' <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> '+modeIcon(workshopRecallMode(entry))+'</div>'+ (canonicalSlothWriteSnapshot(state.original.entries[entry.uid].key??[])!==canonicalSlothWriteSnapshot(entry.key??[])?'<p class="stmb-workshop-keyword-preview">'+html(t('Keywords','STMemoryBooks_SlothRecallKeywords'))+' · <span data-stmb-workshop-translate>'+html((entry.key||[]).join(', '))+'</span></p>':'')+'</div>').join('')+'</div>';
+            const body=entries.map(entry=>'<div class="stmb-workshop-recall-row" data-stmb-workshop-translation-group><div class="stmb-workshop-recall-preview-title"><span data-stmb-workshop-translate>'+html(entry.comment)+'</span></div><div class="stmb-workshop-current-mode">'+
+                modeIcon(workshopRecallMode(state.original.entries[entry.uid]))+' <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> '+modeIcon(workshopRecallMode(entry))+'</div>'+ (canonicalSlothWriteSnapshot(state.original.entries[entry.uid].key??[])!==canonicalSlothWriteSnapshot(entry.key??[])?'<p class="stmb-workshop-keyword-preview">'+html(t('Keywords','STMemoryBooks_SlothRecallKeywords'))+' · <span data-stmb-workshop-translate>'+html((entry.key||[]).join(', '))+'</span></p>':'')+'</div>').join('');
+            return renderWorkshopRecallBook({role:state.role,name:state.name,count:entries.length,body,open:true},html);
         }).join('');
         const review=workshopDialog(workshopHeader(tr('ReviewChanges','Review changes'),'sliders')+(preview||'<p>'+html(t('No eligible entries need changes.','STMemoryBooks_SlothRecallNoChange'))+'</p>')+notices.map(note=>'<p>'+html(note)+'</p>').join(''),
             changed.length?t('Save','STMemoryBooks_Save'):t('Close','STMemoryBooks_Close'),{wide:true});

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {SLOTH_RECALL_CHOICES,readSlothWorkshopScenes,recentSlothWorkshopScenes,renderWorkshopRecallField,wireWorkshopBackupPicker,wireWorkshopRecallPicker} from './slothWorkshopUi.js';
+import {SLOTH_RECALL_CHOICES,readSlothWorkshopScenes,recentSlothWorkshopScenes,renderWorkshopRecallField,renderWorkshopRecallBook,wireWorkshopBackupPicker,wireWorkshopRecallPicker} from './slothWorkshopUi.js';
 const read=f=>readFileSync(new URL(f,import.meta.url),'utf8');
 test('Workshop counts saved Scenes and actual always-on flags without counting archived originals',()=>{
     const scene=(number,fields={})=>({comment:'Scene '+number,content:'**Scene**\nA memory.\n**Result**\nIt ended.',...fields});
@@ -89,4 +89,21 @@ test('Workshop-only popup typography and native help cover all maintenance flows
     assert.match(css,/\.stmb-workshop-dialog :is\(p,small,label,legend,summary,pre,textarea,input,select/);
     assert.match(css,/\.stmb-workshop-dialog \.stmb-workshop-icon-picker \.stmb-workshop-recall-options \{\s*position:static/);
     assert.doesNotMatch(css.slice(css.indexOf('/* Workshop dialogs share')), /animation:|animation-name:|will-change:/);
+});
+
+
+test('recall book callouts separate roles and retain native disclosure and existing form fields',()=>{
+    const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+    const body=renderWorkshopRecallField('entry-0','Long <memory> title',['preserve','vector','keyword'],x=>x,escape,{iconOnly:true,currentMode:'vector',needsKeywords:true});
+    const memory=renderWorkshopRecallBook({role:'memory',name:'Memory - <long title>',count:1,body},escape);
+    const nexus=renderWorkshopRecallBook({role:'nexus',name:'Nexus - Example',count:2,body:'Review content',open:true},escape);
+    assert.match(memory,/<details class="stmb-workshop-book-picker stmb-workshop-recall-book" data-workshop-recall-book="memory">/);
+    assert.match(memory,/<strong>Memory<\/strong><small>Memory - &lt;long title><\/small>/);
+    assert.match(memory,/data-recall-kind="entry-0"/);
+    assert.match(memory,/data-workshop-recall-keywords="entry-0"/);
+    assert.match(nexus,/data-workshop-recall-book="nexus" open/);
+    assert.match(nexus,/<strong>Nexus<\/strong>/);
+    const runtime=read('./nexusCollectorRuntime.js');
+    assert.match(runtime,/renderWorkshopRecallBook\(\{\.\.\.spec,count:fields\.length,body:fields\.join\(''\)\},html\)/);
+    assert.match(runtime,/renderWorkshopRecallBook\(\{role:state\.role,name:state\.name,count:entries\.length,body,open:true\},html\)/);
 });

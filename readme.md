@@ -151,7 +151,7 @@ If there are fewer than three completed Scenes, all of them stay always on.
 <summary>💡 Changing recall modes</summary>
 
 Set up SillyTavern Vector Storage for vector recall.<br />
-Nexus settings apply to new entries; use ④ Memory Workshop to change existing entries.<br />
+Nexus settings apply to new entries; use ④ Memory Workshop to change existing entries.<br />Individual recall changes and their review are grouped by Memory, Nexus, and a connected NPC book, if present.<br />
 Managed older Scenes update their recall mode during the next collection.
 
 </details>
@@ -170,6 +170,7 @@ Or enter this command in the chat input!
 
 **Check the collection range, message count, destination, collection AI, summary prompt and Hide settings.**<br />
 You can optionally add a one-time request to the selected summary prompt for this collection.<br />
+Choose Default, Dense (75%), Compact (55%), or Essential (35%) in Collection settings → Summary prompts and save. The three shorter presets target 300 / 220 / 140 English words per Scene, with prompted maxima of 330 / 242 / 154; ratios use an illustrative 400-word reference, not a measured baseline. Timeline, Result, keywords and Nexus updates are outside this Scene word budget. The original Default prompt is unchanged. There is no automatic truncation or extra model request to enforce length.<br />
 After collection, check completed Scenes, Nexus updates, remaining messages and the saved content in the result view.<br />
 **Remaining in range:** the number of messages in this collection range that have not been saved as memories yet. This is independent of Hide.
 
@@ -734,7 +735,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 <details>
 <summary>💡 호출 방식을 바꿀 때</summary>
 
-벡터를 쓰려면 실리태번 벡터 저장소를 설정합니다.<br />Nexus 설정은 새 항목에 적용하고 기존 항목은 ④ 기억 정비소에서 변경하세요.<br />관리되는 이전 Scene은 다음 수집 때 호출 방식이 갱신됩니다.
+벡터를 쓰려면 실리태번 벡터 저장소를 설정합니다.<br />Nexus 설정은 새 항목에 적용하고 기존 항목은 ④ 기억 정비소에서 변경하세요.<br />개별 기억 주입 변경과 검토창에서 Memory·Nexus·연결된 NPC 책(있는 경우)을 각각 펼칠 수 있는 콜아웃으로 구분합니다.<br />관리되는 이전 Scene은 다음 수집 때 호출 방식이 갱신됩니다.
 </details>
 
 ---
@@ -749,7 +750,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 /nextmemory
 ```
 
-<b>수집 범위, 메시지 수, 저장 대상, 수집 AI, 요약 프롬프트와 Hide 설정을 확인하세요.</b><br />선택한 요약 프롬프트에 이번 수집에만 적용할 요청을 추가할 수 있습니다.<br />수집 후 결과 화면에서 완료 Scene, Nexus 갱신, 남은 메시지와 저장 내용을 확인하세요.<br /><b>이번 범위 미수집:</b> 이번 수집 범위 중 아직 기억으로 저장하지 않은 메시지 수입니다. Hide 여부와는 별개입니다.
+<b>수집 범위, 메시지 수, 저장 대상, 수집 AI, 요약 프롬프트와 Hide 설정을 확인하세요.</b><br />선택한 요약 프롬프트에 이번 수집에만 적용할 요청을 추가할 수 있습니다.<br />수집 설정 → 요약 프롬프트에서 기본형, 밀도형(75%), 간결형(55%), 핵심형(35%)을 선택하고 저장하세요. 세 분량 프리셋의 Scene 목표는 영어 300 / 220 / 140단어, 프롬프트상 상한은 330 / 242 / 154단어입니다. 비율은 예시 기준 400단어를 바탕으로 한 목표 압축 수준이며 실측 비율은 아닙니다. Timeline·Result·키워드·Nexus에는 이 분량 지침을 적용하지 않습니다. 기존 기본 프롬프트는 그대로이고 분량 초과로 강제 절삭하거나 AI를 재호출하지 않습니다.<br />수집 후 결과 화면에서 완료 Scene, Nexus 갱신, 남은 메시지와 저장 내용을 확인하세요.<br /><b>이번 범위 미수집:</b> 이번 수집 범위 중 아직 기억으로 저장하지 않은 메시지 수입니다. Hide 여부와는 별개입니다.
 
 완료 사건 → Memory에 저장
 
