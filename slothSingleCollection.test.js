@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { SLOTH_R07_OPENING, SLOTH_R07_CLOSING, SLOTH_R07_DISPLAY_TEXT, SLOTH_R07_LEGACY_DISPLAY_TEXT } from './slothR07Prompt.js';
-import { getActiveSlothSummaryPreset, getSlothSummaryPresets } from './slothSummaryPrompts.js';
+import { getActiveSlothSummaryPreset, getSlothSummaryPresets, SLOTH_BUILTIN_SUMMARY_PRESETS, isSlothBuiltinSummaryPresetId } from './slothSummaryPrompts.js';
 import {readFileSync} from 'node:fs';
 import {validateNexusEventPlan,stageNexusEdits,describeNexusCollectionEntry,getNexusRecallModes,stageNexusRecallSettings} from './nexusCollectionPolicy.js';
 import {isCompletedSceneEntry,sceneNumberFromTitle} from './nexusSceneRotation.js';
@@ -105,6 +105,29 @@ test('single collection sends the source once, reads active Nexus and only recen
     await run({...opt,messages:fullSource});
     assert.match(calls.at(-1),/Keep my custom instructions/);
     assert.doesNotMatch(calls.at(-1),/Reading section/);
+    for(const [id,target,max] of [['builtin-dense',300,330],['builtin-compact',220,242],['builtin-essential',140,154]]){
+        preset=getActiveSlothSummaryPreset({moduleSettings:{slothSummaryPresetId:id}});
+        const count=calls.length;
+        await run({...opt,messages:fullSource});
+        assert.equal(calls.length,count+1,'length preset must not generate an extra baseline or retry');
+        const request=calls.at(-1);
+        assert.match(request,new RegExp('aim for '+target+' English words or fewer'));
+        assert.match(request,new RegExp('maximum '+max+' English words per Scene'));
+        assert.match(request,/not title, Timeline, Result, keywords, Nexus updates/);
+        assert.match(request,/Reading section 1 of 4/);
+        assert.ok(request.startsWith(builtInRequest.slice(0,300)));
+        assert.equal(request.split(messages[0].mes).length,2);
+        assert.equal(request.slice(0,request.lastIndexOf('\n\nScene length budget')),builtInRequest,
+            'length variants only append guidance to the original R07 request');
+        const record=SLOTH_BUILTIN_SUMMARY_PRESETS.find(item=>item.id===id);
+        const copy=getActiveSlothSummaryPreset({moduleSettings:{slothSummaryPresetId:'custom-copy',slothSummaryPresets:[{id:'custom-copy',name:'Copy',text:record.text}]}});
+        assert.equal(copy.r07WritingText,preset.r07WritingText);
+        assert.equal(copy.text,preset.text);
+        preset=copy;
+        await run({...opt,messages:fullSource});
+        assert.equal(calls.at(-1),request);
+    }
+    preset={id:'custom',text:'Summary'};
     const primary={model:'primary'},reviewer={model:'reviewer'};
     let before=routes.length;
     await run({...opt,profile:primary,reviewProfile:reviewer,reviewSummaries:true});
@@ -174,4 +197,27 @@ test('bulk injection updates preserve content, mixed legacy role safety, and ski
     assert.deepEqual(staged.entries[2],original.entries[2]);
     const updated=stageNexusEdits(staged,[{kind:'core',action:'replace_exact',uid:0,find:'They trust.',text:'They trust fully.'}],make).staged;
     assert.match(updated.entries[0].content,/trust fully/);
+});
+
+
+test('length presets are immutable built-ins, preserve default and custom settings, and are not serialized as user prompts',()=>{
+    const ids=['builtin','builtin-dense','builtin-compact','builtin-essential'];
+    assert.deepEqual(SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>record.id),ids);
+    assert.ok(SLOTH_BUILTIN_SUMMARY_PRESETS.every(record=>record.builtin&&Object.isFrozen(record)));
+    assert.equal(SLOTH_BUILTIN_SUMMARY_PRESETS[0].text,SLOTH_R07_DISPLAY_TEXT);
+    assert.equal(getActiveSlothSummaryPreset({moduleSettings:{}}).id,'builtin');
+    const settings={moduleSettings:{slothSummaryPresetId:'builtin-compact',slothCollectionPrompt:'Older instructions',
+        slothSummaryPresets:[...SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>({...record,text:'Overwritten'})),{id:'personal',name:'Personal',text:'Own instructions'}]}};
+    assert.ok(ids.every(isSlothBuiltinSummaryPresetId));
+    assert.deepEqual(getSlothSummaryPresets(settings).map(record=>record.id),['personal']);
+    assert.match(getActiveSlothSummaryPreset(settings).text,/maximum 242 English words per Scene/);
+    settings.moduleSettings.slothSummaryPresetId='personal';
+    assert.equal(getActiveSlothSummaryPreset(settings).text,'Own instructions');
+    const ui=readFileSync(new URL('./slothSettingsDialogs.js',import.meta.url),'utf8');
+    assert.match(ui,/SLOTH_BUILTIN_SUMMARY_PRESETS\.map/);
+    assert.match(ui,/records\.filter\(record=>!isSlothBuiltinSummaryPresetId\(record\.id\)/);
+    for(const locale of ['de-de','es-es','fr-fr','id-id','ja-jp','ko-kr','ms-my','pt-br','ru-ru','zh-cn','zh-tw']){
+        const labels=JSON.parse(readFileSync(new URL('./locales/'+locale+'.json',import.meta.url),'utf8'));
+        for(const record of SLOTH_BUILTIN_SUMMARY_PRESETS)assert.ok(labels['STMemoryBooks_'+record.nameKey],locale+' '+record.nameKey);
+    }
 });

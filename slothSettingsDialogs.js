@@ -6,8 +6,7 @@ import { DOMPurify } from '../../../../lib.js';
 import { Popup, POPUP_RESULT, POPUP_TYPE } from '../../../popup.js';
 import { translate } from '../../../i18n.js';
 import { escapeHtml } from '../../../utils.js';
-import { getActiveSlothSummaryPreset, getSlothSummaryPresets, isR07SummaryPreset, SLOTH_BUILTIN_PROMPT_ID } from './slothSummaryPrompts.js';
-import { SLOTH_R07_DISPLAY_TEXT } from './slothR07Prompt.js';
+import { getActiveSlothSummaryPreset, getSlothSummaryPresets, isR07SummaryPreset, SLOTH_BUILTIN_PROMPT_ID, SLOTH_BUILTIN_SUMMARY_PRESETS, isSlothBuiltinSummaryPresetId } from './slothSummaryPrompts.js';
 import { getSlothSideDestination, getSlothSidePresets, getSlothSideRecall, listSlothSideDestinationChoices,
     isSlothSideLinked, setSlothSideLinked, normalizeSlothSideRecall, SLOTH_CREATE_SIDE_BOOK, slothSideBookName, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
 import { getActiveNexusRoleContext } from './nexusCharacterRolesRuntime.js';
@@ -494,7 +493,7 @@ const randomId=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),value=>
 export function mountSlothCollectionPrompts(target,settings) {
     const params=settings.moduleSettings;
     const active=getActiveSlothSummaryPreset(settings);
-    const records=[{id:SLOTH_BUILTIN_PROMPT_ID,name:t('🦥 Prompt (Default)','SlothPromptDefault'),text:SLOTH_R07_DISPLAY_TEXT,builtin:true,writingMode:'r07'},
+    const records=[...SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>({...record,name:t(record.name,record.nameKey)})),
         ...getSlothSummaryPresets(settings).map(preset=>({...preset}))];
     if(active.id==='previous'&&!records.some(preset=>preset.id===active.id)) {
         records.push({...active,name:t('Previous instructions','SlothPromptPrevious')});
@@ -508,13 +507,13 @@ export function mountSlothCollectionPrompts(target,settings) {
     mountPromptLibrary({target,title:t('Summary prompts','SlothPromptSettings'),records,appliedId:active.id,format:'sloth-summary-prompt',
         save:async(draft,activate)=>{
             const id=draft.id||randomId();
-            const entries=records.filter(record=>record.id!==SLOTH_BUILTIN_PROMPT_ID&&record.id!==id);
-            if(id!==SLOTH_BUILTIN_PROMPT_ID)entries.push({id,name:draft.name,text:draft.text,
+            const entries=records.filter(record=>!isSlothBuiltinSummaryPresetId(record.id)&&record.id!==id);
+            if(!isSlothBuiltinSummaryPresetId(id))entries.push({id,name:draft.name,text:draft.text,
                 ...(isR07SummaryPreset(draft)?{writingMode:'r07'}:{})});
             await write(entries,activate?id:getActiveSlothSummaryPreset(settings).id);
             return id;
         },
-        remove:async id=>write(records.filter(record=>record.id!==id&&record.id!==SLOTH_BUILTIN_PROMPT_ID),
+        remove:async id=>write(records.filter(record=>record.id!==id&&!isSlothBuiltinSummaryPresetId(record.id)),
             getActiveSlothSummaryPreset(settings).id===id?SLOTH_BUILTIN_PROMPT_ID:getActiveSlothSummaryPreset(settings).id),
     });
 }

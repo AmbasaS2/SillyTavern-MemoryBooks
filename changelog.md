@@ -7,6 +7,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## v9.5.0-ambasa.77 — Scene length presets and recall book callouts
+- Add optional Dense, Compact, and Essential R07 variants with explicit per-Scene word targets and maxima. Keep Default, custom presets, source coverage, Nexus updates and response handling unchanged.
+- Group individual recall choices and the approval preview into separate native-disclosure callouts for connected Memory, Nexus and NPC books.
+- No additional model calls, length-based rejection or truncation, polling or observers.
+
 ## v9.5.0-ambasa.76 — consistent Workshop translation view
 - Present the complete shortened-memory draft in one Markdown preview and one inline editor, in either language.
 - Reuse the same display elements when toggling Workshop translations; read-only text no longer acquires input styling.
