@@ -88,15 +88,21 @@ const recoveryLane=(key,task)=>withStmbWriteLane({type:'sloth-recovery',chatKey:
     return locks?.request?locks.request('stmb-sloth-recovery-'+sha256(key),task):task();
 });
 
+// Only remember the last successfully cleaned chat in this page session.
+// This avoids repeated legacy file requests without persistent settings.
+let clearedLegacyResponseKey=null;
 /** Retire old per-chat response files, never read them into the collection.
  * A failed cleanup cannot block any new AI or storage operation. */
 export async function discardLegacySlothResponse(ref=getCurrentStmbChatRef()){
     if(ref?.type!=='character'||!ref.avatarUrl||!ref.fileName)return;
     const key=getStmbChatKey(ref);
+    if(clearedLegacyResponseKey===key)return;
     try{
         await recoveryLane(key,async()=>{
+            if(clearedLegacyResponseKey===key)return;
             const snapshot=await slothRecoveryStore.read(key);
             if(snapshot.record)await slothRecoveryStore.replace(key,null,snapshot.revision);
+            clearedLegacyResponseKey=key;
         });
     }catch(error){console.warn('Could not clear a retired collection response file.',error?.message);}
 }
@@ -3299,7 +3305,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const newNexus=new Set(nexusChanges.filter(change=>change.action==='create').map(change=>change.uid));
         const updatedNexus=new Set(nexusChanges.filter(change=>change.action!=='create'&&!newNexus.has(change.uid)).map(change=>change.uid));
         Object.assign(runMetric.counts,{sceneCreated:savedEntries.length,sceneReused:reusedScenes,nexusCreated:newNexus.size,nexusUpdated:updatedNexus.size,nexusEditsSaved:nexusChanges.length});
-        if(presentResult)completion={status:'failed',scenes:savedEntries,reused:reusedScenes,nexusChanges,hideAfter,skippedScenes,skippedNexusEdits,
+        if(presentResult)completion={status:'saved',scenes:savedEntries,reused:reusedScenes,nexusChanges,hideAfter,skippedScenes,skippedNexusEdits,
             hiddenMessages:hideAfter?null:0,...coverageSummary()};
 
         let receiptVerified=!scenes.length&&!edits.length;
@@ -3332,7 +3338,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             } catch (error) {
                 hiddenMessages=null; // no claim about an unverified partial Hide
                 console.warn('🦥 STMemoryBooks', 'Memory saved; Sloth Hide stopped.',error);
-                toastr.warning(t('The memories are saved. Check which messages were hidden before trying again.',
+                if(receiptVerified)toastr.warning(t('The memories are saved. Check which messages were hidden before trying again.',
                     'STMemoryBooks_SlothHideInterrupted'),'STMemoryBooks');
             }
         }
@@ -3341,7 +3347,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             catch(error){console.warn('🦥 STMemoryBooks', 'Memory Books editor refresh failed.',error);}
         }
         await settleSlothAutoAttempt(attemptedRef,attemptedAuto,receiptVerified?'saved':'failed');
-        runMetric.receiptVerified=scenes.length?receiptVerified:null;
+        runMetric.receiptVerified=scenes.length||edits.length?receiptVerified:null;
         runMetric.counts.sideSaved=sidePromptsSaved;
         if(undoHistory?.journal.phase==='prepared'&&receiptVerified&&!reviewFailed&&hiddenMessages!==null){
             try{
@@ -3353,21 +3359,24 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 if(completion)completion.undoId=ready.id;
             }catch(error){console.warn('🦥 STMemoryBooks','Collection saved; undo history is not verified.',error);}
         }
-        runMetric.status=!receiptVerified||hiddenMessages===null||reviewFailed?'failed':'saved';
+        // Every requested lorebook write was verified above. Receipt/Hide
+        // warnings must not turn a committed collection into an AI retry.
+        runMetric.status='saved';
         if((keywordlessRotation||hasSlothKeywordlessWrites(states))&&receiptVerified)
             toastr.warning(t('Saved memories without recall keywords may not be recalled by keyword search.','STMemoryBooks_SlothSavedWithoutKeywords'),'STMemoryBooks');
-        if(!automatic&&runMetric.status==='saved')toastr.success(t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks'),'STMemoryBooks');
+        const postSaveWarning=!receiptVerified
+            ?t('Memories were saved, but collection history could not be verified. Check the lorebooks before retrying.','STMemoryBooks_SlothSavedReceiptFailed')
+            :hiddenMessages===null?t('The memories are saved. Check which messages were hidden before trying again.','STMemoryBooks_SlothHideInterrupted'):null;
+        if(!receiptVerified)toastr.warning(postSaveWarning,'STMemoryBooks');
+        if(!automatic&&!postSaveWarning)toastr.success(t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks'),'STMemoryBooks');
         if(completion)Object.assign(completion,{status:runMetric.status,hiddenMessages,
-            hiddenRanges:hiddenMessages?hideRanges:[],
-            message:!receiptVerified
-                ?t('Memories were saved, but collection history could not be verified. Check the lorebooks before retrying.','STMemoryBooks_SlothSavedReceiptFailed')
-                :hiddenMessages===null?t('The memories are saved. Check which messages were hidden before trying again.','STMemoryBooks_SlothHideInterrupted'):null});
+            hiddenRanges:hiddenMessages?hideRanges:[],message:postSaveWarning,canRetry:false});
         // Catch-up may advance only if this entire requested eligible source
         // was committed. The collector can split a range to fit its AI budget,
         // or retain unfinished Scenes; neither case is a completed chunk.
         const rangeCompleted=batch&&receiptVerified&&!reviewFailed&&hiddenMessages!==null&&
             liveSource.every(({id})=>scenes.some(event=>(event.collectedRanges??event.segments).some(([start,end])=>id>=start&&id<=end)));
-        return {saved:runMetric.status==='saved',scenes:scenes.length,nexusEdits:edits.length,skippedScenes,skippedNexusEdits,
+        return {saved:true,scenes:scenes.length,nexusEdits:edits.length,skippedScenes,skippedNexusEdits,
             receiptVerified,sidePromptsSaved,hiddenMessages,inputTokens:collection.inputTokens,inputTokensExact:collection.inputTokensExact,result:outcome,
             ...(batch?{rangeCompleted}:{})};
     }catch(error){
@@ -3400,7 +3409,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             if(completion&&progressChatKey===getStmbChatKey()){
                 const displayed={...completion,elapsed:Date.now()-collectionStartedAt};
                 if(displayed.status==='saved')recentSlothCollectionResult={chatKey:progressChatKey,result:displayed};
-                else{resultAction=await showSlothCollectionResult(displayed);resultWasShown=true;}
+                if(displayed.status!=='saved'||displayed.message){resultAction=await showSlothCollectionResult(displayed);resultWasShown=true;}
             }
         } catch(error) {
             console.warn('🦥 STMemoryBooks','Could not display the collection result.',error);

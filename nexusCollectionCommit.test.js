@@ -120,11 +120,11 @@ test('a first-book edit during the second preflight read is preserved without wr
     assert.equal(h.db.get('Memory').entries[1].content,'EXTERNAL-M');
     assert.equal(h.db.get('Nexus').entries[1].content,'OLD-N');
 });
-test('multi-book commit adds only the first-book read; single-book commit retains its fast path',async()=>{
+test('multi-book commit reuses the last preflight read for the first write; single-book fast path remains',async()=>{
     const h=make(),load=h.deps.loadFresh,reads=[];
     h.deps.loadFresh=async name=>{reads.push(name);return load(name);};
     await commitSlothBooks(h.states,h.deps);
-    assert.deepEqual(reads,['Memory','Nexus','Memory','Memory','Nexus','Nexus','Memory']);
+    assert.deepEqual(reads,['Nexus','Memory','Memory','Nexus','Nexus','Memory']);
     const one=make(),singleReads=[],singleLoad=one.deps.loadFresh;
     await commitVerifiedWorldInfoBooks([one.states[0]],{...one.deps,withLocks:(_names,task)=>task(),loadFresh:async name=>{singleReads.push(name);return singleLoad(name);}});
     assert.deepEqual(singleReads,['Nexus','Nexus']);
