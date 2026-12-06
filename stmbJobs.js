@@ -809,7 +809,16 @@ function syncJobsElapsedTimer(rows) {
     }
     jobsElapsedTimer ??= setInterval(() => {
         if (document.hidden) return;
-        const jobs = new Map(getCurrentStoreRows().map(job => [job.id, job]));
+        const store = jobStores.get(getStmbChatKey());
+        if (!store) return;
+        // A tick only needs live job clocks, not copies of terminal history,
+        // errors, titles, ranges, or approval-related view records.
+        const jobs = new Map();
+        for (const list of [getRunningJobs(store), store.queue]) {
+            for (const job of list) {
+                if (!TERMINAL_STATES.has(String(job.state || ''))) jobs.set(String(job.id || ''), job);
+            }
+        }
         for (const label of jobsRows.querySelectorAll('[data-stmb-job-clock]')) {
             const job = jobs.get(label.dataset.stmbJobClock);
             const elapsed = job && formatElapsed(job);
