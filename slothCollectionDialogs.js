@@ -317,19 +317,22 @@ export async function showSlothCollectionResult(result, { review = false, signal
         uncertain: tr('SlothStatsUncertain', 'Save unverified'),
         blocked: tr('SlothStatsBlocked', 'Blocked before sending'),
     })[status];
-    const sceneRows = scenes.map(entry => '<details data-stmb-workshop-translation-group><summary><span data-stmb-workshop-translate>' + html(entry.comment) + '</span>' +
+    const sceneRows = scenes.map(entry => '<details data-stmb-workshop-translation-group><summary class="stmb-collection-review-summary"><span class="stmb-collection-summary-inner"><span class="stmb-collection-summary-title"><span data-stmb-workshop-translate>' + html(entry.comment) + '</span>' +
         (entry.STMB_sourceRanges?.length ? '<small>' + html(ranges(entry.STMB_sourceRanges)) + '</small>' : '') +
-        '</summary><pre data-stmb-workshop-translate>' + html(entry.content) + '</pre></details>').join('');
-    const nexusRows = nexusChanges.map(change => '<details data-stmb-workshop-translation-group><summary><span data-stmb-workshop-translate>' + html(change.title) + '</span></summary>' +
+        '</span></span></summary><pre data-stmb-workshop-translate>' + html(entry.content) + '</pre></details>').join('');
+    const nexusRows = nexusChanges.map(change => '<details data-stmb-workshop-translation-group><summary class="stmb-collection-review-summary"><span class="stmb-collection-summary-inner"><span class="stmb-collection-summary-title"><span data-stmb-workshop-translate>' + html(change.title) + '</span></span></span></summary>' +
         (change.before ? '<h4>' + html(tr('SlothHealthReviewBefore', 'Before')) + '</h4><pre data-stmb-workshop-translate>' + html(change.before) + '</pre>' : '') +
         '<h4>' + html(tr('SlothHealthReviewAfter', 'After')) + '</h4><pre data-stmb-workshop-translate>' + html(change.after) + '</pre></details>').join('');
     const metric = (text, count) => '<div><small>' + html(text) + '</small><strong>' + html(number(count)) + '</strong></div>';
     const complete = hiddenMessages !== undefined;
     const root = document.createElement('div');
     root.className = 'stmb-sloth-review stmb-mini-input stmb-collection-result';
-    root.innerHTML = heading(title, 'book') + '<div class="stmb-collection-result-state" data-status="' + html(status) + '"><strong>' +
+    root.innerHTML = (review ? '<div class="stmb-collection-review-heading">' + heading(title, 'book') +
+        '<details class="stmb-collection-review-help"><summary aria-label="' + html(statusText) + '">' + icon('circle-info') + '</summary><p>' +
+        html(label('ReviewHelp', 'Nothing has been saved yet. Translations are previews; the original text is saved. Cancel to discard this collection.')) + '</p></details></div>' :
+        heading(title, 'book') + '<div class="stmb-collection-result-state" data-status="' + html(status) + '"><strong>' +
         icon(review ? 'circle-info' : ['saved', 'recovered'].includes(status) ? 'circle-check' : ['empty', 'cancelled'].includes(status) ? 'circle-info' : 'triangle-exclamation') +
-        html(statusText) + '</strong>' + (review ? '<p>' + html(label('ReviewHelp', 'Nothing has been saved yet. Translations are previews; the original text is saved. Cancel to discard this collection.')) + '</p>' : message ? '<p>' + html(message) + '</p>' : '') + '</div>' +
+        html(statusText) + '</strong>' + (message ? '<p>' + html(message) + '</p>' : '') + '</div>') +
         (review || complete || status === 'empty' ? '<div class="stmb-collection-metrics">' +
             metric(label('Scenes', 'New Scenes'), scenes.length) + metric(label('NexusChanges', 'Nexus changes'), nexusChanges.length) +
             metric(label('RemainingMetric', 'Remaining in range'), remainingInRange) + '</div>' : '') +
@@ -357,7 +360,6 @@ export async function showSlothCollectionResult(result, { review = false, signal
         wide: false, allowVerticalScrolling: true, okButton: review ? tr('Save', 'Save') : tr('Confirm', 'OK'),
         ...(review ? {
             cancelButton:tr('Cancel','Cancel'),
-            onClosing:createSlothReviewCloseGuard(()=>popup,{signal}),
         } : {}),
         customButtons: !review && canRetry ? [{text: label('Retry', 'Retry the same request'), result: 5}] : [],
     }));

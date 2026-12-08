@@ -11826,10 +11826,11 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false } = {})
  * Show main settings popup
  */
 async function showSettingsPopup(event) {
-  if (currentPopupInstance?.dlg.open) return;
+  const hasLiveSettingsPopup=()=>currentPopupInstance?.dlg.open&&currentPopupInstance.dlg.isConnected;
+  if (hasLiveSettingsPopup()) return;
   const settings = initializeSettings();
   if(hasSlothDeletionWork())await refreshSlothDeletionState({refresh:false});
-  if (currentPopupInstance?.dlg.open) return;
+  if (hasLiveSettingsPopup()) return;
   const slothData = buildSlothTemplateData(settings);
   const markup = settingsTemplate(slothData);
   const content = DOMPurify.sanitize(markup);
@@ -14641,6 +14642,7 @@ function handleSettingsFormPopupClose(popup) {
  */
 function handleSettingsPopupClose(popup) {
   if (popup.dlg.dataset.stmbOriginalLoaded) handleSettingsFormPopupClose(popup);
+  if(currentPopupInstance!==popup)return;
   if (slothStatusRefreshTimer !== null) {
     clearTimeout(slothStatusRefreshTimer);
     slothStatusRefreshTimer = null;

@@ -1402,9 +1402,9 @@ async function reviewSlothSideDrafts(drafts, signal, {npcWorkshop=false,source=[
             if (!npcWorkshop) wireSideDraftTranslation({
                 row, content, toolbar:row.querySelector('.stmb-side-draft-toolbar'), signal: previewAbort.signal,
                 labels: {
-                    translate: t('View translation','STMemoryBooks_SlothHealthViewTranslation'),
+                    translate: t('Translate','STMemoryBooks_SlothHealthViewTranslation'),
                     original: inline?t('Show only original','STMemoryBooks_SlothSideOriginalOnly'):
-                        t('View original','STMemoryBooks_SlothHealthViewOriginal'),
+                        t('Original','STMemoryBooks_SlothHealthViewOriginal'),
                 },
                 onStart:startSlothTranslationNotice,onPreview:showSlothTranslationPreviewNotice,
                 request: (source, requestSignal) => {
@@ -1831,7 +1831,8 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
             t('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed');
         toastr.warning(message,'STMemoryBooks');
     };
-    const renderMarkdown=workshop?createSlothHealthMarkdownRenderer(showdown.Converter,(value,options)=>DOMPurify.sanitize(value,{
+    const collectionReview=!!popup.dlg.querySelector('.stmb-collection-result');
+    const renderMarkdown=(workshop||collectionReview)?createSlothHealthMarkdownRenderer(showdown.Converter,(value,options)=>DOMPurify.sanitize(value,{
         ...options,ALLOW_DATA_ATTR:false,ALLOW_ARIA_ATTR:false,FORBID_ATTR:[...options.FORBID_ATTR,'id','class','name'],
         FORBID_TAGS:[...options.FORBID_TAGS,'img','video','audio','source','picture','svg','math'],
     })):undefined;
@@ -1839,8 +1840,8 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
         signal,locale,cache:translationCache,verifyOrigin:verify,renderMarkdown,
         onStart:startSlothTranslationNotice,onPreview:showSlothTranslationPreviewNotice,
         onReverseStart:()=>startSlothProgressNotice(t('Translating edited paragraphs back…','STMemoryBooks_Workshop_ReverseProgress')),
-        labels:{translate:t('View translation','STMemoryBooks_SlothHealthViewTranslation'),
-            original:t('View original','STMemoryBooks_SlothHealthViewOriginal'),
+        labels:{translate:t('Translate','STMemoryBooks_SlothHealthViewTranslation'),
+            original:t('Original','STMemoryBooks_SlothHealthViewOriginal'),
             edit:t('Edit','STMemoryBooks_Edit'),done:t('Done editing','STMemoryBooks_Workshop_EditDone'),
             discard:t('Discard translation edits','STMemoryBooks_Workshop_DiscardTranslationEdits')},
         request:(sources,requestSignal,onTranslated)=>translateSlothWorkshopDrafts({
@@ -3462,6 +3463,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             });
             if(decision!=='save'){
                 runMetric.status='cancelled';
+                completion=null;
                 return {saved:false,reason:'review-cancelled'};
             }
             checkBeforeSave();
@@ -3616,6 +3618,10 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             runMetric.status=commitStarted||committed?'failed':error?.code==='STMB_SLOTH_INPUT_BUDGET'?'blocked':signal?.aborted?'cancelled':'failed';
         }
         await settleSlothAutoAttempt(attemptedRef,attemptedAuto,'failed');
+        if(signal?.aborted&&!commitStarted&&!committed&&!error?.partialRecovery){
+            completion=null;
+            throw error;
+        }
         if(presentResult&&runMetric&&progressChatKey===getStmbChatKey()){
             completion={...completion,status:runMetric.status,canRetry:runMetric.status==='failed'&&!committed&&!error?.partialRecovery&&!!retryInputs,
                 message:committed?t('Memories were saved, but collection history could not be verified. Check the lorebooks before retrying.','STMemoryBooks_SlothSavedReceiptFailed'):
@@ -3627,9 +3633,11 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         throw Object.assign(new Error(formatWholeSlothFailure(error,failurePhase)),{cause:error,code:error?.code,partialRecovery:error?.partialRecovery});
     }finally{
         const finishedAt=Date.now();
-        if(runMetric)recordSlothCollectionRun(runMetric,undefined,finishedAt);
-        if (progressChatKey) setSlothCollectionProgress(progressChatKey, '');
         let resultWasShown=false, resultAction;
+        try {
+            try {if(runMetric)recordSlothCollectionRun(runMetric,undefined,finishedAt);}
+            finally {if (progressChatKey) setSlothCollectionProgress(progressChatKey, '');}
+        } catch(error) {console.warn('🦥 STMemoryBooks','Could not finish collection status.',error);}
         try {
             await closeProgress();
             if(completion&&progressChatKey===getStmbChatKey()){

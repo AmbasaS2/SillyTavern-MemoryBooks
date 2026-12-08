@@ -111,7 +111,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         section(runtime,'export async function runNexusCollector(','function isVisibleSceneMessage(').replace('export async','async'),
         ...(undoEnabled?[section(runtime,'const undoFileKey=','export async function runSlothUndoLatest('),
             section(runtime,'export async function runSlothUndoLatest(','// Use the same reviewed Side Prompt transaction').replace('export async','async')]:[]),
-        '({run:runNexusCollector,undo:typeof runSlothUndoLatest==="function"?runSlothUndoLatest:null,getRecent:()=>recentSlothCollectionResult})',
+        '({run:runNexusCollector,undo:typeof runSlothUndoLatest==="function"?runSlothUndoLatest:null,getRecent:()=>recentSlothCollectionResult,isBusy:()=>collectorBusy})',
     ].join('\n'),{
         ...recovery,createSlothRecoveryStore,selectSlothRecoveryRecord,sha256,structuredClone:clone,chat,stableHashString,stringify:JSON.stringify,collectorBusy:false,isSlothRoleSyncPending,confirmedSlothDeletions:new Set(),
         getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers,verifiedSlothDeletionRebase,
@@ -217,12 +217,12 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         markStmbPopup:x=>x,Popup:class{async show(){return 1;}},POPUP_TYPE:{CONFIRM:1},POPUP_RESULT:{AFFIRMATIVE:1},getSlothRecentCollectionResult:()=>true,
     });
     const session=makeRun();
-    return {get linked(){return linked;},chat,books,logs,stats,confirmedRanges,prompts,results,reviews,successes,
+    return {get linked(){return linked;},isBusy:()=>session.isBusy(),chat,books,logs,stats,confirmedRanges,prompts,results,reviews,successes,
         run:async(options={})=>{const run=makeRun();const result=await run.run(options);recentResult=run.getRecent();return result;},
         undo:()=>session.undo(),get recent(){return recentResult?.result;},
         get journal(){const raw=files.get(slothRecoveryFileName('sloth-undo:'+key,sha256));const record=raw&&JSON.parse(raw).record;return record?JSON.parse(record.raw):null;},
         nextCollection({events,edits=[],fail=''}){response.events=events;response.edits=edits;failBook=fail;},
-        runAutomatic:()=>makeRun().run({automaticChatKey:key}),runSameSession:()=>session.run({}),allowUpload:()=>{failUpload=false;},
+        runAutomatic:()=>makeRun().run({automaticChatKey:key}),runSameSession:(options={})=>session.run(options),allowUpload:()=>{failUpload=false;},
         get diskChat(){return diskChat;},get metadataWrites(){return metadataWrites;},get recoveryRecord(){return recoveryRecord();},
         get legacyReads(){return legacyReads;},get fileWrites(){return fileWrites;},get bookWrites(){return bookWrites;},get markers(){return markers;},get calls(){return calls;},get dialogs(){return dialogs;}};
 }
@@ -560,4 +560,30 @@ test('host-generated default swipes on legacy stored messages are not external e
     const conflict=harness({legacySwipeDefaults:true,externalSwipeEdit:true});
     const blocked=await conflict.run({presentResult:true});
     assert.equal(blocked.saved,false);assert.equal(conflict.calls,0);assert.equal(conflict.bookWrites,0);
+});
+
+test('cancelling a read-only review releases the collector for the next operation',async()=>{
+    const h=harness({cancelReview:true});
+    for(let i=0;i<2;i++){
+        const result=await h.runSameSession({presentResult:true});
+        assert.equal(result.reason,'review-cancelled');
+        assert.equal(h.isBusy(),false);
+    }
+    assert.equal(h.calls,2);assert.equal(h.bookWrites,0);assert.equal(h.results.length,0);
+});
+test('aborting a pending model request releases the collector without a second result popup',async()=>{
+    const controller=new AbortController(),h=harness({signalController:controller});
+    await assert.rejects(h.runSameSession({presentResult:true,signal:controller.signal}),/cancelled/);
+    assert.equal(h.isBusy(),false);assert.equal(h.bookWrites,0);assert.equal(h.metadataWrites,0);
+    assert.equal(h.results.length,0);assert.equal(h.stats[0].status,'cancelled');
+});
+test('whole-collection prompt separates Scene length and structured Nexus roles',async()=>{
+    const h=harness({initial:true});
+    await h.run({presentResult:true});
+    const prompt=h.prompts[0];
+    assert.match(prompt,/80–150 English words/);
+    assert.match(prompt,/flexible targets, not minimums or hard limits/);
+    assert.match(prompt,/Core Memory is a durable reference, not a story recap/);
+    assert.match(prompt,/## Present Handoff, ## Active Threads, ## Knowledge Boundaries, ## Active Conditions/);
+    assert.match(prompt,/Anchor is a specific durable subject/);
 });
