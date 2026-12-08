@@ -2497,7 +2497,7 @@
     "STMemoryBooks_SlothSideInjection": "挿入方法",
     "STMemoryBooks_SlothSideSlotTracker": "トラッカー間隔：{{count}}メッセージ",
     "STMemoryBooks_SlothSideCustom": "カスタムプロンプト",
-    "STMemoryBooks_SlothSideRunScope": "収集範囲と Hide は変わりません。",
+    "STMemoryBooks_SlothSideRunScope": "非表示のメッセージも読み込みます。収集範囲と Hide の状態は変わりません。",
     "STMemoryBooks_SlothSideNpcOrganize": "NPC の整理・ロアブックの作成",
     "STMemoryBooks_SlothSideDrafts": "サイドプロンプトの下書き",
     "STMemoryBooks_SlothSideOriginalOnly": "原文のみ表示",

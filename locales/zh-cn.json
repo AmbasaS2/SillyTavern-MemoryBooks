@@ -2497,7 +2497,7 @@
     "STMemoryBooks_SlothSideInjection": "注入方式",
     "STMemoryBooks_SlothSideSlotTracker": "追踪器：每 {{count}} 条消息",
     "STMemoryBooks_SlothSideCustom": "自定义提示词",
-    "STMemoryBooks_SlothSideRunScope": "收集范围和 Hide 设置保持不变。",
+    "STMemoryBooks_SlothSideRunScope": "隐藏的消息也会读取。收集范围和 Hide 状态保持不变。",
     "STMemoryBooks_SlothSideNpcOrganize": "整理 NPC / 创建世界书",
     "STMemoryBooks_SlothSideDrafts": "侧边提示词草稿",
     "STMemoryBooks_SlothSideOriginalOnly": "仅显示原文",

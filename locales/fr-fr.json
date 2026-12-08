@@ -2497,7 +2497,7 @@
     "STMemoryBooks_SlothSideInjection": "Mode d’injection",
     "STMemoryBooks_SlothSideSlotTracker": "Suivi tous les {{count}} messages",
     "STMemoryBooks_SlothSideCustom": "Prompt personnalisé",
-    "STMemoryBooks_SlothSideRunScope": "La plage de collecte et le réglage Hide restent inchangés.",
+    "STMemoryBooks_SlothSideRunScope": "Les messages masqués sont aussi lus. La plage de collecte et le réglage Hide restent inchangés.",
     "STMemoryBooks_SlothSideNpcOrganize": "Organiser les PNJ ou créer un livre de lore",
     "STMemoryBooks_SlothSideDrafts": "Brouillons de prompts secondaires",
     "STMemoryBooks_SlothSideOriginalOnly": "Afficher uniquement l’original",

@@ -2718,7 +2718,7 @@
     "STMemoryBooks_SlothSideInjection": "주입 방식",
     "STMemoryBooks_SlothSideSlotTracker": "{{count}}개 메시지마다 갱신",
     "STMemoryBooks_SlothSideCustom": "사용자 프롬프트",
-    "STMemoryBooks_SlothSideRunScope": "수집 범위와 Hide는 변경되지 않습니다.",
+    "STMemoryBooks_SlothSideRunScope": "숨긴 메시지도 읽습니다. 수집 범위와 Hide 상태는 변경되지 않습니다.",
     "STMemoryBooks_SlothSideNpcOrganize": "NPC 정리 / 로어북 생성",
     "STMemoryBooks_SlothSideDrafts": "사이드 프롬프트 초안",
     "STMemoryBooks_SlothSideOriginalOnly": "원문만 보기",

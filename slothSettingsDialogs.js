@@ -12,7 +12,7 @@ import { getSlothSideDestination, getSlothSidePresets, getSlothSideRecall, listS
 import { getActiveNexusRoleContext } from './nexusCharacterRolesRuntime.js';
 import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding,canBindSlothNpcBook,isSlothNpcBoundBook } from './slothNpcRecords.js';
 import { getCurrentStmbChatRef, getStmbChatKey } from './stmbJobs.js';
-import { getSlothSideContinuationOptions, resetSlothTrackerCheckpoint, bindExistingSlothNpcBook } from './nexusCollectorRuntime.js';
+import { getSlothSideContinuationOptions, resetSlothTrackerCheckpoint, bindExistingSlothNpcBook, reconcileCreatedSlothSideBindings } from './nexusCollectorRuntime.js';
 import { markStmbPopup } from './utils.js';
 import { saveSlothSharedSideTemplate, removeSlothSharedSideTemplate } from './sidePromptsManager.js';
 import { usesSlothBranchBooks,slothBranchSideStorageKey,slothBranchSideDestinationAllowed,isReservedSlothBranchBook } from './slothBranchPolicy.js';
@@ -181,8 +181,11 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
         setStatus(nameInput?.value.trim()&&!nameValid?warning:dirty()?t('Unsaved edits','SlothPromptUnsaved'):
             (isSummary&&current.id===appliedId?t('Currently applied','SlothPromptActive'):''));
     };
+    let renderedDestination='';
+    const destinationSignature=()=>JSON.stringify([current.id,destination?.get(current.id)]);
     const renderDestination=()=>{
         if(!bookSelect)return;
+        renderedDestination=destinationSignature();
         const {book,create,entry}=destination.get(current.id);
         const isNpc=current.id===SLOTH_NPC_RECORDS_ID;
         const books=destination.books(current.id);
@@ -479,7 +482,7 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
             recallMode:!isSummary?normalizeSlothSideRecall(data.recallMode):undefined});
     }));
     render();
-    return {refreshSummary, closeEditor:()=>setEditorOpen?.(false,false), refreshBuiltins:()=>{
+    return {refreshSummary,refreshDestination:()=>{if(!busy&&bookSelect&&renderedDestination!==destinationSignature())renderDestination();}, closeEditor:()=>setEditorOpen?.(false,false), refreshBuiltins:()=>{
         if(card&&current.builtin&&!dirty()){
             const latest=card.names().find(record=>record.id===current.id);
             if(latest){current=latest;render();return;}
@@ -526,7 +529,7 @@ export function mountSlothSidePromptSettings(target,settings) {
     const verifyChat=()=>{
         if(!enabled||getStmbChatKey()!==chatKey)throw new Error('The character chat changed.');
     };
-    const getRecords=()=>getSlothSidePresets(settings).map(record=>({...record,
+    const getRecords=()=>getSlothSidePresets(settings).filter(record=>record.id!==SLOTH_NPC_RECORDS_ID).map(record=>({...record,
         name:record.id===SLOTH_DIARY_ID?t("Diary (Don't read it)",'SlothDiary'):
             record.id===SLOTH_NPC_DIRECTORY_ID?t(record.name,'SlothNpcDirectory'):
             record.id===SLOTH_NPC_RECORDS_ID?t(record.name,'SlothNpcRecords'):
@@ -781,10 +784,17 @@ export function mountSlothSidePromptSettings(target,settings) {
         const choice=destination.get(record.id);
         return isSlothSideLinked(settings,record.id,ref)||choice.book||choice.create;
     }).map(record=>record.id);
-    (selected.length?selected:['']).forEach(id=>{
+    const generalSlots=selected.filter(id=>id!==SLOTH_NPC_RECORDS_ID);
+    (generalSlots.length?generalSlots:['']).forEach(id=>{
         const record=rows.some(row=>row.record?.id===id)?null:available.find(item=>item.id===id);
         addCard(record||null,false);
     });
+    target.stmbRefreshSideDestinations=()=>rows.forEach(row=>row.library?.refreshDestination());
+    if(enabled&&getSlothSidePresets(settings).some(record=>destination.get(record.id).create)){
+        void reconcileCreatedSlothSideBindings(ref).then(changed=>{
+            if(changed&&target.isConnected&&getStmbChatKey()===chatKey)target.stmbRefreshSideDestinations();
+        });
+    }
     add.addEventListener('click',async()=>{
         add.disabled=true;
         try {

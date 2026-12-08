@@ -2114,7 +2114,13 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 }
 .popup.stmb-popup #stmb-sloth-panel .stmb-side-npc > summary { font-weight: 600; }
 .popup.stmb-popup .stmb-side-npc > summary > small { margin-inline-start: 5px; font-weight: 400; overflow-wrap: anywhere; }
-.popup.stmb-popup #stmb-sloth-panel .stmb-side-npc > button { width: auto; max-width: 100%; min-height: 44px; }
+.popup.stmb-popup #stmb-sloth-panel .stmb-side-npc > button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    width: auto; max-width: 100%; min-height: 44px;
+}
+.popup.stmb-popup #stmb-sloth-panel .stmb-side-npc > button > i { flex: none; }
+.popup.stmb-popup .stmb-side-npc #stmb-sloth-npc-run-settings > :is(label,div) { margin-block: 6px; }
+
 .popup.stmb-popup .stmb-side-hint { font-size: .9em; opacity: .86; margin: 7px 0 0; }
 .popup.stmb-popup .stmb-side-source {
     display: grid; gap: 5px; min-width: 0;

@@ -84,7 +84,7 @@ test('standalone selection hands off only selected IDs after source verification
     const {getStandaloneSlothSidePresets,pickSlothSidePresets}=await import('./slothSidePrompts.js');
     const runtime=read('./nexusCollectorRuntime.js');
     const block=runtime.slice(runtime.indexOf('export async function runNexusSidePromptFollowup('),runtime.indexOf('function slothOperationProfileName(')).replace('export async','async');
-    const selected='sloth-abc',excluded='sloth-def',chat=[{mes:'message 0'},{mes:'message 1'}],key=id=>JSON.stringify([ref.avatarUrl,id]);
+    const selected='sloth-abc',excluded='sloth-def',chat=[{mes:'message 0',is_system:true},{mes:'message 1',is_system:false}],key=id=>JSON.stringify([ref.avatarUrl,id]);
     const settings={moduleSettings:{slothSidePresets:[{id:selected,name:'Only this',text:'One'},{id:excluded,name:'Other',text:'Two'}],slothSideBooks:{[key(selected)]:'A',[key(excluded)]:'B'},slothSideCharacterLinks:{[key(excluded)]:true}}};
     const original=structuredClone(settings),calls=[];
     let cancel=false;
@@ -100,6 +100,7 @@ test('standalone selection hands off only selected IDs after source verification
             assert.match(markup,/<option value="range">/);
             assert.match(markup,/<option value="scene" disabled>Saved Scene/);
             assert.equal(confirmLabel,'Run');
+            assert.match(markup,/Hidden messages are included/);
             const selector={value:'',addEventListener(){}},rangeRow={},rangeInput={value:''},sceneRow={},sceneInput={value:'',addEventListener(){}};
             const root={querySelector:id=>({'#stmb-sideprompt-source':selector,'#stmb-mini-side-range-row':rangeRow,'#stmb-mini-side-range':rangeInput,'#stmb-mini-side-scene-row':sceneRow,'#stmb-mini-side-scene':sceneInput})[id],addEventListener(){}};
             const valid=bind(root,{});
@@ -109,7 +110,7 @@ test('standalone selection hands off only selected IDs after source verification
             return !cancel;
         },
         setSlothCollectionProgress:(_key,message,extra)=>calls.push(['progress',message,extra?.kind]),
-        runReviewedSlothSidePrompts:async options=>{calls.push(['request',options.standalone,...options.presets.map(p=>p.id)]);return {saved:true};},
+        runReviewedSlothSidePrompts:async options=>{assert.deepEqual(Array.from(options.source.ids),[0,1]);calls.push(['request',options.standalone,...options.presets.map(p=>p.id)]);return {saved:true};},
         toastr:{info(){}},
     };
     const run=runInNewContext(block+'\nrunNexusSidePromptFollowup',context);
@@ -194,4 +195,16 @@ test('reviewed Sloth requests use the same single-attempt route as collection, w
     const foreign={entries:{5:{uid:5,comment:'Diary',content:'Foreign',STMB_sidePromptHistory:{...history,storyKey:'foreign'}}}};
     assert.throws(()=>api.prepareReviewedSidePrompt({...preset,destination:{book:'Notes',entry:{uid:5}}},foreign,{chatRef:ref,storyKey}),/target entry changed/);
     assert.equal(calls.length,3);
+});
+
+
+test('NPC recording keeps its execution preset while destination and run settings share the NPC management panel',()=>{
+    const settings=read('./slothSettingsDialogs.js'),tpl=read('./templates.js'),index=read('./index.js'),css=read('./style.css');
+    assert.match(settings,/getSlothSidePresets\(settings\)\.filter\(record=>record\.id!==SLOTH_NPC_RECORDS_ID\)/);
+    assert.match(settings,/const generalSlots=selected\.filter\(id=>id!==SLOTH_NPC_RECORDS_ID\)/);
+    for(const id of ['stmb-sloth-role-npc','stmb-sloth-npc-linked','stmb-sloth-npc-recall','stmb-sloth-npc-tracker'])assert.ok(tpl.includes('id="'+id+'"'));
+    assert.match(index,/setSlothSideLinked\(settings,SLOTH_NPC_RECORDS_ID,ref,e\.target\.checked\)/);
+    assert.match(css,/\.stmb-side-npc > button \{[^}]*gap: 6px;/);
+    assert.match(settings,/target\.stmbRefreshSideDestinations/);
+    assert.match(index,/stmbRefreshSideDestinations\?\.\(\)/);
 });

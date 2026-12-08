@@ -58,7 +58,7 @@ import { compileScene, createSceneRequest } from './chatcompile.js';
 import { proposeReviewedNpcRecords, proposeReviewedSidePrompt, prepareReviewedSidePrompt } from './sidePrompts.js';
 import { getRunnableSlothSidePresets, getStandaloneSlothSidePresets, pickSlothSidePresets, normalizeSlothSideKeywords,
     canContinueSlothSideEntry, getSlothSideDestination, isSlothSideLinked, slothSideStoryKey, resolveSlothSideRunRoles, slothSideRunStoryKey,
-    slothSideBookName, slothSideBookOwner, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
+    slothSideBookName, slothSideBookOwner, planSlothSavedSideBindings, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
 import { isCompletedSceneEntry, planNexusSceneRotation } from './nexusSceneRotation.js';
 import { buildNexusSceneMergeCatalog } from './nexusSceneMergeProposals.js';
 import { expandSplitRanges, sourceRangesForSplit } from './nexusSceneSplitArchives.js';
@@ -891,6 +891,50 @@ export async function reconcileSlothDeletedBooks({nativeOnly=false}={}){
     finally{if(slothDeletionTask===task)slothDeletionTask=null;}
 }
 
+// This runs only after the enclosing save and its receipt/checkpoint have
+// finished. A settings failure is not a failed memory save or an AI retry.
+async function persistSlothSavedSideBindings(ref,candidates){
+    if(!candidates?.length||getStmbChatKey()!==getStmbChatKey(ref))return false;
+    const settings=extension_settings.STMemoryBooks,params=settings.moduleSettings;
+    const pending=getSceneMarkers()?.slothTrackerCheckpoints||{};
+    const plan=planSlothSavedSideBindings(settings,ref,candidates.filter(row=>!pending[row.id]?.pendingSave));
+    if(!plan)return false;
+    const {registry,previous,next,changed}=plan;
+    params[registry]=next;
+    try{
+        await saveSettings();
+        const stored=await readNexusSetupSettings();
+        if(changed.some(key=>stored.extensions?.moduleSettings?.[registry]?.[key]!==next[key]))
+            throw new Error('Side Prompt destination binding was not persisted.');
+        return true;
+    }catch(error){
+        if(params[registry]===next)params[registry]=previous;
+        console.warn('Memory Books: saved Side Prompt book binding was not verified.',error);
+        toastr.warning(t('Failed to save settings. Please try again.','STMemoryBooks_FailedToSaveSettings'),'STMemoryBooks');
+        return false;
+    }
+}
+
+// Repair the old sentinel only on opening the Side Prompt settings or an
+// explicit standalone run, and only from an existing owned, linked book.
+export async function reconcileCreatedSlothSideBindings(ref=getCurrentStmbChatRef(),{duringRun=false}={}){
+    const active=()=>getStmbChatKey()===getStmbChatKey(ref)&&(!collectorBusy||duringRun);
+    if(ref?.type!=='character'||!active())return false;
+    const settings=extension_settings.STMemoryBooks;
+    const candidates=getStandaloneSlothSidePresets(settings,ref).filter(p=>p.destination.create);
+    if(!candidates.length)return false;
+    try{
+        const books=await listSlothSideBooks();
+        if(!active()||hasPendingSlothSideRename(ref))return false;
+        const owned=books.filter(book=>sameSlothBranchSideOwner(book,ref,settings));
+        if(owned.length!==1||!getActiveNexusRoleContext(settings).linkedBooks.includes(owned[0].file_id))return false;
+        return await persistSlothSavedSideBindings(ref,candidates.map(p=>({id:p.id,name:owned[0].file_id,book:owned[0]})));
+    }catch(error){
+        console.warn('Memory Books: could not resolve the existing Side Prompt destination.',error);
+        return false;
+    }
+}
+
 async function resolveSlothSideBook(ref, books, {book: selected, create}, signal) {
     assertSideRenameReady(ref);
     if (selected) {
@@ -1578,7 +1622,12 @@ async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profil
         states.push({name,original:base?.original??destination.original,staged,isNew:!!destination.isNew,autoLink:!!destination.autoLink});
     }
     verifyDestinations();
-    if(prepareOnly)return {saved:false,count:approved.length,states,verifyDestinations};
+    const savedSideBindings=approved.flatMap(({draft,destination})=>{
+        const preset=drafts.find(item=>item.draft===draft)?.preset;
+        return preset?.destination.create&&destination.autoLink?
+            [{id:preset.id,name:destination.name,book:destination.original}]:[];
+    });
+    if(prepareOnly)return {saved:false,count:approved.length,states,verifyDestinations,savedSideBindings};
     await verifySource();
     // The tracker hook writes only a checkpoint/receipt, never a failed AI response.
     for(const state of states)if(onBeforeWrite)await onBeforeWrite(state,state);
@@ -1591,9 +1640,10 @@ async function runReviewedSlothSidePrompts({ ref, roles, presets, source, profil
         try{await Promise.resolve(reloadEditor(name));}catch{}
     }
     if(hasSlothKeywordlessWrites(states))toastr.warning(t('Saved memories without recall keywords may not be recalled by keyword search.','STMemoryBooks_SlothSavedWithoutKeywords'),'STMemoryBooks');
+    if(standalone)await persistSlothSavedSideBindings(ref,savedSideBindings);
     onSaved?.(approved.length);
     toastr.success(t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks'),'STMemoryBooks');
-    return {saved:true,count:approved.length,failed:[]};
+    return {saved:true,count:approved.length,failed:[],savedSideBindings};
 }
 
 export async function runNexusSidePromptFollowup({ profileIndex, stConnectionProfileId, signal, onSaveStart, onBackground, preferRange=false, requestedRange=null, requestedPresetIds=null } = {}) {
@@ -1607,8 +1657,13 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
         signal?.throwIfAborted();
         if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey(ref)))
             throw new Error(t('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict'));
-        const runnable = requestedPresetIds===null
-            ?getStandaloneSlothSidePresets(settings, ref):pickSlothSidePresets(settings, requestedPresetIds, ref);
+        const availablePresets=()=>requestedPresetIds===null
+            ?getStandaloneSlothSidePresets(settings,ref):pickSlothSidePresets(settings,requestedPresetIds,ref);
+        let runnable=availablePresets();
+        if(runnable.some(preset=>preset.destination.create)){
+            await reconcileCreatedSlothSideBindings(ref,{duringRun:true});
+            runnable=availablePresets();
+        }
         if (!runnable.length) {
             toastr.info(t('Choose a destination lorebook for a Side Prompt first.',
                 'STMemoryBooks_SlothSideSetupRequired'), 'STMemoryBooks');
@@ -1650,7 +1705,7 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
         const markup = '<div class="stmb-sloth-review stmb-mini-input"><h3>' +
             html(t('Run Side Prompts', 'STMemoryBooks_SlothSidePromptAction')) + '</h3>'+sourceMarkup+
             sidePromptCheckboxes(runnable, t('Choose prompts to run', 'STMemoryBooks_SlothSideChoose'),requestedPresetIds!==null)+
-            '<p class="stmb-side-hint">'+html(t('Collection coverage and Hide stay unchanged.','STMemoryBooks_SlothSideRunScope'))+'</p></div>';
+            '<p class="stmb-side-hint">'+html(t('Hidden messages are included. Collection coverage and Hide stay unchanged.','STMemoryBooks_SlothSideRunScope'))+'</p></div>';
         let selection;
         const bind = (root, button) => {
             const selector=root.querySelector('#stmb-sideprompt-source');
@@ -3428,7 +3483,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             }
         }
         Object.assign(runMetric.counts,{sceneAccepted:scenes.length,nexusAccepted:edits.length});
-        let sidePromptsSaved=0;
+        let sidePromptsSaved=0,savedSideBindings=[];
         let verifySide=()=>{};
         if(approvedSidePresets.length){
             failurePhase='side';
@@ -3446,6 +3501,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             }
             verifySide=side.verifyDestinations??verifySide;
             sidePromptsSaved=side.count??0;
+            savedSideBindings=side.savedSideBindings??[];
             for(const state of side.states??[]){
                 const index=states.findIndex(s=>s.name===state.name);
                 if(index<0)states.push(state);
@@ -3597,6 +3653,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         // Every requested lorebook write was verified above. Receipt/Hide
         // warnings must not turn a committed collection into an AI retry.
         runMetric.status='saved';
+        if(savedSideBindings.length)await persistSlothSavedSideBindings(ref,savedSideBindings);
         typeof slothDebug !== "undefined" && slothDebug.record(receiptVerified ? 'collection.saved' : 'collection.receipt.failed',{count:savedEntries.length, editCount:nexusChanges.length, hasReceipt:receiptVerified, hiddenMessages, sideSaved:sidePromptsSaved}, receiptVerified ? 'info' : 'warning');
         if((keywordlessRotation||hasSlothKeywordlessWrites(states))&&receiptVerified)
             toastr.warning(t('Saved memories without recall keywords may not be recalled by keyword search.','STMemoryBooks_SlothSavedWithoutKeywords'),'STMemoryBooks');
@@ -4565,6 +4622,7 @@ export async function runSlothTrackers({profileIndex,stConnectionProfileId,signa
                     toastr.warning(notice,'STMemoryBooks',{preventDuplicates:true});
                     throw error;
                 }
+                if(outcome.saved&&outcome.savedSideBindings?.length)await persistSlothSavedSideBindings(ref,outcome.savedSideBindings);
                 saved||=outcome.saved;
             }
         }
