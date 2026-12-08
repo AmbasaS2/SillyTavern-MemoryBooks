@@ -51,6 +51,10 @@ test('retcon example is a placeholder, UI controls stay local and all locales co
     assert.match(ko.STMemoryBooks_SlothRetconExample,/한 번도 함께 여행한 적 없는/);assert.match(ko.STMemoryBooks_SlothRetconExample,/5년간/);assert.match(ko.STMemoryBooks_SlothRetconExample,/생일/);
     assert.equal(ko.STMemoryBooks_SlothRetconInstruction,'기억을 어떻게 조작할까요?');
     assert.match(runtime,/data-retcon-instruction placeholder=/);
+    assert.match(runtime,/class="stmb-retcon-instruction-label"/);
+    assert.match(runtime,/const examplePlaceholder=exampleText\.replace/);
+    assert.doesNotMatch(runtime,/data-retcon-examples/);
+    assert.match(style,/\.stmb-retcon-instruction-label \{ font-weight:700; \}/);
     assert.match(runtime,/if\(await showCollectionPopup\(popup\)!==POPUP_RESULT.AFFIRMATIVE\|\|!picker.hasChanges\(\)\)return \{saved:false\}/);
     assert.match(style,/width: min\(var\(--stmb-dialog-width,540px\),calc\(100vw - 24px\)\) !important/);
     assert.doesNotMatch(helper,/MutationObserver|ResizeObserver|setInterval|setTimeout|fetch\(|saveWorldInfo|requestAnimationFrame/);

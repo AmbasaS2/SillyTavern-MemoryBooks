@@ -2708,13 +2708,10 @@ export async function runSlothRetcon(options={}){
         const roleIcons={nexus:'fa-brain',memory:'fa-book-open',npc:'fa-user'};
         const bookRows=specs.map(spec=>'<div class="stmb-workshop-book-row"><span><i class="fa-solid '+roleIcons[spec.role]+'" aria-hidden="true"></i> '+roleLabels[spec.role]+'</span><small>'+html(spec.name)+'</small></div>').join('');
         const exampleText=tr('Example','Examples:\n1. Make it so the two have never traveled together.\n2. Add a birthday celebration before their first date.\n3. Create five years of memories in which they stay together, start their careers and move in together. Invent the important events in between.');
-        const [exampleLabel,...exampleLines]=exampleText.split('\n');
-        const examplePlaceholder=exampleLines[0]?.replace(/^\d+\.\s*/u,'')||exampleText;
-        const exampleDetails=exampleLines.length?'<details class="stmb-workshop-more" data-retcon-examples><summary>'+html(exampleLabel)+'</summary>'+
-            exampleLines.map(line=>'<p>'+html(line)+'</p>').join('')+'</details>':'';
+        const examplePlaceholder=exampleText.replace(/\n(?=\d+\.)/gu,'\n\n');
         const input=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-workshop-compact"><header class="stmb-workshop-heading"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><h3>'+html(title)+'</h3></header>'+
             '<p>'+html(tr('Scope','AI proposes memory changes, new events or a time skip to match your request.'))+'</p>'+
-            '<label class="stmb-sloth-edit"><span>'+html(tr('Instruction','How would you like to revise the memories?'))+'</span><textarea class="text_pole" rows="5" maxlength="'+RETCON_MAX_INSTRUCTION+'" data-retcon-instruction placeholder="'+html(examplePlaceholder)+'"></textarea></label>'+exampleDetails+
+            '<label class="stmb-sloth-edit"><strong class="stmb-retcon-instruction-label">'+html(tr('Instruction','How would you like to revise the memories?'))+'</strong><textarea class="text_pole" rows="11" maxlength="'+RETCON_MAX_INSTRUCTION+'" data-retcon-instruction placeholder="'+html(examplePlaceholder)+'"></textarea></label>'+
             '<section class="stmb-workshop-books"><h4>'+html(tr('Books','Lorebooks to analyze'))+'</h4>'+bookRows+'</section>'+
             '<div class="stmb-workshop-footer">'+renderWorkshopAI(profile)+
             workshopDetails(tr('Safety','The original chat stays unchanged.')+' '+tr('TimeSkipHelp','After a time skip, start a new chat linked to the same books to continue from the new present.')+' '+tr('ScopeDetails','The Workshop AI receives active managed Nexus, Memory and linked NPC records, not the chat. Protected, disabled and special records are excluded.'))+'</div></div>',

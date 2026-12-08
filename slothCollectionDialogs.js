@@ -341,9 +341,8 @@ export async function showSlothCollectionResult(result, { review = false, signal
         (nexusRows ? '<section><h4>' + html(label('NexusChanges', 'Nexus changes')) + '</h4>' + nexusRows + '</section>' : '') +
         summary((review ? pair(label('ProposedRange', 'Ranges to save'), ranges(savedRanges)) : complete ? pair(label('SavedRange', 'Saved ranges'), ranges(savedRanges)) : '') +
             (hiddenMessages === undefined ? '' : pair(label('Hide', 'Hide'),
-                !hideAfter ? label('HideOff', 'Off') : review ? number(hiddenMessages) + ' · ' + ranges(hiddenRanges) : hiddenMessages === null
-                    ? tr('SlothStatsNotVerified', 'Not verified') : tr('SlothCollectionHiddenCount', 'Hidden: {{count}} messages')
-                        .replace('{{count}}', number(hiddenMessages)) + (!review && hiddenRanges.length ? ' · ' + ranges(hiddenRanges) : ''))) +
+                !hideAfter ? label('HideOff', 'Off') : hiddenMessages === null
+                    ? tr('SlothStatsNotVerified', 'Not verified') : ranges(hiddenRanges))) +
             (remainingCount || hiddenMessages !== undefined
                 ? pair(label('Remaining', 'Messages left ({{count}})').replace('{{count}}', number(remainingCount)), ranges(remainingRanges)) : '') +
             (review && sideCount ? pair(tr('SlothSidePromptAction', 'Run Side Prompts'), number(sideCount)) : '') +

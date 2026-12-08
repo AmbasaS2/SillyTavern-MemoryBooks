@@ -2846,7 +2846,12 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup .stmb-workshop-dialog :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select).text_pole { width:100%; padding:5px 7px; }
 .popup.stmb-popup .stmb-workshop-dialog .text_pole::placeholder { color:var(--SmartThemeBodyColor); opacity:.58; }
 .popup.stmb-popup .stmb-workshop-dialog textarea { resize:vertical; min-height:0; }
-.popup.stmb-popup .stmb-workshop-dialog textarea[data-retcon-instruction] { min-height:80px; }
+.popup.stmb-popup .stmb-workshop-dialog textarea[data-retcon-instruction] { min-height:16em; line-height:1.45; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-retcon-instruction-label { font-weight:700; }
+.popup.stmb-popup .stmb-workshop-dialog textarea[data-retcon-instruction]::placeholder { color:var(--SmartThemeBodyColor,currentColor); opacity:.65; }
+@media (max-width:420px) {
+    .popup.stmb-popup .stmb-workshop-dialog textarea[data-retcon-instruction] { min-height:19em; }
+}
 .popup.stmb-popup .stmb-workshop-dialog :is(details,summary,article,section) { min-width:0; overflow-wrap:anywhere; }
 .popup.stmb-popup .stmb-workshop-dialog details > summary { cursor:pointer; color:inherit; line-height:1.45; }
 /* Bold structural callouts, not disclosure links, recall controls or values. */
@@ -3182,19 +3187,21 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
     width:22px; min-width:22px; height:24px;
 }
 
-/* Collection review: one scrolling surface, with native controls below. */
+/* Collection review: cap the dialog, scroll its content, keep native controls visible. */
 .popup.stmb-popup.stmb-collection-result-popup {
     width:min(540px,calc(100vw - 24px))!important;
-    max-height:calc(100dvh - 24px)!important;
+    height:fit-content!important;
+    min-height:0!important;
+    max-height:min(620px,76dvh,calc(100dvh - 24px))!important;
     box-sizing:border-box;
     overflow:visible;
 }
 .popup.stmb-popup.stmb-collection-result-popup .popup-body {
-    flex:1 1 auto;min-height:0;max-height:none;overflow:hidden;
+    flex:1 1 auto;height:auto;min-height:0;max-height:none;overflow:hidden;
 }
 .popup.stmb-popup.stmb-collection-result-popup .popup-content {
     flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto!important;
-    overflow-x:hidden;overscroll-behavior-y:contain;padding-bottom:12px;
+    overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-gutter:stable;padding-bottom:12px;
 }
 .popup.stmb-popup.stmb-collection-result-popup .popup-controls { flex:0 0 auto; }
 .popup.stmb-popup .stmb-collection-review-heading {
