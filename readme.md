@@ -665,7 +665,7 @@ Themes and window sizes may differ.
 
 <a id="-메모리북"></a>
 
-> If you encounter an error, please copy the debug log and send it to me.
+> 🐞 If you encounter an error, open **Debug logs** at the bottom of Advanced settings, copy the log and send it to me.
 
 <a id="korean"></a>
 
@@ -1248,4 +1248,4 @@ The original code in this repository is licensed under the GNU Affero General Pu
 
 See [LICENSE](./LICENSE).
 
-> 오류가 생기면 디버그 로그를 복사해서 제보해 주세요.
+> 🐞 오류가 생기면 고급 설정 맨 아래의 **디버그 로그** 버튼에서 로그를 복사해 제보해 주세요.
