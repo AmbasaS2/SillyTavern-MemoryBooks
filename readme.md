@@ -228,11 +228,11 @@ Tap the collection icon next to the input to access five actions without opening
 
 *Preparing source: closes before the AI request*
 
-<img src="assets/readme/notion-guide/en/11-collection-result.svg" width="640" alt="Collection result" />
+<img src="assets/readme/notion-guide/en/11-collection-result.svg" width="640" alt="Review collected memories" />
 
-*Collection result*
+*Review collected memories*
 
-In manual collection dialogs, review the new memories and Nexus changes before saving. **Translate / Original** switches the title and body of each memory for read-only review. **Save** commits the whole prepared collection. **Cancel** closes the review without saving or hiding messages.<br />Successful saves show a single notification.<br />Automatic collection remains unchanged.
+In manual collection dialogs, scroll through the new memories and Nexus changes before saving. **Translate / Original** switches the title and body of each memory for read-only review. **Save** commits the whole prepared collection. **Cancel** closes the review without saving or hiding messages.<br />Successful saves show a single notification.<br />Automatic collection remains unchanged.
 
 - **Side Prompts:** run only the prompts you've configured, such as a diary or memorable quotes.<br />Select a chat message range (or a saved Scene, if available) → check the prompts to run → review and edit the drafts → save selected drafts.<br />Cancellation requires confirmation; successful saves show one notification.<br />**(View translation / View original lets you inspect a translated draft too!)**<br />The home screen, mini menu and Side Prompts settings all open the same selection dialog.<br />Choose any configured prompt for this run, even if its collection checkbox is off.<br />After confirmation the settings close and the shared mini-menu/chat-top-bar progress is shown; the draft review opens when ready.<br />Command: `/sideprompt 120-145`
 
@@ -306,7 +306,6 @@ Expand **Side Prompts**!
 Built-in Side Prompts include:
 
 - **Diary:** a character's diary
-- **NPC Directory:** a directory of supporting characters
 - **Memorable Quotes:** actual memorable lines of dialogue
 
 Choose a prompt in an empty slot, select its destination and injection mode, and check it if it should accompany manual collection or use its configured tracker.<br />
@@ -316,7 +315,7 @@ Run it from Side Prompts on the home screen or from the mini menu, review and ed
 <summary>💡 More about Side Prompts</summary>
 
 Add as many slots as needed or select a custom prompt.<br />
-Continue existing entries or create a dedicated book on the first approved save.<br />The created book becomes the saved destination for that prompt; existing dedicated books are recognized when opening the settings or running a prompt.<br />Standalone chat ranges include hidden messages and do not change Hide or collection coverage.<br />
+Continue existing entries or create a dedicated book on the first approved save.<br />The created book is remembered as the destination for that prompt.<br />Standalone chat ranges include hidden messages and do not change Hide or collection coverage.<br />
 No injection is the default; Always on, Vector and Keywords are also available.<br />
 Edit keywords in the review screen before saving.
 
@@ -448,7 +447,7 @@ AI proposes related revisions, removals and new memories.
 
 <img src="assets/readme/notion-guide/en/22-revision-input.svg" width="640" alt="Memory revision input" />
 
-*Memory revision input (earlier layout)*
+*Memory revision input*
 
 1. **Memory revision** → describe the desired change → Analyze memories
 
@@ -473,10 +472,8 @@ Unselected memories remain unchanged.
 
 **The original chat stays untouched!**<br />
 Apply the checked changes directly, without a separate backup download or final confirmation popup.<br />
-New Scenes are placed at the requested point in the timeline, with numbering adjusted when necessary. They do not claim original chat message IDs.<br />
+New Scenes follow the requested story order.<br />
 After a time skip, start a new chat linked to the same books to continue from the updated present.
-
-Memory revision uses one AI request, including new events and related Nexus changes. Optional translation remains separate. Ordinary RP and collection receive no extra requests.
 
 <details>
 <summary>💡 Analysis scope and safeguards</summary>
@@ -870,9 +867,9 @@ Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 
 
 *원문 준비 화면: AI 요청 직전에 닫힙니다.*
 
-<img src="assets/readme/notion-guide/ko/11-collection-result.svg" width="640" alt="기억 수집 결과 화면" />
+<img src="assets/readme/notion-guide/ko/11-collection-result.svg" width="640" alt="수집 내용 확인 화면" />
 
-*기억 수집 결과 화면*
+*수집 내용 확인 화면*
 
 수동 기억 수집과 구간 수집에서는 저장 전에 새로운 기억과 Nexus 변경 내용을 확인할 수 있습니다. **번역 / 원문**으로 각 기억의 제목과 본문을 함께 전환할 수 있습니다. **저장**하면 준비된 전체 수집을 저장합니다. **취소**하면 저장하거나 메시지를 숨기지 않고 확인창을 닫습니다.<br />저장 완료 시 토스트만 표시합니다.<br />자동 수집은 기존과 동일하게 진행됩니다.
 
@@ -932,7 +929,6 @@ Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 
 내장 사이드 프롬프트 목록
 
 - <b>Diary</b> 캐릭터의 일기
-- <b>NPC Directory</b> 주변 조연 인물록
 - <b>Memorable Quotes</b> 실제 대사 명대사 모음 등
 
 빈 칸에서 프롬프트를 선택하고 대상 로어북과 주입 방식을 지정하세요.<br />수동 기억 수집에 함께 실행하거나 설정된 자동 갱신을 사용할 항목만 체크하세요.<br />기본 화면의 사이드 프롬프트 또는 미니 메뉴에서 실행하고 초안을 확인하고 편집한 뒤 선택 저장할 수 있습니다.<br />Nexus와 Memory 없이도 사이드 프롬프트만 사용할 수 있어요.<br />채팅 메시지 범위와 대상 로어북을 선택하세요(첫 승인 저장 때 새 책 생성도 가능).
@@ -940,7 +936,12 @@ Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 
 <details>
 <summary>💡 사이드 프롬프트를 더 알고 싶다면</summary>
 
-필요한 만큼 슬롯을 추가하거나 사용자 프롬프트를 선택합니다.<br />기존 항목에 이어 쓰거나 첫 승인 저장 때 전용 책을 만들 수 있어요.<br />생성한 전용 책은 해당 프롬프트의 저장처로 기억됩니다. 이미 만든 전용 책도 설정을 열거나 단독 실행할 때 자동으로 연결합니다.<br />단독 실행의 채팅 범위에는 Hide된 메시지도 포함되며 기존 수집 범위와 Hide 상태는 바뀌지 않습니다.<br />미주입이 기본이며 상시/벡터/키워드도 선택합니다.<br />키워드는 저장 전 검토 화면에서 수정하세요.
+필요한 만큼 슬롯을 추가하거나 사용자 프롬프트를 선택합니다.<br />
+기존 항목에 이어 쓰거나 첫 승인 저장 때 전용 책을 만들 수 있어요.<br />
+생성한 전용 책은 다음부터 해당 프롬프트의 저장처로 사용합니다.<br />
+단독 실행은 숨긴 메시지도 읽으며 수집 범위와 Hide 상태는 바꾸지 않습니다.<br />
+미주입이 기본이며 상시 / 벡터 / 키워드도 선택합니다.<br />
+키워드는 저장 전 검토 화면에서 수정하세요.
 
 체크한 항목 중 자동 갱신 간격이 없는 프롬프트는 수동 기억 수집과 함께 실행하며, 선택한 전체 초안을 준비한 뒤 저장합니다.<br />단독 실행에서는 저장처가 지정된 항목을 체크 여부와 상관없이 이번에만 선택하며 기존 설정은 바꾸지 않아요.<br />초안 검토, 편집, 승인은 별개이고 일반 자동 기억 수집은 후속 실행하지 않습니다.<br />사이드 프롬프트 카드를 펼쳐 자동 갱신 간격을 지정하면 Nexus / Memory가 없거나 자동 기억 수집이 꺼져 있어도 해당 사이드 프롬프트만 자동 실행합니다(0 = 끄기).<br /><b>현재 메시지부터 다시 계산</b>을 누르면 현재 채팅의 마지막 메시지를 기준으로 이후 새 메시지부터 다시 세며, 기존 기록은 유지됩니다.<br />Scene 수집이나 Hide는 하지 않습니다.
 </details>
@@ -1047,7 +1048,7 @@ Nexus 분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후 보
 
 <img src="assets/readme/notion-guide/ko/22-revision-input.svg" width="640" alt="기억 조작 입력 화면" />
 
-*기억 조작 입력 화면 (이전 UI 예시)*
+*기억 조작 입력 화면*
 
 1. <b>기억 조작</b> → 원하는 변경 입력 → 기억 분석하기
    입력창의 예시를 참고해 자유롭게 요청하세요.
@@ -1066,10 +1067,8 @@ Nexus 분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후 보
 기억 제목을 누르면 상세 내용이 접히거나 펼쳐집니다.<br />체크박스는 저장할 기억만 선택할 때 사용하세요.<br />선택하지 않은 기억은 그대로 남습니다.
 
 <b>채팅 원문은 그대로!</b><br />별도 백업 다운로드나 최종 적용 팝업 없이 선택한 변경을 저장합니다.<br />
-새 Scene은 요청한 이야기 순서에 삽입되며 필요한 경우 번호가 조정됩니다. 실제 채팅 메시지 번호는 붙이지 않습니다.<br />
-타임스킵 후에는 같은 로어북을 연결한 새 채팅에서 갱신된 현재 시점부터 이어가세요.
-
-기억 조작의 신규 사건과 관련 Nexus 갱신은 AI 요청 1회로 제안합니다. 선택 번역은 별도입니다. 평소 롤플과 일반 수집에는 추가 요청이 없습니다.
+새 Scene은 요청한 이야기 순서에 맞게 추가됩니다.<br />
+타임스킵 후에는 같은 로어북을 연결한 새 채팅에서 이어가세요.
 
 <details>
 <summary>💡 분석 범위와 안전장치</summary>
