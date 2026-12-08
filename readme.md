@@ -452,7 +452,7 @@ AI proposes related revisions, removals and new memories.
 
 1. **Memory revision** → describe the desired change → Analyze memories
 
-   Expand the input examples for ideas.
+   The input field shows examples until you start typing.
    - Make it so the two have never traveled together.
    - Add a birthday celebration before their first date.
    - Create five years of memories in which they stay together, start their careers and move in together. Invent the important events in between.
@@ -1050,7 +1050,7 @@ Nexus 분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후 보
 *기억 조작 입력 화면 (이전 UI 예시)*
 
 1. <b>기억 조작</b> → 원하는 변경 입력 → 기억 분석하기
-   입력 예시를 펼치면 다음과 같은 요청을 참고할 수 있습니다.
+   입력창의 예시를 참고해 자유롭게 요청하세요.
    - 두 사람이 지금까지 한 번도 함께 여행한 적 없는 설정으로 바꿔줘.
    - 첫 데이트 전에 함께 생일을 보낸 기억을 추가해줘.
    - 앞으로 5년간 두 사람이 연애를 이어가고, 각자의 직업을 갖고 동거를 시작한 기억을 만들어줘. 그 사이의 중요한 사건은 자연스럽게 구성해줘.

@@ -101,3 +101,22 @@ test('Side Prompt cancellation preserves the same editable review and only confi
     await h.popups[1].complete(1);await new Promise(resolve=>setImmediate(resolve));
     assert.equal(closed,1);assert.equal(parent.dlg.open,false);
 });
+
+test('Hide shows only the actual ranges for preview and saved results; off and unverified stay distinct',async()=>{
+    for(const review of [true,false]){
+        const h=setup(1);
+        await h.run({...fixture,hiddenMessages:43,hiddenRanges:[[0,42]]},{review});
+        assert.match(h.root.innerHTML,/Hide 0-42/);
+        assert.doesNotMatch(h.root.innerHTML,/Hide 43|Hidden: 43/);
+        const noHide=setup(1);await noHide.run({...fixture,hideAfter:false,hiddenMessages:0,hiddenRanges:[]},{review});
+        assert.match(noHide.root.innerHTML,/Hide Off/);
+        const unknown=setup(1);await unknown.run({...fixture,hiddenMessages:null,hiddenRanges:[]},{review});
+        assert.match(unknown.root.innerHTML,/Hide Not verified/);
+        const empty=setup(1);await empty.run({...fixture,hiddenMessages:0,hiddenRanges:[]},{review});
+        assert.doesNotMatch(empty.root.innerHTML,/Hide 0|Hidden: 0/);
+    }
+    const css=readFileSync(new URL('./style.css',import.meta.url),'utf8');
+    assert.match(css,/\.stmb-collection-result-popup\s*\{[^}]*max-height:min\(620px,76dvh,calc\(100dvh - 24px\)\)!important/s);
+    assert.match(css,/\.stmb-collection-result-popup \.popup-content\s*\{[^}]*overflow-y:auto!important/s);
+    assert.match(css,/\.stmb-collection-result-popup \.popup-controls \{ flex:0 0 auto; \}/);
+});
