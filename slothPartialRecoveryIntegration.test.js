@@ -587,3 +587,43 @@ test('whole-collection prompt separates Scene length and structured Nexus roles'
     assert.match(prompt,/## Present Handoff, ## Active Threads, ## Knowledge Boundaries, ## Active Conditions/);
     assert.match(prompt,/Anchor is a specific durable subject/);
 });
+
+test('Core and Current detail can be relocated to existing and new Anchors in one ordinary collection and undone without another AI call',async()=>{
+    for(const automatic of [false,true]){
+        const h=harness({nexusOnly:true,undoEnabled:true});
+        Object.assign(h.books.N.entries,{
+            3:{uid:3,comment:'Core Memory',content:'A and B share a lighthouse tradition. A told B "even the fog has manners" at the lighthouse.',constant:true,key:['lighthouse']},
+            4:{uid:4,comment:'Current Continuity',content:'## Present Handoff\nA is at the gate.\n## Active Threads\n- Deliver the letter.\n- B still needs the key.\n## Active Conditions\n- A has a broken wrist.',constant:true,key:['gate']},
+            5:{uid:5,comment:'Anchor - Lighthouse',content:'A and B visit the lighthouse.',vectorized:true,key:['lighthouse']},
+            6:{uid:6,comment:'Anchor - Disabled',content:'Other history.',disable:true,key:['other']},
+        });
+        const original=clone(h.books);
+        const core='- A and B share a lighthouse tradition.';
+        const current='## Present Handoff\nA is at the gate.\n## Active Threads\n- B still needs the key.\n## Active Conditions\n- A has a broken wrist.';
+        const lighthouse='A and B visit the lighthouse. A told B "even the fog has manners" there.';
+        const letter='The letter was delivered at the gate.';
+        h.nextCollection({events:[],edits:[
+            {uid:3,content:core},{uid:4,content:current},{uid:5,content:lighthouse},
+            {action:'create',kind:'lt',title:'Letter delivery',content:letter,keywords:['letter delivery']}
+        ]});
+        const result=automatic?await h.runAutomatic():await h.run({presentResult:true});
+        assert.equal(result.saved,true);assert.equal(h.calls,1);
+        const prompt=h.prompts[0];
+        assert.match(prompt,/move independently recallable detail/);
+        assert.match(prompt,/Preserve the essential always-needed fact in Core and every still-active fact in Current/);
+        assert.match(prompt,/include both the complete revised source body and the complete updated or new Anchor body/);
+        assert.match(prompt,/a Scene title or Result alone does not establish/);
+        assert.match(prompt,/Never remove the detail from its source if the destination cannot faithfully preserve it, is disabled/);
+        assert.match(prompt,/Existing Nexus text is valid evidence for preserving or relocating existing facts only/);
+        assert.match(prompt,/"disabled":true/);
+        assert.deepEqual(h.books.N.entries[3],{...original.N.entries[3],content:core});
+        assert.deepEqual(h.books.N.entries[4],{...original.N.entries[4],content:current});
+        assert.deepEqual(h.books.N.entries[5],{...original.N.entries[5],content:lighthouse});
+        assert.deepEqual(h.books.N.entries[6],original.N.entries[6]);
+        const moved=Object.values(h.books.N.entries).find(e=>e.comment==='Anchor - Letter delivery');
+        assert.equal(moved.content,letter);assert.deepEqual(moved.key,['letter delivery']);assert.equal(moved.vectorized,true);
+        assert.deepEqual(h.books.M,original.M);
+        assert.equal((await h.undo()).saved,true);
+        assert.deepEqual(h.books,original);assert.equal(h.calls,1);
+    }
+});
