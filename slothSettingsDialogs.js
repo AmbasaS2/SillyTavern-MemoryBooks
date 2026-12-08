@@ -203,7 +203,7 @@ function mountPromptLibrary({target, title, heading=title, records, appliedId, f
             ? t('Open a character chat to choose a lorebook.','SlothSideOpenChat')
             : isNpc ? t('Select an existing NPC lorebook and review its person records. To create one from Nexus, use Memory Workshop.','SlothNpcDestinationHelp')
             : create ? t('The first approved save creates and links the Side Prompt lorebook, or reuses this character’s existing dedicated lorebook.','SlothSideAutoBookHelp')
-            : book ? t('Existing lorebook links stay as configured. Choose an entry to continue an older record.','SlothSideExistingBookHelp')
+            : book ? t('Existing lorebook links stay as configured.\nChoose an entry to continue an older record.','SlothSideExistingBookHelp')
             : '';
         const filterHelp=destination.linkedOnly()?t('The list follows the linked-books-only setting in Lorebook setup.','SlothSideLinkedFilterHelp'):'';
         const detail=[helpText,filterHelp].filter(Boolean).join(' ');

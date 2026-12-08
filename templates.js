@@ -233,7 +233,8 @@ export const settingsTemplate = Handlebars.compile(`
               <small id="stmb-sloth-auto-status" role="status"></small>
               <progress id="stmb-sloth-auto-bar" max="1" value="0" hidden></progress>
             </div>
-            <small id="stmb-sloth-auto-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothAutoHelp" hidden>In chats with Nexus and Memory linked, completed events are saved after a reply once enough unsaved messages accumulate. The same Hide settings apply to manual and automatic collection.</small>
+            <small id="stmb-sloth-auto-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothAutoHelp" hidden>In chats with Nexus and Memory linked, completed events are saved after a reply once enough unsaved messages accumulate.
+The same Hide settings apply to manual and automatic collection.</small>
           </div>
         </details>
         <details id="stmb-sloth-side-prompts" class="stmb-workspace-panel stmb-workspace-drawer" aria-labelledby="stmb-sloth-side-title">
@@ -244,7 +245,12 @@ export const settingsTemplate = Handlebars.compile(`
               <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
             </button>
           </summary>
-          <small id="stmb-sloth-side-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothSidePromptHelp" hidden>Choose a destination for each prompt. Checked prompts follow manual memory collection, or run independently at their configured tracker interval. Standalone runs can select any configured prompt, even if unchecked. The selection applies only to that run and character.</small>
+          <small id="stmb-sloth-side-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothSidePromptHelp" hidden>Choose a destination for each prompt.
+
+Checked prompts follow manual memory collection, or run independently at their configured tracker interval.
+
+Standalone runs can select any configured prompt, even if unchecked.
+The selection applies only to that run and character.</small>
           <div data-stmb-prompt-library-slot="side"></div>
           <div class="stmb-sloth-controls stmb-side-controls">
             {{#if slothCharacterAvailable}}
@@ -283,7 +289,8 @@ export const settingsTemplate = Handlebars.compile(`
               </label>
               <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-remember-profile-help" aria-label="Remember collection AI for this chat" data-i18n="[aria-label]STMemoryBooks_SlothRememberProfile"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
             </div>
-            <small id="stmb-sloth-remember-profile-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothRememberProfileHelp" hidden>When enabled, choose a collection AI below for this chat only. When disabled, this chat uses the default AI in Collection settings.</small>
+            <small id="stmb-sloth-remember-profile-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothRememberProfileHelp" hidden>When enabled, choose a collection AI below for this chat only.
+When disabled, this chat uses the default AI in Collection settings.</small>
             {{#if slothCharacterAvailable}}
             <label id="stmb-sloth-chat-profile-row" for="stmb-sloth-chat-profile-select" class="stmb-sloth-select-row" {{#unless slothRememberProfile}}hidden{{/unless}}>
               <span data-i18n="STMemoryBooks_SlothChatCollectionAI">Separate AI for this chat only</span>
@@ -306,7 +313,8 @@ export const settingsTemplate = Handlebars.compile(`
               </label>
               <button type="button" id="stmb-sloth-summary-review-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-summary-review-help" aria-label="Review and retry summaries" data-i18n="[aria-label]STMemoryBooks_SlothSummaryReview"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
             </div>
-            <small id="stmb-sloth-summary-review-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothSummaryReviewHelp" hidden>Check for major omissions or distortions. Up to one extra request uses the selected review AI; reusing a retained response makes no extra request.</small>
+            <small id="stmb-sloth-summary-review-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothSummaryReviewHelp" hidden>Check for major omissions or distortions.
+Up to one extra request uses the selected review AI; reusing a retained response makes no extra request.</small>
             <label for="stmb-sloth-review-profile" class="stmb-sloth-select-row" {{#unless slothSummaryReview}}hidden{{/unless}}>
               <span data-i18n="STMemoryBooks_SlothReviewAI">Summary review AI</span>
               <select id="stmb-sloth-review-profile" class="text_pole" {{#unless slothSummaryReview}}disabled{{/unless}}>
@@ -355,7 +363,8 @@ export const settingsTemplate = Handlebars.compile(`
                 <option value="st:{{id}}" {{#if maintenanceSelected}}selected{{/if}} title="{{model}}">{{name}}</option>
                 {{/each}}
               </select>
-              <small id="stmb-sloth-maintenance-profile-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothMaintenanceAIHelp" hidden>Used for Memory Workshop operations, including merging, splitting, shortening, and revising memories. If not selected, uses the collection AI for this chat.</small>
+              <small id="stmb-sloth-maintenance-profile-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothMaintenanceAIHelp" hidden>Used for Memory Workshop operations, including merging, splitting, shortening, and revising memories.
+If not selected, uses the collection AI for this chat.</small>
             </div>
             <div class="stmb-sloth-select-row">
               <div class="stmb-sloth-help-row">
@@ -363,7 +372,9 @@ export const settingsTemplate = Handlebars.compile(`
                 <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-ai-timeout-help" aria-label="AI request timeout (seconds)" data-i18n="[aria-label]STMemoryBooks_SlothAiTimeout"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
               </div>
               <input id="stmb-sloth-ai-timeout" aria-describedby="stmb-sloth-ai-timeout-help" type="number" min="0" max="{{slothAiTimeoutMax}}" step="1" class="text_pole" value="{{slothAiTimeoutSeconds}}">
-              <small id="stmb-sloth-ai-timeout-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothAiTimeoutHelp" hidden>Maximum wait per AI request in Sloth mode. 0 keeps the existing behavior. It does not affect normal roleplay, review, or saving.</small>
+              <small id="stmb-sloth-ai-timeout-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothAiTimeoutHelp" hidden>Maximum wait per AI request in Sloth mode.
+0 keeps the existing behavior.
+It does not affect normal roleplay, review, or saving.</small>
             </div>
             </div>
             </details>
@@ -384,7 +395,8 @@ export const settingsTemplate = Handlebars.compile(`
               <label class="checkbox_label"><input id="stmb-sloth-auto-rollback" type="checkbox" {{#if slothAutoRollbackEnabled}}checked{{/if}}><span data-i18n="STMemoryBooks_SlothUndoEnabled">Automatic rollback after message deletion</span></label>
               <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-undo-help" aria-label="Automatic rollback after message deletion" data-i18n="[aria-label]STMemoryBooks_SlothUndoEnabled"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
             </div>
-            <small id="stmb-sloth-undo-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothUndoHelp" hidden>Undo the latest verified collection and its Hide changes in Memory Workshop. This switch adds automatic rollback after verified deletion at the end of the chat.</small>
+            <small id="stmb-sloth-undo-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothUndoHelp" hidden>Undo the latest verified collection and its Hide changes in Memory Workshop.
+This switch adds automatic rollback after verified deletion at the end of the chat.</small>
             <div class="stmb-sloth-hide-setting">
               <div class="stmb-sloth-help-row">
                 <label class="checkbox_label">
@@ -397,16 +409,17 @@ export const settingsTemplate = Handlebars.compile(`
                   <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                 </button>
               </div>
-              <small id="stmb-sloth-hide-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothHideHelp" hidden>
-                When you choose to hide messages after collection, 0 hides everything saved in that run. 6 keeps the last six saved messages visible. Messages that were not saved stay visible.
-              </small>
+              <small id="stmb-sloth-hide-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothHideHelp" hidden>When you choose to hide messages after collection, 0 hides everything saved in that run.
+6 keeps the last six saved messages visible.
+Messages that were not saved stay visible.</small>
               <div class="stmb-sloth-select-row" id="stmb-sloth-hide-recent-row" {{#unless slothHideAfter}}hidden{{/unless}}>
                 <div class="stmb-sloth-help-row">
                   <label for="stmb-sloth-hide-recent" data-i18n="STMemoryBooks_SlothHideRecent">Recent collected messages to keep visible</label>
                   <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-hide-recent-help" aria-label="Recent collected messages to keep visible" data-i18n="[aria-label]STMemoryBooks_SlothHideRecent"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
                 </div>
                 <input id="stmb-sloth-hide-recent" aria-describedby="stmb-sloth-hide-recent-help" type="number" min="0" max="9999" class="text_pole" value="{{slothHideRecent}}">
-                <small id="stmb-sloth-hide-recent-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothHideRecentHelp" hidden>When hiding after collection, exclude this many of the most recent saved messages from /hide. Zero hides all saved messages; uncollected messages remain visible.</small>
+                <small id="stmb-sloth-hide-recent-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothHideRecentHelp" hidden>When hiding after collection, exclude this many of the most recent saved messages from /hide.
+Zero hides all saved messages; uncollected messages remain visible.</small>
               </div>
             </div>
             {{#if slothCharacterAvailable}}
@@ -440,7 +453,10 @@ export const settingsTemplate = Handlebars.compile(`
                 <h3 id="stmb-sloth-branch-label" data-i18n="STMemoryBooks_SlothBranchSettings">Branch chat lorebooks</h3>
                 <button type="button" id="stmb-sloth-branch-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-branch-help" aria-label="Branch lorebook help" data-i18n="[aria-label]STMemoryBooks_SlothBranchSettings"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
               </div>
-              <small id="stmb-sloth-branch-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothBranchOptionsHelp" hidden>By default the chat uses its linked lorebooks. Select an option to make separate books for this branch. Copying requires the parent's last saved message; an earlier branch can start with empty books. Already hidden messages stay hidden.</small>
+              <small id="stmb-sloth-branch-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothBranchOptionsHelp" hidden>By default the chat uses its linked lorebooks.
+Select an option to make separate books for this branch.
+Copying requires the parent's last saved message; an earlier branch can start with empty books.
+Already hidden messages stay hidden.</small>
               {{#unless slothBranchIndependent}}<p class="stmb-sloth-branch-intro" data-i18n="STMemoryBooks_SlothBranchShared">By default, a branch uses the lorebooks connected to the parent chat or character.</p>{{/unless}}
               {{#if slothBranchIndependent}}
                 <p class="stmb-sloth-branch-status"><span data-i18n="STMemoryBooks_SlothBranchIndependent">Using independent branch books</span>{{#if slothBranchCopied}}: <span data-i18n="STMemoryBooks_SlothBranchCopy">Copy parent lorebooks</span>{{/if}}{{#if slothBranchEmpty}}: <span data-i18n="STMemoryBooks_SlothBranchEmpty">Start with empty lorebooks</span>{{/if}}</p>
@@ -470,7 +486,9 @@ export const settingsTemplate = Handlebars.compile(`
               </label>
               <button type="button" id="stmb-sloth-reminder-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-reminder-help" aria-label="Remind me about uncollected messages" data-i18n="[aria-label]STMemoryBooks_SlothReminderEnabled"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
             </div>
-            <small id="stmb-sloth-reminder-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothReminderHelp" hidden>Works even when automatic collection is off. Counts only visible, uncollected messages after the collection start. Does not call AI.</small>
+            <small id="stmb-sloth-reminder-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothReminderHelp" hidden>Works even when automatic collection is off.
+Counts only visible, uncollected messages after the collection start.
+Does not call AI.</small>
             <label id="stmb-sloth-reminder-interval-row" for="stmb-sloth-memory-reminder-interval" class="stmb-sloth-select-row" {{#unless slothMemoryReminders}}hidden{{/unless}}>
               <span data-i18n="STMemoryBooks_SlothReminderInterval">Reminder interval (messages)</span>
               <input id="stmb-sloth-memory-reminder-interval" class="text_pole" type="number" min="1" step="1" value="{{slothMemoryReminderInterval}}">
