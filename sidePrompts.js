@@ -414,6 +414,7 @@ async function runLLM(prompt, overrides = null, options = {}) {
         reverseProxy,
         signal: options?.signal || null,
         singleAttempt:options?.singleAttempt===true,
+        timeoutSeconds:options?.timeoutSeconds,
         useChatCompletionService,
         chatCompletionPreset,
         ...(options?.onRequestMetric?{onRequestMetric:options.onRequestMetric,metricPhase:'side'}:{}),
@@ -818,13 +819,13 @@ export async function generateSidePromptFromSnapshot({ snapshot, compiledScene, 
     return { content: String(content).trim(), template: prepared.template };
 }
 
-async function runSidePromptAttempt({ taskLabel, finalPrompt, conn, runEpoch, onRequestMetric=null, signal=null, singleAttempt=false }) {
+async function runSidePromptAttempt({ taskLabel, finalPrompt, conn, runEpoch, onRequestMetric=null, signal=null, singleAttempt=false, timeoutSeconds=0 }) {
     throwIfStmbStopped(runEpoch);
     const task = createStmbInFlightTask(taskLabel);
     try {
         signal?.throwIfAborted();
         const combined=signal?AbortSignal.any([task.signal,signal]):task.signal;
-        const text = await runLLM(finalPrompt, conn, { signal: combined, onRequestMetric, singleAttempt });
+        const text = await runLLM(finalPrompt, conn, { signal: combined, onRequestMetric, singleAttempt, timeoutSeconds });
         signal?.throwIfAborted();
         task.throwIfStopped();
         return text;
@@ -1715,7 +1716,7 @@ export async function proposeReviewedNpcRecords(preset,destination,source,profil
     const task=createStmbInFlightTask('SidePrompts:npcRecords');
     try{
         const raw=await runSidePromptAttempt({taskLabel:'SidePrompts:npcRecords',finalPrompt:buildSlothNpcPrompt({records,source,fromLorebook}),
-            conn:resolveSidePromptConnection(profile),runEpoch:task.epoch,signal,onRequestMetric,singleAttempt:true});
+            conn:resolveSidePromptConnection(profile),runEpoch:task.epoch,signal,onRequestMetric,singleAttempt:true,timeoutSeconds:extension_settings?.STMemoryBooks?.moduleSettings?.slothAiTimeoutSeconds});
         return readSlothNpcChanges(raw,{records,source}).map(change=>({
             label:change.name,text:change.text,keywords:normalizeSlothSideKeywords(change.keywords.length?change.keywords:(change.uid!==null?destination.original.entries[change.uid]?.key??[]:[])),
             evidence:change.evidence,
@@ -1786,7 +1787,7 @@ export async function proposeReviewedSidePrompt(preset, lorebookName, original, 
         const finalPrompt = recallMode === 'keyword' ? contentPrompt + '\n\nReturn only JSON {"content":"the full requested note, in the requested format","keywords":["specific searchable phrase"]}. Suggest 2–5 distinct recall phrases based on the note. For no new details put [[NO_NEW_DETAILS]] in content.' : contentPrompt;
         const conn = resolveSidePromptConnection(profile);
         let text = await runSidePromptAttempt({taskLabel:'SidePrompts:reviewedSloth:'+tpl.key,
-            finalPrompt,conn,runEpoch:task.epoch,onRequestMetric,signal,singleAttempt:true});
+            finalPrompt,conn,runEpoch:task.epoch,onRequestMetric,signal,singleAttempt:true,timeoutSeconds:extension_settings?.STMemoryBooks?.moduleSettings?.slothAiTimeoutSeconds});
         let keywords = [];
         if (recallMode === 'keyword' && typeof text === 'string') {
             try {

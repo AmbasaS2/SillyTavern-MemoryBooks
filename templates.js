@@ -338,9 +338,12 @@ export const settingsTemplate = Handlebars.compile(`
                 {{/each}}
               </select>
             </label>
-            <label for="stmb-sloth-maintenance-profile" class="stmb-sloth-select-row">
-              <span data-i18n="STMemoryBooks_SlothMaintenanceAI">Memory Workshop AI</span>
-              <select id="stmb-sloth-maintenance-profile" class="text_pole">
+            <div class="stmb-sloth-select-row">
+              <div class="stmb-sloth-help-row">
+                <label for="stmb-sloth-maintenance-profile" data-i18n="STMemoryBooks_SlothMaintenanceAI">Memory Workshop AI</label>
+                <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-maintenance-profile-help" aria-label="Memory Workshop AI" data-i18n="[aria-label]STMemoryBooks_SlothMaintenanceAI"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+              </div>
+              <select id="stmb-sloth-maintenance-profile" aria-describedby="stmb-sloth-maintenance-profile-help" class="text_pole">
                 <option value="inherit" {{#if slothMaintenanceInherit}}selected{{/if}} data-i18n="STMemoryBooks_SlothMaintenanceInherit">Use collection AI</option>
                 {{#if slothMaintenanceMissing}}
                 <option value="{{slothMaintenanceValue}}" selected disabled data-stmb-missing-profile data-i18n="STMemoryBooks_MissingConnectionProfile">Missing connection profile</option>
@@ -352,7 +355,16 @@ export const settingsTemplate = Handlebars.compile(`
                 <option value="st:{{id}}" {{#if maintenanceSelected}}selected{{/if}} title="{{model}}">{{name}}</option>
                 {{/each}}
               </select>
-            </label>
+              <small id="stmb-sloth-maintenance-profile-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothMaintenanceAIHelp" hidden>Used for Memory Workshop operations, including merging, splitting, shortening, and revising memories. If not selected, uses the collection AI for this chat.</small>
+            </div>
+            <div class="stmb-sloth-select-row">
+              <div class="stmb-sloth-help-row">
+                <label for="stmb-sloth-ai-timeout" data-i18n="STMemoryBooks_SlothAiTimeout">AI request timeout (seconds)</label>
+                <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-ai-timeout-help" aria-label="AI request timeout (seconds)" data-i18n="[aria-label]STMemoryBooks_SlothAiTimeout"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+              </div>
+              <input id="stmb-sloth-ai-timeout" aria-describedby="stmb-sloth-ai-timeout-help" type="number" min="0" max="{{slothAiTimeoutMax}}" step="1" class="text_pole" value="{{slothAiTimeoutSeconds}}">
+              <small id="stmb-sloth-ai-timeout-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothAiTimeoutHelp" hidden>Maximum wait per AI request in Sloth mode. 0 keeps the existing behavior. It does not affect normal roleplay, review, or saving.</small>
+            </div>
             </div>
             </details>
             <details id="stmb-sloth-advanced-chat" class="stmb-workspace-drawer stmb-sloth-advanced-group">
@@ -442,8 +454,8 @@ export const settingsTemplate = Handlebars.compile(`
               {{/if}}
             </details>
             <div class="stmb-sloth-controls">
-              <button type="button" class="stmb-sloth-home-link" data-stmb-sloth-action="boundary-set" data-i18n="STMemoryBooks_SlothMiniSetBoundary">Set collection start</button>
-              <button type="button" class="stmb-sloth-home-link" id="stmb-sloth-advanced-clear-boundary" data-stmb-sloth-action="boundary-clear" data-i18n="STMemoryBooks_SlothMiniClearBoundary" hidden>Clear collection start</button>
+              <button type="button" class="menu_button" data-stmb-sloth-action="boundary-set" data-i18n="STMemoryBooks_SlothMiniSetBoundary">Set collection start</button>
+              <button type="button" class="menu_button" id="stmb-sloth-advanced-clear-boundary" data-stmb-sloth-action="boundary-clear" data-i18n="STMemoryBooks_SlothMiniClearBoundary" hidden>Clear collection start</button>
             </div>
             {{/if}}
             </div>

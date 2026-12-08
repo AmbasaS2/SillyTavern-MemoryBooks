@@ -2515,5 +2515,9 @@
   "STMemoryBooks_SlothRunRecover": "Review recovery",
   "STMemoryBooks_SlothRunRetry": "Retry the same request",
     "STMemoryBooks_SlothRunCreateDestination": "Created and linked on the first save",
-    "STMemoryBooks_SlothRunSavedToBooks": "Saved to lorebooks"
+    "STMemoryBooks_SlothRunSavedToBooks": "Saved to lorebooks",
+  "STMemoryBooks_SlothAiTimeout": "Had masa permintaan AI (saat)",
+  "STMemoryBooks_SlothAiTimeoutHelp": "Masa menunggu maksimum bagi setiap permintaan AI dalam mod Sloth. 0 mengekalkan tingkah laku sedia ada. Lakon peranan, semakan dan penyimpanan tidak terjejas.",
+  "STMemoryBooks_SlothAiTimeoutError": "Permintaan AI melebihi {{seconds}} saat. Sila cuba lagi.",
+  "STMemoryBooks_SlothMaintenanceAIHelp": "Digunakan dalam bengkel memori untuk menggabungkan, membahagi, memendekkan dan menyemak memori. Jika tidak dipilih, gunakan AI pengumpulan sembang ini."
 }

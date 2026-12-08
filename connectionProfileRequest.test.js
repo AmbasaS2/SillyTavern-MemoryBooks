@@ -8,6 +8,7 @@ import vm from 'node:vm';
 import { getSelectedConnectionProfile, listChatCompletionProfiles, prepareConnectionProfileRequest } from './connectionProfileRequest.js';
 import { applyOpenRouterRoutingSettings } from './openRouterRouting.js';
 import { attachChatCompletionServiceError } from './chatCompletionServiceError.js';
+import { withAiRequestTimeout } from './slothAiTimeout.js';
 
 function fixture(source = 'nanogpt') {
     const calls = [];
@@ -97,7 +98,7 @@ test('propagates provider errors without sending a second request', async () => 
 
 // Exercise the real sender functions with ST/browser imports replaced by mocks.
 const source = readFileSync(new URL('./stmemory.js', import.meta.url), 'utf8');
-function senderHarness(context) {
+function senderHarness(context, overrides = {}) {
     const calls = [];
     const service = {
         sendRequest: async body => { calls.push(['legacy', body]); return { choices: [] }; },
@@ -106,7 +107,7 @@ function senderHarness(context) {
     const scope = {
         Error, console, MODULE_NAME: 'test',
         getSelectedConnectionProfile, prepareConnectionProfileRequest,
-        applyOpenRouterRoutingSettings, attachChatCompletionServiceError,
+        applyOpenRouterRoutingSettings, attachChatCompletionServiceError, withAiRequestTimeout,
         getContext: () => context,
         getChatCompletionServiceOrNull: () => service,
         getCurrentCompletionEndpoint: () => '/generate',
@@ -118,6 +119,7 @@ function senderHarness(context) {
         extractCompletionText: () => '',
         parseCompletionResponse: async () => ({ choices: [] }),
         fetch: async (_url, options) => { calls.push(['fetch', JSON.parse(options.body)]); return { ok: true }; },
+        ...overrides,
     };
     const functions = ['async function sendViaChatCompletionService(', 'export async function sendRawCompletionRequest(']
         .map(marker => {
@@ -223,4 +225,24 @@ test('cancellation retains the original error and does not retry', async () => {
     const { send, calls } = senderHarness(context);
     await assert.rejects(send({ api: 'nanogpt', prompt: 'scene', signal: controller.signal, useChatCompletionService: true }), candidate => candidate === error);
     assert.equal(calls.length, 0);
+});
+
+test('connection timeout fails without direct fallback even if the provider resolves late', async () => {
+    const { context } = fixture();
+    const { send, calls } = senderHarness(context);
+    let signal, resolveLate, attempts=0;
+    context.ConnectionManagerRequestService.sendRequest = async (_id,_messages,_tokens,opts) => {
+        attempts++;signal=opts.signal;return new Promise(resolve=>{resolveLate=resolve;});
+    };
+    await assert.rejects(send({ api:'nanogpt',model:'model',prompt:'scene',useChatCompletionService:true,timeoutSeconds:1 }), e=>e.code==='STMB_SLOTH_AI_TIMEOUT');
+    assert.equal(signal.aborted,true);
+    resolveLate({choices:[]});
+    await Promise.resolve();
+    assert.equal(attempts,1);
+    assert.equal(calls.length,0);
+});
+test('direct provider timeout covers response parsing rather than only response headers', async () => {
+    const { context } = fixture();
+    const { send } = senderHarness(context, { parseCompletionResponse:()=>new Promise(()=>{}) });
+    await assert.rejects(send({api:'openai',model:'model',prompt:'scene',timeoutSeconds:1}),e=>e.code==='STMB_SLOTH_AI_TIMEOUT');
 });

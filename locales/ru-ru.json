@@ -2515,5 +2515,9 @@
   "STMemoryBooks_SlothRunRecover": "Review recovery",
   "STMemoryBooks_SlothRunRetry": "Retry the same request",
     "STMemoryBooks_SlothRunCreateDestination": "Created and linked on the first save",
-    "STMemoryBooks_SlothRunSavedToBooks": "Saved to lorebooks"
+    "STMemoryBooks_SlothRunSavedToBooks": "Saved to lorebooks",
+  "STMemoryBooks_SlothAiTimeout": "Тайм-аут запроса ИИ (секунды)",
+  "STMemoryBooks_SlothAiTimeoutHelp": "Максимальное ожидание каждого запроса ИИ в режиме Sloth. 0 сохраняет прежнее поведение. Не влияет на ролевую игру, проверку и сохранение.",
+  "STMemoryBooks_SlothAiTimeoutError": "Запрос ИИ превысил {{seconds}} секунд. Повторите попытку.",
+  "STMemoryBooks_SlothMaintenanceAIHelp": "Используется в мастерской памяти для объединения, разделения, сокращения и редактирования воспоминаний. Если не выбрано, используется ИИ сбора этого чата."
 }

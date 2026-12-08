@@ -146,7 +146,7 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
         }:null;
         let response;
         try{
-            response=await requestCompletion({...connection,prompt,extra,signal,singleAttempt,...(beforeRequest?{beforeRequest}:{}),...(onRequestMetric?{onRequestMetric,metricPhase:phase==='Summary review'?'review':'collection'}:{})});
+            response=await requestCompletion({...connection,prompt,extra,signal,singleAttempt,timeoutSeconds:settings?.moduleSettings?.slothAiTimeoutSeconds,...(beforeRequest?{beforeRequest}:{}),...(onRequestMetric?{onRequestMetric,metricPhase:phase==='Summary review'?'review':'collection'}:{})});
         }catch(error){
             if(error?.code!=='STMB_PROVIDER_REQUEST_FAILED')throw error;
             const message=Number.isInteger(error.status)

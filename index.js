@@ -98,6 +98,7 @@ import { createSlothBoundaryResolver, countSlothUncollectedMessages, summarizeSl
 import { getSlothSourceConflict, inspectSlothSourceMutation, makeSlothDeletionRebase } from './slothSourceIntegrity.js';
 import { SLOTH_AUTOMATIC_DEFAULTS, getSlothAutomaticSettings } from './slothAutomaticCollection.js';
 import { parseSlothProfileChoice, getSlothProfileChoice, getSlothProfileOptionValue, resolveSlothProfileChoice, setGlobalSlothProfileChoice } from './slothProfileSelection.js';
+import { normalizeSlothAiTimeout, MAX_SLOTH_AI_TIMEOUT_SECONDS } from './slothAiTimeout.js';
 import { createBranchLorebookController } from "./branchLorebooks.js";
 import {
   initializePendingProgress, progressChatLoaded, captureProgressSource, buildProgressOrigin,
@@ -722,6 +723,7 @@ const defaultSettings = {
     slothProfileName: "",
     slothCollectionPrompt: "",
     slothSummaryReview: false,
+    slothAiTimeoutSeconds: 0,
     slothLinkedBooksOnly: true,
     slothAutoLinkCharacterBooks: true,
     slothComposerEnabled: true,
@@ -11489,6 +11491,8 @@ function buildSlothTemplateData(settings) {
       isTranslationProfile:String(index)===translationValue,
     })),
     slothRememberProfile:!!slothMarkers.slothChatProfile,
+    slothAiTimeoutSeconds:normalizeSlothAiTimeout(settings.moduleSettings.slothAiTimeoutSeconds),
+    slothAiTimeoutMax:MAX_SLOTH_AI_TIMEOUT_SECONDS,
     slothChatValue,
     slothChatMissing:slothChatValue==='missing'||(slothChatValue.startsWith('st:')&&!slothConnectionProfiles.some(profile=>profile.chatSelected)),
     slothSourceConflict:!!getSlothSourceConflict(slothMarkers,getStmbChatKey(slothChatRef)),
@@ -13513,6 +13517,13 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       const count = normalizeSlothVisibleTail(e.target.value);
       settings.moduleSettings.slothHideRecent = count;
       e.target.value = String(count);
+      await saveSettings();
+      return;
+    }
+    if (e.target.matches('#stmb-sloth-ai-timeout')) {
+      const seconds=normalizeSlothAiTimeout(e.target.value);
+      settings.moduleSettings.slothAiTimeoutSeconds=seconds;
+      e.target.value=String(seconds);
       await saveSettings();
       return;
     }

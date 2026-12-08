@@ -24,6 +24,7 @@ import { attachChatCompletionServiceError } from './chatCompletionServiceError.j
 import { getSelectedConnectionProfile, prepareConnectionProfileRequest } from './connectionProfileRequest.js';
 import { tr } from './i18nHelpers.js';
 import { emitSlothRequestMetric } from './slothCollectionStats.js';
+import { withAiRequestTimeout } from './slothAiTimeout.js';
 const $ = window.jQuery;
 
 const MODULE_NAME = 'STMemoryBooks-Memory';
@@ -482,6 +483,7 @@ export async function sendRawCompletionRequest({
     chatCompletionPreset = '',
     singleAttempt = false,
     beforeRequest = null,
+    timeoutSeconds = 0,
 }) {
     let url = getCurrentCompletionEndpoint();
     let headers = getRequestHeaders();
@@ -648,54 +650,63 @@ export async function sendRawCompletionRequest({
         await beforeRequest({api,model:effectiveModel,body,connection,selectedCustomConnection,chatCompletionPreset});
         signal?.throwIfAborted();
     }
-    let chatCompletionServiceError = null;
-    if (api !== 'full-manual' && (useChatCompletionService || stConnectionProfileId)) {
-        const routedFallbackBody = applyOpenRouterRoutingSettings(body, oai_settings);
-        const serviceAttempt = await sendViaChatCompletionService(body, signal, chatCompletionPreset, connection, singleAttempt);
-        if (serviceAttempt.result) {
-            return serviceAttempt.result;
+    return withAiRequestTimeout({
+        seconds: timeoutSeconds, signal,
+        timeoutError: seconds => Object.assign(new Error(tr(
+            "STMemoryBooks_SlothAiTimeoutError", "AI request exceeded {{seconds}} seconds. Please try again.", {seconds},
+        )), {code: "STMB_SLOTH_AI_TIMEOUT"}),
+    }, async signal => {
+        signal?.throwIfAborted();
+        let chatCompletionServiceError = null;
+        if (api !== 'full-manual' && (useChatCompletionService || stConnectionProfileId)) {
+            const routedFallbackBody = applyOpenRouterRoutingSettings(body, oai_settings);
+            const serviceAttempt = await sendViaChatCompletionService(body, signal, chatCompletionPreset, connection, singleAttempt);
+            signal?.throwIfAborted();
+            if (serviceAttempt.result) {
+                return serviceAttempt.result;
+            }
+            chatCompletionServiceError = serviceAttempt.error;
+            body = routedFallbackBody;
         }
-        chatCompletionServiceError = serviceAttempt.error;
-        body = routedFallbackBody;
-    }
 
-    let res;
-    try {
-        res = await fetch(url, {
-            method: 'POST',
-            headers: headers,
-            body: JSON.stringify(body),
-            signal: signal || undefined,
-        });
-    } catch (error) {
-        throw attachChatCompletionServiceError(error, chatCompletionServiceError);
-    }
-
-    if (!res.ok) {
-        let providerBody = '';
+        let res;
         try {
-            providerBody = await res.text();
-        } catch (e) {
-            providerBody = '';
+            res = await fetch(url, {
+                method: 'POST',
+                headers: headers,
+                body: JSON.stringify(body),
+                signal: signal || undefined,
+            });
+        } catch (error) {
+            throw attachChatCompletionServiceError(error, chatCompletionServiceError);
         }
-        const err = new Error(`LLM request failed: ${res.status} ${res.statusText}`);
-        err.code = 'STMB_PROVIDER_REQUEST_FAILED';
-        err.status = res.status;
-        if (providerBody) {
-            err.providerBody = providerBody;
+
+        if (!res.ok) {
+            let providerBody = '';
+            try {
+                providerBody = await res.text();
+            } catch (e) {
+                providerBody = '';
+            }
+            const err = new Error(`LLM request failed: ${res.status} ${res.statusText}`);
+            err.code = 'STMB_PROVIDER_REQUEST_FAILED';
+            err.status = res.status;
+            if (providerBody) {
+                err.providerBody = providerBody;
+            }
+            throw attachChatCompletionServiceError(err, chatCompletionServiceError);
         }
-        throw attachChatCompletionServiceError(err, chatCompletionServiceError);
-    }
 
-    let data;
-    try {
-        data = await parseCompletionResponse(res, api);
-    } catch (error) {
-        throw attachChatCompletionServiceError(error, chatCompletionServiceError);
-    }
-    const text = extractCompletionText(data);
+        let data;
+        try {
+            data = await parseCompletionResponse(res, api);
+        } catch (error) {
+            throw attachChatCompletionServiceError(error, chatCompletionServiceError);
+        }
+        const text = extractCompletionText(data);
 
-    return { text, full: data };
+        return { text, full: data };
+    });
 }
 
 /**
@@ -721,6 +732,7 @@ export async function requestCompletion({
     chatCompletionPreset = '',
     singleAttempt = false,
     beforeRequest = null,
+    timeoutSeconds = 0,
     onRequestMetric = null,
     metricPhase = 'collection',
 }) {
@@ -758,6 +770,7 @@ export async function requestCompletion({
         chatCompletionPreset,
         singleAttempt,
         beforeRequest:measuredBeforeRequest,
+        timeoutSeconds,
     });
     finishMetric(response.full,response.full?.error?'failed':'response');
     return response;

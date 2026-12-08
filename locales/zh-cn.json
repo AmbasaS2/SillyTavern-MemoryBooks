@@ -2515,5 +2515,9 @@
   "STMemoryBooks_SlothRunRecover": "Review recovery",
   "STMemoryBooks_SlothRunRetry": "Retry the same request",
     "STMemoryBooks_SlothRunCreateDestination": "Created and linked on the first save",
-    "STMemoryBooks_SlothRunSavedToBooks": "Saved to lorebooks"
+    "STMemoryBooks_SlothRunSavedToBooks": "Saved to lorebooks",
+  "STMemoryBooks_SlothAiTimeout": "AI 请求超时（秒）",
+  "STMemoryBooks_SlothAiTimeoutHelp": "Sloth 模式下每次 AI 请求的最长等待时间。0 保持原有行为，不影响正常角色扮演、审核或保存。",
+  "STMemoryBooks_SlothAiTimeoutError": "AI 请求超过 {{seconds}} 秒，请重试。",
+  "STMemoryBooks_SlothMaintenanceAIHelp": "用于记忆工坊的合并、拆分、缩短和修改记忆等操作。未指定时使用此聊天的收集 AI。"
 }
