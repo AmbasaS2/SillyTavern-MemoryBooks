@@ -6,29 +6,28 @@ import { SLOTH_R07_DISPLAY_TEXT, SLOTH_R07_LEGACY_DISPLAY_TEXT } from './slothR0
 
 export const SLOTH_BUILTIN_PROMPT_ID = 'builtin';
 
-// These ratios are preset names calibrated to a 400-English-word reference,
-// not measurements of an additional full draft. Only Scene prose has a
-// length target. All source coverage and output contracts stay unchanged.
+// Display target word counts; retain legacy names inside the writing guidance
+// so existing copied presets remain compatible. Only Scene prose has a length target.
 const LENGTH_VARIANTS = [
-    ['builtin-dense','Dense (75%)','SlothPromptDense',300,330,
+    ['builtin-dense','Dense (75%)','Dense (target 300 words)','SlothPromptDense',300,330,
         'Retain vivid causal and emotional details, characteristic humor, short dialogue anchors, and concrete recall cues. Combine repeated reactions and remove routine movement, redundant explanations and incidental description first.'],
-    ['builtin-compact','Compact (55%)','SlothPromptCompact',220,242,
+    ['builtin-compact','Compact (55%)','Compact (target 220 words)','SlothPromptCompact',220,242,
         'Use dense connected prose. Fold setup and repeated exchanges into short clauses. Preserve the turning points, individual agency, actual replies, meaningful emotional changes, and the most distinctive short quotes or humor that carry the event.'],
-    ['builtin-essential','Essential (35%)','SlothPromptEssential',140,154,
+    ['builtin-essential','Essential (35%)','Essential (target 140 words)','SlothPromptEssential',140,154,
         'Write compact connected archival prose around the cause, consequential choices and replies, actual outcome and final state. Retain character-specific voice through a short distinctive dialogue anchor or concrete action when present. Integrate each essential commitment, boundary, knowledge difference and relationship change into concise clauses. Keep only concrete secondary details that affect continuity or recall.'],
-].map(([id,name,nameKey,target,max,priority])=>{
+].map(([id,name,displayName,nameKey,target,max,priority])=>{
     const guidance=[
         'Scene length budget ('+name+'): aim for '+target+' English words or fewer in EACH completed Scene prose field; maximum '+max+' English words per Scene. Use less for simple events. Apply the tighter applicable budget if the overall response or another writing path has a smaller limit.',
         priority,
         'Keep the original writing rules for causal coverage, actor-specific voice, humor, facts, chronology, emotional intensity, knowledge, commitments, exact outcome and unresolved states. Compress phrasing and incidental or repeated details before losing a meaningful fact. Preserve the distinct incidents and their source ranges; do not merge, split, defer or omit incidents merely to fit a word budget.',
         'This word budget applies only to Scene prose, not title, Timeline, Result, keywords, Nexus updates, source ranges or JSON. Before returning the complete JSON, silently estimate each Scene word count and condense wording that exceeds its maximum. Do not return word counts or a separate draft.',
     ].join(' ');
-    return Object.freeze({id,name:'🦥 '+name,nameKey,builtin:true,writingMode:'r07',
+    return Object.freeze({id,name:'🦥 '+displayName,nameKey,builtin:true,writingMode:'r07',
         text:SLOTH_R07_DISPLAY_TEXT+'\n\n'+guidance});
 });
 
 export const SLOTH_BUILTIN_SUMMARY_PRESETS = Object.freeze([
-    Object.freeze({id:SLOTH_BUILTIN_PROMPT_ID,name:'🦥 Prompt (Default)',nameKey:'SlothPromptDefault',
+    Object.freeze({id:SLOTH_BUILTIN_PROMPT_ID,name:'🦥 Default (no length limit)',nameKey:'SlothPromptDefault',
         text:SLOTH_R07_DISPLAY_TEXT,builtin:true,writingMode:'r07'}),
     ...LENGTH_VARIANTS,
 ]);

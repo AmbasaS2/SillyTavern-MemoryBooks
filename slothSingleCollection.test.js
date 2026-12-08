@@ -205,6 +205,9 @@ test('bulk injection updates preserve content, mixed legacy role safety, and ski
 test('length presets are immutable built-ins, preserve default and custom settings, and are not serialized as user prompts',()=>{
     const ids=['builtin','builtin-dense','builtin-compact','builtin-essential'];
     assert.deepEqual(SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>record.id),ids);
+    assert.deepEqual(SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>record.name),['🦥 Default (no length limit)','🦥 Dense (target 300 words)','🦥 Compact (target 220 words)','🦥 Essential (target 140 words)']);
+    const koLabels=JSON.parse(readFileSync(new URL('./locales/ko-kr.json',import.meta.url),'utf8'));
+    assert.deepEqual(SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>koLabels['STMemoryBooks_'+record.nameKey]),['🦥 디폴트 (분량 제한 없음)','🦥 밀도형 (목표치 300단어)','🦥 압축형 (목표치 220단어)','🦥 핵심형 (목표치 140단어)']);
     assert.ok(SLOTH_BUILTIN_SUMMARY_PRESETS.every(record=>record.builtin&&Object.isFrozen(record)));
     assert.equal(SLOTH_BUILTIN_SUMMARY_PRESETS[0].text,SLOTH_R07_DISPLAY_TEXT);
     assert.equal(getActiveSlothSummaryPreset({moduleSettings:{}}).id,'builtin');
