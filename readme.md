@@ -84,9 +84,8 @@ Each completed event has its own record.
 For example, if you reconcile today, that becomes part of your current relationship.<br />
 Yesterday's argument remains an event in Memory.
 
-- Name the books however you like!<br />If you have no books yet, they can be created on the first successful collection as Nexus - Character and Memory - Character, with a shared numeric suffix only if a name is taken.
+- Name the books however you like!<br />If you have no books yet, they are created on the first successful collection as Nexus - Character and Memory - Character.<br />A shared numeric suffix is added only if a name is taken.
 - If you have only one book, create the missing one.
-- Deleting both assigned books returns Sloth to first-collection setup. Deleting one keeps the surviving book. Unlinking or renaming is not deletion, and previously hidden messages stay hidden.
 - For different AUs, go to Advanced settings → Chat-specific books / branches → assign separate lorebooks for this chat.<br />SillyTavern branches share the character's existing books by default.<br />For separate memories, choose Copy parent lorebooks or Start with empty lorebooks in the branch lorebook settings.<br />Copying the parent books is available only at the identical saved parent tip.<br />Check ⓘ for detailed conditions.
 
 <details>
@@ -335,7 +334,7 @@ In a branch, check whether the current chat uses shared or independent memories.
 - **Summary review AI:** choose a separate AI for Review and retry summaries.<br />Use collection AI is the default.
 - **Draft translation AI:** used by View translation in both Side Prompts and Memory Workshop.<br />Use collection AI is the default.<br />The translation language follows the SillyTavern UI language.<br />In Workshop, one button translates related content for a proposal.<br />Editable drafts can also be edited in translation; only changed paragraphs are translated back to the original language before saving.
 - **Separate Memory Workshop AI:** choose an AI for memory analysis, revision, merging, splitting or shortening events, and NPC cleanup.
-- **AI request timeout:** set a per-request limit in Advanced settings → AI settings (0 keeps the existing behavior). A timed-out Sloth request is stopped and reported as failed; no automatic retry is added.
+- **AI request timeout:** set a per-request limit in Advanced settings → AI settings.<br />The default is 0, which adds no timeout.<br />A timed-out Sloth request is stopped and reported as failed, without an automatic retry.
 
 Reminders work even when automatic memory collection is off.<br />
 Set icon visibility, appearance, position and size (default 14px) in the mini menu settings.<br />
@@ -357,7 +356,7 @@ Use an NPC lorebook if you want to organize memories of people around your chara
 
 ### Connect or create an NPC lorebook
 
-With automatic character lorebook linking enabled, assigning or clearing the NPC destination also updates the additional lorebooks. Books still used by another chat or Side Prompt remain linked; the files and entries are never deleted by unlinking.
+With automatic character lorebook linking enabled, assigning or clearing the NPC destination also updates the additional lorebooks.<br />Books still used by another chat or Side Prompt remain linked.<br />Unlinking does not delete lorebook files or entries.
 
 - If you already have an NPC book, open **NPC management (optional)** below Side Prompts and select it.
 - To create a new book or organize existing records:<br />**Memory Workshop → Organize NPCs** → select an existing book or enter a new lorebook name → choose injection mode → Next!
@@ -723,9 +722,8 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 예를 들어 오늘 화해했다면 현재 관계에 화해한 사실이 반영됩니다.<br />어제 다툰 일은 사건 기록으로 남습니다.
 
-- 책 이름은 자유!<br />책이 없다면 첫 수집 저장 때 Nexus - 캐릭터 이름, Memory - 캐릭터 이름으로 만들며, 이름이 겹칠 때만 (2)처럼 같은 번호를 붙입니다.
+- 책 이름은 자유!<br />책이 없다면 첫 수집 저장 때 Nexus - 캐릭터 이름, Memory - 캐릭터 이름으로 만듭니다.<br />이름이 겹칠 때만 (2)처럼 같은 번호를 붙입니다.
 - 한 권만 있다면 부족한 다른 한 권을 생성하세요.
-- 지정한 Nexus와 Memory를 모두 삭제하면 첫 수집 전 상태로 돌아갑니다. 한 권만 삭제하면 나머지 한 권은 유지합니다. 연동 해제나 이름 변경은 삭제로 처리하지 않으며 기존 숨김 메시지는 그대로 유지합니다.
 - 여러 AU라면 고급 설정 → 채팅별 로어북 / 분기 → 이 채팅에만 로어북 따로 지정<br />실리태번 분기 채팅도 기본적으로 캐릭터의 기존 로어북을 공유합니다.<br />기억을 따로 관리하고 싶다면 분기 채팅 로어북 설정에서 원본 로어북 복사 또는 빈 로어북으로 시작을 선택하세요.<br />원본 로어북 복사는 원본의 마지막 저장 시점과 일치하는 경우에만 가능해요.<br />자세한 조건은 ⓘ에서 확인하세요.
 
 <details>
@@ -930,7 +928,7 @@ Timeline / Result / 키워드 / Nexus는 분량 지침에서 제외합니다.<br
 - <b>요약 검증 AI:</b> 요약 검증 및 재시도를 켠 경우에 사용할 AI를 따로 지정합니다.<br />기본값은 수집 AI 사용입니다.
 - <b>초안 번역 AI:</b> 사이드 프롬프트와 기억 정비소의 번역문 보기에 공통으로 사용합니다.<br />기본값은 수집 AI 사용입니다.<br />번역 언어는 실리태번 UI 언어를 따라갑니다.<br />정비소에서는 제안당 버튼 한 번으로 관련 내용을 함께 번역합니다.<br />편집 가능한 초안은 번역문도 수정할 수 있으며 저장 전 수정된 문단만 원문 언어로 역번역합니다.
 - <b>기억 정비소 AI 별도 설정:</b> AI 기억 분석, 기억 조작, 사건 합치기 / 나누기 / 줄이기, NPC 정리 등에 사용할 AI를 따로 지정합니다.
-- <b>AI 요청 타임아웃:</b> 고급 설정 → AI 설정에서 요청별 최대 대기 시간을 지정합니다. 0은 기존 동작을 유지합니다. 시간 초과는 실패로 안내하며 자동 재시도를 추가하지 않습니다.
+- <b>AI 요청 타임아웃:</b> 고급 설정 → AI 설정에서 요청별 최대 대기 시간을 지정합니다.<br />0은 기본값으로, 별도의 제한을 두지 않습니다.<br />시간 초과 시 실패로 안내하며 자동으로 다시 요청하지 않습니다.
 
 알림은 자동 기억 수집을 꺼도 작동해요.<br />미니 메뉴에서 아이콘의 표시 여부, 모양, 위치, 크기(기본 14px)를 설정합니다.<br />아이콘은 20개 중 선택하며 기본값은 메모리북 책입니다.<br />작업 중에는 회전하는 모래시계가 표시되고, 작업이 끝나면 선택한 아이콘으로 돌아옵니다.
 
@@ -945,8 +943,9 @@ Timeline / Result / 키워드 / Nexus는 분량 지침에서 제외합니다.<br
 
 ### NPC 로어북 연결 및 생성
 
-캐릭터 로어북 자동 연동을 켜면 NPC 로어북의 지정 및 해제도 추가 로어북 목록에 반영됩니다.
-다른 채팅이나 사이드 프롬프트에서 사용하는 책은 연결을 유지하며, 연결 해제로 로어북 파일이나 항목을 삭제하지 않습니다.
+캐릭터 로어북 자동 연동을 켜면 NPC 로어북의 지정과 해제도 추가 로어북 목록에 반영됩니다.<br />
+다른 채팅이나 사이드 프롬프트에서 사용하는 책은 연결을 유지합니다.<br />
+연동을 해제해도 로어북 파일이나 항목은 삭제되지 않습니다.
 
 - 이미 NPC 로어북이 있다면 사이드 프롬프트 아래 <b>NPC 관리 (선택)</b> → NPC 로어북을 지정
 - 새 책을 만들거나 기존 기록을 정리하려면<br /><b>기억 정비소 → NPC 정리</b> → 기존 책 선택 또는 새 로어북 이름 지정 → 주입 방식 선택 → 다음!
