@@ -22,7 +22,7 @@ export function sceneNumberFromTitle(title) {
 }
 
 export function isCompletedSceneEntry(entry) {
-    if (!entry || typeof entry !== 'object') return false;
+    if (!entry || typeof entry !== 'object' || entry.STMB_slothRetconRemoved) return false;
     const body = String(entry.content || '');
     if (!sceneNumberFromTitle(entry.comment) || !SCENE_HEADER.test(body)) return false;
     const resultMarker = RESULT_HEADER.exec(body);
@@ -196,6 +196,7 @@ function recallRotationOrder(memory,{collection,includeUninjected=false}){
     const originalByUid = new Map();
     const usedNumbers = new Set();
     for (const entry of entries) {
+        if(entry?.STMB_slothRetconRemoved)continue;
         if(collection&&(!isSlothRecallScene(entry)||!includeUninjected&&entry.disable||!Number.isSafeInteger(entry.uid)||entry.uid<0||
             excludeArchiveHistory&&(entry[MERGED_INTO]||entry[MERGE_HISTORY]||entry[SPLIT_ARCHIVE]||entry.STMB_slothSceneSplitFrom)))continue;
         const uid = requireValidUid(entry);
@@ -210,7 +211,7 @@ function recallRotationOrder(memory,{collection,includeUninjected=false}){
         usedNumbers.add(sequence);
         if (!Object.prototype.hasOwnProperty.call(entry, MERGED_INTO) &&
             !Object.prototype.hasOwnProperty.call(entry, SPLIT_ARCHIVE)) {
-            numbered.push({ uid, ...(splitOrder.get(uid) ?? { sequence, part: 0 }) });
+            numbered.push({ uid, ...(!entry.STMB_slothSceneChronologicalNumber&&splitOrder.get(uid) || { sequence, part: 0 }) });
         }
     }
 
@@ -248,6 +249,7 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
     const staged = structuredClone(memory);
     const changes = [],keywordless=[];
     for (const entry of Object.values(staged.entries)) {
+        if (entry.STMB_slothRetconRemoved) continue;
         if (Object.prototype.hasOwnProperty.call(entry, MERGED_INTO) ||
             Object.prototype.hasOwnProperty.call(entry, SPLIT_ARCHIVE)) continue; // archived original retained only for lossless recovery
         if(collection&&!originalByUid.has(entry?.uid))continue;

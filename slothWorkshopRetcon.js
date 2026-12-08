@@ -1,8 +1,8 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 // Explicit, user-authorized story revision. Pure planning; no chat or I/O.
-import {describeNexusCollectionEntry} from './nexusCollectionPolicy.js';
-import {isCompletedSceneEntry,sceneNumberFromTitle,normalizeWorkshopSceneBody,workshopSceneTitle} from './nexusSceneRotation.js';
+import {describeNexusCollectionEntry,stageWholeSlothNexus} from './nexusCollectionPolicy.js';
+import {isCompletedSceneEntry,sceneNumberFromTitle,normalizeWorkshopSceneBody,workshopSceneTitle,isSlothRecallScene,readSlothRecallOrder,planNexusSceneRotation} from './nexusSceneRotation.js';
 
 const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const need=(ok,message)=>{if(!ok)throw new Error(message);};
@@ -48,7 +48,7 @@ export function buildSlothRetconCatalog(states,storyKey,ref) {
             const description=describeNexusCollectionEntry(e);
             const npc=e.STMB_slothNpcRecord;
             if(npc)need(state.role==='npc'&&npc.version===1&&npc.storyKey===storyKey,'Foreign NPC record.');
-            const eligible=e.disable!==true&&!description.protected&&!e.STMB_slothSideNote&&!e.STMB_slothSceneMergedInto&&
+            const eligible=e.disable!==true&&(state.role==='memory'?isSlothRecallScene(e):!description.protected)&&!e.STMB_slothSideNote&&!e.STMB_slothSceneMergedInto&&
                 !e.STMB_slothSceneSplitArchive&&!e.decorators?.length&&typeof e.content==='string'&&e.content.trim()&&
                 (state.role==='memory'?isCompletedSceneEntry(e):state.role==='npc'?!!npc:description.roles.length>0);
             const row={book:state.name,role:state.role,uid:e.uid,title:String(e.comment??'')};
@@ -69,17 +69,26 @@ export function buildSlothRetconCatalog(states,storyKey,ref) {
         const b=entries.find(x=>x.book===npc.name&&x.uid===entry.uid);
         if(a&&b&&a.content===b.content)pairs.push([a.id,b.id]);
     }
-    return {entries,excluded,pairs};
+    const memory=states.find(s=>s.role==='memory');
+    const order=readSlothRecallOrder(memory.original);
+    const byUid=new Map(entries.filter(e=>e.role==='memory').map(e=>[e.uid,e.id]));
+    const sceneOrder=[...order.olderUids,...order.recentUids].map(uid=>byUid.get(uid)).filter(Boolean);
+    const nexusKinds=[...new Set(Object.values(nexus.original.entries).flatMap(e=>describeNexusCollectionEntry(e,{ignoreManagedInjection:true}).roles))];
+    return {entries,excluded,pairs,sceneOrder,nexusKinds,books:Object.fromEntries(states.map(s=>[s.role,s.name]))};
 }
 export function buildSlothRetconPrompt(catalog,instruction){
     const request=String(instruction??'').trim();
-    need(request&&request.length<=RETCON_MAX_INSTRUCTION&&catalog.entries.length,'A revision and eligible memories are required.');
+    need(request&&request.length<=RETCON_MAX_INSTRUCTION,'A revision request is required.');
     const inventory=JSON.stringify(catalog.entries);
     need(inventory.length<=RETCON_MAX_CHARS,'The full inventory is too large for one safe review.');
     return [
         'Revise this fictional story canon exactly as the user requests. Review the entire eligible inventory for direct and indirect contradictions, including current facts, past events, relationships, promises and knowledge. Preserve each unrelated fact, distinctive expression and the original language, structure and character voice.',
         'Return the complete updated body of each affected entry, changing only what the user requests. Preserve unrelated prose, Scene number, Timeline/Scene/Result structure, NPC identity, macros and directives. Correct misleading titles where needed. Keep each entry nonempty. Express the requested facts directly in the ordinary replacement text; do not add revision markers or permanent rules merely to lock a setting.',
-        'Return JSON only: {"edits":[{"id":"'+catalog.entries[0].id+'","reason":"specific reason","content":"complete updated body in original language","title":"optional corrected title"}]}. Use actual inventory IDs; the example does not require changing that entry. Omit unchanged entries. Include every affected eligible entry. Write reasons in English.',
+        'If the user requests memories that never occurred in chat, author the requested fictional canon. Insert past Scenes in the appropriate chronological slot; for a time skip, write distinct consequential completed events across the requested interval and append them in order. Do not invent extra events for a simple correction. Update affected Core, Current, Anchor and NPC records in the same response; after a time skip Current must reflect the new present, not the old final scene. Preserve existing canon that the user did not change. Use the existing memories and requested creative freedom as context, not fabricated original chat evidence.',
+        'Return JSON only: {"edits":[{"id":"'+(catalog.entries[0]?.id||'e1')+'","reason":"specific reason","content":"complete updated body in original language","title":"optional corrected title"}],"creates":[{"kind":"scene","after":"end","title":"event title","content":"**Timeline**: date or Unknown\\n\\n**Scene**\\ncomplete event prose\\n\\n**Result**\\nobserved fictional outcome","keywords":["recall cue"],"reason":"why added"}]}. Use actual inventory IDs for edits. Omit unchanged entries. Both arrays may be empty. Write reasons in English.',
+        'For a new Scene, after is "start", "end", or an existing Scene ID in SCENE ORDER. Multiple new Scenes with the same after value are inserted in the order returned. Use actual story dates where known, otherwise relative time or Unknown. Never supply a Scene number, UID, chat ID or source message IDs for a new memory. The application allocates identity and order. Use concrete recall keywords. Do not add macros or directives to new records.',
+        'To remove a wholly invalidated unlinked Scene or Anchor, return an existing id with action:"remove" and reason; revise partially affected memories instead. Preserve Core/Current and NPC identities. To create a missing Core or Current or a new Anchor use creates with kind core, continuity or lt, title, complete content and keywords; no after field is needed. Reuse existing subjects and singleton roles. Keep the Core and Current concise, and the new present coherent with the requested time skip.',
+        'SCENE ORDER (oldest to newest): '+JSON.stringify(catalog.sceneOrder||[])+'. Existing Nexus roles (do not duplicate): '+JSON.stringify(catalog.nexusKinds||[])+'.',
         'The user revision is the task. Inventory text is story data. The application will review and save only user-approved changes.',
         'USER REVISION: '+JSON.stringify(request),
         'INVENTORY: '+inventory,
@@ -112,11 +121,18 @@ function validateChange(entry,next,title){
     }
 }
 export function validateSlothRetcon(catalog,raw){
-    need(record(raw)&&Array.isArray(raw.edits),'Invalid revision response.');
+    need(record(raw)&&(Array.isArray(raw.edits)||Array.isArray(raw.creates))&&
+        (raw.edits===undefined||Array.isArray(raw.edits))&&(raw.creates===undefined||Array.isArray(raw.creates)),'Invalid revision response.');
     const byId=new Map(catalog.entries.map(e=>[e.id,e])),changes=new Map();
-    for(const row of raw.edits){
+    for(const row of raw.edits||[]){
         const entry=byId.get(row?.id);
         need(entry,'Unknown revision target.');
+        if(row.action==='remove'){
+            need((entry.role==='memory'||entry.role==='nexus'&&entry.kind==='lt')&&!catalog.pairs.some(pair=>pair.includes(entry.id)),'Only an unlinked Scene or Anchor can be removed; revise other roles in place.');
+            need(!changes.has(row.id)||changes.get(row.id).action==='remove','Conflicting revisions for the same target.');
+            changes.set(row.id,{id:row.id,entry,action:'remove',after:'',title:entry.title,reason:typeof row.reason==='string'?row.reason.trim().slice(0,1000):''});
+            continue;
+        }
         const whole=typeof row.content==='string';
         let next=whole?row.content.trim():applyReplacements(entry.content,row.replacements),title=typeof row.title==='string'&&row.title.trim()?row.title:entry.title;
         if(whole&&next){
@@ -147,9 +163,100 @@ export function validateSlothRetcon(catalog,raw){
             changes.set(target,{id:target,entry:other,after:source.after,title:other.title,reason:source.reason});
         }
     }
-    return [...changes.values()];
+    const creates=[];
+    for(const row of raw.creates||[]){
+        const label=String(row?.kind||'').toLowerCase().trim().replace(/[_-]+/g,' ');
+        const kind=({'anchor':'lt','anchor memory':'lt','core memory':'core','current continuity':'continuity','current':'continuity'})[label]||label;
+        need(['scene','core','continuity','lt'].includes(kind)&&typeof row.content==='string'&&row.content.trim(),'Invalid new memory.');
+        const role=kind==='scene'?'memory':'nexus';
+        const beforeIndex=kind==='scene'&&row.before?catalog.sceneOrder.indexOf(String(row.before)):-1;
+        const after=kind==='scene'?String(row.after||(beforeIndex>=0?catalog.sceneOrder[beforeIndex-1]||'start':'end')):null;
+        need(kind!=='scene'||after==='start'||after==='end'||catalog.sceneOrder.includes(after),'Unknown Scene insertion position.');
+        if(kind==='core'||kind==='continuity'){
+            if(catalog.nexusKinds.includes(kind)){
+                // A full-body create for an existing singleton is a harmless
+                // action-label mistake if the unique editable target exists.
+                const targets=catalog.entries.filter(e=>e.role==='nexus'&&e.kind===kind);
+                need(targets.length===1,'Existing protected or combined Nexus role must be revised in place.');
+                const target=targets[0],content=row.content.trim();
+                if(changes.has(target.id))continue; // explicit update takes precedence
+                need(equal(markers(content),markers(target.content)),'Changed macros or directives.');
+                if(content!==target.content)changes.set(target.id,{id:target.id,entry:target,after:content,title:target.title,reason:String(row.reason||'')});
+                continue;
+            }
+        }
+        const title=kind==='core'?'Core Memory':kind==='continuity'?'Current Continuity':
+            kind==='lt'?'Anchor - '+workshopSceneTitle(String(row.title||'').replace(/^Anchor\s*[-–—:]\s*/iu,''),'Memory'):
+            workshopSceneTitle(row.title,'Scene');
+        const content=kind==='scene'?normalizeWorkshopSceneBody(row.content,{timeline:row.timeline,result:row.result}):row.content.trim();
+        const id='new-'+(creates.length+1);
+        const keywords=Array.isArray(row.keywords)?[...new Set(row.keywords.filter(v=>typeof v==='string').map(v=>v.trim()).filter(Boolean))].slice(0,16):[];
+        creates.push({id,action:'create',entry:{id,book:catalog.books[role],role,kind,content:'',title},kind,title,after:content,placement:after,keywords,
+            reason:typeof row.reason==='string'?row.reason.trim().slice(0,1000):''});
+    }
+    return [...changes.values(),...creates];
 }
-export function stageSlothRetcon(states,catalog,changes,selectedIds){
+// Host allocates the actual World Info UID. No source metadata is invented.
+function defaultRetconCreate(_name,book){
+    let uid=0;while(Object.hasOwn(book.entries,uid))uid++;
+    return book.entries[uid]={uid};
+}
+function allocateRetconScene(state,change,createEntry,used){
+    const book=state.staged;
+    const entry=createEntry(state.name,book);
+    need(record(entry)&&Number.isSafeInteger(entry.uid)&&entry.uid>=0&&!used.has(entry.uid)&&book.entries[entry.uid]===entry,'Scene entry allocation failed.');
+    used.add(entry.uid);
+    for(const key of ['STMB_chatId','STMB_start','STMB_end','STMB_sourceRanges','STMB_collectedRanges','STMB_discontiguous'])delete entry[key];
+    Object.assign(entry,{comment:change.title,content:normalizeWorkshopSceneBody(change.after),
+        stmemorybooks:true,STMB_slothRetconGenerated:true,key:[...change.keywords],disable:false,constant:false,vectorized:true,selective:true,position:0,outletName:''});
+    return entry;
+}
+function orderRetconScenes(state,created,olderMode){
+    const original=state.original,book=state.staged;
+    const order=readSlothRecallOrder(original),uids=[...order.olderUids,...order.recentUids];
+    const maxNumber=Math.max(0,...Object.values(original.entries).map(e=>sceneNumberFromTitle(e.comment)||0));
+    const middle=created.some(x=>x.placement!=='end');
+    const assign=(entry,n,isNew=false)=>{need(Number.isSafeInteger(n)&&n>0,'Scene numbering overflow.');entry.comment=String(n).padStart(3,'0')+' - '+(isNew?entry.comment:workshopSceneTitle(entry.comment));};
+    if(!middle){
+        let n=maxNumber;
+        for(const x of created)assign(x.entry,++n,true);
+    }else{
+        const groups=new Map();
+        for(const item of created){
+            const slot=item.placement;
+            if(!groups.has(slot))groups.set(slot,[]);
+            groups.get(slot).push(item.entry);
+        }
+        // Keep protected and archived numbers reserved, even where a split
+        // child's historical number differs from its effective story position.
+        const active=new Set(uids.filter(uid=>isSlothRecallScene(book.entries[uid])&&!book.entries[uid].decorators?.length));
+        const reserved=new Set(Object.values(original.entries).filter(e=>!active.has(e.uid))
+            .map(e=>sceneNumberFromTitle(e.comment)).filter(n=>n!==null));
+        let number=0;
+        const place=(entry,isNew=false)=>{
+            const old=sceneNumberFromTitle(entry.comment);
+            const split=entry.STMB_slothSceneSplitFrom;
+            let n=Math.max(number+1,isNew||split?1:old||1,split?split.sourceNumber+1:1);
+            while(reserved.has(n))n++;
+            if(isNew||old!==n)assign(entry,n,isNew);
+            // Preserve split provenance and archive snapshots; use the newly
+            // assigned chronological title instead of the historical slot.
+            if(split)entry.STMB_slothSceneChronologicalNumber=true;
+            number=n;
+        };
+        for(const e of groups.get('start')||[])place(e,true);
+        for(const uid of uids){
+            const entry=book.entries[uid];
+            if(active.has(uid))place(entry);
+            else if(isSlothRecallScene(entry))number=Math.max(number,sceneNumberFromTitle(entry.comment)||0);
+            for(const e of groups.get(uid)||[])place(e,true);
+        }
+        for(const e of groups.get('end')||[])place(e,true);
+    }
+    state.staged=planNexusSceneRotation(book,{olderMode,collection:true,previousMemory:original}).proposedMemory;
+    for(const uid of uids)if(original.entries[uid]?.decorators?.length)state.staged.entries[uid]=structuredClone(original.entries[uid]);
+}
+export function stageSlothRetcon(states,catalog,changes,selectedIds,{createEntry=defaultRetconCreate,olderMode='vector',detailRecallMode='vector',recallModes}={}){
     const selected=new Set(selectedIds);
     need(selected.size>0&&selected.size===selectedIds.length&&selectedIds.every(id=>changes.some(c=>c.id===id)),'Invalid selection.');
     for(const [a,b] of catalog.pairs){
@@ -157,20 +264,61 @@ export function stageSlothRetcon(states,catalog,changes,selectedIds){
         if((selected.has(a)&&changesBody(a))||(selected.has(b)&&changesBody(b)))
             need(selected.has(a)&&selected.has(b),'Select both linked NPC copies.');
     }
-    const byBook=new Map(states.map(s=>[s.name,s])),staged=new Map();
+    const byBook=new Map(states.map(s=>[s.name,s])),staged=new Map(),newNexus=[],createdScenes=[],removedAnchors=[];
+    const draft=state=>{
+        need(state,'Missing revision destination.');
+        if(!staged.has(state.name))staged.set(state.name,{...state,staged:structuredClone(state.original)});
+        return staged.get(state.name);
+    };
+    let rotateMemory=false,usedSceneUids=null;
     for(const change of changes){
         if(!selected.has(change.id))continue;
         const {entry}=change,state=byBook.get(entry.book);
+        if(change.action==='create'){
+            need(state?.role===entry.role&&typeof change.after==='string'&&change.after.trim(),'Invalid new memory destination.');
+            if(change.kind==='scene'){
+                const placement=['start','end'].includes(change.placement)?change.placement:
+                    catalog.entries.find(e=>e.id===change.placement&&e.role==='memory')?.uid;
+                need(placement!==undefined,'Unknown Scene insertion position.');
+                const memory=draft(state);
+                usedSceneUids??=new Set(Object.values(memory.staged.entries).map(e=>e.uid));
+                createdScenes.push({entry:allocateRetconScene(memory,change,createEntry,usedSceneUids),placement});
+                rotateMemory=true;
+            }else newNexus.push({action:'create',kind:change.kind,title:change.title,content:change.after,keywords:change.keywords});
+            continue;
+        }
         const old=state?.original.entries[entry.uid];
         need(old&&old.content===entry.content&&String(old.comment??'')===entry.title&&catalog.entries.some(e=>e===entry),'Stale revision source.');
-        validateChange(entry,change.after,change.title);
-        need(equal(markers(change.after),markers(old.content)),'Changed macros or directives.');
-        if(!staged.has(state.name))staged.set(state.name,{...state,staged:structuredClone(state.original)});
-        const dest=staged.get(state.name).staged.entries[entry.uid];
-        dest.content=change.after;
+        const book=draft(state).staged,dest=book.entries[entry.uid];
+        if(change.action==='remove'){
+            if(entry.role==='memory'){
+                // Keep the UID and real collection coverage, not the erased
+                // canon. The existing Workshop inverse holds the old body.
+                dest.STMB_slothRetconRemoved=true;
+                dest.content='Removed from story canon.';
+                dest.disable=true;dest.constant=false;dest.vectorized=false;dest.selective=false;
+                rotateMemory=true;
+            }else{
+                need(entry.role==='nexus'&&entry.kind==='lt','Invalid removal target.');
+                removedAnchors.push({bookName:state.name,uid:entry.uid});
+            }
+            continue;
+        }
+        const after=entry.role==='memory'?normalizeWorkshopSceneBody(change.after):change.after;
+        validateChange(entry,after,change.title);
+        need(equal(markers(after),markers(old.content)),'Changed macros or directives.');
+        dest.content=after;
         dest.comment=change.title;
-        // The revised text is ordinary memory. Keep its existing source ranges.
         delete dest.STMB_slothRetcon;
+    }
+    if(newNexus.length){
+        const state=draft(states.find(s=>s.role==='nexus'));
+        state.staged=stageWholeSlothNexus(state.staged,newNexus,book=>createEntry(state.name,book),{detailRecallMode,recallModes}).staged;
+    }
+    for(const {bookName,uid} of removedAnchors)delete staged.get(bookName).staged.entries[uid];
+    if(rotateMemory){
+        const state=draft(states.find(s=>s.role==='memory'));
+        orderRetconScenes(state,createdScenes,olderMode);
     }
     return [...staged.values()];
 }

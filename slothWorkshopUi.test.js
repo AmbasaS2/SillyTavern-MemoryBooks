@@ -41,14 +41,14 @@ test('backup chooser is explicit; file selection only enables review and never p
 });
 test('retcon example is a placeholder, UI controls stay local and all locales contain their labels',()=>{
     const runtime=read('./nexusCollectorRuntime.js'),helper=read('./slothWorkshopUi.js'),style=read('./style.css');
-    const keys=['Example','Books','Safety','Details','ScopeDetails','Analyze','ChooseBackup','RestoreLimit','ReviewRestore','NoBackup','Proposed','ApplySelected','Partial','HistoryError','UndoPending','UndoInvalid','NoneToUndo','LegacyBackup','UndoConfirm'];
+    const keys=['Example','Books','Safety','Details','ScopeDetails','Analyze','ChooseBackup','RestoreLimit','ReviewRestore','NoBackup','Proposed','ApplySelected','Partial','HistoryError','UndoPending','UndoInvalid','NoneToUndo','LegacyBackup','UndoConfirm','New','Remove','Removed','Position','InsertStart','InsertEnd','InsertAfter','TimeSkipHelp','NumberingHelp'];
     for(const locale of ['de-de','es-es','fr-fr','id-id','ja-jp','ko-kr','ms-my','pt-br','ru-ru','zh-cn','zh-tw']){
         const loc=JSON.parse(read('./locales/'+locale+'.json'));
         for(const key of keys)assert.ok(loc['STMemoryBooks_SlothRetcon'+key],locale+': '+key);
         assert.ok(loc.STMemoryBooks_SlothWorkshopRecallLocked);
     }
     const ko=JSON.parse(read('./locales/ko-kr.json'));
-    assert.equal(ko.STMemoryBooks_SlothRetconExample,'예시) 단둘이 한번도 여행한 적 없는 걸로 조작할래!');
+    assert.match(ko.STMemoryBooks_SlothRetconExample,/한 번도 함께 여행한 적 없는/);assert.match(ko.STMemoryBooks_SlothRetconExample,/5년간/);assert.match(ko.STMemoryBooks_SlothRetconExample,/생일/);
     assert.equal(ko.STMemoryBooks_SlothRetconInstruction,'기억을 어떻게 조작할까요?');
     assert.match(runtime,/data-retcon-instruction placeholder=/);
     assert.match(runtime,/if\(await showCollectionPopup\(popup\)!==POPUP_RESULT.AFFIRMATIVE\|\|!picker.hasChanges\(\)\)return \{saved:false\}/);

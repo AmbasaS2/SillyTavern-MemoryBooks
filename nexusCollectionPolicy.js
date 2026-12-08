@@ -258,7 +258,7 @@ export function fingerprintSlothChat(chat,ids,{allowHidden=false}={}) {
 export function listSlothUntrackedScenes(book,ref,chatLength) {
     const chatIds=new Set([String(ref?.fileName||''),String(ref?.chatId||'')].filter(Boolean));
     return Object.values(book?.entries||{}).filter(entry=>{
-        if(!isCompletedSceneEntry(entry)||intUid(entry.uid)===null||entry.STMB_slothSceneMergedInto!==undefined||
+        if(!isCompletedSceneEntry(entry)||entry.STMB_slothRetconGenerated||intUid(entry.uid)===null||entry.STMB_slothSceneMergedInto!==undefined||
             entry.STMB_slothSceneSplitArchive!==undefined||entry.STMB_slothLegacyArchive)return false;
         const origin=String(entry.STMB_chatId||'');
         if(origin&&!chatIds.has(origin))return false;

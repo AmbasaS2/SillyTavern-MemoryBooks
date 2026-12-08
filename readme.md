@@ -441,21 +441,24 @@ Check semantic accuracy yourself.
 
 ### 🪄 Memory revision
 
-Want to change memories you've already saved to match a different canon?<br />
-AI finds related memories and proposes revisions.
+Want to change the story, add an event that never happened in chat, or skip ahead in time?<br />
+AI proposes related revisions, removals and new memories.
 
 <img src="assets/readme/notion-guide/en/21-revision-menu.svg" width="640" alt="Memory revision menu" />
 
 <img src="assets/readme/notion-guide/en/22-revision-input.svg" width="640" alt="Memory revision input" />
 
-*Memory revision input (example)*
+*Memory revision input (earlier layout)*
 
 1. **Memory revision** → describe the desired change → Analyze memories
 
-   Example: Make it so the two of them have never traveled alone together!
+   Expand the input examples for ideas.
+   - Make it so the two have never traveled together.
+   - Add a birthday celebration before their first date.
+   - Create five years of memories in which they stay together, start their careers and move in together. Invent the important events in between.
 
 2. Expand the proposals and check only the memories you want to change.<br />You can also select all.
-3. **Revise N selected memories** → done!
+3. **Apply N selected changes** → done!
 
 One View translation button translates the expanded proposal's reason, before and after texts together.<br />
 Edit the revised memory directly in either the original or translated view; only modified translated paragraphs are translated back before saving.
@@ -469,7 +472,11 @@ Use the checkboxes to choose which memories to save.<br />
 Unselected memories remain unchanged.
 
 **The original chat stays untouched!**<br />
-Apply the checked revisions directly, without a separate backup download or final confirmation popup.
+Apply the checked changes directly, without a separate backup download or final confirmation popup.<br />
+New Scenes are placed at the requested point in the timeline, with numbering adjusted when necessary. They do not claim original chat message IDs.<br />
+After a time skip, start a new chat linked to the same books to continue from the updated present.
+
+Memory revision uses one AI request, including new events and related Nexus changes. Optional translation remains separate. Ordinary RP and collection receive no extra requests.
 
 <details>
 <summary>💡 Analysis scope and safeguards</summary>
@@ -1034,18 +1041,21 @@ Nexus 분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후 보
 
 ### 🪄 기억 조작
 
-이미 저장한 기억을 원하는 설정으로 바꾸고 싶다면?<br />AI가 관련 기억을 찾아 수정안을 제안해 줍니다.
+기존 이야기를 바꾸거나 채팅에서 실제로 진행하지 않은 사건을 추가하고 싶다면?<br />AI가 관련 기억 수정, 제거, 새 사건 추가와 타임스킵을 제안해 줍니다.
 
 <img src="assets/readme/notion-guide/ko/21-revision-menu.svg" width="640" alt="기억 조작 메뉴" />
 
 <img src="assets/readme/notion-guide/ko/22-revision-input.svg" width="640" alt="기억 조작 입력 화면" />
 
-*기억 조작 입력 화면 (예시 화면)*
+*기억 조작 입력 화면 (이전 UI 예시)*
 
 1. <b>기억 조작</b> → 원하는 변경 입력 → 기억 분석하기
-   예시) 단둘이 한번도 여행한 적 없는 걸로 조작할래!
+   입력 예시를 펼치면 다음과 같은 요청을 참고할 수 있습니다.
+   - 두 사람이 지금까지 한 번도 함께 여행한 적 없는 설정으로 바꿔줘.
+   - 첫 데이트 전에 함께 생일을 보낸 기억을 추가해줘.
+   - 앞으로 5년간 두 사람이 연애를 이어가고, 각자의 직업을 갖고 동거를 시작한 기억을 만들어줘. 그 사이의 중요한 사건은 자연스럽게 구성해줘.
 2. 수정 제안을 펼쳐 보고 바꿀 기억만 체크하세요.<br />모두 선택도 가능합니다.
-3. <b>선택한 기억 N개 수정</b> → 완료!
+3. <b>선택한 변경 N개 적용</b> → 완료!
 
 번역문 보기를 한 번 누르면 펼친 기억의 변경 이유 / 이전 / 이후를 함께 번역해 줍니다.<br />수정된 기억은 원문 / 번역문 어느 쪽에서도 바로 편집할 수 있습니다.<br />번역문에서 바뀐 문단만 역번역하여 원문 언어로 저장합니다.
 
@@ -1055,7 +1065,11 @@ Nexus 분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후 보
 
 기억 제목을 누르면 상세 내용이 접히거나 펼쳐집니다.<br />체크박스는 저장할 기억만 선택할 때 사용하세요.<br />선택하지 않은 기억은 그대로 남습니다.
 
-<b>채팅 원문은 그대로!</b><br />별도 백업 다운로드나 최종 적용 팝업 없이 체크한 기억을 수정합니다.
+<b>채팅 원문은 그대로!</b><br />별도 백업 다운로드나 최종 적용 팝업 없이 선택한 변경을 저장합니다.<br />
+새 Scene은 요청한 이야기 순서에 삽입되며 필요한 경우 번호가 조정됩니다. 실제 채팅 메시지 번호는 붙이지 않습니다.<br />
+타임스킵 후에는 같은 로어북을 연결한 새 채팅에서 갱신된 현재 시점부터 이어가세요.
+
+기억 조작의 신규 사건과 관련 Nexus 갱신은 AI 요청 1회로 제안합니다. 선택 번역은 별도입니다. 평소 롤플과 일반 수집에는 추가 요청이 없습니다.
 
 <details>
 <summary>💡 분석 범위와 안전장치</summary>
