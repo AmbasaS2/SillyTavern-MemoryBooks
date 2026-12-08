@@ -1,0 +1,30 @@
+name: Verify collection dialog distribution
+on:
+  push:
+    branches:
+      - fix/sloth-collection-dialog-20261208
+permissions:
+  contents: write
+jobs:
+  verify-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: gzip -dc .ui96.patch.gz | git apply --index
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: node --check index.build.js && git diff --check && node --test
+      - name: Commit verified distribution
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.build.js index.build.js.map style.build.css
+          git rm .ui96.patch.gz .github/workflows/temporary-ui96-build.yml
+          git commit -m 'Compact collection review and inline revision examples (.96)'
+          git push origin HEAD:refs/heads/fix/sloth-collection-dialog-20261208
