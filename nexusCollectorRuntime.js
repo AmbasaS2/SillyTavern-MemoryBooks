@@ -67,6 +67,7 @@ import { openSlothCollectionProgress, showSlothCollectionPreflight, showSlothCol
 import { showSlothCollectionStats } from './slothCollectionStatsDialog.js';
 import { getActiveSlothSummaryPreset } from './slothSummaryPrompts.js';
 import { formatSlothException } from './sloth-notifications.js';
+import { getSlothMaxResponseTokens } from './slothOutputBudget.js';
 import { inspectSlothNexusHealth, SLOTH_HEALTH_ROLES } from './slothNexusHealth.js';
 import { createSlothHealthTranslationSession, createSlothHealthMarkdownRenderer } from './slothHealthReader.js';
 import { buildSlothHealthCatalog, stageSlothHealthReviewBatch, applySlothHealthBodyEdits } from './slothNexusHealthReview.js';
@@ -1749,7 +1750,7 @@ async function confirmSlothSourceRange(messages, signal, { profile, settings, ..
         ? t('Previous collection prompt', 'STMemoryBooks_SlothRunPreviousPrompt')
         : t('Default summary prompt', 'STMemoryBooks_SlothRunDefaultPrompt'));
     return showSlothCollectionPreflight(messages, {
-        ...options, profileName, promptName, show: popup => showCollectionPopup(popup, signal),
+        ...options, profileName, promptName, maxResponseTokens:getSlothMaxResponseTokens(settings), show: popup => showCollectionPopup(popup, signal),
     });
 }
 
@@ -3027,6 +3028,7 @@ function hasSlothKeywordlessWrites(states){
 function slothFailureStage(phase){
     return ({
         prepare:t('Preparation','STMemoryBooks_SlothFailurePrepare'),
+        request:t('AI request','STMemoryBooks_SlothFailureRequest'),
         response:t('AI response','STMemoryBooks_SlothFailureResponse'),
         stage:t('Memory preparation','STMemoryBooks_SlothFailureStage'),
         side:t('Side Prompts','STMemoryBooks_SlothSidePromptAction'),
@@ -3046,6 +3048,7 @@ function reportSlothCollectionFailure(error,phase){
 function formatWholeSlothFailure(error,phase=''){
     const msg=String(error?.message??error??'');
     if(error?.partialRecovery)return t('Saving failed and restoration could not be verified. Check the lorebooks before retrying.','STMemoryBooks_SlothWriteUncertain');
+    if(['STMB_SLOTH_OUTPUT_TRUNCATED','STMB_SLOTH_OUTPUT_LIMIT_SUSPECTED','STMB_SLOTH_EMPTY_RESPONSE'].includes(error?.code))return formatSlothException(error);
     if(error?.code==='STMB_SLOTH_MALFORMED_JSON'||/incomplete or unreadable|missing or invalid|complete updated memory body|required.*body/i.test(msg))
         return t('The AI response was incomplete or unreadable. Nothing was saved.','STMemoryBooks_SlothWholeResponseInvalid');
     if(error?.code==='STMB_SLOTH_ENTRY_ALLOCATION'||/entry constructor failed|could not allocate an NPC UID/i.test(msg))
@@ -3099,7 +3102,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const kind=automatic?'automatic':range||interactiveRange?'partial':'collect';
         const originalBoundary=structuredClone(getSceneMarkers()?.slothManualBoundary??null);
         const reportProgress=(text,extra={})=>{
-            setSlothCollectionProgress(progressChatKey,text,{kind,...extra});
+            setSlothCollectionProgress(progressChatKey,text,{kind,startedAt:collectionStartedAt,...extra});
             progressDialog?.update(extra.phase??1,text,extra.saving);
         };
         if(!automatic){
@@ -3316,11 +3319,12 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         }
         // Record eligible collection chunks, not idle automatic threshold checks.
         collectionStartedAt=Date.now();
+        progressChatKey=getStmbChatKey(ref);
         runMetric=createSlothCollectionRun({ids:currentChunk.map(message=>message.id),startedAt:collectionStartedAt,automatic:!!automatic,replayed:false,initial,partialSource,reviewSummaries,evidencePolicyVersion:null});
         if(presentResult&&onCancel){
-            progressDialog=openSlothCollectionProgress(onCancel);
-            reportProgress(t('Preparing','STMemoryBooks_SlothMiniPreparing'),{phase:0});
+            progressDialog=openSlothCollectionProgress(onCancel,collectionStartedAt);
         }
+        reportProgress(t('Preparing','STMemoryBooks_SlothMiniPreparing'),{phase:0});
         const onRequestMetric=metric=>addSlothRequestMetric(runMetric,metric);
         // Also refuse a new paid request/replay if the loaded chat is already stale.
         await readCurrentSlothChatForWrite(ref);
@@ -3340,13 +3344,16 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         await closeProgress();
         await onBackground?.();
         checkBeforeSave();
-        showProgress('Waiting for response', 'STMemoryBooks_SlothMiniWaiting');
         if(presentResult)retryInputs={binding:stringify(draftBinding),requestConfig,oneTimeRequest};
-        failurePhase='response';
+        failurePhase='request';
         const collection=await composeWholeSlothCollection({nexus:originalBooks.nexus,memory:originalBooks.memory,
             messages:currentChunk,profile,settings,initial,characterContext,partialSource,signal,
             reviewSummaries,reviewProfile,verifyOrigin:checkBeforeSave,onRequestMetric,oneTimeRequest,
-            onPhase:(source,key)=>showProgress(source,key)});
+            onPhase:(source,key)=>{
+                if(key==='STMemoryBooks_SlothMiniWaiting')failurePhase='request';
+                else if(key==='STMemoryBooks_SlothMiniProcessingResponse'||key==='STMemoryBooks_SlothMiniReviewing')failurePhase='response';
+                showProgress(source,key);
+            }});
         checkBeforeSave();
         failurePhase='stage';
         const {scenes,edits,skippedNexusEdits=0,reviewFailed=false,skippedScenes=0}=collection;
@@ -3613,13 +3620,14 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         }
         throw Object.assign(new Error(formatWholeSlothFailure(error,failurePhase)),{cause:error,code:error?.code,partialRecovery:error?.partialRecovery});
     }finally{
-        if(runMetric)recordSlothCollectionRun(runMetric);
+        const finishedAt=Date.now();
+        if(runMetric)recordSlothCollectionRun(runMetric,undefined,finishedAt);
         if (progressChatKey) setSlothCollectionProgress(progressChatKey, '');
         let resultWasShown=false, resultAction;
         try {
             await closeProgress();
             if(completion&&progressChatKey===getStmbChatKey()){
-                const displayed={...completion,elapsed:Date.now()-collectionStartedAt};
+                const displayed={...completion,elapsed:Math.max(0,finishedAt-collectionStartedAt)};
                 if(displayed.status==='saved')recentSlothCollectionResult={chatKey:progressChatKey,result:displayed};
                 if(displayed.status!=='saved'||displayed.message){resultAction=await showSlothCollectionResult(displayed);resultWasShown=true;}
             }

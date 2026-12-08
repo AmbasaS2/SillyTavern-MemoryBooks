@@ -368,6 +368,16 @@ If not selected, uses the collection AI for this chat.</small>
             </div>
             <div class="stmb-sloth-select-row">
               <div class="stmb-sloth-help-row">
+                <label for="stmb-sloth-max-response-tokens" data-i18n="STMemoryBooks_SlothMaxResponseTokens">Max response tokens</label>
+                <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-max-response-tokens-help" aria-label="Max response tokens" data-i18n="[aria-label]STMemoryBooks_SlothMaxResponseTokens"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+              </div>
+              <input id="stmb-sloth-max-response-tokens" aria-describedby="stmb-sloth-max-response-tokens-help" type="number" min="1" step="1" class="text_pole" value="{{slothMaxResponseTokens}}">
+              <small id="stmb-sloth-max-response-tokens-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothMaxResponseTokensHelp" hidden>Maximum output per Sloth AI request (default: 20,000).
+Reasoning tokens may count toward this limit. The provider may enforce a lower limit.
+This does not change normal roleplay or Original Memory Books settings.</small>
+            </div>
+            <div class="stmb-sloth-select-row">
+              <div class="stmb-sloth-help-row">
                 <label for="stmb-sloth-ai-timeout" data-i18n="STMemoryBooks_SlothAiTimeout">AI request timeout (seconds)</label>
                 <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-ai-timeout-help" aria-label="AI request timeout (seconds)" data-i18n="[aria-label]STMemoryBooks_SlothAiTimeout"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
               </div>

@@ -2523,5 +2523,12 @@
   "STMemoryBooks_SlothRememberProfileHelp": "Apabila diaktifkan, pilih AI pengumpulan di bawah untuk sembang ini sahaja.\nApabila dinyahaktifkan, AI lalai dalam tetapan pengumpulan digunakan.",
   "STMemoryBooks_SlothHideRecentHelp": "Apabila menyembunyikan mesej selepas pengumpulan, bilangan mesej tersimpan terkini ini kekal kelihatan.\n0 menyembunyikan semua mesej tersimpan; mesej yang belum dikumpulkan kekal kelihatan.",
   "STMemoryBooks_SlothNpcUnbindHelp": "Buang destinasi NPC bagi cerita ini? Jika pautan automatik diaktifkan, pautan tambahan hanya dibuang apabila tiada sembang atau Side Prompt lain menggunakannya. Lorebook dan entri dikekalkan.",
-  "STMemoryBooks_SlothNpcAdoptPartial": "Pautan NPC mungkin hanya disimpan sebahagiannya. Muat semula dan semak lorebook serta pautannya."
+  "STMemoryBooks_SlothNpcAdoptPartial": "Pautan NPC mungkin hanya disimpan sebahagiannya. Muat semula dan semak lorebook serta pautannya.",
+  "STMemoryBooks_SlothMaxResponseTokens": "Token respons maksimum",
+  "STMemoryBooks_SlothMaxResponseTokensHelp": "Output maksimum bagi setiap permintaan AI Sloth (lalai: 20,000).\nToken penaakulan mungkin dikira dalam had ini. Penyedia boleh menetapkan had yang lebih rendah.\nTidak mengubah tetapan RP biasa atau Memory Books asal.",
+  "STMemoryBooks_SlothOutputTruncated": "Penyedia memotong respons AI apabila mencapai had output. Tingkatkan token respons maksimum dalam Tetapan lanjutan > Tetapan AI atau pilih model dengan had output yang lebih tinggi. Tiada apa-apa disimpan.",
+  "STMemoryBooks_SlothOutputLimitSuspected": "Respons AI yang tidak boleh digunakan telah mencapai had output yang diminta dan mungkin terpotong. Tingkatkan token respons maksimum dalam Tetapan lanjutan > Tetapan AI atau kecilkan julat pengumpulan. Tiada apa-apa disimpan.",
+  "STMemoryBooks_SlothEmptyResponse": "AI tidak mengembalikan teks yang boleh digunakan. Semak had output model dan sambungan. Tiada apa-apa disimpan.",
+  "STMemoryBooks_SlothMiniProcessingResponse": "Memproses respons",
+  "STMemoryBooks_SlothFailureRequest": "Permintaan AI"
 }

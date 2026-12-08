@@ -30,7 +30,7 @@ function firstSourceIndexAtOrAfter(messages, id) {
 }
 
 export async function showSlothCollectionPreflight(messages, {
-    roleNames, profileName, promptName, hideAfter, keepRecent, reviewSummaries, createOnSave,
+    roleNames, profileName, promptName, maxResponseTokens, hideAfter, keepRecent, reviewSummaries, createOnSave,
     interactiveRange, chatLength, markedRange, loadRange, prepareRange, show,
 }) {
     const title = interactiveRange ? tr('SlothMiniPartial', 'Collect a range') : tr('SlothCollectionTitle', 'Collect memories');
@@ -51,6 +51,7 @@ export async function showSlothCollectionPreflight(messages, {
             : roleNames.nexus + ' + ' + roleNames.memory) +
             pair(label('Profile', 'Collection AI'), profileName) +
             pair(label('Prompt', 'Summary prompt'), promptName) +
+            (Number.isSafeInteger(maxResponseTokens)&&maxResponseTokens>0?pair(tr('SlothMaxResponseTokens','Max response tokens'),number(maxResponseTokens)):'') +
             pair(label('Hide', 'Hide'), hideAfter
                 ? label('HideOn', 'Keep {{count}} recent saved messages visible.').replace('{{count}}', number(keepRecent))
                 : label('HideOff', 'Off'))) +
@@ -154,7 +155,7 @@ export async function showSlothCollectionPreflight(messages, {
     }
 }
 
-export function openSlothCollectionProgress(cancel) {
+export function openSlothCollectionProgress(cancel, started = Date.now()) {
     const root = document.createElement('div');
     const steps = [
         label('Prepare', 'Prepare source'), label('Write', 'Write memories'), label('Verify', 'Save and verify results'),
@@ -175,7 +176,6 @@ export function openSlothCollectionProgress(cancel) {
     const phaseMessage = root.querySelector('[role="status"]');
     const clock = root.querySelector('time');
     const saveNote = root.querySelector('[data-stmb-save-note]');
-    const started = Date.now();
     let closing = false;
     let saving = false;
     let canceled = false;
@@ -344,7 +344,7 @@ export async function showSlothCollectionResult(result, { review = false, signal
             (remainingCount || hiddenMessages !== undefined
                 ? pair(label('Remaining', 'Messages left ({{count}})').replace('{{count}}', number(remainingCount)), ranges(remainingRanges)) : '') +
             (review && sideCount ? pair(tr('SlothSidePromptAction', 'Run Side Prompts'), number(sideCount)) : '') +
-            (!review ? pair(tr('SlothStatsElapsed', 'Total elapsed time'), Math.round(elapsed / 1000).toLocaleString() + ' s') : '')) +
+            (!review ? pair(tr('SlothStatsElapsed', 'Total elapsed time'), (Math.round(elapsed / 100) / 10).toLocaleString() + ' s') : '')) +
         (skippedScenes ? '<small>' + html(tr('SlothCollectionSkippedScenes', '{{count}} planned memories were incomplete and were skipped.')
             .replace('{{count}}', number(skippedScenes))) + '</small>' : '') +
         (skippedNexusEdits ? '<small>' + html(tr('SlothCollectionSkippedNexus', 'Skipped {{count}} Nexus changes that could not be verified.')

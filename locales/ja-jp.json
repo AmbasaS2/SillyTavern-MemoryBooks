@@ -2523,5 +2523,12 @@
   "STMemoryBooks_SlothRememberProfileHelp": "有効にすると、下でこのチャット専用の収集AIを選択できます。\n無効にすると、収集設定の既定のAIを使用します。",
   "STMemoryBooks_SlothHideRecentHelp": "収集後に非表示にする際、保存した最後の指定件数のメッセージを表示したままにします。\n0の場合は保存済みメッセージをすべて非表示にし、未収集のメッセージは表示したままにします。",
   "STMemoryBooks_SlothNpcUnbindHelp": "このストーリーの NPC ロアブックの指定を解除しますか？ 自動連携が有効な場合、他のチャットやサイドプロンプトで使用されていなければ追加ロアブックの連携も解除します。ロアブックと項目は保持します。",
-  "STMemoryBooks_SlothNpcAdoptPartial": "NPC ロアブックの連携が一部だけ保存された可能性があります。再読み込みしてロアブックと連携状態を確認してください。"
+  "STMemoryBooks_SlothNpcAdoptPartial": "NPC ロアブックの連携が一部だけ保存された可能性があります。再読み込みしてロアブックと連携状態を確認してください。",
+  "STMemoryBooks_SlothMaxResponseTokens": "最大応答トークン数",
+  "STMemoryBooks_SlothMaxResponseTokensHelp": "Sloth の AI リクエスト1回あたりの最大出力トークン数です（既定値: 20,000）。\n推論トークンも含まれる場合があります。プロバイダーがより低い上限を適用することがあります。\n通常の RP とオリジナルの Memory Books の設定には影響しません。",
+  "STMemoryBooks_SlothOutputTruncated": "プロバイダーの出力上限に達し、AI の応答が途中で切れました。詳細設定 > AI 設定で最大応答トークン数を増やすか、出力上限の高いモデルを選んでください。保存されていません。",
+  "STMemoryBooks_SlothOutputLimitSuspected": "読み取れない AI 応答が指定した出力上限に達しました。応答が途中で切れた可能性があります。詳細設定 > AI 設定で最大応答トークン数を増やすか、収集範囲を縮小してください。保存されていません。",
+  "STMemoryBooks_SlothEmptyResponse": "AI が利用できる本文を返しませんでした。モデルの出力上限と接続を確認してください。保存されていません。",
+  "STMemoryBooks_SlothMiniProcessingResponse": "応答処理中",
+  "STMemoryBooks_SlothFailureRequest": "AI リクエスト"
 }

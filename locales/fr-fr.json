@@ -2523,5 +2523,12 @@
   "STMemoryBooks_SlothRememberProfileHelp": "Activez cette option pour choisir ci-dessous une IA de collecte propre à ce chat.\nSi elle est désactivée, l’IA par défaut des paramètres de collecte est utilisée.",
   "STMemoryBooks_SlothHideRecentHelp": "Lors du masquage après la collecte, ce nombre de derniers messages enregistrés reste visible.\n0 masque tous les messages enregistrés ; les messages non collectés restent visibles.",
   "STMemoryBooks_SlothNpcUnbindHelp": "Retirer la destination NPC de cette histoire ? Si la liaison automatique est activée, le lien auxiliaire n’est retiré que si aucun autre chat ou Side Prompt ne l’utilise. Le lorebook et ses entrées sont conservés.",
-  "STMemoryBooks_SlothNpcAdoptPartial": "La liaison NPC a peut-être été enregistrée partiellement. Rechargez et vérifiez le lorebook et sa liaison."
+  "STMemoryBooks_SlothNpcAdoptPartial": "La liaison NPC a peut-être été enregistrée partiellement. Rechargez et vérifiez le lorebook et sa liaison.",
+  "STMemoryBooks_SlothMaxResponseTokens": "Nombre maximal de jetons de réponse",
+  "STMemoryBooks_SlothMaxResponseTokensHelp": "Sortie maximale par requête IA de Sloth (par défaut : 20 000).\nLes jetons de raisonnement peuvent être inclus dans cette limite. Le fournisseur peut imposer une limite inférieure.\nCela ne modifie ni le jeu de rôle normal ni les paramètres de Memory Books original.",
+  "STMemoryBooks_SlothOutputTruncated": "Le fournisseur a tronqué la réponse IA à sa limite de sortie. Augmentez le nombre maximal de jetons de réponse dans Paramètres avancés > Paramètres IA ou choisissez un modèle avec une limite supérieure. Rien n’a été enregistré.",
+  "STMemoryBooks_SlothOutputLimitSuspected": "La réponse IA inutilisable a atteint la limite de sortie demandée et a peut-être été tronquée. Augmentez le nombre maximal de jetons de réponse dans Paramètres avancés > Paramètres IA ou réduisez la plage de collecte. Rien n’a été enregistré.",
+  "STMemoryBooks_SlothEmptyResponse": "L’IA n’a renvoyé aucun texte utilisable. Vérifiez la limite de sortie du modèle et la connexion. Rien n’a été enregistré.",
+  "STMemoryBooks_SlothMiniProcessingResponse": "Traitement de la réponse",
+  "STMemoryBooks_SlothFailureRequest": "Requête IA"
 }

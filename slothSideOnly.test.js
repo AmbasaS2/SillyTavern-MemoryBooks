@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {getSlothMaxResponseTokens} from './slothOutputBudget.js';
 import {resolveSlothSideRunRoles,slothSideRunStoryKey,slothSideStoryKey,buildSlothSideReference,canContinueSlothSideEntry} from './slothSidePrompts.js';
 import {validateSidePromptHistoryRequest,resolveSidePromptHistory} from './sidePromptHistory.js';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
@@ -44,8 +45,8 @@ test('manual and tracker side-only paths share the guarded optional role scope; 
 test('collection closes only the preparation popup and releases its settings owner before making the AI request',()=>{
     const runtime=read('./nexusCollectorRuntime.js'),index=read('./index.js');
     const run=runtime.slice(runtime.indexOf('export async function runNexusCollector('),runtime.indexOf('export async function runSlothSceneCompression('));
-    assert.match(run,/await closeProgress\(\);\s*await onBackground\?\.\(\);\s*checkBeforeSave\(\);\s*showProgress\('Waiting for response'/);
-    assert.match(run,/setSlothCollectionProgress\(progressChatKey,text,\{kind,\.\.\.extra\}\)/);
+    assert.match(run,/await closeProgress\(\);\s*await onBackground\?\.\(\);\s*checkBeforeSave\(\);[\s\S]*?await composeWholeSlothCollection/);
+    assert.match(run,/setSlothCollectionProgress\(progressChatKey,text,\{kind,startedAt:collectionStartedAt,\.\.\.extra\}\)/);
     assert.match(run,/setSlothCollectionProgress\(progressChatKey, ''\)/);
     assert.match(index,/onBackground:async\(\)=>\{\s*if\(\(run\.action==='collect'\|\|run\.action==='partial'\)&&currentPopupInstance\?\.dlg===run\.owner&&run\.owner\?\.open\)\s*await currentPopupInstance\.completeCancelled\(\)/);
     assert.match(index,/const standaloneSide=\(\)=>runSlothMiniAction\('side','',\{onBackground:async\(\)=>\{/);
@@ -159,7 +160,7 @@ test('reviewed Sloth requests use the same single-attempt route as collection, w
     const history={templateKey:'diary',chatKey:JSON.stringify(['character','A.png','story']),chatId:'story',
         titleBase:'Diary',group:'Diary-story',titleSource:'name',append:false,legacyTitles:[]};
     const context={
-        extension_settings:{STMemoryBooks:{moduleSettings:{}}},oai_settings:{},console:{debug(){},warn(){}},
+        getSlothMaxResponseTokens,extension_settings:{STMemoryBooks:{moduleSettings:{}}},oai_settings:{},console:{debug(){},warn(){}},
         MODULE_NAME:'test',normalizeCompletionSource:s=>s,
         requestCompletion:async request=>{calls.push(request.singleAttempt);return {text:reply,full:{}};},
         assertProviderDidNotTruncate:()=>{},throwIfStmbStopped:()=>{},

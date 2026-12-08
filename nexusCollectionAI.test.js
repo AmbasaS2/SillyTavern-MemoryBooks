@@ -3,6 +3,7 @@ import test from 'node:test';
 import {slothEditSignature,parseCompleteSlothObject} from './slothSingleRecovery.js';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { getSlothMaxResponseTokens, slothOutputLimitSuspected } from './slothOutputBudget.js';
 import {readFileSync} from 'node:fs';
 import { stageNexusEdits } from './nexusCollectionPolicy.js';
 import { validateSlothEventWindowEvidence } from './nexusEditEvidence.js';
@@ -19,6 +20,7 @@ test('a provider error inside an HTTP success response is not treated as AI JSON
     const start=source.indexOf('function requester(');
     const end=source.indexOf('\nconst compact=',start);
     const makeRequest=vm.runInNewContext(source.slice(start,end)+'\nrequester',{
+        getSlothMaxResponseTokens,slothOutputLimitSuspected,
         resolveConnection:()=>({api:'nanogpt',model:'active-model'}),
         oai_settings:{},
         translate:message=>message,
@@ -83,6 +85,7 @@ test('long original source requires the active model context and a successful to
     const end=source.indexOf('async function evidenceFor(',start);
     const state={context:120000,tokens:48000};
     const canUse=vm.runInNewContext(source.slice(start,end)+'\ncanUseOriginalSource',{
+        getSlothMaxResponseTokens,
         getMaxContextSize:()=>state.context,
         getTokenCountAsync:async ()=>state.tokens,
         resolveConnection:profile=>profile,
@@ -90,21 +93,21 @@ test('long original source requires the active model context and a successful to
         normalizeCompletionSource:value=>value,
         oai_settings:{nanogpt_model:'active-model',openai_max_tokens:12000},
     });
-    const profile={api:'nanogpt',model:'active-model'};
-    assert.equal(await canUse('original',{},profile),true);
-    assert.equal(await canUse('original',{}, {...profile,model:'other-model'}),false);
+    const profile={api:'nanogpt',model:'active-model'},settings={moduleSettings:{slothMaxResponseTokens:12000}};
+    assert.equal(await canUse('original',settings,profile),true);
+    assert.equal(await canUse('original',settings, {...profile,model:'other-model'}),false);
     state.tokens=24000;
-    assert.equal(await canUse('original',{}, {stConnectionProfileId:'alternate'},true),true);
-    assert.equal(await canUse('original',{}, {stConnectionProfileId:'alternate'}),false);
+    assert.equal(await canUse('original',settings, {stConnectionProfileId:'alternate'},true),true);
+    assert.equal(await canUse('original',settings, {stConnectionProfileId:'alternate'}),false);
     state.tokens=45000;
-    assert.equal(await canUse('original',{}, {stConnectionProfileId:'alternate'},true),false);
+    assert.equal(await canUse('original',settings, {stConnectionProfileId:'alternate'},true),false);
     state.tokens=0;
-    assert.equal(await canUse('original',{},profile),false);
+    assert.equal(await canUse('original',settings,profile),false);
     state.tokens=100000;
-    assert.equal(await canUse('original',{},profile),false);
+    assert.equal(await canUse('original',settings,profile),false);
     state.context=8192;
     state.tokens=1200;
-    assert.equal(await canUse('original',{},profile),false);
+    assert.equal(await canUse('original',settings,profile),false);
 });
 
 test('collection balances whole messages at 62,000 raw chat tokens per group', async () => {
@@ -186,7 +189,7 @@ test('a readable long Scene is returned for review without an automatic retry', 
     const content='**Timeline**: Unknown\n\n**Scene**\n'+'word '.repeat(651)+'\n\n**Result**\nShe gave him the letter.';
     const requests=[];
     const compose=vm.runInNewContext(source.slice(sceneStart,sceneEnd)+'\ncomposeSlothScene',{
-        normalizeWorkshopSceneBody,SLOTH_SCENE_OUTPUT_CONTRACT:'Required shape',getActiveSlothSummaryPreset:()=>({text:'Writing guidance'}),oai_settings:{},
+        getSlothMaxResponseTokens,normalizeWorkshopSceneBody,SLOTH_SCENE_OUTPUT_CONTRACT:'Required shape',getActiveSlothSummaryPreset:()=>({text:'Writing guidance'}),oai_settings:{},
         SCENE_KEYWORD_GUIDANCE:'Keywords',compact:JSON.stringify,
         requester:()=>async prompt=>{requests.push(prompt);return {content,keywords:['bell','gate']};},
     });
@@ -244,7 +247,7 @@ test('approved collection uses one request and retains the valid scenes even ove
     let draft={scenes:[first,second],edits};
     let repairResponse={repairs:[]};
     const run=vm.runInNewContext(source.slice(helpersStart,helpersEnd)+'\n'+source.slice(begin,end).replaceAll('export async','async')+'\ncomposeApprovedSlothCollection',{
-        SCENE_KEYWORD_GUIDANCE:'Recall guidance',getActiveSlothSummaryPreset:()=>({text:'Summary guidance'}),
+        getSlothMaxResponseTokens,SCENE_KEYWORD_GUIDANCE:'Recall guidance',getActiveSlothSummaryPreset:()=>({text:'Summary guidance'}),
         parseStrictJSON:parse,normalizeSlothCollectionDraft,recoverSlothCollectionDraft,
         oai_settings:{},compact:JSON.stringify,originalMessages:messages=>messages,validateSlothSceneResponse,
         resolveConnection:profile=>profile || {model:'z-ai/glm-5.3'},
@@ -265,7 +268,7 @@ test('approved collection uses one request and retains the valid scenes even ove
         console:{warn:()=>{}},
     });
     const options={plan:{events},messages:[{id:1,mes:'She read and burned the letter.'},{id:2,mes:'He closed the door.'}],
-        nexus:{entries:{}},settings:{moduleSettings:{maxTokens:10000}}};
+        nexus:{entries:{}},settings:{moduleSettings:{slothMaxResponseTokens:10000}}};
     const result=await run(options);
     const originalPrompt=calls[0].prompt;
     assert.equal(calls.length,1);
@@ -303,7 +306,7 @@ test('approved collection uses one request and retains the valid scenes even ove
 
     calls.length=0;
     draft={scenes:[{...first,scene:'Letter '.repeat(651)},{id:'second',scene:'Missing the other fields.'}],edits};
-    const partial=await run({...options,settings:{moduleSettings:{maxTokens:4000}}});
+    const partial=await run({...options,settings:{moduleSettings:{slothMaxResponseTokens:4000}}});
     assert.equal(calls.length,1);
     assert.equal(partial.scenes.length,1);
     assert.equal(partial.scenes[0].id,'first');

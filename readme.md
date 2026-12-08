@@ -334,6 +334,7 @@ In a branch, check whether the current chat uses shared or independent memories.
 - **Summary review AI:** choose a separate AI for Review and retry summaries.<br />Use collection AI is the default.
 - **Draft translation AI:** used by View translation in both Side Prompts and Memory Workshop.<br />Use collection AI is the default.<br />The translation language follows the SillyTavern UI language.<br />In Workshop, one button translates related content for a proposal.<br />Editable drafts can also be edited in translation; only changed paragraphs are translated back to the original language before saving.
 - **Separate Memory Workshop AI:** choose an AI for memory analysis, revision, merging, splitting or shortening events, and NPC cleanup.
+- **Max response tokens:** set the output limit for Sloth AI requests in Advanced settings → AI settings.<br />Default: 20,000. Reasoning tokens may count toward this limit; the provider may enforce a lower limit.<br />This setting is independent of Original Memory Books and regular RP.
 - **AI request timeout:** set a per-request limit in Advanced settings → AI settings.<br />The default is 0, which adds no timeout.<br />A timed-out Sloth request is stopped and reported as failed, without an automatic retry.
 
 Reminders work even when automatic memory collection is off.<br />
@@ -928,6 +929,7 @@ Timeline / Result / 키워드 / Nexus는 분량 지침에서 제외합니다.<br
 - <b>요약 검증 AI:</b> 요약 검증 및 재시도를 켠 경우에 사용할 AI를 따로 지정합니다.<br />기본값은 수집 AI 사용입니다.
 - <b>초안 번역 AI:</b> 사이드 프롬프트와 기억 정비소의 번역문 보기에 공통으로 사용합니다.<br />기본값은 수집 AI 사용입니다.<br />번역 언어는 실리태번 UI 언어를 따라갑니다.<br />정비소에서는 제안당 버튼 한 번으로 관련 내용을 함께 번역합니다.<br />편집 가능한 초안은 번역문도 수정할 수 있으며 저장 전 수정된 문단만 원문 언어로 역번역합니다.
 - <b>기억 정비소 AI 별도 설정:</b> AI 기억 분석, 기억 조작, 사건 합치기 / 나누기 / 줄이기, NPC 정리 등에 사용할 AI를 따로 지정합니다.
+- <b>최대 응답 토큰 수:</b> 고급 설정 → AI 설정에서 게으름뱅이 AI 요청의 출력 한도를 지정합니다.<br />기본값은 20,000입니다. 추론 토큰도 포함될 수 있으며 제공자가 더 낮은 한도를 적용할 수 있습니다.<br />기존 메모리북과 일반 RP의 설정은 그대로 유지됩니다.
 - <b>AI 요청 타임아웃:</b> 고급 설정 → AI 설정에서 요청별 최대 대기 시간을 지정합니다.<br />0은 기본값으로, 별도의 제한을 두지 않습니다.<br />시간 초과 시 실패로 안내하며 자동으로 다시 요청하지 않습니다.
 
 알림은 자동 기억 수집을 꺼도 작동해요.<br />미니 메뉴에서 아이콘의 표시 여부, 모양, 위치, 크기(기본 14px)를 설정합니다.<br />아이콘은 20개 중 선택하며 기본값은 메모리북 책입니다.<br />작업 중에는 회전하는 모래시계가 표시되고, 작업이 끝나면 선택한 아이콘으로 돌아옵니다.

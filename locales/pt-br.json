@@ -2522,5 +2522,12 @@
   "STMemoryBooks_SlothRememberProfileHelp": "Ao ativar, escolha abaixo uma IA de coleta exclusiva para este chat.\nAo desativar, será usada a IA padrão das configurações de coleta.",
   "STMemoryBooks_SlothHideRecentHelp": "Ao ocultar mensagens após a coleta, mantenha visível essa quantidade das últimas mensagens salvas.\n0 oculta todas as mensagens salvas; as mensagens não coletadas continuam visíveis.",
   "STMemoryBooks_SlothNpcUnbindHelp": "Remover o destino de NPC desta história? Com o vínculo automático ativado, o vínculo adicional só é removido se nenhum outro chat ou Side Prompt usar o livro. O lorebook e suas entradas são preservados.",
-  "STMemoryBooks_SlothNpcAdoptPartial": "O vínculo de NPC pode ter sido salvo parcialmente. Recarregue e verifique o lorebook e seu vínculo."
+  "STMemoryBooks_SlothNpcAdoptPartial": "O vínculo de NPC pode ter sido salvo parcialmente. Recarregue e verifique o lorebook e seu vínculo.",
+  "STMemoryBooks_SlothMaxResponseTokens": "Máximo de tokens de resposta",
+  "STMemoryBooks_SlothMaxResponseTokensHelp": "Saída máxima por solicitação de IA do Sloth (padrão: 20.000).\nTokens de raciocínio podem contar nesse limite. O provedor pode impor um limite menor.\nNão altera o RP normal nem as configurações do Memory Books original.",
+  "STMemoryBooks_SlothOutputTruncated": "O provedor truncou a resposta da IA ao atingir seu limite de saída. Aumente o máximo de tokens de resposta em Configurações avançadas > Configurações de IA ou escolha um modelo com limite maior. Nada foi salvo.",
+  "STMemoryBooks_SlothOutputLimitSuspected": "A resposta inutilizável da IA atingiu o limite de saída solicitado e pode ter sido truncada. Aumente o máximo de tokens de resposta em Configurações avançadas > Configurações de IA ou reduza o intervalo de coleta. Nada foi salvo.",
+  "STMemoryBooks_SlothEmptyResponse": "A IA não retornou texto utilizável. Verifique o limite de saída do modelo e a conexão. Nada foi salvo.",
+  "STMemoryBooks_SlothMiniProcessingResponse": "Processando resposta",
+  "STMemoryBooks_SlothFailureRequest": "Solicitação de IA"
 }

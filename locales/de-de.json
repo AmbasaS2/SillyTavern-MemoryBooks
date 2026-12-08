@@ -2523,5 +2523,12 @@
   "STMemoryBooks_SlothRememberProfileHelp": "Ist dies aktiviert, wähle unten die Sammel-KI nur für diesen Chat.\nIst es deaktiviert, wird die Standard-KI aus den Sammeleinstellungen verwendet.",
   "STMemoryBooks_SlothHideRecentHelp": "Beim Ausblenden nach der Sammlung bleiben so viele der zuletzt gespeicherten Nachrichten sichtbar.\n0 blendet alle gespeicherten Nachrichten aus; nicht gesammelte Nachrichten bleiben sichtbar.",
   "STMemoryBooks_SlothNpcUnbindHelp": "NPC-Ziel für diese Geschichte entfernen? Bei aktivierter automatischer Verknüpfung wird die zusätzliche Verknüpfung nur entfernt, wenn kein anderer Chat oder Side Prompt das Buch verwendet. Das Lorebook und seine Einträge bleiben erhalten.",
-  "STMemoryBooks_SlothNpcAdoptPartial": "Die NPC-Verknüpfung wurde möglicherweise nur teilweise gespeichert. Lade neu und prüfe das Lorebook und seine Verknüpfung."
+  "STMemoryBooks_SlothNpcAdoptPartial": "Die NPC-Verknüpfung wurde möglicherweise nur teilweise gespeichert. Lade neu und prüfe das Lorebook und seine Verknüpfung.",
+  "STMemoryBooks_SlothMaxResponseTokens": "Maximale Antworttokens",
+  "STMemoryBooks_SlothMaxResponseTokensHelp": "Maximale Ausgabe pro Sloth-KI-Anfrage (Standard: 20.000).\nTokens für Schlussfolgerungen können mitzählen. Der Anbieter kann eine niedrigere Grenze festlegen.\nNormales Rollenspiel und die Einstellungen der Originalversion bleiben unverändert.",
+  "STMemoryBooks_SlothOutputTruncated": "Der Anbieter hat die KI-Antwort an seiner Ausgabegrenze abgeschnitten. Erhöhe die maximalen Antworttokens unter Erweiterte Einstellungen > KI-Einstellungen oder wähle ein Modell mit höherer Ausgabegrenze. Es wurde nichts gespeichert.",
+  "STMemoryBooks_SlothOutputLimitSuspected": "Die unbrauchbare KI-Antwort hat die angeforderte Ausgabegrenze erreicht und wurde möglicherweise abgeschnitten. Erhöhe die maximalen Antworttokens unter Erweiterte Einstellungen > KI-Einstellungen oder verkleinere den Sammelbereich. Es wurde nichts gespeichert.",
+  "STMemoryBooks_SlothEmptyResponse": "Die KI hat keinen nutzbaren Text zurückgegeben. Prüfe die Ausgabegrenze des Modells und die Verbindung. Es wurde nichts gespeichert.",
+  "STMemoryBooks_SlothMiniProcessingResponse": "Antwort wird verarbeitet",
+  "STMemoryBooks_SlothFailureRequest": "KI-Anfrage"
 }

@@ -2523,5 +2523,12 @@
   "STMemoryBooks_SlothRememberProfileHelp": "Al activar esta opción, elige abajo la IA de recopilación solo para este chat.\nAl desactivarla, se usa la IA predeterminada de los ajustes de recopilación.",
   "STMemoryBooks_SlothHideRecentHelp": "Al ocultar mensajes después de recopilar, se mantienen visibles los últimos mensajes guardados en la cantidad indicada.\n0 oculta todos los mensajes guardados; los no recopilados siguen visibles.",
   "STMemoryBooks_SlothNpcUnbindHelp": "¿Quitar el destino de NPC de esta historia? Con la vinculación automática activada, solo se desvincula del personaje si ningún otro chat o Side Prompt lo utiliza. Se conservan el lorebook y sus entradas.",
-  "STMemoryBooks_SlothNpcAdoptPartial": "Es posible que la vinculación de NPC se haya guardado parcialmente. Recarga y revisa el lorebook y su vinculación."
+  "STMemoryBooks_SlothNpcAdoptPartial": "Es posible que la vinculación de NPC se haya guardado parcialmente. Recarga y revisa el lorebook y su vinculación.",
+  "STMemoryBooks_SlothMaxResponseTokens": "Máximo de tokens de respuesta",
+  "STMemoryBooks_SlothMaxResponseTokensHelp": "Salida máxima por solicitud de IA en Sloth (por defecto: 20 000).\nLos tokens de razonamiento pueden contar para este límite. El proveedor puede aplicar un límite inferior.\nNo cambia el juego de rol normal ni los ajustes de Memory Books original.",
+  "STMemoryBooks_SlothOutputTruncated": "El proveedor truncó la respuesta de IA al alcanzar su límite de salida. Aumenta el máximo de tokens de respuesta en Ajustes avanzados > Ajustes de IA o elige un modelo con un límite mayor. No se guardó nada.",
+  "STMemoryBooks_SlothOutputLimitSuspected": "La respuesta inutilizable de IA alcanzó el límite de salida solicitado y podría haberse truncado. Aumenta el máximo de tokens de respuesta en Ajustes avanzados > Ajustes de IA o reduce el rango de recopilación. No se guardó nada.",
+  "STMemoryBooks_SlothEmptyResponse": "La IA no devolvió texto utilizable. Comprueba el límite de salida del modelo y la conexión. No se guardó nada.",
+  "STMemoryBooks_SlothMiniProcessingResponse": "Procesando respuesta",
+  "STMemoryBooks_SlothFailureRequest": "Solicitud de IA"
 }

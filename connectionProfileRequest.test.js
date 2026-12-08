@@ -121,11 +121,11 @@ function senderHarness(context, overrides = {}) {
         fetch: async (_url, options) => { calls.push(['fetch', JSON.parse(options.body)]); return { ok: true }; },
         ...overrides,
     };
-    const functions = ['async function sendViaChatCompletionService(', 'export async function sendRawCompletionRequest(']
+    const functions = ['function getStreamingFinishReason(', 'async function sendViaChatCompletionService(', 'export async function sendRawCompletionRequest(']
         .map(marker => {
             const start = source.indexOf(marker);
             assert.notEqual(start, -1);
-            return source.slice(start, source.indexOf('\n/**', start)).replace(/^export /, '');
+            return source.slice(start, source.indexOf(marker.startsWith('function getStreamingFinishReason')?'\nfunction makeStreamingParseError':'\n/**', start)).replace(/^export /, '');
         }).join('\n');
     vm.runInNewContext(functions, scope);
     return { send: scope.sendRawCompletionRequest, calls, service };
@@ -245,4 +245,38 @@ test('direct provider timeout covers response parsing rather than only response 
     const { context } = fixture();
     const { send } = senderHarness(context, { parseCompletionResponse:()=>new Promise(()=>{}) });
     await assert.rejects(send({api:'openai',model:'model',prompt:'scene',timeoutSeconds:1}),e=>e.code==='STMB_SLOTH_AI_TIMEOUT');
+});
+
+
+test('Sloth explicit 20k output wins over legacy 4k for direct, manual and named connection requests; Original is unchanged',async()=>{
+    const {context,calls:connectionCalls}=fixture('nanogpt');
+    context.ConnectionManagerRequestService.getProfile=id=>({id,model:'z-ai/glm-5.3'});
+    const {send,calls}=senderHarness(context,{extension_settings:{STMemoryBooks:{moduleSettings:{maxTokens:4000}}}});
+    const opts={api:'nanogpt',model:'z-ai/glm-5.3',prompt:'source'};
+    await send({...opts,maxResponseTokens:20000});
+    await send(opts);
+    await send({...opts,api:'full-manual',endpoint:'https://example.test',maxResponseTokens:16000});
+    await send({...opts,stConnectionProfileId:'collection',maxResponseTokens:20000,extra:{max_tokens:4000}});
+    assert.equal(calls[0][1].max_tokens,20000);
+    assert.equal(calls[1][1].max_tokens,4000);
+    assert.equal(calls[2][1].max_tokens,16000);
+    assert.equal(connectionCalls[0][2],20000);
+    assert.equal(connectionCalls[0][4].max_tokens,20000);
+    assert.equal(context.extensionSettings.connectionManager.selectedProfile,'active');
+});
+test('Sloth stream preserves real finish reason and usage without changing Original stream accumulation',async()=>{
+    const {context}=fixture();
+    context.ConnectionManagerRequestService.sendRequest=async()=>async function*(){
+        yield {text:'partial',finish_reason:'length',usage:{completion_tokens:4000}};
+        yield {text:'partial text'};
+    };
+    const {send}=senderHarness(context);
+    const opts={api:'nanogpt',model:'model',prompt:'source',useChatCompletionService:true};
+    const sloth=await send({...opts,maxResponseTokens:20000});
+    assert.equal(sloth.full.choices[0].finish_reason,'length');
+    assert.equal(sloth.full.usage.completion_tokens,4000);
+    const original=await send(opts);
+    assert.equal(original.text,'partial text');
+    assert.equal(original.full.choices[0].finish_reason,null);
+    assert.equal(original.full.usage,undefined);
 });

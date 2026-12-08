@@ -2492,7 +2492,9 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
     padding:8px 10px;margin:0;border:1px solid var(--SmartThemeBorderColor);border-radius:6px;
 }
 .popup.stmb-popup.stmb-mini-collection-popup .stmb-mini-range-summary > * { min-width:0;margin:0;overflow-wrap:anywhere; }
-.popup.stmb-popup.stmb-mini-collection-popup .stmb-mini-range-summary > dd { font-weight:600; }
+.popup.stmb-popup.stmb-mini-collection-popup .stmb-collection-preflight .stmb-mini-range-summary > dt { font-weight:600; }
+.popup.stmb-popup.stmb-mini-collection-popup .stmb-collection-preflight .stmb-mini-range-summary > dd { font-weight:400; }
+.popup.stmb-popup.stmb-mini-collection-popup .stmb-collection-result .stmb-mini-range-summary > dd { font-weight:600; }
 .popup.stmb-popup .stmb-collection-preflight .stmb-collection-range-note {
     grid-column:1 / -1;
     font-weight:400;
