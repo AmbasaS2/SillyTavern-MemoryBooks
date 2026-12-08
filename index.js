@@ -100,6 +100,7 @@ import { getSlothSourceConflict, inspectSlothSourceMutation, makeSlothDeletionRe
 import { SLOTH_AUTOMATIC_DEFAULTS, getSlothAutomaticSettings } from './slothAutomaticCollection.js';
 import { parseSlothProfileChoice, getSlothProfileChoice, getSlothProfileOptionValue, resolveSlothProfileChoice, setGlobalSlothProfileChoice } from './slothProfileSelection.js';
 import { normalizeSlothAiTimeout, MAX_SLOTH_AI_TIMEOUT_SECONDS } from './slothAiTimeout.js';
+import { DEFAULT_SLOTH_MAX_RESPONSE_TOKENS, normalizeSlothMaxResponseTokens, getSlothMaxResponseTokens } from './slothOutputBudget.js';
 import { createBranchLorebookController } from "./branchLorebooks.js";
 import {
   initializePendingProgress, progressChatLoaded, captureProgressSource, buildProgressOrigin,
@@ -725,6 +726,7 @@ const defaultSettings = {
     slothCollectionPrompt: "",
     slothSummaryReview: false,
     slothAiTimeoutSeconds: 0,
+    slothMaxResponseTokens: DEFAULT_SLOTH_MAX_RESPONSE_TOKENS,
     slothLinkedBooksOnly: true,
     slothAutoLinkCharacterBooks: true,
     slothComposerEnabled: true,
@@ -11514,6 +11516,7 @@ function buildSlothTemplateData(settings) {
       isTranslationProfile:String(index)===translationValue,
     })),
     slothRememberProfile:!!slothMarkers.slothChatProfile,
+    slothMaxResponseTokens:getSlothMaxResponseTokens(settings),
     slothAiTimeoutSeconds:normalizeSlothAiTimeout(settings.moduleSettings.slothAiTimeoutSeconds),
     slothAiTimeoutMax:MAX_SLOTH_AI_TIMEOUT_SECONDS,
     slothChatValue,
@@ -12299,10 +12302,12 @@ function readSlothMiniStatus() {
   const active=activeSlothMiniOperation??activeSlothAutomaticOperation;
   const operation=active?.chatKey===key?active:null;
   const settingsRun=activeSlothCollectionButton?.chatKey===key?activeSlothCollectionButton:null;
-  if(!progress&&!operation&&!settingsRun)return null;
-  const kind=progress?.kind??operation?.action??settingsRun?.action??'collect';
+  const owner=operation??settingsRun;
+  if(progress&&owner)owner.progressObserved=true;
+  if(!progress&&(!owner||owner.progressObserved))return null;
+  const kind=progress?.kind??owner?.action??'collect';
   return {label:slothMiniLabel(kind),text:progress?.text??slothMiniLabel('preparing'),
-    startedAt:operation?.startedAt??settingsRun?.startedAt??progress?.startedAt??Date.now(),
+    startedAt:progress?.startedAt??owner?.startedAt??Date.now(),
     completed:progress?.completed,total:progress?.total,
     cancellable:!!(operation||settingsRun),saving:!!(operation?.saving||settingsRun?.saving||progress?.saving)};
 }
@@ -12443,7 +12448,12 @@ function ensureSlothMiniMenu(){
   if(slothMiniMenu)return slothMiniMenu;
   slothMiniMenu=createSlothMiniMenu({labels:slothMiniLabel,readStatus:readSlothMiniStatus,readBoundary:()=>getSlothCollectionBoundary(),
     readUncollected:getSlothMiniUncollected,isBusy:slothMiniBusy,onAction:runSlothMiniAction,onCancel:cancelSlothMiniOperation});
-  subscribeSlothCollectionProgress(()=>slothMiniMenu?.refresh());
+  subscribeSlothCollectionProgress(()=>{
+    const progress=getSlothCollectionProgress();
+    if(progress)for(const run of [activeSlothMiniOperation,activeSlothAutomaticOperation,activeSlothCollectionButton])
+      if(run?.chatKey===progress.chatKey)run.progressObserved=true;
+    slothMiniMenu?.refresh();
+  });
   return slothMiniMenu;
 }
 
@@ -13553,6 +13563,13 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       const count = normalizeSlothVisibleTail(e.target.value);
       settings.moduleSettings.slothHideRecent = count;
       e.target.value = String(count);
+      await saveSettings();
+      return;
+    }
+    if (e.target.matches('#stmb-sloth-max-response-tokens')) {
+      const tokens=normalizeSlothMaxResponseTokens(e.target.value);
+      settings.moduleSettings.slothMaxResponseTokens=tokens;
+      e.target.value=String(tokens);
       await saveSettings();
       return;
     }

@@ -714,6 +714,13 @@ export const localeData_en = {
     'STMemoryBooks_SlothHideCandidate': 'Manual hide may be considered through original message #',
     'STMemoryBooks_SlothNoHideCandidate': 'Unfinished source remains; no hide boundary is recommended.',
     'STMemoryBooks_RefreshEditor': 'Refresh lorebook editor after adding memories',
+    "STMemoryBooks_SlothMaxResponseTokens": "Max response tokens",
+    "STMemoryBooks_SlothMaxResponseTokensHelp": "Maximum output per Sloth AI request (default: 20,000).\nReasoning tokens may count toward this limit. The provider may enforce a lower limit.\nThis does not change normal roleplay or Original Memory Books settings.",
+    "STMemoryBooks_SlothOutputTruncated": "The provider cut off the AI response at its output limit. Increase Max response tokens in Advanced settings > AI settings, or choose a model with a higher output limit. Nothing was saved.",
+    "STMemoryBooks_SlothOutputLimitSuspected": "The unusable AI response reached the requested output limit and may have been cut off. Increase Max response tokens in Advanced settings > AI settings or reduce the collection range. Nothing was saved.",
+    "STMemoryBooks_SlothEmptyResponse": "The AI returned no usable text. Check the model output limit and connection. Nothing was saved.",
+    "STMemoryBooks_SlothMiniProcessingResponse": "Processing response",
+    "STMemoryBooks_SlothFailureRequest": "AI request",
     'STMemoryBooks_MaxTokens': 'Max Response Tokens:',
     'STMemoryBooks_MaxTokensDesc': 'Maximum number of tokens to use for memory summaries. Enter \'0\' to default to Chat Completion preset settings.',
 

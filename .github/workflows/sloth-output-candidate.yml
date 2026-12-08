@@ -1,0 +1,28 @@
+name: Verify Sloth output budget candidate
+on:
+  push:
+    branches: [fix/sloth-output-budget-20261208]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: node --check index.build.js
+      - run: node --test
+      - name: Commit verified build on candidate branch only
+        run: |
+          test "$GITHUB_REF_NAME" = "fix/sloth-output-budget-20261208"
+          git diff --check
+          git add index.build.js index.build.js.map style.build.css
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Build verified Sloth output budget bundle" || test -z "$(git diff --cached --name-only)"
+          git push origin HEAD:refs/heads/fix/sloth-output-budget-20261208

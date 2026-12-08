@@ -2523,5 +2523,12 @@
   "STMemoryBooks_SlothRememberProfileHelp": "啟用後，可在下方選擇僅用於此聊天的收集 AI。\n關閉後，使用收集設定中的預設 AI。",
   "STMemoryBooks_SlothHideRecentHelp": "收集後隱藏訊息時，保留指定數量的最後儲存的訊息可見。\n設為 0 會隱藏全部已儲存訊息；尚未收集的訊息仍然可見。",
   "STMemoryBooks_SlothNpcUnbindHelp": "取消此故事的 NPC 世界書指定嗎？啟用自動連結時，僅在其他聊天或側提示詞均未使用該書的情況下解除附加世界書連結。世界書及其條目會保留。",
-  "STMemoryBooks_SlothNpcAdoptPartial": "NPC 世界書連結可能僅部分儲存。請重新整理後檢查世界書及連結設定。"
+  "STMemoryBooks_SlothNpcAdoptPartial": "NPC 世界書連結可能僅部分儲存。請重新整理後檢查世界書及連結設定。",
+  "STMemoryBooks_SlothMaxResponseTokens": "最大回覆權杖數",
+  "STMemoryBooks_SlothMaxResponseTokensHelp": "Sloth 模式每次 AI 請求的最大輸出權杖數（預設 20,000）。\n推理權杖可能計入此上限。服務商可能設定更低的上限。\n不影響一般角色扮演或原版 Memory Books 的設定。",
+  "STMemoryBooks_SlothOutputTruncated": "AI 回覆達到服務商的輸出上限而被截斷。請在進階設定 > AI 設定中增加最大回覆權杖數，或選擇輸出上限更高的模型。未儲存任何內容。",
+  "STMemoryBooks_SlothOutputLimitSuspected": "無法讀取的 AI 回覆達到請求的輸出上限，可能已被截斷。請在進階設定 > AI 設定中增加最大回覆權杖數，或縮小收集範圍。未儲存任何內容。",
+  "STMemoryBooks_SlothEmptyResponse": "AI 未傳回可用的本文。請檢查模型輸出上限和連線設定。未儲存任何內容。",
+  "STMemoryBooks_SlothMiniProcessingResponse": "正在處理回覆",
+  "STMemoryBooks_SlothFailureRequest": "AI 請求"
 }

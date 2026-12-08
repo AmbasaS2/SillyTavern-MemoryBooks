@@ -357,7 +357,7 @@ function getChatCompletionServiceOrNull() {
     return null;
 }
 
-async function sendViaChatCompletionService(body, signal, presetName = '', connection = null, singleAttempt = false) {
+async function sendViaChatCompletionService(body, signal, presetName = '', connection = null, singleAttempt = false, preserveResponseMetadata = false) {
     const service = connection ? null : getChatCompletionServiceOrNull();
     if (!connection && !service) {
         return {
@@ -390,9 +390,13 @@ async function sendViaChatCompletionService(body, signal, presetName = '', conne
 
         if (typeof full === 'function') {
             let text = '';
-            let lastChunk = null;
+            let lastChunk = null, finishReason = null, usage = null;
             for await (const chunk of full()) {
                 lastChunk = chunk;
+                if(preserveResponseMetadata){
+                    finishReason = getStreamingFinishReason(chunk) || finishReason;
+                    usage = chunk?.usage ?? usage;
+                }
                 if (typeof chunk?.text === 'string') {
                     text = chunk.text;
                 }
@@ -408,9 +412,10 @@ async function sendViaChatCompletionService(body, signal, presetName = '', conne
                                     role: 'assistant',
                                     content: text,
                                 },
-                                finish_reason: null,
+                                finish_reason: finishReason,
                             },
                         ],
+                        ...(usage?{usage}:{}),
                         stmb_streaming: {
                             source: 'chat_completion_service',
                             last_chunk: lastChunk || null,
@@ -484,6 +489,7 @@ export async function sendRawCompletionRequest({
     singleAttempt = false,
     beforeRequest = null,
     timeoutSeconds = 0,
+    maxResponseTokens = null,
 }) {
     let url = getCurrentCompletionEndpoint();
     let headers = getRequestHeaders();
@@ -526,12 +532,13 @@ export async function sendRawCompletionRequest({
     const modelId = (typeof effectiveModel === 'string' ? effectiveModel.toLowerCase() : '');
 
     // Compute desired max tokens:
-    // - STMB override wins if set (>0)
+    // - Explicit Sloth request cap, then the legacy STMB override (>0)
     // - otherwise use the largest explicit value from request extra / ST UI max_tokens
     //   (no minimum enforced)
     const stmbOverrideRaw = extension_settings?.STMemoryBooks?.moduleSettings?.maxTokens;
     const stmbOverride = Number.parseInt(stmbOverrideRaw, 10);
-    const desiredFromSources = (Number.isFinite(stmbOverride) && stmbOverride > 0)
+    const explicitLimit=Number.isSafeInteger(maxResponseTokens)&&maxResponseTokens>0?maxResponseTokens:null;
+    const desiredFromSources = explicitLimit ?? ((Number.isFinite(stmbOverride) && stmbOverride > 0)
         ? stmbOverride
         : Math.max(
             Number(extra.max_tokens) || 0,
@@ -541,7 +548,7 @@ export async function sendRawCompletionRequest({
             Number(oai_settings?.openai_max_tokens) || 0,
             // Kept for backward compatibility if a fork uses a different name
             Number(oai_settings?.max_response) || 0
-        );
+        ));
 
     const desiredInt = Math.floor(desiredFromSources) || 0;
 
@@ -560,6 +567,10 @@ export async function sendRawCompletionRequest({
             // Avoid accidentally sending both OpenAI-style token fields.
             delete extra.max_completion_tokens;
         }
+    }
+
+    if(explicitLimit!==null){
+        for(const field of ["max_output_tokens","max_new_tokens"])if(extra[field]!=null)extra[field]=explicitLimit;
     }
 
     // Optional: mirror to providers that use a different field if present
@@ -660,7 +671,7 @@ export async function sendRawCompletionRequest({
         let chatCompletionServiceError = null;
         if (api !== 'full-manual' && (useChatCompletionService || stConnectionProfileId)) {
             const routedFallbackBody = applyOpenRouterRoutingSettings(body, oai_settings);
-            const serviceAttempt = await sendViaChatCompletionService(body, signal, chatCompletionPreset, connection, singleAttempt);
+            const serviceAttempt = await sendViaChatCompletionService(body, signal, chatCompletionPreset, connection, singleAttempt, explicitLimit!==null);
             signal?.throwIfAborted();
             if (serviceAttempt.result) {
                 return serviceAttempt.result;
@@ -733,6 +744,7 @@ export async function requestCompletion({
     singleAttempt = false,
     beforeRequest = null,
     timeoutSeconds = 0,
+    maxResponseTokens = null,
     onRequestMetric = null,
     metricPhase = 'collection',
 }) {
@@ -771,6 +783,7 @@ export async function requestCompletion({
         singleAttempt,
         beforeRequest:measuredBeforeRequest,
         timeoutSeconds,
+        maxResponseTokens,
     });
     finishMetric(response.full,response.full?.error?'failed':'response');
     return response;
@@ -1223,16 +1236,18 @@ function shouldFallbackFromStructuredOutput(error) {
         || combinedText.includes('structured output');
 }
 
-export function assertProviderDidNotTruncate(providerResponse, rawText) {
+export function assertProviderDidNotTruncate(providerResponse, rawText, sloth = false) {
     const finishReason = providerResponse?.choices?.[0]?.finish_reason || providerResponse?.finish_reason || providerResponse?.stop_reason;
     const fr = typeof finishReason === 'string' ? finishReason.toLowerCase() : '';
     if (fr.includes('length') || fr.includes('max')) {
+        if(sloth)throw Object.assign(new Error('Provider output limit reached.'),{code:'STMB_SLOTH_OUTPUT_TRUNCATED'});
         const err = makeAIError('PROVIDER_TRUNCATION', 'Model response appears truncated (provider finish_reason). Please increase Max Response Length.', false);
         try { err.rawResponse = rawText || ''; } catch {}
         try { err.providerResponse = providerResponse || null; } catch {}
         throw err;
     }
     if (providerResponse?.truncated === true) {
+        if(sloth)throw Object.assign(new Error('Provider reported a truncated response.'),{code:'STMB_SLOTH_OUTPUT_TRUNCATED'});
         const err = makeAIError('PROVIDER_TRUNCATION_FLAG', 'Model response appears truncated (provider flag). Please increase Max Response Length.', false);
         try { err.rawResponse = rawText || ''; } catch {}
         try { err.providerResponse = providerResponse || null; } catch {}

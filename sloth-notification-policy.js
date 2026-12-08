@@ -51,6 +51,13 @@ export function createSlothExceptionFormatter(getLocale,translate,warn=()=>{}) {
         catalog={locale:localeKey(locale),exact,patterns,fromEnglish};
     }
     function format(error,fallback) {
+        const code=error?.code;
+        if(code==='STMB_SLOTH_OUTPUT_TRUNCATED')
+            return translate('The provider cut off the AI response at its output limit. Increase Max response tokens in Advanced settings > AI settings, or choose a model with a higher output limit. Nothing was saved.','STMemoryBooks_SlothOutputTruncated');
+        if(code==='STMB_SLOTH_OUTPUT_LIMIT_SUSPECTED')
+            return translate('The unusable AI response reached the requested output limit and may have been cut off. Increase Max response tokens in Advanced settings > AI settings or reduce the collection range. Nothing was saved.','STMemoryBooks_SlothOutputLimitSuspected');
+        if(code==='STMB_SLOTH_EMPTY_RESPONSE')
+            return translate('The AI returned no usable text. Check the model output limit and connection. Nothing was saved.','STMemoryBooks_SlothEmptyResponse');
         const raw=String(error?.message??error??'').trim();
         const defaultMessage=()=>fallback||translate(fallbackText,fallbackKey);
         if(!raw)return defaultMessage();

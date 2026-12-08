@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { explicitMemoryBooksMode, getMemoryBooksMode } from './memoryBooksMode.js';
+import { getSlothMaxResponseTokens } from './slothOutputBudget.js';
 import { isManagedNexusWorld } from './nexusWorldInfoScope.js';
 import { chat, chat_metadata, getRequestHeaders } from '../../../../script.js';
 import { sha256 } from '../../../../lib.js';
@@ -415,11 +416,12 @@ async function runLLM(prompt, overrides = null, options = {}) {
         signal: options?.signal || null,
         singleAttempt:options?.singleAttempt===true,
         timeoutSeconds:options?.timeoutSeconds,
+        maxResponseTokens:options?.maxResponseTokens,
         useChatCompletionService,
         chatCompletionPreset,
         ...(options?.onRequestMetric?{onRequestMetric:options.onRequestMetric,metricPhase:'side'}:{}),
     });
-    assertProviderDidNotTruncate(full, text);
+    assertProviderDidNotTruncate(full, text, Number.isSafeInteger(options?.maxResponseTokens)&&options.maxResponseTokens>0);
     
     // Apply the same explicit incoming regex selection flow used by memories.
     try {
@@ -819,13 +821,13 @@ export async function generateSidePromptFromSnapshot({ snapshot, compiledScene, 
     return { content: String(content).trim(), template: prepared.template };
 }
 
-async function runSidePromptAttempt({ taskLabel, finalPrompt, conn, runEpoch, onRequestMetric=null, signal=null, singleAttempt=false, timeoutSeconds=0 }) {
+async function runSidePromptAttempt({ taskLabel, finalPrompt, conn, runEpoch, onRequestMetric=null, signal=null, singleAttempt=false, timeoutSeconds=0, maxResponseTokens=null }) {
     throwIfStmbStopped(runEpoch);
     const task = createStmbInFlightTask(taskLabel);
     try {
         signal?.throwIfAborted();
         const combined=signal?AbortSignal.any([task.signal,signal]):task.signal;
-        const text = await runLLM(finalPrompt, conn, { signal: combined, onRequestMetric, singleAttempt, timeoutSeconds });
+        const text = await runLLM(finalPrompt, conn, { signal: combined, onRequestMetric, singleAttempt, timeoutSeconds, maxResponseTokens });
         signal?.throwIfAborted();
         task.throwIfStopped();
         return text;
@@ -1716,7 +1718,7 @@ export async function proposeReviewedNpcRecords(preset,destination,source,profil
     const task=createStmbInFlightTask('SidePrompts:npcRecords');
     try{
         const raw=await runSidePromptAttempt({taskLabel:'SidePrompts:npcRecords',finalPrompt:buildSlothNpcPrompt({records,source,fromLorebook}),
-            conn:resolveSidePromptConnection(profile),runEpoch:task.epoch,signal,onRequestMetric,singleAttempt:true,timeoutSeconds:extension_settings?.STMemoryBooks?.moduleSettings?.slothAiTimeoutSeconds});
+            conn:resolveSidePromptConnection(profile),runEpoch:task.epoch,signal,onRequestMetric,singleAttempt:true,timeoutSeconds:extension_settings?.STMemoryBooks?.moduleSettings?.slothAiTimeoutSeconds,maxResponseTokens:getSlothMaxResponseTokens(extension_settings?.STMemoryBooks)});
         return readSlothNpcChanges(raw,{records,source}).map(change=>({
             label:change.name,text:change.text,keywords:normalizeSlothSideKeywords(change.keywords.length?change.keywords:(change.uid!==null?destination.original.entries[change.uid]?.key??[]:[])),
             evidence:change.evidence,
@@ -1787,7 +1789,7 @@ export async function proposeReviewedSidePrompt(preset, lorebookName, original, 
         const finalPrompt = recallMode === 'keyword' ? contentPrompt + '\n\nReturn only JSON {"content":"the full requested note, in the requested format","keywords":["specific searchable phrase"]}. Suggest 2–5 distinct recall phrases based on the note. For no new details put [[NO_NEW_DETAILS]] in content.' : contentPrompt;
         const conn = resolveSidePromptConnection(profile);
         let text = await runSidePromptAttempt({taskLabel:'SidePrompts:reviewedSloth:'+tpl.key,
-            finalPrompt,conn,runEpoch:task.epoch,onRequestMetric,signal,singleAttempt:true,timeoutSeconds:extension_settings?.STMemoryBooks?.moduleSettings?.slothAiTimeoutSeconds});
+            finalPrompt,conn,runEpoch:task.epoch,onRequestMetric,signal,singleAttempt:true,timeoutSeconds:extension_settings?.STMemoryBooks?.moduleSettings?.slothAiTimeoutSeconds,maxResponseTokens:getSlothMaxResponseTokens(extension_settings?.STMemoryBooks)});
         let keywords = [];
         if (recallMode === 'keyword' && typeof text === 'string') {
             try {

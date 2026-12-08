@@ -2740,5 +2740,12 @@
   "STMemoryBooks_SlothAiTimeout": "AI 요청 타임아웃 (초)",
   "STMemoryBooks_SlothAiTimeoutHelp": "게으름뱅이 모드의 AI 요청 한 건당 최대 대기 시간입니다.\n0은 기존 동작을 유지합니다.\n일반 RP, 검토 및 저장에는 영향을 주지 않습니다.",
   "STMemoryBooks_SlothAiTimeoutError": "AI 응답 대기 시간이 {{seconds}}초를 초과했습니다. 다시 시도해 주세요.",
-  "STMemoryBooks_SlothMaintenanceAIHelp": "기억 정비소의 사건 합치기, 나누기, 줄이기, 기억 조작 등에 사용합니다.\n지정하지 않으면 이 채팅의 수집 AI를 사용합니다."
+  "STMemoryBooks_SlothMaintenanceAIHelp": "기억 정비소의 사건 합치기, 나누기, 줄이기, 기억 조작 등에 사용합니다.\n지정하지 않으면 이 채팅의 수집 AI를 사용합니다.",
+  "STMemoryBooks_SlothMaxResponseTokens": "최대 응답 토큰 수",
+  "STMemoryBooks_SlothMaxResponseTokensHelp": "게으름뱅이 모드의 AI 요청 한 건당 최대 출력 토큰 수입니다. 기본값은 20,000입니다.\n모델에 따라 추론 토큰도 포함되며, 제공자가 더 낮은 한도를 적용할 수 있습니다.\n일반 RP와 기존 메모리북의 설정은 변경되지 않습니다.",
+  "STMemoryBooks_SlothOutputTruncated": "모델의 최대 출력 한도에 도달하여 AI 응답이 잘렸습니다. 고급 설정 → AI 설정에서 최대 응답 토큰 수를 늘리거나 더 높은 출력 한도를 지원하는 모델을 선택해 주세요. 저장하지 않았습니다.",
+  "STMemoryBooks_SlothOutputLimitSuspected": "읽을 수 없는 AI 응답이 요청한 출력 한도에 도달했습니다. 응답이 잘렸을 수 있습니다. 고급 설정 → AI 설정에서 최대 응답 토큰 수를 늘리거나 수집 범위를 줄여 주세요. 저장하지 않았습니다.",
+  "STMemoryBooks_SlothEmptyResponse": "AI가 사용할 수 있는 본문을 반환하지 않았습니다. 모델의 출력 한도와 연결 설정을 확인해 주세요. 저장하지 않았습니다.",
+  "STMemoryBooks_SlothMiniProcessingResponse": "응답 처리 중",
+  "STMemoryBooks_SlothFailureRequest": "AI 요청"
 }

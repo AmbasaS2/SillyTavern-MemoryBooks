@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Sloth collector LLM calls; no data writes.
 import { requestCompletion, assertProviderDidNotTruncate } from './stmemory.js';
+import { getSlothMaxResponseTokens, slothOutputLimitSuspected } from './slothOutputBudget.js';
 import { buildSideDraftTranslationPrompt, buildWorkshopDraftTranslationPrompt } from './slothSideDraftTranslation.js';
 import { buildWorkshopReverseTranslationPrompt } from './slothWorkshopEditor.js';
 import { estimateWorkshopTranslationOutput, requestSlothWorkshopTranslationParts, validateSlothWorkshopTranslations } from './slothWorkshopDraftTranslation.js';
@@ -122,11 +123,10 @@ async function preflightSingleSlothCollection(request,signal){
     return budget;
 }
 
-function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},verifyOrigin=()=>{},onRequestMetric=null) {
+function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},verifyOrigin=()=>{},onRequestMetric=null,onPhase=null) {
     const connection=resolveConnection(profile);
-    const extra={},max=Number.parseInt(settings?.moduleSettings?.maxTokens,10);
-    if(Number.isFinite(max)&&max>0)extra.max_tokens=max;
-    else if(oai_settings?.openai_max_tokens)extra.max_tokens=oai_settings.openai_max_tokens;
+    const max=getSlothMaxResponseTokens(settings);
+    const extra={max_tokens:max};
     if (connection.api === 'nanogpt') {
         const { nanogpt_provider, nanogpt_payg_override, reasoning_effort } = oai_settings;
         Object.assign(extra, { nanogpt_provider, nanogpt_payg_override, reasoning_effort });
@@ -142,11 +142,12 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
                     throw Object.assign(new Error('Translation exceeds the selected response length.'),{code:'STMB_SLOTH_TRANSLATION_OUTPUT_BUDGET'});
             }
             verifyOrigin();
+            if(phase==='Single collection')onPhase?.('Waiting for response','STMemoryBooks_SlothMiniWaiting');
             return estimate;
         }:null;
         let response;
         try{
-            response=await requestCompletion({...connection,prompt,extra,signal,singleAttempt,timeoutSeconds:settings?.moduleSettings?.slothAiTimeoutSeconds,...(beforeRequest?{beforeRequest}:{}),...(onRequestMetric?{onRequestMetric,metricPhase:phase==='Summary review'?'review':'collection'}:{})});
+            response=await requestCompletion({...connection,prompt,extra,signal,singleAttempt,timeoutSeconds:settings?.moduleSettings?.slothAiTimeoutSeconds,maxResponseTokens:max,...(beforeRequest?{beforeRequest}:{}),...(onRequestMetric?{onRequestMetric,metricPhase:phase==='Summary review'?'review':'collection'}:{})});
         }catch(error){
             if(error?.code!=='STMB_PROVIDER_REQUEST_FAILED')throw error;
             const message=Number.isInteger(error.status)
@@ -157,9 +158,17 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
         const {text,full}=response;
         if(signal?.aborted)throw new Error('Collection cancelled.');
         if(full?.error)throw new Error(translate('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed'),{cause:full.error});
-        if(phase==='Single collection'||phase==='Summary review'||phase==='Nexus health review'||phase==='Side draft translation'||phase==='Memory revision'||phase==='Workshop draft translation'||phase.startsWith('Workshop Scene')||phase==='Existing Scene merge candidates'||phase==='Combined Scene draft'||phase==='Scene causal split plan'||phase==='Shorten saved Scene')assertProviderDidNotTruncate(full,text);
+        if(phase==='Single collection')onPhase?.('Processing response','STMemoryBooks_SlothMiniProcessingResponse');
+        if(phase==='Single collection'||phase==='Summary review'||phase==='Nexus health review'||phase==='Side draft translation'||phase==='Memory revision'||phase==='Workshop draft translation'||phase.startsWith('Workshop Scene')||phase==='Existing Scene merge candidates'||phase==='Combined Scene draft'||phase==='Scene causal split plan'||phase==='Shorten saved Scene')assertProviderDidNotTruncate(full,text,true);
         onUsage(full?.usage,phase,estimate);
-        return parse(text,phase);
+        try {
+            if(typeof text!=='string'||!text.trim())throw Object.assign(new Error('AI returned no usable text.'),{code:'STMB_SLOTH_EMPTY_RESPONSE'});
+            return parse(text,phase);
+        }catch(error){
+            if(['STMB_SLOTH_MALFORMED_JSON','STMB_SLOTH_EMPTY_RESPONSE'].includes(error?.code)&&slothOutputLimitSuspected(full,estimate?.output??max))
+                throw Object.assign(new Error('The unusable response reached the requested output limit.',{cause:error}),{code:'STMB_SLOTH_OUTPUT_LIMIT_SUSPECTED'});
+            throw error;
+        }
     };
 }
 const originalMessages=messages=>messages.map(m=>({id:m.id,name:m.name,
@@ -219,7 +228,7 @@ async function canUseOriginalSource(prompt, settings, profile, allowNativeProbe 
     const activeModel = activeApi === 'nanogpt' ? oai_settings.nanogpt_model : getUIModelSettings().model;
     const sameModel = activeModel && selected.api === activeApi && selected.model === activeModel;
     if (!sameModel && !(allowNativeProbe && selected.stConnectionProfileId)) return false;
-    const completion = Number(settings?.moduleSettings?.maxTokens) || Number(oai_settings?.openai_max_tokens) || 0;
+    const completion = getSlothMaxResponseTokens(settings);
     try {
         const input = await getTokenCountAsync(prompt);
         const ceiling = Math.floor(contextSize * 0.9);
@@ -350,7 +359,7 @@ export async function analyzeSlothEvents({messages,profile,settings,characterCon
 export async function composeSlothScene({event,messages,profile,settings,signal=null,characterContext=''}) {
     const ask=requester(profile,settings,signal,true);
     const idSet=new Set(event.messageIds),source=messages.filter(m=>idSet.has(m.id));
-    const limit = Number(settings?.moduleSettings?.maxTokens) || Number(oai_settings?.openai_max_tokens) || 4000;
+    const limit = getSlothMaxResponseTokens(settings);
     const maxProse = Math.min(650,Math.max(32,Math.floor(limit*0.75)-80));
     const minProse = Math.floor(maxProse/2);
     const prompt=[
@@ -586,7 +595,7 @@ async function reviewSlothSceneDrafts({events,messages,scenes,settings,ask}) {
 }
 
 function slothCollectionOutputLimit(settings) {
-    return Number(settings?.moduleSettings?.maxTokens) || Number(oai_settings?.openai_max_tokens) || 10000;
+    return getSlothMaxResponseTokens(settings);
 }
 
 function deepSeekFlashWriteGuidance(settings) {
@@ -779,8 +788,7 @@ export async function composeWholeSlothCollection(options) {
         const count=usage?.prompt_tokens??usage?.input_tokens;
         if(Number.isFinite(count)&&count>=0){inputTokens=count;inputTokensExact=true;}
         else if(Number.isFinite(estimate?.input))inputTokens=estimate.input;
-    },verifyOrigin,onRequestMetric);
-    onPhase?.('Waiting for response','STMemoryBooks_SlothMiniWaiting');
+    },verifyOrigin,onRequestMetric,onPhase);
     const raw=await ask(prompt,'Single collection',parseWholeSlothCollection);
     verifyOrigin();
     const result=prepareWholeSlothScenes(raw,ids);
