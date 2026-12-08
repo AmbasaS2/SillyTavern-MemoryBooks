@@ -87,13 +87,14 @@ import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCo
   beginSlothLorebookDeletion, clearSlothLorebookDeletionIntents, reconcileSlothDeletedBooks, hasSlothDeletionWork,
   beginSlothLorebookRename, observeSlothLorebookSave, finishSlothLorebookRename, finishPendingSlothLorebookRenames, hasPendingSlothLorebookRenames,
   hasPendingSlothSideRename, SLOTH_RENAME_RETRIED_EVENT,
-  getSlothAutomaticProgress, invalidateSlothAutomaticProgress, isSlothOperationBusy, discardLegacySlothResponse, getSlothCollectionBoundary, setSlothCollectionBoundary, runSlothUndoLatest, runSlothTrackers, prepareSlothBranch, migrateSlothNpcBook, bindExistingSlothNpcBook,
+  getSlothAutomaticProgress, invalidateSlothAutomaticProgress, isSlothOperationBusy, discardLegacySlothResponse, getSlothCollectionBoundary, setSlothCollectionBoundary, runSlothUndoLatest, runSlothTrackers, prepareSlothBranch, migrateSlothNpcBook, bindExistingSlothNpcBook, resetSlothTrackerCheckpoint,
   getSlothRecentCollectionResult, reopenSlothCollectionResult } from './nexusCollectorRuntime.js';
 import { SLOTH_NPC_RECORDS_ID,getSlothNpcBookOptionsGuard,isSlothNpcBoundBook,hasSlothNpcChatBinding } from './slothNpcRecords.js';
 import { createSlothMiniMenu, parseSlothMiniRange, parseSlothMiniStart } from './slothMiniMenu.js';
 import { getSlothSidePresets, getConfiguredSlothSidePresets, getRunnableSlothSidePresets,getStandaloneSlothSidePresets,getSlothSideDestination,
-  isSlothSideLinked, setSlothSideLinked, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
+  isSlothSideLinked, setSlothSideLinked, getSlothSideRecall, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
 import { mountSlothCollectionPrompts, mountSlothSidePromptSettings } from './slothSettingsDialogs.js';
+import { getSlothTrackerInterval, normalizeSlothTrackerInterval } from './slothSharedSideLibrary.js';
 import { showSlothCollectionStats } from './slothCollectionStatsDialog.js';
 import { DEFAULT_SLOTH_VISIBLE_TAIL, normalizeSlothVisibleTail, getNexusRecallModes, fingerprintSlothReviewedRanges } from './nexusCollectionPolicy.js';
 import { createSlothBoundaryResolver, countSlothUncollectedMessages, summarizeSlothUncollectedMessages } from './slothMemoryBoundary.js';
@@ -11576,6 +11577,12 @@ function buildSlothTemplateData(settings) {
     slothUnlinkedBooks: unlinkedBooks,
     slothNpcRoleOptions,
     slothNpcName:npcName,
+    slothNpcLinked:isSlothSideLinked(settings,SLOTH_NPC_RECORDS_ID,slothChatRef),
+    slothNpcTrackerInterval:getSlothTrackerInterval(settings,SLOTH_NPC_RECORDS_ID,slothChatRef),
+    slothNpcRecallOptions:[
+      ['disabled','Do not inject','SlothRecallDisabled'],['constant','Always include','SlothRecallConstant'],
+      ['vector','Vector','NexusRecallVector'],['keyword','Keywords','SlothRecallKeywords']
+    ].map(([value,label,key])=>({value,label:translate(label,'STMemoryBooks_'+key),selected:value===getSlothSideRecall(settings,SLOTH_NPC_RECORDS_ID)})),
     slothNpcMissingName:npcName&&!npcOptions.includes(npcName)?npcName:'',
     slothNexusRoleOptions: roleOptions('nexus'),
     slothMemoryRoleOptions: roleOptions('memory'),
@@ -12897,7 +12904,7 @@ function slothRoleUiSignature(data) {
     'slothChatOverrideAvailable','slothChatOverrideActive','slothChatOverrideInvalid','slothBranch','slothBranchPending','slothBranchSelection','slothBranchIndependent',
     'slothLinkedBooksAvailable','slothRoleChoicesAvailable','slothHasWorldBooks','slothLinkedBooksOnly',
     'slothAutoLinkCharacterBooks','slothCanReconnect','slothUnlinkedBooks','slothNexusRoleOptions','slothMemoryRoleOptions','slothNexusMissing',
-    'slothMemoryMissing','slothNexusMissingName','slothMemoryMissingName','slothNpcRoleOptions','slothNpcMissingName'];
+    'slothMemoryMissing','slothNexusMissingName','slothMemoryMissingName','slothNpcRoleOptions','slothNpcName','slothNpcMissingName','slothNpcLinked','slothNpcTrackerInterval','slothNpcRecallOptions'];
   return JSON.stringify(keys.map(key=>data[key]));
 }
 
@@ -12924,6 +12931,7 @@ async function refreshSlothRoleControls({forceRoles=false} = {}) {
     persistMainPopupSettings(popup.dlg);
     delete popup.dlg.dataset.stmbOriginalLoaded;
   }
+  popup.content.querySelector('[data-stmb-prompt-library-slot="side"]')?.stmbRefreshSideDestinations?.();
   if (!changed && !forceRoles) {
     syncSlothAutomaticStatus();
     return true;
@@ -13313,6 +13321,16 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       await refreshSlothRoleControls({forceRoles:true});
       return;
     }
+    if(e.target.closest?.('#stmb-sloth-npc-tracker-reset')){
+      const ref=getCurrentStmbChatRef();
+      try{
+        const message=translate('Start counting from the current chat end? Existing notes and memory coverage are unchanged.','STMemoryBooks_SlothTrackerResetConfirm');
+        if(await markStmbPopup(new Popup(escapeHtml(message),POPUP_TYPE.CONFIRM,'')).show()!==POPUP_RESULT.AFFIRMATIVE)return;
+        await resetSlothTrackerCheckpoint(SLOTH_NPC_RECORDS_ID,ref);
+        toastr.success(translate('Tracker checkpoint reset.','STMemoryBooks_SlothTrackerResetDone'),'STMemoryBooks');
+      }catch(error){toastr.warning(formatSlothException(error),'STMemoryBooks');}
+      return;
+    }
     const slothButton = e.target.closest?.('button[data-stmb-sloth-action]');
     if (slothButton) {
       await runSlothSettingsAction(slothButton, popupElement, settings);
@@ -13644,6 +13662,26 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       return;
     }
 
+    if(e.target.matches('#stmb-sloth-npc-linked, #stmb-sloth-npc-tracker, #stmb-sloth-npc-recall')){
+      const ref=getCurrentStmbChatRef(),params=settings.moduleSettings;
+      if(currentPopupInstance?.stmbSlothChatKey!==getStmbChatKey(ref)||isSlothOperationBusy()){
+        await refreshSlothRoleControls({forceRoles:true});return;
+      }
+      try{
+        if(!getSlothSideDestination(settings,SLOTH_NPC_RECORDS_ID,ref).book)return;
+        if(e.target.id==='stmb-sloth-npc-linked')setSlothSideLinked(settings,SLOTH_NPC_RECORDS_ID,ref,e.target.checked);
+        else if(e.target.id==='stmb-sloth-npc-tracker'){
+          params.slothTrackerIntervals||={};
+          const key=JSON.stringify([ref.avatarUrl,SLOTH_NPC_RECORDS_ID]),value=normalizeSlothTrackerInterval(e.target.value);
+          if(value)params.slothTrackerIntervals[key]=value;else delete params.slothTrackerIntervals[key];
+        }else if(['disabled','constant','vector','keyword'].includes(e.target.value)){
+          params.slothSideRecallModes={...params.slothSideRecallModes,[SLOTH_NPC_RECORDS_ID]:e.target.value};
+        }
+        await saveSettings();
+      }catch(error){toastr.warning(formatSlothException(error),'STMemoryBooks');}
+      finally{await refreshSlothRoleControls({forceRoles:true});}
+      return;
+    }
     if(e.target.matches('#stmb-sloth-role-npc')){
       const ref=getCurrentStmbChatRef(),name=String(e.target.value||'');
       e.target.disabled=true;

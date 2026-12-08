@@ -2497,7 +2497,7 @@
     "STMemoryBooks_SlothSideInjection": "Modo de inyección",
     "STMemoryBooks_SlothSideSlotTracker": "Rastreador cada {{count}} mensajes",
     "STMemoryBooks_SlothSideCustom": "Prompt personalizado",
-    "STMemoryBooks_SlothSideRunScope": "El alcance de la recopilación y Hide no cambian.",
+    "STMemoryBooks_SlothSideRunScope": "También se leen los mensajes ocultos. El alcance de la recopilación y Hide no cambian.",
     "STMemoryBooks_SlothSideNpcOrganize": "Organizar PNJ o crear un libro de lore",
     "STMemoryBooks_SlothSideDrafts": "Borradores de prompts secundarios",
     "STMemoryBooks_SlothSideOriginalOnly": "Ver solo el original",

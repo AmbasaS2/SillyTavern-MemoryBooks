@@ -2497,7 +2497,7 @@
     "STMemoryBooks_SlothSideInjection": "Режим вставки",
     "STMemoryBooks_SlothSideSlotTracker": "Трекер через каждые {{count}} сообщ.",
     "STMemoryBooks_SlothSideCustom": "Свой промпт",
-    "STMemoryBooks_SlothSideRunScope": "Диапазон сбора и настройка Hide не изменятся.",
+    "STMemoryBooks_SlothSideRunScope": "Скрытые сообщения тоже читаются. Диапазон сбора и настройка Hide не изменятся.",
     "STMemoryBooks_SlothSideNpcOrganize": "Упорядочить NPC или создать лорбук",
     "STMemoryBooks_SlothSideDrafts": "Черновики боковых промптов",
     "STMemoryBooks_SlothSideOriginalOnly": "Показать только оригинал",

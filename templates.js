@@ -257,7 +257,7 @@ The selection applies only to that run and character.</small>
             <button type="button" class="menu_button stmb-sloth-side-inline-confirm" data-stmb-sloth-action="followup" data-i18n="STMemoryBooks_SlothSidePromptAction">Run Side Prompts</button>
             {{/if}}
           </div>
-          {{#if slothRoleActive}}
+          {{#if slothCharacterAvailable}}
           <details id="stmb-sloth-npc-settings" class="stmb-side-card-options stmb-side-npc">
             <summary><span data-i18n="STMemoryBooks_SlothNpcOptionalTitle">NPC management (optional)</span>
               {{#if slothNpcName}}<small>{{slothNpcName}}</small>{{else}}<small data-i18n="STMemoryBooks_SlothNpcOptionalNone">Not used</small>{{/if}}
@@ -270,9 +270,32 @@ The selection applies only to that run and character.</small>
                 {{#each slothNpcRoleOptions}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
               </select>
             </label>
+            {{#if slothRoleActive}}
             <button type="button" class="menu_button" data-stmb-sloth-action="npc-migrate">
               <i class="fa-solid fa-address-book" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_SlothSideNpcOrganize">Organize NPCs / create lorebook</span>
             </button>
+            {{/if}}
+            {{#if slothNpcName}}
+            <details id="stmb-sloth-npc-run-settings" class="stmb-side-card-options">
+              <summary data-i18n="STMemoryBooks_SlothSideSlotSettings">Save and run settings</summary>
+              <label class="checkbox_label">
+                <input type="checkbox" id="stmb-sloth-npc-linked" data-stmb-side-preset-id="sloth-npc-records" {{#if slothNpcLinked}}checked{{/if}}>
+                <span data-i18n="STMemoryBooks_SlothSideLink">Include with memory collection or configured tracker</span>
+              </label>
+              <label class="stmb-side-writing-field">
+                <span data-i18n="STMemoryBooks_SlothSideInjection">Injection mode</span>
+                <select class="text_pole" id="stmb-sloth-npc-recall">{{#each slothNpcRecallOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+              </label>
+              <div class="stmb-side-tracker">
+                <label class="stmb-sloth-select-row">
+                  <span data-i18n="STMemoryBooks_SlothTrackerInterval">Tracker interval (0 = off)</span>
+                  <input class="text_pole" type="number" id="stmb-sloth-npc-tracker" min="0" max="10000" step="1" value="{{slothNpcTrackerInterval}}" {{#unless slothNpcLinked}}disabled{{/unless}}>
+                </label>
+                <small class="stmb-side-hint" data-i18n="STMemoryBooks_SlothTrackerHelp">Automatically run only this linked Side Prompt after this many visible messages.</small>
+                <button class="menu_button" type="button" id="stmb-sloth-npc-tracker-reset" {{#unless slothNpcLinked}}disabled{{/unless}} data-i18n="STMemoryBooks_SlothTrackerReset">Count again from current message</button>
+              </div>
+            </details>
+            {{/if}}
           </details>
           {{/if}}
         </details>

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { canContinueSlothSideEntry, getSlothSideDestination, getSlothSidePresets, getRunnableSlothSidePresets, getStandaloneSlothSidePresets, pickSlothSidePresets,
-    SLOTH_CREATE_SIDE_BOOK, SLOTH_DIARY_ID, slothSideBookName, slothSideBookOwner } from './slothSidePrompts.js';
+    SLOTH_CREATE_SIDE_BOOK, SLOTH_DIARY_ID, slothSideBookName, slothSideBookOwner, planSlothSavedSideBindings } from './slothSidePrompts.js';
 import { scopeNexusWorldInfo } from './nexusWorldInfoScope.js';
 
 test('one run can select independent Side Prompts, including an always-on custom prompt', () => {
@@ -150,4 +150,36 @@ test('standalone choice includes configured unchecked prompts, while follow-ups 
     assert.deepEqual(settings,original);
     assert.deepEqual(getStandaloneSlothSidePresets(settings,{...ref,avatarUrl:'B.png'}),[]);
     assert.deepEqual(getStandaloneSlothSidePresets(settings,{...ref,type:'group'}),[]);
+});
+
+
+test('saved automatic side destination becomes the actual book without changing existing targets or NPC links',()=>{
+    const ref={type:'character',avatarUrl:'A.png',fileName:'one'};
+    const key=id=>JSON.stringify([ref.avatarUrl,id]),diary=SLOTH_DIARY_ID,quotes='sloth-memorable-quotes';
+    const settings={moduleSettings:{slothSideBooks:{[key(diary)]:SLOTH_CREATE_SIDE_BOOK,[key(quotes)]:'Explicit',[key('sloth-npc-records')]:'NPC'},slothSideCharacterLinks:{[key(diary)]:true}}};
+    const original=structuredClone(settings),book={extensions:{stmbSlothSideBook:{version:1,avatar:'A.png'}}};
+    const plan=planSlothSavedSideBindings(settings,ref,[{id:diary,name:'Saved notes',book},{id:quotes,name:'Saved notes',book},{id:'sloth-npc-records',name:'Saved notes',book}]);
+    assert.deepEqual(settings,original);
+    assert.equal(plan.registry,'slothSideBooks');assert.deepEqual(plan.changed,[key(diary)]);
+    settings.moduleSettings[plan.registry]=plan.next;
+    assert.deepEqual(getSlothSideDestination(settings,diary,ref),{book:'Saved notes',create:false,entry:null});
+    assert.equal(getSlothSideDestination(settings,diary,{...ref,fileName:'two'}).book,'Saved notes');
+    assert.equal(getSlothSideDestination(settings,quotes,ref).book,'Explicit');
+    assert.equal(getSlothSideDestination(settings,'sloth-npc-records',ref).book,'NPC');
+    assert.equal(planSlothSavedSideBindings(settings,ref,[{id:diary,name:'New',book}]),null);
+});
+test('automatic bindings respect owned independent branch scope and foreign books',()=>{
+    const ref={type:'character',avatarUrl:'A.png',fileName:'branch'};
+    const id=SLOTH_DIARY_ID,key=JSON.stringify(['A.png',id]),branchKey=JSON.stringify(['A.png','branch',id]);
+    const settings={nexusChatRoleOverrides:{'character:A.png:branch':{version:1,avatar:'A.png',nexus:'Branch N',memory:'Branch M',branchSource:'independent'}},
+        moduleSettings:{slothSideBooks:{[key]:SLOTH_CREATE_SIDE_BOOK},slothSideChatBooks:{[branchKey]:SLOTH_CREATE_SIDE_BOOK}}};
+    const owner=(avatar,branchChat)=>({extensions:{stmbSlothSideBook:{version:1,avatar,branchChat}}});
+    for(const book of [owner('B.png','branch'),owner('A.png','other'),owner('A.png',undefined)]){
+        assert.equal(planSlothSavedSideBindings(settings,ref,[{id,name:'Wrong',book}]),null);
+    }
+    const plan=planSlothSavedSideBindings(settings,ref,[{id,name:'Branch notes',book:owner('A.png','branch')}]);
+    assert.equal(plan.registry,'slothSideChatBooks');
+    settings.moduleSettings[plan.registry]=plan.next;
+    assert.equal(getSlothSideDestination(settings,id,ref).book,'Branch notes');
+    assert.equal(settings.moduleSettings.slothSideBooks[key],SLOTH_CREATE_SIDE_BOOK);
 });

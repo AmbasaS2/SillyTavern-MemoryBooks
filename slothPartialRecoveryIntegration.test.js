@@ -51,6 +51,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         2:{uid:2,comment:'LT 02 | The letter',content:'The letter was expected.'}}},M:{entries:{}},S:{entries:{}}};
     if(initial){delete books.N;delete books.M;}
     let linked=!initial;
+    const savedSideBindings=[];
     let markers={},calls=0,dialogs=0;
     const confirmedRanges=[];
     const logs=[],stats=[],prompts=[],results=[],reviews=[],successes=[];let recentResult=null;
@@ -197,6 +198,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         },
         reviewSlothSideDrafts:async rows=>rows.map(({draft,destination})=>({draft,destination,content:draft.text,keywords:draft.keywords})),
         ensureSlothSideBookLink:async(_ref,_name,verify)=>verify(),sameSlothBranchSideOwner:()=>false,
+        persistSlothSavedSideBindings:async(_ref,candidates)=>{savedSideBindings.push(...clone(candidates));},
         ...(!undoEnabled?{readUndoHistory:async()=>{throw Error('Optional undo storage unavailable');}}:{}),
         readSlothBookCoverage,mergeSlothCoverageRanges,getSlothSourceConflict,
         fingerprintSlothChat,fingerprintSlothReviewedRanges,getSlothHideRanges,normalizeSlothVisibleTail,
@@ -217,7 +219,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         markStmbPopup:x=>x,Popup:class{async show(){return 1;}},POPUP_TYPE:{CONFIRM:1},POPUP_RESULT:{AFFIRMATIVE:1},getSlothRecentCollectionResult:()=>true,
     });
     const session=makeRun();
-    return {get linked(){return linked;},isBusy:()=>session.isBusy(),chat,books,logs,stats,confirmedRanges,prompts,results,reviews,successes,
+    return {savedSideBindings,get linked(){return linked;},isBusy:()=>session.isBusy(),chat,books,logs,stats,confirmedRanges,prompts,results,reviews,successes,
         run:async(options={})=>{const run=makeRun();const result=await run.run(options);recentResult=run.getRecent();return result;},
         undo:()=>session.undo(),get recent(){return recentResult?.result;},
         get journal(){const raw=files.get(slothRecoveryFileName('sloth-undo:'+key,sha256));const record=raw&&JSON.parse(raw).record;return record?JSON.parse(record.raw):null;},
@@ -434,6 +436,7 @@ test('real linked side staging and mixed initial book commit share one save oper
     assert.equal(result.saved,true,JSON.stringify(h.results));assert.equal(h.calls,1);
     assert.equal(h.books.NewSide.entries[0].content,'Complete Diary');
     assert.equal(h.books.S.entries[0].content,'Complete Quotes');
+    assert.deepEqual(h.savedSideBindings.map(({id,name})=>({id,name})),[{id:'diary',name:'NewSide'}]);
     assert.equal(h.linked,true);assert.equal(h.fileWrites,0);
 });
 test('real side draft failure leaves all books unchanged, including first setup',async()=>{

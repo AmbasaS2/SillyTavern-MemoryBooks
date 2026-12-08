@@ -2497,7 +2497,7 @@
     "STMemoryBooks_SlothSideInjection": "Einfügemodus",
     "STMemoryBooks_SlothSideSlotTracker": "Tracker alle {{count}} Nachrichten",
     "STMemoryBooks_SlothSideCustom": "Eigener Prompt",
-    "STMemoryBooks_SlothSideRunScope": "Sammelbereich und Hide-Einstellung bleiben unverändert.",
+    "STMemoryBooks_SlothSideRunScope": "Auch ausgeblendete Nachrichten werden gelesen. Sammelbereich und Hide-Einstellung bleiben unverändert.",
     "STMemoryBooks_SlothSideNpcOrganize": "NSCs organisieren oder Lorebuch erstellen",
     "STMemoryBooks_SlothSideDrafts": "Entwürfe für Nebenprompts",
     "STMemoryBooks_SlothSideOriginalOnly": "Nur Original anzeigen",

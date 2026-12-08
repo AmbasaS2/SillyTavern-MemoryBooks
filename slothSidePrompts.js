@@ -3,7 +3,7 @@
 
 import { classifyNexusLegacyTitle } from './nexusLegacyMigration.js';
 import { isCompletedSceneEntry } from './nexusSceneRotation.js';
-import { usesSlothBranchBooks, slothBranchSideStorageKey } from './slothBranchPolicy.js';
+import { usesSlothBranchBooks, slothBranchSideStorageKey, sameSlothBranchSideOwner } from './slothBranchPolicy.js';
 import { mergeSlothSideTemplates, getSlothTrackerInterval } from './slothSharedSideLibrary.js';
 import { SLOTH_NPC_RECORDS_ID,hasSlothNpcChatBinding } from './slothNpcRecords.js';
 
@@ -151,6 +151,24 @@ export function getSlothSideDestination(settings, id, ref) {
     const book = !automaticChoice && typeof choice === 'string' ? choice : '';
     const entry = module?.slothSideEntries?.[JSON.stringify([ref?.avatarUrl, ref?.fileName, id])];
     return { book, create, entry: book && entry?.book === book ? entry : null };
+}
+
+// An approved save (or an existing, linked dedicated book) resolves the
+// automatic-create sentinel to its actual destination in this exact scope.
+export function planSlothSavedSideBindings(settings,ref,candidates){
+    const module=settings?.moduleSettings;
+    if(!module||ref?.type!=='character'||!ref.avatarUrl||!ref.fileName)return null;
+    const branch=usesSlothBranchBooks(settings,ref);
+    const registry=branch?'slothSideChatBooks':'slothSideBooks';
+    const previous=module[registry],next={...previous},changed=[];
+    for(const {id,name,book} of candidates){
+        if(typeof id!=='string'||typeof name!=='string'||!name||id===SLOTH_NPC_RECORDS_ID||
+            !sameSlothBranchSideOwner(book,ref,settings))continue;
+        const key=branch?slothBranchSideStorageKey(ref,id):JSON.stringify([ref.avatarUrl,id]);
+        if(next[key]!==SLOTH_CREATE_SIDE_BOOK)continue;
+        next[key]=name;changed.push(key);
+    }
+    return changed.length?{registry,previous,next,changed}:null;
 }
 
 export function isSlothSideLinked(settings, id, ref) {

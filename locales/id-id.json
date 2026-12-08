@@ -2497,7 +2497,7 @@
     "STMemoryBooks_SlothSideInjection": "Mode penyisipan",
     "STMemoryBooks_SlothSideSlotTracker": "Pelacak setiap {{count}} pesan",
     "STMemoryBooks_SlothSideCustom": "Prompt kustom",
-    "STMemoryBooks_SlothSideRunScope": "Rentang pengumpulan dan pengaturan Hide tetap sama.",
+    "STMemoryBooks_SlothSideRunScope": "Pesan tersembunyi juga dibaca. Rentang pengumpulan dan pengaturan Hide tetap sama.",
     "STMemoryBooks_SlothSideNpcOrganize": "Atur NPC atau buat buku lore",
     "STMemoryBooks_SlothSideDrafts": "Draf prompt sampingan",
     "STMemoryBooks_SlothSideOriginalOnly": "Tampilkan teks asli saja",

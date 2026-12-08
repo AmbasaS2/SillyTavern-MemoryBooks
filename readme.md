@@ -316,7 +316,7 @@ Run it from Side Prompts on the home screen or from the mini menu, review and ed
 <summary>💡 More about Side Prompts</summary>
 
 Add as many slots as needed or select a custom prompt.<br />
-Continue existing entries or create a dedicated book on the first approved save.<br />
+Continue existing entries or create a dedicated book on the first approved save.<br />The created book becomes the saved destination for that prompt; existing dedicated books are recognized when opening the settings or running a prompt.<br />Standalone chat ranges include hidden messages and do not change Hide or collection coverage.<br />
 No injection is the default; Always on, Vector and Keywords are also available.<br />
 Edit keywords in the review screen before saving.
 
@@ -385,7 +385,7 @@ Only verified active individual NPC copies replace duplicate Nexus injection in 
 
 **Want to update NPC records later?**
 
-Select **NPC records** under Side Prompts and use the connected NPC lorebook.<br />
+Configure the destination and automatic execution in **NPC management (optional)**, not in the general prompt selector.<br />For a one-time update, select **NPC records** in the Run Side Prompts dialog.<br />
 Normal memory collection does not automatically create an NPC book.
 
 ---
@@ -940,7 +940,7 @@ Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 
 <details>
 <summary>💡 사이드 프롬프트를 더 알고 싶다면</summary>
 
-필요한 만큼 슬롯을 추가하거나 사용자 프롬프트를 선택합니다.<br />기존 항목에 이어 쓰거나 첫 승인 저장 때 전용 책을 만들 수 있어요.<br />미주입이 기본이며 상시/벡터/키워드도 선택합니다.<br />키워드는 저장 전 검토 화면에서 수정하세요.
+필요한 만큼 슬롯을 추가하거나 사용자 프롬프트를 선택합니다.<br />기존 항목에 이어 쓰거나 첫 승인 저장 때 전용 책을 만들 수 있어요.<br />생성한 전용 책은 해당 프롬프트의 저장처로 기억됩니다. 이미 만든 전용 책도 설정을 열거나 단독 실행할 때 자동으로 연결합니다.<br />단독 실행의 채팅 범위에는 Hide된 메시지도 포함되며 기존 수집 범위와 Hide 상태는 바뀌지 않습니다.<br />미주입이 기본이며 상시/벡터/키워드도 선택합니다.<br />키워드는 저장 전 검토 화면에서 수정하세요.
 
 체크한 항목 중 자동 갱신 간격이 없는 프롬프트는 수동 기억 수집과 함께 실행하며, 선택한 전체 초안을 준비한 뒤 저장합니다.<br />단독 실행에서는 저장처가 지정된 항목을 체크 여부와 상관없이 이번에만 선택하며 기존 설정은 바꾸지 않아요.<br />초안 검토, 편집, 승인은 별개이고 일반 자동 기억 수집은 후속 실행하지 않습니다.<br />사이드 프롬프트 카드를 펼쳐 자동 갱신 간격을 지정하면 Nexus / Memory가 없거나 자동 기억 수집이 꺼져 있어도 해당 사이드 프롬프트만 자동 실행합니다(0 = 끄기).<br /><b>현재 메시지부터 다시 계산</b>을 누르면 현재 채팅의 마지막 메시지를 기준으로 이후 새 메시지부터 다시 세며, 기존 기록은 유지됩니다.<br />Scene 수집이나 Hide는 하지 않습니다.
 </details>
@@ -995,7 +995,7 @@ Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 
 
 <b>이후 NPC 기록도 갱신하고 싶다면?</b>
 
-사이드 프롬프트에서 <b>NPC 기록</b>을 선택하고 연결된 NPC 로어북을 사용하세요.<br />일반 기억 수집으로 NPC 책이 자동 생성되지는 않습니다.
+<b>NPC 관리 (선택)</b>에서 NPC 로어북과 자동 실행 설정을 관리하세요.<br />일반 프롬프트 선택 목록에는 NPC 기록이 없으며, 단독 실행창에서는 <b>NPC 기록</b>을 선택할 수 있어요.<br />일반 기억 수집으로 NPC 책이 자동 생성되지는 않습니다.
 
 ---
 
