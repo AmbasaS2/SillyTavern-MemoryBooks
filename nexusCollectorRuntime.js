@@ -2707,12 +2707,17 @@ export async function runSlothRetcon(options={}){
         const roleLabels={nexus:'Nexus',memory:'Memory',npc:'NPC'};
         const roleIcons={nexus:'fa-brain',memory:'fa-book-open',npc:'fa-user'};
         const bookRows=specs.map(spec=>'<div class="stmb-workshop-book-row"><span><i class="fa-solid '+roleIcons[spec.role]+'" aria-hidden="true"></i> '+roleLabels[spec.role]+'</span><small>'+html(spec.name)+'</small></div>').join('');
+        const exampleText=tr('Example','Examples:\n1. Make it so the two have never traveled together.\n2. Add a birthday celebration before their first date.\n3. Create five years of memories in which they stay together, start their careers and move in together. Invent the important events in between.');
+        const [exampleLabel,...exampleLines]=exampleText.split('\n');
+        const examplePlaceholder=exampleLines[0]?.replace(/^\d+\.\s*/u,'')||exampleText;
+        const exampleDetails=exampleLines.length?'<details class="stmb-workshop-more" data-retcon-examples><summary>'+html(exampleLabel)+'</summary>'+
+            exampleLines.map(line=>'<p>'+html(line)+'</p>').join('')+'</details>':'';
         const input=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-workshop-compact"><header class="stmb-workshop-heading"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><h3>'+html(title)+'</h3></header>'+
-            '<p>'+html(tr('Scope','AI finds related saved memories and suggests changes to match your request.'))+'</p>'+
-            '<label class="stmb-sloth-edit"><span>'+html(tr('Instruction','How would you like to revise the memories?'))+'</span><textarea class="text_pole" rows="5" maxlength="'+RETCON_MAX_INSTRUCTION+'" data-retcon-instruction placeholder="'+html(tr('Example','Example: Make it so the two of them have never traveled alone together!'))+'"></textarea></label>'+
+            '<p>'+html(tr('Scope','AI proposes memory changes, new events or a time skip to match your request.'))+'</p>'+
+            '<label class="stmb-sloth-edit"><span>'+html(tr('Instruction','How would you like to revise the memories?'))+'</span><textarea class="text_pole" rows="5" maxlength="'+RETCON_MAX_INSTRUCTION+'" data-retcon-instruction placeholder="'+html(examplePlaceholder)+'"></textarea></label>'+exampleDetails+
             '<section class="stmb-workshop-books"><h4>'+html(tr('Books','Lorebooks to analyze'))+'</h4>'+bookRows+'</section>'+
             '<div class="stmb-workshop-footer">'+renderWorkshopAI(profile)+
-            workshopDetails(tr('Safety','The original chat stays unchanged.')+' '+tr('ScopeDetails','The Workshop AI receives active managed Nexus, Memory and linked NPC records, not the chat. Protected, disabled and special records are excluded.'))+'</div></div>',
+            workshopDetails(tr('Safety','The original chat stays unchanged.')+' '+tr('TimeSkipHelp','After a time skip, start a new chat linked to the same books to continue from the new present.')+' '+tr('ScopeDetails','The Workshop AI receives active managed Nexus, Memory and linked NPC records, not the chat. Protected, disabled and special records are excluded.'))+'</div></div>',
             POPUP_TYPE.CONFIRM,'',{wide:false,allowVerticalScrolling:true,okButton:tr('Analyze','Analyze memories'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
         const field=input.dlg.querySelector('[data-retcon-instruction]'),ok=input.dlg.querySelector('.popup-button-ok');
         const valid=()=>!!field.value.trim()&&field.value.trim().length<=RETCON_MAX_INSTRUCTION;
@@ -2720,26 +2725,30 @@ export async function runSlothRetcon(options={}){
         if(await showCollectionPopup(input,signal)!==POPUP_RESULT.AFFIRMATIVE||!valid())return {saved:false};
         const instruction=field.value.trim(),states=await loadScope();
         const catalog=buildSlothRetconCatalog(states,storyKey,ref);
-        if(!catalog.entries.length){toastr.info(tr('Empty','No eligible memories to review.'),'STMemoryBooks');return {saved:false};}
         const changes=await runWorkshopModelTask({ref,kind:'retcon',signal,verifyOrigin,onBackground:options.onBackground},
             ()=>suggestSlothRetcon({catalog,instruction,profile,settings,signal,verifyOrigin}));
         await verifySnapshots(states);
         if(!changes.length){toastr.info(tr('None','No revisions were proposed. No memories were changed.'),'STMemoryBooks');return {saved:false};}
         const excluded=catalog.excluded.length?'<details><summary>'+html(tr('Excluded','Excluded records (unchanged)'))+' · '+catalog.excluded.length+'</summary><ul>'+
             catalog.excluded.slice(0,100).map(e=>'<li>'+html(e.book+' / '+e.title)+'</li>').join('')+(catalog.excluded.length>100?'<li>…</li>':'')+'</ul></details>':'';
+        const placement=change=>change.placement==='start'?tr('InsertStart','At the beginning'):
+            change.placement==='end'?tr('InsertEnd','After the latest Scene'):
+            tr('InsertAfter','After {{title}}').replace('{{title}}',catalog.entries.find(e=>e.id===change.placement)?.title||'');
         const rows=changes.map((change,i)=>'<section class="stmb-retcon-card"><input type="checkbox" data-retcon-select="'+i+'" checked aria-label="'+html(change.entry.title)+'">'+
             '<details class="stmb-retcon-details" data-stmb-workshop-translation-group'+(i===0?' open':'')+'><summary><span class="stmb-retcon-title"><span data-stmb-workshop-translate>'+
-            html(change.entry.title)+'</span><small>'+html(change.entry.book)+'</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>'+
+            html(change.entry.title)+'</span><small>'+html((change.action==='create'?tr('New','New memory')+' / ':change.action==='remove'?tr('Remove','Remove memory')+' / ':'')+change.entry.book)+'</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>'+
             '<div class="stmb-retcon-detail-body"><div data-stmb-workshop-translation-toolbar></div>'+
+            (change.action==='create'&&change.kind==='scene'?'<p class="stmb-workshop-note">'+html(tr('Position','Placement')+': '+placement(change))+'</p>':'')+
             (change.title!==change.entry.title?'<p class="stmb-retcon-title-change" data-stmb-workshop-translate>'+html(change.entry.title+' → '+change.title)+'</p>':'')+
             '<span class="stmb-workshop-muted">'+html(healthReviewLabel('Reason','Details'))+'</span><p class="stmb-workshop-reason" data-stmb-workshop-translate>'+html(change.reason)+'</p>'+
-            workshopBefore(t('Before','STMemoryBooks_Regeneration_Before'),change.entry.content)+
-            '<section class="stmb-workshop-after"><h4>'+html(workshopDraftLabel())+'</h4><textarea data-stmb-workshop-translate data-stmb-workshop-editable data-retcon-edit="'+i+'" class="text_pole" rows="10">'+html(change.after)+'</textarea></section></div></details></section>').join('');
+            (change.action==='create'?'':workshopBefore(t('Before','STMemoryBooks_Regeneration_Before'),change.entry.content))+
+            (change.action==='remove'?'<p class="stmb-workshop-note">'+html(tr('Removed','This memory will be removed from the story.'))+'</p>':'<section class="stmb-workshop-after"><h4>'+html(workshopDraftLabel())+'</h4><textarea data-stmb-workshop-translate data-stmb-workshop-editable data-retcon-edit="'+i+'" class="text_pole" rows="10">'+html(change.after)+'</textarea></section>')+'</div></details></section>').join('');
         const countLabel=count=>tr('Proposed','{{count}} proposed changes').replace('{{count}}',String(count));
-        const applyLabel=count=>tr('ApplySelected','Revise {{count}} selected memories').replace('{{count}}',String(count));
+        const applyLabel=count=>tr('ApplySelected','Apply {{count}} selected changes').replace('{{count}}',String(count));
         let staged=null;
         const review=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-long-review stmb-retcon-review">'+workshopHeader(title,'pen-to-square')+'<p>'+
-            html(tr('Review','Review the suggestions and select the memories to change.'))+'</p>'+
+            html(tr('Review','Review the suggestions and select the changes to apply.'))+'</p>'+
+            (changes.some(c=>c.action==='create'&&c.kind==='scene'&&!['end'].includes(c.placement))?'<p class="stmb-workshop-note">'+html(tr('NumberingHelp','Scene numbering is adjusted automatically. Existing memory IDs and original messages stay unchanged.'))+'</p>':'')+
             '<div class="stmb-retcon-selection"><strong>'+html(countLabel(changes.length))+'</strong><label class="checkbox_label"><input type="checkbox" data-retcon-all checked>'+html(t('Select All','STMemoryBooks_SelectAll'))+'</label></div>'+
             '<small class="stmb-workshop-note">'+html(tr('Reviewed','Memories reviewed:'))+' '+catalog.entries.length+'</small>'+
             '<p class="stmb-workshop-note" data-retcon-partial hidden>'+html(tr('Partial','Unselected memories may retain the previous story.'))+'</p>'+
@@ -2751,7 +2760,7 @@ export async function runSlothRetcon(options={}){
                     if(!canApply())return false;
                     try{
                         const ids=selected();
-                        const edited=changes.map((change,i)=>({...change,after:review.dlg.querySelector('[data-retcon-edit="'+i+'"]').value}));
+                        const edited=changes.map((change,i)=>({...change,after:review.dlg.querySelector('[data-retcon-edit="'+i+'"]')?.value??change.after}));
                         for(const [a,b] of catalog.pairs){
                             if(!ids.includes(a)||!ids.includes(b))continue;
                             const left=edited.find(change=>change.id===a),right=edited.find(change=>change.id===b);
@@ -2762,8 +2771,11 @@ export async function runSlothRetcon(options={}){
                             else if(right.after===oldRight.after)right.after=left.after;
                             else throw new Error('Conflicting linked revisions.');
                         }
-                        if(edited.some(change=>ids.includes(change.id)&&!change.after.trim()))throw new Error('Empty memory.');
-                        staged=stageSlothRetcon(states,catalog,edited,ids);
+                        if(edited.some(change=>ids.includes(change.id)&&change.action!=='remove'&&!change.after.trim()))throw new Error('Empty memory.');
+                        staged=stageSlothRetcon(states,catalog,edited,ids,{createEntry:(name,book)=>createWorldInfoEntry(name,book),
+                            olderMode:settings.moduleSettings?.nexusOlderSceneMode==='keyword'?'keyword':'vector',
+                            detailRecallMode:settings.moduleSettings?.nexusDetailRecallMode==='keyword'?'keyword':'vector',
+                            recallModes:settings.moduleSettings?.nexusRecallModes});
                         return true;
                     }catch(error){
                         console.warn('Workshop draft edit could not be staged',error);
