@@ -7,6 +7,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## 9.5.0-ambasa.88
+
+- Add bounded, on-demand diagnostic logs with filtering, copy and clear.
+- Keep raw conversation and API data out of diagnostics.
+
 ## v9.5.0-ambasa.80 — clearer collection results and fewer repeated reads
 - Verified lorebook saves remain successful when the subsequent collection receipt or Hide cannot be verified. Show a warning instead of a fresh AI retry; unverified receipts still prevent Hide and batch advancement.
 - Reuse the last preflight read for the first book write; retain later write guards, read-back verification and compensation. Skip repeated retired-response file reads for the last successfully cleaned chat in this page session.

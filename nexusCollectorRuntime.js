@@ -1,3 +1,4 @@
+import { slothDebug } from './slothDebug.mjs';
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 //
@@ -3075,6 +3076,7 @@ function formatWholeSlothFailure(error,phase=''){
 
 export async function runNexusCollector({profileIndex, stConnectionProfileId, automaticChatKey='', signal, onSaveStart, onCancel, onBackground,
     range=null, batch=false, interactiveRange=false, presentResult=false, retry=null}={}) {
+    typeof slothDebug !== "undefined" && slothDebug.record('collection.request', { automatic: Boolean(automaticChatKey), count: Array.isArray(range) ? range[1]-range[0]+1 : undefined, retry: Boolean(retry) });
     if(collectorBusy || isSlothRoleSyncPending()) {
         if (automaticChatKey) return {saved:false,reason:'busy'};
         throw new Error(t('A Sloth collection is already in progress.','STMemoryBooks_Runtime_ASlothCollectionIsAlreadyInProgress'));
@@ -3514,6 +3516,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         showProgress('Saving', 'STMemoryBooks_Jobs_Saving',{phase:2,saving:true});
         failurePhase='save';
         commitStarted=true;
+        typeof slothDebug !== "undefined" && slothDebug.record('collection.save.start',{count:scenes.length, editCount:edits.length});
         const verifyOrigin=()=>{checkBeforeSave();verifySide();};
         const outcome=createMain&&states.length===2&&!states.some(s=>s.autoLink)?
             await saveInitialNexusCollection(states,{ref,roleNames,checkOrigin:verifyOrigin,settings}):
@@ -3534,6 +3537,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 receiptVerified=true;
                 if (!automatic || autoWindow) invalidateSlothAutomaticProgress();
             } catch (error) {
+                typeof slothDebug !== "undefined" && slothDebug.record('collection.receipt.failed', null, 'warning');
                 console.warn('🦥 STMemoryBooks', 'Memory Books saved, but the chat receipt could not be verified.',error);
             }
         }
@@ -3556,6 +3560,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 hiddenMessages=hideRanges.reduce((count,[start,end])=>count+end-start+1,0);
             } catch (error) {
                 hiddenMessages=null; // no claim about an unverified partial Hide
+                typeof slothDebug !== "undefined" && slothDebug.record('collection.hide.failed', null, 'warning');
                 console.warn('🦥 STMemoryBooks', 'Memory saved; Sloth Hide stopped.',error);
                 if(receiptVerified)toastr.warning(t('The memories are saved. Check which messages were hidden before trying again.',
                     'STMemoryBooks_SlothHideInterrupted'),'STMemoryBooks');
@@ -3581,6 +3586,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         // Every requested lorebook write was verified above. Receipt/Hide
         // warnings must not turn a committed collection into an AI retry.
         runMetric.status='saved';
+        typeof slothDebug !== "undefined" && slothDebug.record(receiptVerified ? 'collection.saved' : 'collection.receipt.failed',{count:savedEntries.length, editCount:nexusChanges.length, hasReceipt:receiptVerified, hiddenMessages, sideSaved:sidePromptsSaved}, receiptVerified ? 'info' : 'warning');
         if((keywordlessRotation||hasSlothKeywordlessWrites(states))&&receiptVerified)
             toastr.warning(t('Saved memories without recall keywords may not be recalled by keyword search.','STMemoryBooks_SlothSavedWithoutKeywords'),'STMemoryBooks');
         const postSaveWarning=!receiptVerified

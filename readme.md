@@ -657,6 +657,12 @@ Themes and window sizes may differ.
 
 <a id="-메모리북"></a>
 
+### Debug logs
+
+Open **Debug logs** at the bottom of Advanced settings if something goes wrong.
+Use the filter or refresh the list, then copy the full log.
+Only recent diagnostic events are held in memory. Chat text, prompts and API keys are not included.
+
 <a id="korean"></a>
 
 # 📕 게으름뱅이 메모리북
@@ -1224,3 +1230,9 @@ SillyTavern Memory Books is Copyright © 2024–2026 Aiko Hanasaki.
 The original code in this repository is licensed under the GNU Affero General Public License v3.0.<br />Modified versions and forks must preserve applicable copyright and license notices, identify their modifications, and comply with the AGPL's source-availability requirements.
 
 See [LICENSE](./LICENSE).
+
+### 디버그 로그
+
+고급 설정 맨 아래에 있는 **디버그 로그**를 열어주세요.
+일반, 경고, 오류를 구분해서 볼 수 있고 로그 복사로 전체 기록을 보낼 수 있어요.
+최근 기록만 메모리에 남기며 대화 원문, 프롬프트, API 키는 포함하지 않아요.

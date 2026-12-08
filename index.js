@@ -1,3 +1,4 @@
+import { slothDebug, mountSlothDebugPanel, copySlothDebugText } from './slothDebug.mjs';
 // Copyright (C) 2024–2026 Aiko Hanasaki
 // SPDX-License-Identifier: AGPL-3.0-only
 
@@ -5676,6 +5677,7 @@ async function handleLorebookEntryRegeneration(button) {
   } catch (error) {
     if (!isStmbStopError(error)) {
       toastr.clear();
+      typeof slothDebug !== "undefined" && slothDebug.record('regeneration.failed', null, 'error');
       console.error('🦥 STMemoryBooks', "STMemoryBooks: entry regeneration failed:", error);
       const sidePromptError = error?.code === "STMB_SIDE_PROMPT_TEMPLATE_MISSING"
         ? translate(
@@ -6226,6 +6228,7 @@ async function executeMemoryGeneration(
     if (isStmbStopError(error)) {
       return false;
     }
+    typeof slothDebug !== "undefined" && slothDebug.record('memory.create.failed', null, 'error');
     console.error('🦥 STMemoryBooks', "STMemoryBooks: Error creating memory:", error);
 
     // Determine if we should retry
@@ -6716,6 +6719,7 @@ async function completeQueuedMemoryPostSave({
         retryJobSnapshots,
       });
     } catch (error) {
+      typeof slothDebug !== "undefined" && slothDebug.record('side.queued.failed', null, 'warning');
       console.warn('🦥 STMemoryBooks', "STMemoryBooks: queued after-memory side prompts failed:", error);
     }
   }
@@ -7957,6 +7961,7 @@ function renderManualGroupLorebookBindings(container, stmbData) {
           saveMetadataForCurrentContext();
           assignedLorebook = selectedLorebook;
         } catch (error) {
+          typeof slothDebug !== "undefined" && slothDebug.record('lorebook.assign.failed', null, 'error');
           console.error('🦥 STMemoryBooks', "STMemoryBooks: Failed to assign character lorebook:", error);
           select.value = currentLorebook;
           toastr.error(formatSlothException(error), "STMemoryBooks");
@@ -13130,6 +13135,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
   if (!popupInstance?.dlg) return;
 
   const popupElement = popupInstance.dlg;
+  typeof mountSlothDebugPanel !== "undefined" && mountSlothDebugPanel(popupElement.querySelector('#stmb-sloth-advanced > .stmb-sloth-advanced-fields'), slothDebug);
   // Top-layer recall menus are fixed-position; re-anchor when the popup
   // itself scrolls. Leave the independent composer icon picker unchanged.
   popupElement.addEventListener('scroll',e=>{
