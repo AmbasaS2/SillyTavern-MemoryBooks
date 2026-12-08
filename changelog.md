@@ -7,6 +7,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ← [Back to README](readme.md)
 
+## 9.5.0-ambasa.89
+
+- Open debug logs in a native SillyTavern popup instead of expanding the settings panel.
+
 ## 9.5.0-ambasa.88
 
 - Add bounded, on-demand diagnostic logs with filtering, copy and clear.
