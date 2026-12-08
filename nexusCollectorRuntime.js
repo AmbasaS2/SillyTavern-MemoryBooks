@@ -12,16 +12,17 @@ import { resolveSlothReviewProfile, resolveSlothTranslationProfile, getSlothProf
 import { readSlothBookCoverage, mergeSlothCoverageRanges } from './slothMemoryBoundary.js';
 import { getSlothSourceConflict, sourceReferenceRanges, stageSlothSourceRepair, repairSlothSourceMarkers, verifiedSlothDeletionRebase } from './slothSourceIntegrity.js';
 import { stableHashString } from './clipReviewPolicy.js';
-import { cancelDebouncedChatSave, chat, chat_metadata, eventSource, getRequestHeaders, menu_type, saveSettings, main_api } from '../../../../script.js';
+import { cancelDebouncedChatSave, chat, chat_metadata, eventSource, event_types, getRequestHeaders, menu_type, saveSettings, main_api } from '../../../../script.js';
 import { Popup, POPUP_TYPE, POPUP_RESULT } from '../../../popup.js';
 import { hideChatMessageRange } from '../../../chats.js';
 import { cancelDebouncedMetadataSave, extension_settings } from '../../../extensions.js';
 import { saveWorldInfo, createWorldInfoEntry, reloadEditor, worldInfoCache,
     charUpdateAddAuxWorld, updateWorldInfoList } from '../../../world-info.js';
+import * as worldInfoHost from '../../../world-info.js';
 import { getTokenCountAsync, getTokenizerModel } from '../../../tokenizers.js';
 import { DOMPurify, sha256, showdown } from '../../../../lib.js';
 import { createSlothRecoveryStore } from './slothRecoveryStore.js';
-import { escapeHtml } from '../../../utils.js';
+import { escapeHtml, getCharaFilename } from '../../../utils.js';
 import { translate, getCurrentLocale } from '../../../i18n.js';
 import { wireSideDraftTranslation } from './slothSideDraftTranslation.js';
 import { createSlothWorkshopTranslationSession, createSlothWorkshopTranslationCache } from './slothWorkshopDraftTranslation.js';
@@ -48,7 +49,7 @@ import { inspectNexusSceneSplit, inspectNexusSceneSplitAvailability, validateNex
     stageNexusSceneSplit } from './nexusSceneSplit.js';
 import { markStmbPopup } from './utils.js';
 import { getLinkedCharacterWorlds, getCharacterNexusRoles, setCharacterNexusRole } from './nexusCharacterRoles.js';
-import { autoLinkCharacterBooks, getCharacterAuxBooks, isSlothRoleSyncPending } from './nexusAuxLinks.js';
+import { autoLinkCharacterBooks, getCharacterAuxBooks, isSlothRoleSyncPending, planSlothNpcAuxBooks } from './nexusAuxLinks.js';
 import { canInitializeNexusBooks, getNexusCompanionPlan, initialNexusBookNames,
     commitInitialNexusBooks } from './nexusInitialSetup.js';
 import { compileScene, createSceneRequest } from './chatcompile.js';
@@ -825,6 +826,49 @@ async function saveSlothSideBook({ ref, destination, staged, verifyOrigin }) {
     return result;
 }
 
+// Use the same native auxiliary-list setter as Nexus/Memory, but only for the
+// explicitly changed NPC destination. No chat-load or collection-time sync.
+async function persistSlothNpcBinding({ref,settings,registry,binding,name,stored,verifyOrigin,conflict}) {
+    verifyOrigin();
+    const params=settings.moduleSettings;
+    const {character}=getActiveNexusRoleContext(settings);
+    const fileName=getCharaFilename(null,{manualAvatarKey:ref.avatarUrl});
+    if(menu_type==="create"||character?.avatar!==ref.avatarUrl||!fileName)throw conflict();
+    const primary=String(character.data?.extensions?.world||"").trim();
+    const before=getCharacterAuxBooks(worldInfoHost.world_info,fileName);
+    const diskBefore=getCharacterAuxBooks(stored.world,fileName);
+    const plan=(current,extension)=>planSlothNpcAuxBooks({current,settings:extension,avatar:ref.avatarUrl,registry,binding,name,primary});
+    const after=plan(before,settings);
+    const linkChanged=stringify(before)!==stringify(after);
+    if(stringify(before)!==stringify(diskBefore)||stringify(after)!==stringify(plan(diskBefore,stored.extensions)))throw conflict();
+    if(linkChanged){
+        if(typeof worldInfoHost.charSetAuxWorlds!=="function")throw new Error(t("This SillyTavern version does not support updating character auxiliary lorebooks.","STMemoryBooks_SlothAutoLinkUnsupported"));
+    }
+    // With the switch off, an existing choice must already be linked. Explicit
+    // new-book creation uses its existing link step before arriving here.
+    if(name&&name!==primary&&!after.includes(name))throw conflict();
+    verifyOrigin();
+    const previous=params[registry];
+    const draft={...previous,[binding]:name};
+    if(linkChanged)worldInfoHost.charSetAuxWorlds(fileName,after);
+    params[registry]=draft;
+    try{
+        await saveSettings();
+        const saved=await readNexusSetupSettings();
+        if((saved.extensions?.moduleSettings?.[registry]?.[binding]??"")!==name||
+            (linkChanged&&stringify(getCharacterAuxBooks(saved.world,fileName))!==stringify(after)))throw conflict();
+    }catch(error){
+        // A failed acknowledgment may have persisted. Do not issue a second
+        // native link write that could overwrite a newer list in another tab.
+        if(!linkChanged)params[registry]=previous;
+        throw Object.assign(new Error(t("NPC binding may be partially saved. Reload and inspect the lorebook and binding before retrying.","STMemoryBooks_SlothNpcAdoptPartial"),{cause:error}),{partialRecovery:true});
+    }
+    if(linkChanged&&event_types.WORLDINFO_SETTINGS_UPDATED){
+        try{await eventSource.emit(event_types.WORLDINFO_SETTINGS_UPDATED);}
+        catch(error){console.warn("NPC auxiliary link UI refresh failed",error);}
+    }
+}
+
 /** Bind an existing dedicated book without an AI request or rewriting its text. */
 export async function bindExistingSlothNpcBook(name,expectedRef=getCurrentStmbChatRef()){
     if(collectorBusy||isSlothRoleSyncPending())return {saved:false};
@@ -846,12 +890,13 @@ export async function bindExistingSlothNpcBook(name,expectedRef=getCurrentStmbCh
         };
         const verifyDisk=async()=>{
             verifyOrigin();
-            const disk=(await readNexusSetupSettings()).extensions;
+            const stored=await readNexusSetupSettings(),disk=stored.extensions;
             const pair=getNexusChatRoleOverride(disk?.nexusChatRoleOverrides,ref,key)||getCharacterNexusRoles(disk?.nexusCharacterRoles,ref.avatarUrl);
             if(pair.invalid||pair.nexus!==roles.nexus||pair.memory!==roles.memory||
                 (disk?.moduleSettings?.[registry]?.[binding]??'')!==expected||
                 (name&&!canBindSlothNpcBook(disk,ref,name,chatScope)))throw conflict();
             verifyOrigin();
+            return stored;
         };
         verifyOrigin();
         await readCurrentSlothChatForWrite(ref);
@@ -888,22 +933,14 @@ export async function bindExistingSlothNpcBook(name,expectedRef=getCurrentStmbCh
             }
         }else{
             if(!expected)return {saved:false};
-            const popup=markStmbPopup(new Popup(html(t('Remove the NPC destination for this story? Lorebook entries and the native character link are retained.','STMemoryBooks_SlothNpcUnbindHelp')),POPUP_TYPE.CONFIRM,'',{
+            const popup=markStmbPopup(new Popup(html(t('Remove the NPC destination for this story? With automatic linking enabled, the auxiliary link is removed only if no other chat or Side Prompt uses it. The lorebook and its entries are kept.','STMemoryBooks_SlothNpcUnbindHelp')),POPUP_TYPE.CONFIRM,'',{
                 okButton:t('Confirm','STMemoryBooks_Confirm'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
             if(await popup.show()!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
         }
         try{
-            await verifyDisk();
-            if(name)await ensureSlothSideBookLink(ref,name,verifyOrigin);
-            await verifyDisk();
             if(name&&canonicalSlothWriteSnapshot(await loadServerWorld(name))!==canonicalSlothWriteSnapshot(staged))throw conflict();
-            const previous=params[registry];
-            params[registry]={...previous,[binding]:name};
-            try{
-                await saveSettings();
-                const disk=(await readNexusSetupSettings()).extensions;
-                if((disk?.moduleSettings?.[registry]?.[binding]??'')!==name)throw conflict();
-            }catch(error){params[registry]=previous;throw error;}
+            const stored=await verifyDisk();
+            await persistSlothNpcBinding({ref,settings,registry,binding,name,stored,verifyOrigin,conflict});
         }catch(error){
             // Compensate only our exact metadata-only write, never a newer book.
             if(changedBook){
@@ -949,12 +986,13 @@ export async function migrateSlothNpcBook({profileIndex,stConnectionProfileId,on
         };
         const verifyDisk=async(name)=>{
             verifyOrigin();
-            const disk=(await readNexusSetupSettings()).extensions;
+            const stored=await readNexusSetupSettings(),disk=stored.extensions;
             const pair=getNexusChatRoleOverride(disk?.nexusChatRoleOverrides,ref,key)||getCharacterNexusRoles(disk?.nexusCharacterRoles,ref.avatarUrl);
             if(pair.invalid||pair.nexus!==roles.nexus||pair.memory!==roles.memory||
                 (disk?.moduleSettings?.[registry]?.[binding]??'')!==expected||
                 (name&&(!available(name)||!canBindSlothNpcBook(disk,ref,name,chatScope))))throw conflict();
             verifyOrigin();
+            return stored;
         };
         // Opening the first dialog is read-only and uses the host's existing
         // in-memory book names. Server checks remain mandatory after Next.
@@ -1051,13 +1089,14 @@ export async function migrateSlothNpcBook({profileIndex,stConnectionProfileId,on
         staged=copies.staged;
         const analysis=selected.filter(item=>item.book!==roles.nexus||!item.individual||copies.review.includes(item.uid));
         const verifySources=async()=>{
-            await verifyDisk(name);
+            const stored=await verifyDisk(name);
             for(const [sourceName,source] of snapshots){
                 if(!selected.some(item=>item.book===sourceName)&&sourceName!==roles.nexus)continue;
                 assertReviewedCache(sourceName,source);
                 if(canonicalSlothWriteSnapshot(await loadServerWorld(sourceName))!==canonicalSlothWriteSnapshot(source))throw conflict();
             }
             verifyOrigin();
+            return stored;
         };
         if(analysis.length){
             const consent=confirm(workshopHeader(tr('Analyze NPC records','Analyze'),'users')+'<p>'+html(tr('Sources','Sources'))+' ('+analysis.length+')</p><ul>'+
@@ -1108,17 +1147,10 @@ export async function migrateSlothNpcBook({profileIndex,stConnectionProfileId,on
                         verifyBeforeWrite:assertReviewedCache,resetCache:(book,data)=>worldInfoCache.set(book,structuredClone(data))},{label:'NPC Workshop',equals:(a,b)=>canonicalSlothWriteSnapshot(a)===canonicalSlothWriteSnapshot(b)});
                     wroteExisting=true;
                 }
-                await link();
             }
-            await verifySources();
+            const stored=await verifySources();
             if(canonicalSlothWriteSnapshot(await loadServerWorld(name))!==canonicalSlothWriteSnapshot(staged))throw conflict();
-            const previous=params[registry];
-            params[registry]={...previous,[binding]:name};
-            try{
-                await saveSettings();
-                const stored=await readNexusSetupSettings();
-                if(stored.extensions?.moduleSettings?.[registry]?.[binding]!==name)throw conflict();
-            }catch(error){params[registry]=previous;throw error;}
+            await persistSlothNpcBinding({ref,settings,registry,binding,name,stored,verifyOrigin,conflict});
         }catch(error){
             if(wroteExisting){
                 try{

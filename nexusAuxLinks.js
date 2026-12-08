@@ -33,6 +33,29 @@ export function planNexusAuxBooks({ current, previous, next, ensure = [] }) {
     return result;
 }
 
+/** Only change the NPC binding explicitly edited by the user. Other native
+ * links, roles and still-referenced destinations must survive. */
+export function planSlothNpcAuxBooks({ current, settings, avatar, registry, binding, name, primary = "" }) {
+    if (!autoLinkCharacterBooks(settings)) return [...current];
+    const module = settings?.moduleSettings || {};
+    const previous = module[registry]?.[binding];
+    const old = typeof previous === "string" && previous && previous !== ":little-things:" ? previous : "";
+    const retained = old && (assignedNexusBooks(settings, avatar).includes(old) ||
+        ["slothSideBooks", "slothSideChatBooks"].some(store =>
+            Object.entries(module[store] || {}).some(([key, book]) => {
+                if (book !== old || (store === registry && key === binding)) return false;
+                // Invalid legacy keys are ambiguous; keep their possible link.
+                try {
+                    const tuple = JSON.parse(key);
+                    return !Array.isArray(tuple) || tuple.length !== (store === "slothSideBooks" ? 2 : 3) ||
+                        typeof tuple[0] !== "string" || tuple[0] === avatar;
+                } catch { return true; }
+            })));
+    return planNexusAuxBooks({current, previous: old ? [old] : [],
+        next: [name, retained ? old : ""].filter(Boolean),
+        ensure: name && name !== primary ? [name] : []});
+}
+
 let syncing = false;
 export function isSlothRoleSyncPending() { return syncing; }
 export async function withSlothRoleSync(task) {

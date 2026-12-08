@@ -2234,7 +2234,7 @@
     "STMemoryBooks_SlothRecoveryUnavailable": "Não foi possível verificar o arquivo de recuperação. A coleta automática está pausada.",
     "STMemoryBooks_SlothPaidDraftFailed": "A resposta da IA foi preservada. Clique novamente em Coletar para revisar ou reprocessar sem outra solicitação à IA.",
     "STMemoryBooks_SlothAutoLinkCharacterBooks": "Vincular automaticamente os livros do personagem",
-    "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Atribuir ou remover Nexus e Memory também atualiza os lorebooks adicionais do personagem.",
+    "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Atribuir ou remover Nexus, Memory ou NPC também atualiza os lorebooks adicionais do personagem.\nUm lorebook de NPC continua vinculado se outro chat ou Side Prompt o utiliza.",
     "STMemoryBooks_SlothAutoLinkReconnect": "Reconectar os lorebooks selecionados",
     "STMemoryBooks_SlothAutoLinkInvalid": "Escolha um lorebook disponível para este personagem.",
     "STMemoryBooks_SlothAutoLinkUnsupported": "Esta versão do SillyTavern não permite atualizar os lorebooks adicionais do personagem.",
@@ -2520,5 +2520,7 @@
   "STMemoryBooks_SlothAiTimeoutError": "A solicitação de IA excedeu {{seconds}} segundos. Tente novamente.",
   "STMemoryBooks_SlothMaintenanceAIHelp": "Usada na oficina de memórias para unir, dividir, encurtar e revisar memórias.\nSe não selecionada, usa a IA de coleta deste chat.",
   "STMemoryBooks_SlothRememberProfileHelp": "Ao ativar, escolha abaixo uma IA de coleta exclusiva para este chat.\nAo desativar, será usada a IA padrão das configurações de coleta.",
-  "STMemoryBooks_SlothHideRecentHelp": "Ao ocultar mensagens após a coleta, mantenha visível essa quantidade das últimas mensagens salvas.\n0 oculta todas as mensagens salvas; as mensagens não coletadas continuam visíveis."
+  "STMemoryBooks_SlothHideRecentHelp": "Ao ocultar mensagens após a coleta, mantenha visível essa quantidade das últimas mensagens salvas.\n0 oculta todas as mensagens salvas; as mensagens não coletadas continuam visíveis.",
+  "STMemoryBooks_SlothNpcUnbindHelp": "Remover o destino de NPC desta história? Com o vínculo automático ativado, o vínculo adicional só é removido se nenhum outro chat ou Side Prompt usar o livro. O lorebook e suas entradas são preservados.",
+  "STMemoryBooks_SlothNpcAdoptPartial": "O vínculo de NPC pode ter sido salvo parcialmente. Recarregue e verifique o lorebook e seu vínculo."
 }

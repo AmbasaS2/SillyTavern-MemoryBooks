@@ -2237,7 +2237,7 @@
     "STMemoryBooks_SlothRecoveryUnavailable": "No se pudo comprobar el archivo de recuperación. La recopilación automática está en pausa.",
     "STMemoryBooks_SlothPaidDraftFailed": "Se ha conservado la respuesta de la IA. Vuelve a pulsar Recopilar para revisarla o reprocesarla sin otra solicitud a la IA.",
     "STMemoryBooks_SlothAutoLinkCharacterBooks": "Vincular automáticamente los libros del personaje",
-    "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Al asignar o desasignar Nexus y Memory, también se actualizan los lorebooks adicionales del personaje.",
+    "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Al asignar o desasignar Nexus, Memory o NPC, también se actualizan los lorebooks adicionales del personaje.\nEl lorebook de NPC sigue vinculado si otro chat o Side Prompt lo utiliza.",
     "STMemoryBooks_SlothAutoLinkReconnect": "Volver a vincular los lorebooks seleccionados",
     "STMemoryBooks_SlothAutoLinkInvalid": "Elige un lorebook disponible para este personaje.",
     "STMemoryBooks_SlothAutoLinkUnsupported": "Esta versión de SillyTavern no permite actualizar los lorebooks adicionales del personaje.",
@@ -2521,5 +2521,7 @@
   "STMemoryBooks_SlothAiTimeoutError": "La solicitud de IA superó {{seconds}} segundos. Inténtalo de nuevo.",
   "STMemoryBooks_SlothMaintenanceAIHelp": "Se usa en el taller de recuerdos para fusionar, dividir, acortar y revisar recuerdos.\nSin selección, usa la IA de recopilación de este chat.",
   "STMemoryBooks_SlothRememberProfileHelp": "Al activar esta opción, elige abajo la IA de recopilación solo para este chat.\nAl desactivarla, se usa la IA predeterminada de los ajustes de recopilación.",
-  "STMemoryBooks_SlothHideRecentHelp": "Al ocultar mensajes después de recopilar, se mantienen visibles los últimos mensajes guardados en la cantidad indicada.\n0 oculta todos los mensajes guardados; los no recopilados siguen visibles."
+  "STMemoryBooks_SlothHideRecentHelp": "Al ocultar mensajes después de recopilar, se mantienen visibles los últimos mensajes guardados en la cantidad indicada.\n0 oculta todos los mensajes guardados; los no recopilados siguen visibles.",
+  "STMemoryBooks_SlothNpcUnbindHelp": "¿Quitar el destino de NPC de esta historia? Con la vinculación automática activada, solo se desvincula del personaje si ningún otro chat o Side Prompt lo utiliza. Se conservan el lorebook y sus entradas.",
+  "STMemoryBooks_SlothNpcAdoptPartial": "Es posible que la vinculación de NPC se haya guardado parcialmente. Recarga y revisa el lorebook y su vinculación."
 }

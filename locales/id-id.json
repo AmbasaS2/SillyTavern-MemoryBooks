@@ -2237,7 +2237,7 @@
     "STMemoryBooks_SlothRecoveryUnavailable": "File pemulihan tidak dapat diperiksa. Pengumpulan otomatis dijeda.",
     "STMemoryBooks_SlothPaidDraftFailed": "Respons AI yang diterima telah dipertahankan. Tekan Kumpulkan lagi untuk memeriksa atau memproses ulang tanpa permintaan AI lain.",
     "STMemoryBooks_SlothAutoLinkCharacterBooks": "Tautkan buku karakter otomatis",
-    "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Menetapkan atau menghapus Nexus dan Memory juga memperbarui lorebook tambahan karakter.",
+    "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Menetapkan atau melepas Nexus, Memory, atau NPC juga memperbarui lorebook tambahan karakter.\nLorebook NPC tetap tertaut jika digunakan oleh obrolan atau Side Prompt lain.",
     "STMemoryBooks_SlothAutoLinkReconnect": "Hubungkan kembali lorebook terpilih",
     "STMemoryBooks_SlothAutoLinkInvalid": "Pilih lorebook yang tersedia untuk karakter ini.",
     "STMemoryBooks_SlothAutoLinkUnsupported": "Versi SillyTavern ini tidak mendukung pembaruan lorebook tambahan karakter.",
@@ -2521,5 +2521,7 @@
   "STMemoryBooks_SlothAiTimeoutError": "Permintaan AI melebihi {{seconds}} detik. Silakan coba lagi.",
   "STMemoryBooks_SlothMaintenanceAIHelp": "Digunakan dalam bengkel memori untuk menggabungkan, memisahkan, mempersingkat, dan merevisi memori.\nJika tidak dipilih, gunakan AI pengumpulan obrolan ini.",
   "STMemoryBooks_SlothRememberProfileHelp": "Jika diaktifkan, pilih AI pengumpulan di bawah khusus untuk obrolan ini.\nJika dinonaktifkan, AI bawaan dari pengaturan pengumpulan digunakan.",
-  "STMemoryBooks_SlothHideRecentHelp": "Saat menyembunyikan pesan setelah pengumpulan, sejumlah pesan tersimpan terakhir ini tetap terlihat.\nAngka 0 menyembunyikan semua pesan tersimpan; pesan yang belum dikumpulkan tetap terlihat."
+  "STMemoryBooks_SlothHideRecentHelp": "Saat menyembunyikan pesan setelah pengumpulan, sejumlah pesan tersimpan terakhir ini tetap terlihat.\nAngka 0 menyembunyikan semua pesan tersimpan; pesan yang belum dikumpulkan tetap terlihat.",
+  "STMemoryBooks_SlothNpcUnbindHelp": "Lepas tujuan NPC untuk cerita ini? Jika penautan otomatis aktif, tautan tambahan hanya dilepas jika tidak digunakan oleh obrolan atau Side Prompt lain. Lorebook dan entri tetap disimpan.",
+  "STMemoryBooks_SlothNpcAdoptPartial": "Pengaitan NPC mungkin tersimpan sebagian. Muat ulang dan periksa lorebook serta pengaitannya."
 }

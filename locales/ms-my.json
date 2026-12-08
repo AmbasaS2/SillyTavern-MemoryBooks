@@ -2237,7 +2237,7 @@
     "STMemoryBooks_SlothRecoveryUnavailable": "Fail pemulihan tidak dapat disemak. Pengumpulan automatik dijeda.",
     "STMemoryBooks_SlothPaidDraftFailed": "Respons AI yang diterima telah dikekalkan. Tekan Kumpulkan lagi untuk menyemak atau memproses semula tanpa permintaan AI lain.",
     "STMemoryBooks_SlothAutoLinkCharacterBooks": "Paut buku watak secara automatik",
-    "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Menetapkan atau membuang Nexus dan Memory turut mengemas kini lorebook tambahan watak.",
+    "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Menetapkan atau membuang Nexus, Memory atau NPC turut mengemas kini lorebook tambahan watak.\nLorebook NPC kekal dipautkan jika digunakan oleh sembang atau Side Prompt lain.",
     "STMemoryBooks_SlothAutoLinkReconnect": "Sambung semula lorebook terpilih",
     "STMemoryBooks_SlothAutoLinkInvalid": "Pilih lorebook yang tersedia untuk watak ini.",
     "STMemoryBooks_SlothAutoLinkUnsupported": "Versi SillyTavern ini tidak menyokong pengemaskinian lorebook tambahan watak.",
@@ -2521,5 +2521,7 @@
   "STMemoryBooks_SlothAiTimeoutError": "Permintaan AI melebihi {{seconds}} saat. Sila cuba lagi.",
   "STMemoryBooks_SlothMaintenanceAIHelp": "Digunakan dalam bengkel memori untuk menggabungkan, membahagi, memendekkan dan menyemak memori.\nJika tidak dipilih, gunakan AI pengumpulan sembang ini.",
   "STMemoryBooks_SlothRememberProfileHelp": "Apabila diaktifkan, pilih AI pengumpulan di bawah untuk sembang ini sahaja.\nApabila dinyahaktifkan, AI lalai dalam tetapan pengumpulan digunakan.",
-  "STMemoryBooks_SlothHideRecentHelp": "Apabila menyembunyikan mesej selepas pengumpulan, bilangan mesej tersimpan terkini ini kekal kelihatan.\n0 menyembunyikan semua mesej tersimpan; mesej yang belum dikumpulkan kekal kelihatan."
+  "STMemoryBooks_SlothHideRecentHelp": "Apabila menyembunyikan mesej selepas pengumpulan, bilangan mesej tersimpan terkini ini kekal kelihatan.\n0 menyembunyikan semua mesej tersimpan; mesej yang belum dikumpulkan kekal kelihatan.",
+  "STMemoryBooks_SlothNpcUnbindHelp": "Buang destinasi NPC bagi cerita ini? Jika pautan automatik diaktifkan, pautan tambahan hanya dibuang apabila tiada sembang atau Side Prompt lain menggunakannya. Lorebook dan entri dikekalkan.",
+  "STMemoryBooks_SlothNpcAdoptPartial": "Pautan NPC mungkin hanya disimpan sebahagiannya. Muat semula dan semak lorebook serta pautannya."
 }

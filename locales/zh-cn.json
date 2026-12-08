@@ -2237,7 +2237,7 @@
     "STMemoryBooks_SlothRecoveryUnavailable": "无法检查恢复文件。自动收集已暂停。",
     "STMemoryBooks_SlothPaidDraftFailed": "已保留收到的 AI 回复。再次点击收集即可检查或重新处理，无需再次请求 AI。",
     "STMemoryBooks_SlothAutoLinkCharacterBooks": "自动关联角色世界书",
-    "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "指定或取消 Nexus 和 Memory 时，也会更新角色的附加世界书。",
+    "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "指定或取消 Nexus、Memory 或 NPC 时，也会更新角色的附加世界书。\n其他聊天或侧提示词仍在使用的 NPC 世界书会保留关联。",
     "STMemoryBooks_SlothAutoLinkReconnect": "重新关联所选世界书",
     "STMemoryBooks_SlothAutoLinkInvalid": "请选择此角色可用的世界书。",
     "STMemoryBooks_SlothAutoLinkUnsupported": "当前 SillyTavern 版本不支持更新角色附加世界书。",
@@ -2521,5 +2521,7 @@
   "STMemoryBooks_SlothAiTimeoutError": "AI 请求超过 {{seconds}} 秒，请重试。",
   "STMemoryBooks_SlothMaintenanceAIHelp": "用于记忆工坊的合并、拆分、缩短和修改记忆等操作。\n未指定时使用此聊天的收集 AI。",
   "STMemoryBooks_SlothRememberProfileHelp": "启用后，可在下方选择仅用于此聊天的收集 AI。\n关闭后，使用收集设置中的默认 AI。",
-  "STMemoryBooks_SlothHideRecentHelp": "收集后隐藏消息时，保留指定数量的最后保存的消息可见。\n设为 0 会隐藏全部已保存消息；尚未收集的消息仍然可见。"
+  "STMemoryBooks_SlothHideRecentHelp": "收集后隐藏消息时，保留指定数量的最后保存的消息可见。\n设为 0 会隐藏全部已保存消息；尚未收集的消息仍然可见。",
+  "STMemoryBooks_SlothNpcUnbindHelp": "取消此故事的 NPC 世界书指定吗？启用自动关联时，仅在其他聊天或侧提示词均未使用该书的情况下解除附加世界书关联。世界书及其条目会保留。",
+  "STMemoryBooks_SlothNpcAdoptPartial": "NPC 世界书关联可能仅部分保存。请刷新后检查世界书及关联设置。"
 }

@@ -1,0 +1,36 @@
+name: Temporary verified NPC link bundle
+on:
+  push:
+    branches: [fix/sloth-npc-aux-links-20261208]
+permissions:
+  contents: write
+jobs:
+  verified-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: node --check index.build.js
+      - run: node --test
+      - name: Commit verified deployment files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/fix/sloth-npc-aux-links-20261208"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object index.build.js)" = "5d2f8391b4d24823baa8db0e6730367d044d90a5"
+          test "$(git hash-object index.build.js.map)" = "a1f5eb90d86409f5874b532ac448e0ea3f3b07cd"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f index.build.js index.build.js.map style.build.css
+          if ! git diff --cached --quiet; then
+            git commit -m "Commit CI-verified .85 deployment bundle"
+            git push origin HEAD:refs/heads/fix/sloth-npc-aux-links-20261208
+          fi

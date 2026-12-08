@@ -2237,7 +2237,7 @@
     "STMemoryBooks_SlothRecoveryUnavailable": "Die Wiederherstellungsdatei konnte nicht geprüft werden. Die automatische Sammlung ist pausiert.",
     "STMemoryBooks_SlothPaidDraftFailed": "Die KI-Antwort wurde aufbewahrt. Klicke erneut auf Sammeln, um sie ohne weitere KI-Anfrage zu prüfen oder erneut zu verarbeiten.",
     "STMemoryBooks_SlothAutoLinkCharacterBooks": "Charakter-Lorebücher automatisch verknüpfen",
-    "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Das Zuweisen oder Entfernen von Nexus und Memory aktualisiert auch die zusätzlichen Lorebooks des Charakters.",
+    "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "Das Zuweisen oder Entfernen von Nexus, Memory oder NPC aktualisiert auch die zusätzlichen Lorebooks des Charakters.\nEin NPC-Lorebook bleibt verknüpft, wenn ein anderer Chat oder Side Prompt es verwendet.",
     "STMemoryBooks_SlothAutoLinkReconnect": "Ausgewählte Lorebooks erneut verknüpfen",
     "STMemoryBooks_SlothAutoLinkInvalid": "Wähle ein für diesen Charakter verfügbares Lorebook.",
     "STMemoryBooks_SlothAutoLinkUnsupported": "Diese SillyTavern-Version unterstützt keine Aktualisierung zusätzlicher Charakter-Lorebooks.",
@@ -2521,5 +2521,7 @@
   "STMemoryBooks_SlothAiTimeoutError": "KI-Anfrage dauerte länger als {{seconds}} Sekunden. Bitte erneut versuchen.",
   "STMemoryBooks_SlothMaintenanceAIHelp": "Gilt für die Gedächtniswerkstatt, einschließlich Zusammenführen, Teilen, Kürzen und Überarbeiten.\nOhne Auswahl wird die Sammel-KI dieses Chats verwendet.",
   "STMemoryBooks_SlothRememberProfileHelp": "Ist dies aktiviert, wähle unten die Sammel-KI nur für diesen Chat.\nIst es deaktiviert, wird die Standard-KI aus den Sammeleinstellungen verwendet.",
-  "STMemoryBooks_SlothHideRecentHelp": "Beim Ausblenden nach der Sammlung bleiben so viele der zuletzt gespeicherten Nachrichten sichtbar.\n0 blendet alle gespeicherten Nachrichten aus; nicht gesammelte Nachrichten bleiben sichtbar."
+  "STMemoryBooks_SlothHideRecentHelp": "Beim Ausblenden nach der Sammlung bleiben so viele der zuletzt gespeicherten Nachrichten sichtbar.\n0 blendet alle gespeicherten Nachrichten aus; nicht gesammelte Nachrichten bleiben sichtbar.",
+  "STMemoryBooks_SlothNpcUnbindHelp": "NPC-Ziel für diese Geschichte entfernen? Bei aktivierter automatischer Verknüpfung wird die zusätzliche Verknüpfung nur entfernt, wenn kein anderer Chat oder Side Prompt das Buch verwendet. Das Lorebook und seine Einträge bleiben erhalten.",
+  "STMemoryBooks_SlothNpcAdoptPartial": "Die NPC-Verknüpfung wurde möglicherweise nur teilweise gespeichert. Lade neu und prüfe das Lorebook und seine Verknüpfung."
 }
