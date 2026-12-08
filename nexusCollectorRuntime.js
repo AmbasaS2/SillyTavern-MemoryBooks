@@ -6,7 +6,8 @@
 import { getSlothBranchParent,usesSlothBranchBooks,slothBranchForbiddenBooks,slothBranchSideDestinationAllowed,slothBranchSideStorageKey,assertSlothBranchTip,stageSlothBranchBook,stageSlothBranchMarkers,sameSlothBranchSideOwner,isReservedSlothBranchBook } from './slothBranchPolicy.js';
 import { SLOTH_NPC_RECORDS_ID,listSlothNpcRecords,hasSlothNpcChatBinding,slothNpcBinding,canBindSlothNpcBook,listSlothNpcAdoptionEntries,stageSlothNpcAdoption,listSlothNpcWorkshopSources,stageSlothNpcWorkshopCopies,applySlothNpcWorkshopRecall,suggestSlothNpcWorkshopAdoptions } from './slothNpcRecords.js';
 import { getNexusChatRoleOverride,setNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
-import { rememberNexusChatWorlds } from './nexusWorldInfoScope.js';
+import { slothManagedDeletionNames,planSlothBookDeletion,planSlothChatDeletionReset,deletedRoleOverride } from './slothDeletedBooks.js';
+import { rememberNexusChatWorlds,isAssignedToAnotherNexusCharacter } from './nexusWorldInfoScope.js';
 import { getMemoryBooksMode } from './memoryBooksMode.js';
 import { resolveSlothReviewProfile, resolveSlothTranslationProfile, getSlothProfileChoice, resolveSlothProfileChoice } from './slothProfileSelection.js';
 import { readSlothBookCoverage, mergeSlothCoverageRanges } from './slothMemoryBoundary.js';
@@ -49,7 +50,7 @@ import { inspectNexusSceneSplit, inspectNexusSceneSplitAvailability, validateNex
     stageNexusSceneSplit } from './nexusSceneSplit.js';
 import { markStmbPopup } from './utils.js';
 import { getLinkedCharacterWorlds, getCharacterNexusRoles, setCharacterNexusRole } from './nexusCharacterRoles.js';
-import { autoLinkCharacterBooks, getCharacterAuxBooks, isSlothRoleSyncPending, planSlothNpcAuxBooks } from './nexusAuxLinks.js';
+import { autoLinkCharacterBooks, getCharacterAuxBooks, isSlothRoleSyncPending, planSlothNpcAuxBooks, withSlothRoleSync } from './nexusAuxLinks.js';
 import { canInitializeNexusBooks, getNexusCompanionPlan, initialNexusBookNames,
     commitInitialNexusBooks } from './nexusInitialSetup.js';
 import { compileScene, createSceneRequest } from './chatcompile.js';
@@ -129,6 +130,7 @@ export function getSlothAutomaticProgress(ref, books, mode) {
 }
 
 function assertReviewedCache(name, ...allowed) {
+    if(confirmedSlothDeletions.has(name))throw slothWriteConflict();
     // Core World Info updates the cache before its debounced HTTP write.
     // A different cached value can be a live editor's still-pending change.
     const cached = worldInfoCache.get(name);
@@ -151,7 +153,14 @@ function setupContext(ref,settings) {
 export function getSlothCompanion(ref, settings) {
     if (isSlothRoleSyncPending() || !autoLinkCharacterBooks(settings) || menu_type === 'create') return null;
     const plan = getNexusCompanionPlan(setupContext(ref, settings));
-    return plan && getNexusRoleResolutionForChatRef(plan.existingRole, ref, settings).state === 'ready' ? plan : null;
+    if(!plan)return null;
+    const state=getNexusRoleResolutionForChatRef(plan.existingRole,ref,settings).state;
+    if(state==='ready')return plan;
+    const key=getStmbChatKey(ref);
+    return state==='branch-pending'&&deletedRoleOverride(settings,ref,key)&&
+        !slothBranchForbiddenBooks(settings,ref,key).has(plan.existing)&&
+        !isAssignedToAnotherNexusCharacter(settings,ref.avatarUrl,plan.existing)&&
+        !isReservedSlothBranchBook(settings,key,plan.existing,true)?plan:null;
 }
 
 async function proposeNexusBookNames(character, avatar, missingRole = null) {
@@ -207,15 +216,26 @@ async function verifyInitialSlothBindings(ref,settings,companion=null){
             }
 }
 async function linkInitialSlothBooks(ref,roleNames,settings){
+            const key=getStmbChatKey(ref), override=deletedRoleOverride(settings,ref,key);
             await charUpdateAddAuxWorld(ref.avatarUrl,Object.values(roleNames));
-            settings.nexusCharacterRoles ||= {};
-            setCharacterNexusRole(settings.nexusCharacterRoles,ref.avatarUrl,'nexus',roleNames.nexus);
-            setCharacterNexusRole(settings.nexusCharacterRoles,ref.avatarUrl,'memory',roleNames.memory);
+            if(override){
+                setNexusChatRoleOverride(settings.nexusChatRoleOverrides,ref,key,roleNames);
+                if(override.branchSource)settings.nexusChatRoleOverrides[key].branchSource=override.branchSource;
+                settings.nexusChatScopedWorlds||={};
+                rememberNexusChatWorlds(settings.nexusChatScopedWorlds,ref.avatarUrl,roleNames);
+            }else{
+                settings.nexusCharacterRoles ||= {};
+                setCharacterNexusRole(settings.nexusCharacterRoles,ref.avatarUrl,'nexus',roleNames.nexus);
+                setCharacterNexusRole(settings.nexusCharacterRoles,ref.avatarUrl,'memory',roleNames.memory);
+            }
             await saveSettings();
             const stored=await readNexusSetupSettings();
-            const assigned=getCharacterNexusRoles(stored.extensions?.nexusCharacterRoles,ref.avatarUrl);
+            const assigned=override?getNexusChatRoleOverride(stored.extensions?.nexusChatRoleOverrides,ref,key):
+                getCharacterNexusRoles(stored.extensions?.nexusCharacterRoles,ref.avatarUrl);
             const linked=getCharacterAuxBooks(stored.world,ref.avatarUrl.replace(/\.[^/.]+$/, ''));
-            if(!['nexus','memory'].every(role=>assigned[role]===roleNames[role] && linked.includes(roleNames[role]))) {
+            const scoped=stored.extensions?.nexusChatScopedWorlds?.[ref.avatarUrl];
+            if(!['nexus','memory'].every(role=>assigned?.[role]===roleNames[role] && linked.includes(roleNames[role]) &&
+                (!override||scoped?.includes(roleNames[role])))) {
                 throw new Error(t('The new lorebooks were saved, but their character links could not be verified.','STMemoryBooks_Runtime_TheNewLorebooksWereSavedButTheirCharacterLinksCouldNotBeVerified'));
             }
 }
@@ -297,7 +317,7 @@ function assertOrigin(ref, roles, sourceIds, sourceFingerprint, fingerprintOptio
     const settings=extension_settings.STMemoryBooks;
     for(const role of ['nexus','memory']) {
         const resolved=getNexusRoleResolutionForChatRef(role,ref,settings);
-        if(resolved.state!=='ready' || resolved.name!==roles[role]) {
+        if(resolved.state!=='ready' || resolved.name!==roles[role] || confirmedSlothDeletions.has(roles[role])) {
             throw new Error(t('Character {{role}} lorebook was renamed, unlinked or changed. No save performed.','STMemoryBooks_Runtime_RoleBookChanged').replace('{{role}}',String(role)));
         }
     }
@@ -713,6 +733,160 @@ export async function finishPendingSlothLorebookRenames() {
     let changed=false;
     for(const [name] of pending()) changed=await finishVerifiedSlothLorebookRename(name,names,true)||changed;
     return {changed,pending:pending().length>0};
+}
+
+// The native editor emits a selection change after both delete and rename.
+// Capture an explicit delete with the existing click handler; import/overwrite
+// also temporarily removes a file, so a generic selection change is not proof.
+const nativeSlothDeleteIntents=new Map();
+const confirmedSlothDeletions=new Set();
+const pendingSlothDeletionVerification=new Set();
+let slothDeletionTask=null;
+export function clearSlothLorebookDeletionIntents(){nativeSlothDeleteIntents.clear();}
+export function beginSlothLorebookDeletion(name,names) {
+    if(name&&Array.isArray(names)&&names.includes(name)&&slothManagedDeletionNames(extension_settings.STMemoryBooks).includes(name)){
+        for(const [newName,candidate] of possibleLorebookRenames)
+            if(candidate.oldBook===name&&!candidate.explicit)possibleLorebookRenames.delete(newName);
+        nativeSlothDeleteIntents.set(name,Date.now()+300000);
+    }
+}
+function deletionRenameProtected(settings,name){
+    return pendingSideRenames(settings).some(change=>change.type==='lorebook'&&change.oldBook===name)||
+        [...possibleLorebookRenames.values()].some(candidate=>candidate.oldBook===name&&Date.now()<=candidate.expires);
+}
+function pendingDeletedSlothBooks(settings,nativeOnly){
+    const names=worldInfoHost.world_names;
+    if(!Array.isArray(names))return [];
+    for(const [name,expires] of nativeSlothDeleteIntents)if(Date.now()>expires)nativeSlothDeleteIntents.delete(name);
+    return slothManagedDeletionNames(settings).filter(name=>!names.includes(name)&&
+        (!nativeOnly||nativeSlothDeleteIntents.has(name))&&!deletionRenameProtected(settings,name));
+}
+function activeSlothDeletionReset(settings){
+    if(!settings?.slothDeletionLedger?.serial)return null;
+    const ref=getCurrentStmbChatRef(),key=getStmbChatKey(ref);
+    if(ref?.type!=='character'||!ref.avatarUrl||!ref.fileName||getMemoryBooksMode(settings,ref,key)!=='sloth')return null;
+    const options={independent:usesSlothBranchBooks(settings,ref,key),npcChatScope:hasSlothNpcChatBinding(settings,ref,key)};
+    const markers=getSceneMarkers(),plan=planSlothChatDeletionReset(settings,ref,key,markers,options);
+    return plan||pendingSlothDeletionVerification.has(key)?{ref,key,markers,plan,options}:null;
+}
+async function applySlothDeletionReset(settings){
+    const reset=activeSlothDeletionReset(settings);
+    if(!reset)return false;
+    const {ref,key,markers,plan,options}=reset;
+    // The host persists the whole loaded chat. Reuse its guarded write lane
+    // and reject a changed chat instead of replacing its messages or Hide flags.
+    await waitForProgressChatSave(ref);
+    pendingSlothDeletionVerification.add(key);
+    const saved=plan?await patchVerifiedSlothMetadata(ref,live=>{
+        if(getStmbChatKey()!==key)throw slothWriteConflict();
+        const next=planSlothChatDeletionReset(settings,ref,key,live,options);
+        return next?.markers??live;
+    },{checkInheritedUndo:false}):getSceneMarkers();
+    if(getStmbChatKey()!==key)throw slothWriteConflict();
+    const stored=await readCurrentSlothChatForWrite(ref,{checkInheritedUndo:false});
+    if(canonicalSlothWriteSnapshot(normalizeSlothWriteMarkers(saved))!==
+        canonicalSlothWriteSnapshot(normalizeSlothWriteMarkers(stored[0].chat_metadata.STMemoryBooks)))throw slothWriteConflict();
+    pendingSlothDeletionVerification.delete(key);
+    if((!plan||plan.storyAffected)&&getSlothRecentCollectionResult(key))recentSlothCollectionResult=null;
+    // Retire only a journal actually belonging to the deleted collection;
+    // unrelated Workshop history and surviving books remain untouched.
+    const undoId=markers.slothCollection?.undoTransactionId||markers.slothUndoPending?.id;
+    if(plan?.retireUndo&&undoId){
+        try{
+            const history=await readUndoHistory(ref);
+            if(history.journal?.id===undoId)await writeUndoHistory(history,null);
+        }catch(error){console.warn('Sloth: obsolete undo file could not be retired.',error);}
+    }
+    invalidateSlothAutomaticProgress();
+    return true;
+}
+async function runSlothDeletionReconcile(nativeOnly){
+    const settings=extension_settings.STMemoryBooks;
+    if(!settings||menu_type==='create')return false;
+    const candidates=pendingDeletedSlothBooks(settings,nativeOnly);
+    if(candidates.length){
+        // The successful server inventory, not a missing cache entry or
+        // failed individual GET, establishes actual absence.
+        const available=new Set((await listSlothSideBooks()).map(row=>row.file_id));
+        const liveNames=worldInfoHost.world_names;
+        if(Array.isArray(liveNames))for(const name of candidates){
+            if(!available.has(name)&&!liveNames.includes(name)&&!deletionRenameProtected(settings,name)){
+                confirmedSlothDeletions.add(name);
+                nativeSlothDeleteIntents.delete(name);
+            }
+        }
+    }
+    if(collectorBusy||isSlothRoleSyncPending())return false;
+    const missing=[...confirmedSlothDeletions].filter(name=>!deletionRenameProtected(settings,name));
+    if(!missing.length&&!activeSlothDeletionReset(settings))return false;
+    return withSlothRoleSync(async()=>{
+        if(collectorBusy||extension_settings.STMemoryBooks!==settings)return false;
+        const plan=planSlothBookDeletion(settings,missing);
+        let changed=false;
+        if(plan){
+            // Replace only Sloth binding maps; do not replace the live settings
+            // object or edit any lorebook (including remaining side books).
+            const {moduleSettings,...patch}=plan.patch;
+            const fields=['slothSideBooks','slothSideChatBooks','slothSideEntries'];
+            const before=Object.fromEntries(Object.keys(patch).map(field=>[field,settings[field]]));
+            const beforeSide=Object.fromEntries(fields.map(field=>[field,settings.moduleSettings[field]]));
+            Object.assign(settings,patch);
+            for(const field of fields)settings.moduleSettings[field]=moduleSettings[field];
+            try{
+                // Native delete already unlinks extras. Also remove orphaned
+                // managed names left by external file deletion, never live names.
+                const hostNames=worldInfoHost.world_names;
+                const absent=new Set(plan.absent.filter(name=>Array.isArray(hostNames)&&!hostNames.includes(name)));
+                if(typeof worldInfoHost.charSetAuxWorlds==='function')
+                    for(const row of [...(worldInfoHost.world_info?.charLore||[])]){
+                        if(!row?.name||!Array.isArray(row.extraBooks)||!row.extraBooks.some(name=>absent.has(name)))continue;
+                        worldInfoHost.charSetAuxWorlds(row.name,row.extraBooks.filter(name=>!absent.has(name)));
+                    }
+                await saveSettings();
+                const {extensions}=await readNexusSetupSettings();
+                for(const field of Object.keys(patch))
+                    if(canonicalSlothWriteSnapshot(extensions?.[field])!==canonicalSlothWriteSnapshot(patch[field]))
+                        throw slothWriteConflict();
+                for(const field of fields)
+                    if(canonicalSlothWriteSnapshot(extensions?.moduleSettings?.[field])!==canonicalSlothWriteSnapshot(moduleSettings[field]))
+                        throw slothWriteConflict();
+            }catch(error){
+                for(const field of Object.keys(patch))if(settings[field]===patch[field]){
+                    if(before[field]===undefined)delete settings[field];else settings[field]=before[field];
+                }
+                for(const field of fields)if(settings.moduleSettings[field]===moduleSettings[field]){
+                    if(beforeSide[field]===undefined)delete settings.moduleSettings[field];else settings.moduleSettings[field]=beforeSide[field];
+                }
+                throw error;
+            }
+            for(const name of plan.absent)confirmedSlothDeletions.delete(name);
+            changed=true;
+            invalidateSlothAutomaticProgress();
+        }
+        const managed=new Set(slothManagedDeletionNames(settings));
+        for(const name of missing)if(!managed.has(name))confirmedSlothDeletions.delete(name);
+        // A deferred chat metadata reset remains detectable via its epoch,
+        // including after a restart or a same-name book recreation.
+        return await applySlothDeletionReset(settings)||changed;
+    });
+}
+export function hasSlothDeletionWork({nativeOnly=false}={}){
+    const settings=extension_settings.STMemoryBooks;
+    if(!settings||menu_type==='create')return false;
+    return !!slothDeletionTask||confirmedSlothDeletions.size>0||
+        pendingDeletedSlothBooks(settings,nativeOnly).length>0||!!activeSlothDeletionReset(settings);
+}
+export async function reconcileSlothDeletedBooks({nativeOnly=false}={}){
+    // Coalesce overlapping native/editor/chat-entry calls. A new chat must
+    // still be checked after the previous origin finishes.
+    while(slothDeletionTask){
+        await slothDeletionTask;
+        if(nativeOnly&&!nativeSlothDeleteIntents.size&&!confirmedSlothDeletions.size)return false;
+    }
+    const task=runSlothDeletionReconcile(nativeOnly);
+    slothDeletionTask=task;
+    try{return await task;}
+    finally{if(slothDeletionTask===task)slothDeletionTask=null;}
 }
 
 async function resolveSlothSideBook(ref, books, {book: selected, create}, signal) {
@@ -1837,6 +2011,12 @@ async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, f
             throw new Error(t('The saved collection receipt changed during review.','STMemoryBooks_Runtime_TheSavedCollectionReceiptChangedDuringReview'));
         }
         const next={...markers,slothCollection:receipt};
+        // A newly created pair may reuse a name deleted from another chat or
+        // character. Its new receipt must not be mistaken for the old one.
+        if(freshPair){
+            const deletionEpoch=extension_settings.STMemoryBooks?.slothDeletionLedger?.serial;
+            if(Number.isSafeInteger(deletionEpoch)&&deletionEpoch>0)next.slothDeletionEpoch=deletionEpoch;
+        }
         if(freshPair&&next.slothLegacyCoverage){
             const legacy={...next.slothLegacyCoverage};delete legacy[legacyPairKey(roleNames)];
             next.slothLegacyCoverage=legacy;
@@ -1860,7 +2040,7 @@ function assertSlothBookRoles(ref, roles, allowUndo=false) {
     }
     for (const role of ['nexus','memory']) {
         const now=getNexusRoleResolutionForChatRef(role,ref,extension_settings.STMemoryBooks);
-        if (now.state!=='ready'||now.name!==roles[role]) {
+        if (now.state!=='ready'||now.name!==roles[role]||confirmedSlothDeletions.has(roles[role])) {
             throw new Error(t('Nexus / Memory role assignment changed. No changes saved.','STMemoryBooks_Runtime_NexusMemoryRoleAssignmentChangedNoChangesSaved'));
         }
     }

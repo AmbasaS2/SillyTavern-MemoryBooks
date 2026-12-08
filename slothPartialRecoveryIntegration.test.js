@@ -113,7 +113,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
             section(runtime,'export async function runSlothUndoLatest(','// Use the same reviewed Side Prompt transaction').replace('export async','async')]:[]),
         '({run:runNexusCollector,undo:typeof runSlothUndoLatest==="function"?runSlothUndoLatest:null,getRecent:()=>recentSlothCollectionResult})',
     ].join('\n'),{
-        ...recovery,createSlothRecoveryStore,selectSlothRecoveryRecord,sha256,structuredClone:clone,chat,stableHashString,stringify:JSON.stringify,collectorBusy:false,isSlothRoleSyncPending,
+        ...recovery,createSlothRecoveryStore,selectSlothRecoveryRecord,sha256,structuredClone:clone,chat,stableHashString,stringify:JSON.stringify,collectorBusy:false,isSlothRoleSyncPending,confirmedSlothDeletions:new Set(),
         getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers,verifiedSlothDeletionRebase,
         getActiveSlothSummaryPreset:()=>({text:'Summary'}), recentSlothCollectionResult:null,
         createSlothCollectionRun,addSlothRequestMetric,recordSlothCollectionRun:run=>stats.push(clone(run)),

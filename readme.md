@@ -86,6 +86,7 @@ Yesterday's argument remains an event in Memory.
 
 - Name the books however you like!<br />If you have no books yet, they can be created on the first successful collection as Nexus - Character and Memory - Character, with a shared numeric suffix only if a name is taken.
 - If you have only one book, create the missing one.
+- Deleting both assigned books returns Sloth to first-collection setup. Deleting one keeps the surviving book. Unlinking or renaming is not deletion, and previously hidden messages stay hidden.
 - For different AUs, go to Advanced settings → Chat-specific books / branches → assign separate lorebooks for this chat.<br />SillyTavern branches share the character's existing books by default.<br />For separate memories, choose Copy parent lorebooks or Start with empty lorebooks in the branch lorebook settings.<br />Copying the parent books is available only at the identical saved parent tip.<br />Check ⓘ for detailed conditions.
 
 <details>
@@ -724,6 +725,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 - 책 이름은 자유!<br />책이 없다면 첫 수집 저장 때 Nexus - 캐릭터 이름, Memory - 캐릭터 이름으로 만들며, 이름이 겹칠 때만 (2)처럼 같은 번호를 붙입니다.
 - 한 권만 있다면 부족한 다른 한 권을 생성하세요.
+- 지정한 Nexus와 Memory를 모두 삭제하면 첫 수집 전 상태로 돌아갑니다. 한 권만 삭제하면 나머지 한 권은 유지합니다. 연동 해제나 이름 변경은 삭제로 처리하지 않으며 기존 숨김 메시지는 그대로 유지합니다.
 - 여러 AU라면 고급 설정 → 채팅별 로어북 / 분기 → 이 채팅에만 로어북 따로 지정<br />실리태번 분기 채팅도 기본적으로 캐릭터의 기존 로어북을 공유합니다.<br />기억을 따로 관리하고 싶다면 분기 채팅 로어북 설정에서 원본 로어북 복사 또는 빈 로어북으로 시작을 선택하세요.<br />원본 로어북 복사는 원본의 마지막 저장 시점과 일치하는 경우에만 가능해요.<br />자세한 조건은 ⓘ에서 확인하세요.
 
 <details>

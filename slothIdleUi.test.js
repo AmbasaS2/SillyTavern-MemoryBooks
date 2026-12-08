@@ -118,7 +118,7 @@ test('Sloth auto collection is scheduled only by a completed normal reply, not g
    cut('  function scheduleSlothCollectionForReply(', '  eventSource.makeFirst(event_types.WORLDINFO_ENTRIES_LOADED')+
    '\nthis.receive=scheduleSlothCollectionForReply;';
  const callbacks={};const chat=[{is_user:true,mes:'question'}];
- const env={cancelScheduledSlothAuto:()=>false,activeSlothAutomaticOperation:null,slothMiniMenu:null,AbortController,eventSource:{on(event,fn){callbacks[event]=fn;}},event_types:{GENERATION_STARTED:'start',GENERATION_ENDED:'end',GENERATION_STOPPED:'stop',CHAT_CHANGED:'chat'},isDryRun:false,
+ const env={hasSlothDeletionWork:()=>false,cancelScheduledSlothAuto:()=>false,activeSlothAutomaticOperation:null,slothMiniMenu:null,AbortController,eventSource:{on(event,fn){callbacks[event]=fn;}},event_types:{GENERATION_STARTED:'start',GENERATION_ENDED:'end',GENERATION_STOPPED:'stop',CHAT_CHANGED:'chat'},isDryRun:false,
    getStmbChatKey:()=>key,chat,extension_settings:{STMemoryBooks:{}},getMemoryBooksMode:()=> 'sloth',getCurrentStmbChatRef:()=>({}),
    getSlothAutomaticSettings:()=>({enabled}),getSlothProfileConfiguration:()=>({}),streamingProcessor:null,
    setTimeout:fn=>{const id=++next;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),
