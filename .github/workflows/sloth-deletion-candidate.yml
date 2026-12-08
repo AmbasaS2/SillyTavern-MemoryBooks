@@ -1,0 +1,28 @@
+name: Rebuild verified Sloth deletion candidate
+on:
+  push:
+    branches: [fix/sloth-lorebook-deletion-20261208]
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: node --check index.build.js
+      - run: node --test
+      - name: Commit verified generated files on candidate branch only
+        run: |
+          test "$GITHUB_REF_NAME" = "fix/sloth-lorebook-deletion-20261208"
+          git diff --check
+          git add index.build.js index.build.js.map style.build.css
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Regenerate complete verified deployment source map" || test -z "$(git diff --cached --name-only)"
+          git push origin HEAD:refs/heads/fix/sloth-lorebook-deletion-20261208
