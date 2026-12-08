@@ -88,3 +88,40 @@ test('scene read scope ignores injection but excludes archives and non-scene rol
     }
     assert.equal(isSlothRecallScene({...entry,position:7}),false);
 });
+
+test('normal collection gives Core and Continuity independent soft role-wide targets and conservative lifecycle rules',()=>{
+    const ai=readFileSync(new URL('./nexusCollectionAI.js',import.meta.url),'utf8');
+    const start=ai.indexOf('function wholeSlothNexusGuidance('),end=ai.indexOf('/** One generation per source chunk;',start);
+    const guidance=vm.runInNewContext(ai.slice(start,end)+'\nwholeSlothNexusGuidance',{describeNexusCollectionEntry});
+    const nexus={entries:{
+        0:{uid:0,comment:'Core Memory',content:'A keeps a promise. A keeps a promise. B knows a secret.',constant:true,key:['core']},
+        1:{uid:1,comment:'Current Continuity',content:'## Present Handoff\nAt the gate.\n## Active Conditions\nA has a broken wrist.',constant:true,key:['current']},
+        2:{uid:2,comment:'Anchor - Gate',content:'Distinct gate memory.',vectorized:true,key:['gate']},
+    }};
+    const prompt=guidance({nexus,settings:{}});
+    assert.match(prompt,/400–600 English words total across the Core role/);
+    assert.match(prompt,/200–350 English words total across the Continuity role/);
+    assert.match(prompt,/not a minimum or a hard limit/g);
+    assert.match(prompt,/never delete unique information merely because it is old, unmentioned or over a word target/i);
+    assert.match(prompt,/do not assume an older Scene contains it/i);
+    assert.match(prompt,/replace Present Handoff with one concise paragraph/);
+    assert.match(prompt,/not as completed bullets in Current/);
+    assert.match(prompt,/mere silence or elapsed time is not resolution/);
+    assert.match(prompt,/never rename, split or migrate its UID/);
+    assert.match(prompt,/Scene length preset does not control these Nexus targets/);
+    assert.match(prompt,/B knows a secret/);
+    assert.match(prompt,/A has a broken wrist/);
+    const historical=guidance({nexus,settings:{},partialSource:true});
+    assert.match(historical,/Do not replace Present Handoff or retire newer live state based on this slice/);
+    const first=guidance({nexus:{entries:{}},settings:{},initial:true});
+    assert.match(first,/First collection: create only source-supported memories, never empty placeholders/);
+    assert.match(first,/400–600 English words/);
+    assert.match(first,/200–350 English words/);
+    const result=stageWholeSlothNexus(nexus,[
+        {uid:0,content:'## Promises\n- A keeps a promise.\n## Knowledge\n- B knows a secret.'},
+        {uid:1,content:'## Present Handoff\nAt the clinic.\n## Active Conditions\n- A is awaiting discharge.'}
+    ],create);
+    assert.deepEqual(result.staged.entries[0],{...nexus.entries[0],content:'## Promises\n- A keeps a promise.\n## Knowledge\n- B knows a secret.'});
+    assert.deepEqual(result.staged.entries[1],{...nexus.entries[1],content:'## Present Handoff\nAt the clinic.\n## Active Conditions\n- A is awaiting discharge.'});
+    assert.deepEqual(result.staged.entries[2],nexus.entries[2]);
+});
