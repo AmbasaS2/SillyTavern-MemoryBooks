@@ -740,6 +740,7 @@ export async function finishPendingSlothLorebookRenames() {
 // also temporarily removes a file, so a generic selection change is not proof.
 const nativeSlothDeleteIntents=new Map();
 const confirmedSlothDeletions=new Set();
+const pendingSlothDeletionVerification=new Set();
 let slothDeletionTask=null;
 export function clearSlothLorebookDeletionIntents(){nativeSlothDeleteIntents.clear();}
 export function beginSlothLorebookDeletion(name,names) {
@@ -766,29 +767,31 @@ function activeSlothDeletionReset(settings){
     if(ref?.type!=='character'||!ref.avatarUrl||!ref.fileName||getMemoryBooksMode(settings,ref,key)!=='sloth')return null;
     const options={independent:usesSlothBranchBooks(settings,ref,key),npcChatScope:hasSlothNpcChatBinding(settings,ref,key)};
     const markers=getSceneMarkers(),plan=planSlothChatDeletionReset(settings,ref,key,markers,options);
-    return plan?{ref,key,markers,plan,options}:null;
+    return plan||pendingSlothDeletionVerification.has(key)?{ref,key,markers,plan,options}:null;
 }
 async function applySlothDeletionReset(settings){
     const reset=activeSlothDeletionReset(settings);
     if(!reset)return false;
     const {ref,key,markers,plan,options}=reset;
-    if(plan.storyAffected&&getSlothRecentCollectionResult(key))recentSlothCollectionResult=null;
     // The host persists the whole loaded chat. Reuse its guarded write lane
     // and reject a changed chat instead of replacing its messages or Hide flags.
     await waitForProgressChatSave(ref);
-    const saved=await patchVerifiedSlothMetadata(ref,live=>{
+    pendingSlothDeletionVerification.add(key);
+    const saved=plan?await patchVerifiedSlothMetadata(ref,live=>{
         if(getStmbChatKey()!==key)throw slothWriteConflict();
         const next=planSlothChatDeletionReset(settings,ref,key,live,options);
         return next?.markers??live;
-    },{checkInheritedUndo:false});
+    },{checkInheritedUndo:false}):getSceneMarkers();
     if(getStmbChatKey()!==key)throw slothWriteConflict();
     const stored=await readCurrentSlothChatForWrite(ref,{checkInheritedUndo:false});
     if(canonicalSlothWriteSnapshot(normalizeSlothWriteMarkers(saved))!==
         canonicalSlothWriteSnapshot(normalizeSlothWriteMarkers(stored[0].chat_metadata.STMemoryBooks)))throw slothWriteConflict();
+    pendingSlothDeletionVerification.delete(key);
+    if((!plan||plan.storyAffected)&&getSlothRecentCollectionResult(key))recentSlothCollectionResult=null;
     // Retire only a journal actually belonging to the deleted collection;
     // unrelated Workshop history and surviving books remain untouched.
     const undoId=markers.slothCollection?.undoTransactionId||markers.slothUndoPending?.id;
-    if(plan.retireUndo&&undoId){
+    if(plan?.retireUndo&&undoId){
         try{
             const history=await readUndoHistory(ref);
             if(history.journal?.id===undoId)await writeUndoHistory(history,null);
@@ -2008,6 +2011,12 @@ async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, f
             throw new Error(t('The saved collection receipt changed during review.','STMemoryBooks_Runtime_TheSavedCollectionReceiptChangedDuringReview'));
         }
         const next={...markers,slothCollection:receipt};
+        // A newly created pair may reuse a name deleted from another chat or
+        // character. Its new receipt must not be mistaken for the old one.
+        if(freshPair){
+            const deletionEpoch=extension_settings.STMemoryBooks?.slothDeletionLedger?.serial;
+            if(Number.isSafeInteger(deletionEpoch)&&deletionEpoch>0)next.slothDeletionEpoch=deletionEpoch;
+        }
         if(freshPair&&next.slothLegacyCoverage){
             const legacy={...next.slothLegacyCoverage};delete legacy[legacyPairKey(roleNames)];
             next.slothLegacyCoverage=legacy;

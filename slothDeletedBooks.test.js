@@ -159,7 +159,7 @@ test('original mode and other character profiles are not rewritten by the pure r
 });
 
 const src=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
-function harness({mode='sloth',failList=false,failSettings=false,failMetadata=false}={}){
+function harness({mode='sloth',failList=false,failSettings=false,failMetadata=false,failAfterMetadata=false}={}){
     let s=settings(),m=markers(),stored=clone(m),persistedSettings=clone(s),lists=0,saves=0,patches=0,undoWrites=0;
     let undo={id:'undo-1'},syncing=false,refNow=ref;
     const host={world_names:['N','M','ON','OM','BN','BM','keep','NPC','BNPC','unrelated'],world_info:{charLore:[{name:'Mira',extraBooks:['N','M','BN','BM','NPC','unrelated']}]},
@@ -175,7 +175,7 @@ function harness({mode='sloth',failList=false,failSettings=false,failMetadata=fa
         readNexusSetupSettings:async()=>({extensions:clone(persistedSettings)}),
         waitForProgressChatSave:async()=>{},patchVerifiedSlothMetadata:async(r,patcher)=>{
             if(failMetadata)throw Error('metadata busy');
-            assert.equal(r,refNow);m=await patcher(clone(m));stored=clone(m);patches++;return m;
+            assert.equal(r,refNow);m=await patcher(clone(m));if(failAfterMetadata)throw Error("metadata save failed");stored=clone(m);patches++;return m;
         },
         readCurrentSlothChatForWrite:async()=>[{chat_metadata:{STMemoryBooks:stored}}],
         slothWriteConflict:()=>Error('conflict'),canonicalSlothWriteSnapshot:JSON.stringify,normalizeSlothWriteMarkers:v=>v,
@@ -263,4 +263,29 @@ test('partial independent deletion offers only its missing companion without fal
         {existing:'BM',existingRole:'memory',missingRole:'nexus'});
     assert.equal(getNexusCompanionPlan({character:{avatar},ref:branch,key:branchKey,settings:s,linkedBooks:['N','M']}),null);
     assert.deepEqual(s.nexusCharacterRoles[avatar],roles);
+});
+
+test('unverified local reset never clears its verification requirement on a failed metadata save',async()=>{
+    const h=harness({failAfterMetadata:true});h.remove('N','M');
+    await assert.rejects(h.api.run(),/metadata save failed/);
+    assert.equal(h.m.slothCollection,undefined);
+    assert.ok(h.stored.slothCollection);
+    assert.equal(h.api.has(),true);
+    await assert.rejects(h.api.run(),/conflict/);
+    assert.equal(h.api.has(),true);
+});
+test('fresh setup acknowledges past deletions before a reused book name gets a new receipt',async()=>{
+    const s=settings();apply(s,['N','M']);
+    const other={...ref,avatarUrl:'New.png'},otherKey='character:New.png:main';
+    const newMarkers={};
+    const a=src.indexOf('async function updateCollectedLedger('),b=src.indexOf('function assertSlothBookRoles(',a);
+    let saved=newMarkers;
+    const run=vm.runInNewContext(src.slice(a,b)+'\nupdateCollectedLedger',{
+        extension_settings:{STMemoryBooks:s},getStmbChatKey:()=>otherKey,assertOrigin(){},
+        readReviewedChat:async()=>saved.slothCollection,patchVerifiedSlothMetadata:async(_,patch)=>{saved=patch(saved);},
+        stringify:JSON.stringify,legacyPairKey:p=>JSON.stringify([p.nexus,p.memory]),
+    });
+    await run({savedRanges:[]},[{collectedRanges:[[0,2]]}],other,roles,[],'',null,{},2,'',true);
+    assert.equal(saved.slothDeletionEpoch,s.slothDeletionLedger.serial);
+    assert.equal(reset(s,saved,other,otherKey),null);
 });
