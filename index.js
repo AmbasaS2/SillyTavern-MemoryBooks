@@ -13135,7 +13135,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
   if (!popupInstance?.dlg) return;
 
   const popupElement = popupInstance.dlg;
-  typeof mountSlothDebugPanel !== "undefined" && mountSlothDebugPanel(popupElement.querySelector('#stmb-sloth-advanced > .stmb-sloth-advanced-fields'), slothDebug);
+  typeof mountSlothDebugPanel !== "undefined" && mountSlothDebugPanel(popupElement.querySelector('#stmb-sloth-advanced > .stmb-sloth-advanced-fields'), slothDebug, {getPopup:()=>({Popup,POPUP_TYPE}),getLocale:()=>getCurrentLocale()});
   // Top-layer recall menus are fixed-position; re-anchor when the popup
   // itself scrolls. Leave the independent composer icon picker unchanged.
   popupElement.addEventListener('scroll',e=>{
@@ -14684,6 +14684,7 @@ async function refreshPopupContent({loadOriginal=false} = {}) {
     if (includeOriginal) popup.dlg.dataset.stmbOriginalLoaded = 'true';
     else delete popup.dlg.dataset.stmbOriginalLoaded;
     applyLocale(currentPopupInstance.content);
+    typeof mountSlothDebugPanel !== "undefined" && mountSlothDebugPanel(content.querySelector('#stmb-sloth-advanced > .stmb-sloth-advanced-fields'), slothDebug, {getPopup:()=>({Popup,POPUP_TYPE}),getLocale:()=>getCurrentLocale()});
     content.querySelector('#stmb-original-actions')?.append(...originalActions);
     for (const promptLibrary of promptLibraries) {
       content.querySelector(`[data-stmb-prompt-library-slot="${promptLibrary.dataset.stmbPromptLibrarySlot}"]`)?.replaceWith(promptLibrary);
