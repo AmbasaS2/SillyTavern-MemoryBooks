@@ -1,4 +1,4 @@
-# 📚 Four Sloth extensions — one optional workflow
+# 📚 Four Sloth extensions: one optional workflow
 
 [한국어 안내 ↓](#한국어-안내)
 
@@ -54,22 +54,27 @@ Example: total World Info budget 8,000 tokens; Nexus priority 5/shared, world lo
 
 ### ④ 🔮 Want Jev? (Optional)
 
-NanoGPT subscription key → Billing → Subscription only. Save a Custom Chat Completion connection profile with:
+Choose one connection method:
 
-```text
-https://nano-gpt.com/api/subscription/v1
-```
+- **TypeSafe direct:** enter the Jev API key, save the key, and optionally test the connection. No separate server plugin is needed.
+- **Connection profile:** select a saved NanoGPT (subscription or pay-as-you-go) or TypeSafe Custom profile. For a NanoGPT subscription-only profile, use `https://nano-gpt.com/api/subscription/v1`. For the standard API, use `https://api.nano-gpt.com/api/v1` and a key that allows balance spending.
 
-**Extensions → Lorebook Jev Recall → Use Jev → profile and total budget → save.**
+**Extensions → Lorebook Ordering → Jev recall → enable for the current character → choose a connection and total injection budget → Save Settings.**
 
-<img src="../assets/readme/final/en/ui-jev-settings.svg" width="440" alt="jev settings" />
+<img src="https://raw.githubusercontent.com/AmbasaS2/SillyTavern-LorebookOrdering/fec8480cfce9a7dfcb2cce992806df9a4cc174f5/assets/readme/stlo-guide/en/jev-connection-methods.svg" width="440" alt="Jev connection methods" />
 
 Start with defaults. Jev chooses relevant saved lore; the RP model stays unchanged.
 
 <details>
 <summary>Candidate modes and experimental options</summary>
 
-All eligible entries (default), native vector/keyword candidates, or Adaptive (experimental). Adaptive supplements native hits with memory cues above the estimated threshold (default 56,000), falling back to full when vectors/hits are unavailable. Partial injection (experimental, default off) may use eligible original-paragraph excerpts; full-text admission, budget and recursion remain. No refill from freed space and no guaranteed savings. World Info, per-book and Jev ceilings all apply. Jev budget is not an API input cap. Existing special activation rules remain. Retry or cancel on failure. Groups use per-book Jev. Direct Jev keys aren't supported.
+- Candidate scope: all eligible entries (default), native vector/keyword candidates, or automatic switching at an estimated 56,000 input tokens. Above the threshold, native hits are supplemented with memory cues. If vectors or candidates are unavailable, all eligible entries are assessed.
+- Reading method: full text (default), summary, or summary followed by full-text assessment. The latter may add requests. Injection budgets use the original full text.
+- Selection: Strict requires essential lore, Balanced (default) selects concretely useful lore, and Generous includes plausible near-term uses. Optional Bonus can select entertaining unrelated lore under the same budget. It is off by default.
+- Request method: automatic splitting (default 56K estimated tokens). TypeSafe direct also offers Prefer a single request (up to 230K estimated tokens when needed). NanoGPT uses automatic splitting.
+- Partial injection (experimental, default off) may use eligible original excerpts. Full-text budgeting and recursion remain; freed space is not refilled.
+
+Jev's injection budget is not an API input cap. World Info and per-book limits and their explicit exceptions still apply. Jev is optional, configured per character in one-to-one chats and per book in groups. Ordinary failures require retry or cancellation, not an automatic fallback to keyword recall.
 
 </details>
 
@@ -96,7 +101,11 @@ Latest three eligible completed Scenes stay always-on; older managed Scenes rota
 <details>
 <summary>Collection and Hide</summary>
 
-Normal collection has no plan approval popup. The preflight offers a one-time request; progress shows preparation, writing and verified saving, and the result shows saved Scenes, Nexus changes, Hide and remaining messages. Default one request per source chunk; optional review can add one. Validated results save; unfinished/unverified source stays. Retained responses may be safely reused. Hide is opt-in, only for verified saved ranges. The same Hide and recent-message settings apply to manual and automatic collection. Hide does not delete chat.
+Manual collection offers a one-time request before generation. Review the new Scenes and Nexus changes in the scrollable confirmation window, then save or cancel. Automatic collection saves without this confirmation.
+
+Default: one AI request per source chunk. Optional summary review can add one. Unfinished source remains available for the next collection. Failed AI responses are not retained for reuse.
+
+Hide is on by default and only hides verified saved ranges. Manual and automatic collection use the same Hide and recent-message settings. Hide does not delete chat.
 
 </details>
 
@@ -109,11 +118,11 @@ Normal collection has no plan approval popup. The preflight offers a one-time re
 
 <img src="../assets/readme/final/en/ui-sloth-mini-range.svg" width="440" alt="Collect a range and source range" />
 
-<img src="../assets/readme/mobile/ui-collection-result-r4.svg" width="440" alt="Collection progress and result" />
+<img src="../assets/readme/notion-guide/en/11-collection-result.svg" width="440" alt="Collection progress and result" />
 
 - **Side Prompts:** choose chat messages or a stored Scene, select prompts, then review, edit, optionally translate and save selected drafts. The settings section supports the same workflow inline.
 
-<img src="../assets/readme/final/en/ui-sloth-mini-side.svg" width="440" alt="Side Prompt selection" />
+<img src="../assets/readme/notion-guide/en/12-mini-side-prompts.svg" width="440" alt="Side Prompt selection" />
 
 <img src="../assets/readme/mobile/ui-side-inline-r4.svg" width="440" alt="Inline Side Prompt run and draft review" />
 
@@ -127,13 +136,13 @@ While collection is running, tap the icon to see its stage and elapsed time. Man
 <details>
 <summary>Automatic collection, optional review, Side Prompts and NPC records</summary>
 
-Automatic collection is off by default. Set a token interval (default 50,000) or message interval (default 50) to collect after a reply when both memory books are linked. Optional summary review is off by default and can add at most one AI request; select a separate review AI under Advanced settings → AI settings if desired. Retained responses may be reused without an extra review request. Normal collection has no plan approval or final draft editor.
+Automatic collection is off by default. Set a token interval (default 50,000) or message interval (default 50) to collect after a reply when both memory books are linked. Optional summary review is off by default and can add at most one AI request; select a separate review AI under Advanced settings → AI settings if desired. Manual collection has a read-only result review before saving. There is no separate plan approval or final draft editor.
 
-Hide is off by default; recent collected messages to keep visible defaults to 0. Manual and automatic collection use the same Hide settings. Only verified saved messages may be hidden. Uncollected messages remain visible, and hiding is not deletion.
+Hide is on by default; recent collected messages to keep visible defaults to 0. Manual and automatic collection use the same Hide settings. Only verified saved messages may be hidden. Uncollected messages remain visible, and hiding is not deletion.
 
 Commands: /nextmemory (collect), /scenememory 120-145 (range collection), /sideprompt 120-145 (Side Prompts), /stmb-set-highest 119 (start at 120), /stmb-set-highest none (clear manual start). Registering previous summary coverage is a separate Workshop feature.
 
-Diary, NPC Directory, Memorable Quotes and custom Side Prompts can use their own destination and injection mode (No injection by default). Review, edit and approve drafts. Automatic memory collection does not run these follow-ups; individual Side Prompt trackers can run independently (0 disables them) without collecting Scenes or hiding chat. Connect an existing NPC book or use Memory Workshop → Organize NPCs to organize person-specific records. Normal collection does not create an NPC book; use the NPC records Side Prompt for later updates. Collection, optional review, Workshop and draft translation may use separate AI profiles. Draft translation follows the SillyTavern UI language and translates a proposal's related texts together.
+Diary, Memorable Quotes and custom Side Prompts can use their own destination and injection mode (No injection by default). Hidden messages are included in manually selected chat ranges. Review, edit and approve drafts. Automatic memory collection does not run these follow-ups; individual Side Prompt trackers can run independently (0 disables them) without collecting Scenes or hiding chat. Connect an existing NPC book or use Memory Workshop → Organize NPCs to organize person-specific records. Normal collection does not create an NPC book. Configure NPC recording in NPC management; select NPC records in the Run Side Prompts dialog for a one-time update. Collection, optional review, Workshop and draft translation may use separate AI profiles. Draft translation follows the SillyTavern UI language and translates a proposal's related texts together.
 
 </details>
 
@@ -147,29 +156,32 @@ Extensions → Memory Books → Current memory → Memory Workshop on the Sloth 
 - Scene maintenance: merge, split or shorten selected events. Back up original memories and review the proposals; unverifiable source ranges may restrict the operation.
 - Change memory injection: select allowed recall modes by role and review the changes; the latest three completed Scenes remain always-on.
 - Undo collection: restore the last verified collection and eligible messages hidden by it. External edits or changed linkage may block undo. Automatic rollback after verified tail deletion is separate and off by default.
-- Undo revision: undo the latest revision for this story, without choosing a backup file. Later lorebook changes may block restoration.
+- Undo maintenance changes: select a saved operation in Workshop history and review the restoration. Later lorebook changes may block restoration.
 - Collection statistics (also on the home and in Collection settings): last 30 collections in this browser, including AI usage, cost, duration, saves and recovery. The two memory books are not an atomic save, so keep backups.
 
 </details>
 
 <details>
-<summary>Memory revision — change an already saved memory</summary>
+<summary>Memory revision: change or add memories</summary>
 
 Memory Books works independently for this feature.
 
-<img src="../assets/readme/final/ko/ko-medium-ui-retcon-location-v53-unified-440.svg" width="440" alt="Memory revision menu (Korean UI)" />
+<img src="../assets/readme/notion-guide/en/21-revision-menu.svg" width="440" alt="Memory revision menu" />
 
-<img src="../assets/readme/final/ko/ko-medium-ui-retcon-input-v53-unified-440.svg" width="440" alt="Memory revision input (Korean UI)" />
+<img src="../assets/readme/notion-guide/en/22-revision-input.svg" width="440" alt="Memory revision input" />
 
 1. Memory Books → Memory Workshop → Memory revision.
-2. Describe the desired change and select Analyze memories. Example: make it so the two of them have never traveled alone together.
-3. Expand proposals, check only the memories to change, and apply the selected revisions.
+2. Describe the desired change and select Analyze memories.
+   - Make it so the two have never traveled together.
+   - Add a birthday celebration before their first date.
+   - Create five years of memories in which they stay together, start their careers and move in together. Invent the important events in between.
+3. Expand proposals, select the changes to apply, and save. After a time skip, continue in a new chat linked to the same books.
 
-<img src="../assets/readme/final/ko/ko-medium-ui-retcon-review-v53-unified-440.svg" width="440" alt="Select and review proposed memory revisions (Korean UI)" />
+<img src="../assets/readme/notion-guide/en/23-revision-review.svg" width="440" alt="Select and review proposed memory revisions" />
 
 View translation shows the reason, before and after together; saves use the original-language draft. Memory Books saves approved revisions to the actual lorebooks. Jev uses the current saved memories under existing activation and budget rules; WorldInfo Info checks actual injection and Lorebook Manager reads the updated text. Saved translations must still match the source.
 
-Undo the latest revision through Memory Workshop → Undo revision. No separate backup download is required, and undo does not call AI. Later lorebook changes may block restoration. Chat history and unchecked memories stay unchanged.
+Restore an operation through Memory Workshop → Undo maintenance changes. No separate backup download is required, and undo does not call AI. Later lorebook changes may block restoration. Chat history and unchecked memories stay unchanged.
 
 See [Memory Books](https://github.com/AmbasaS2/SillyTavern-MemoryBooks) for the detailed Workshop guide.
 
@@ -183,7 +195,7 @@ Jev ON can judge the promise's relevance without matching keywords. Jev OFF uses
 
 ### ③ Did it really go in?
 
-Tap the floating book.
+Tap the floating book, or enable Show book button in Chat Top Bar when that extension is installed.
 
 <img src="../assets/readme/final/en/ui-activated-lore.svg" width="440" alt="activated lore" />
 
@@ -199,9 +211,9 @@ Not there? Right-click/long-press → **View Lore Insight.**
 
 See book/reason token estimates. Click terms/icons for explanations.
 
-Curious what Jev selected? Open Lorebook Budget Management → View latest injection calculation, or the scale button in the compatible Chat Top Bar.
+Curious what Jev selected? Open Lorebook Ordering → Search results, or the scale button in the compatible Chat Top Bar. If WorldInfo Info's book is docked there, STLO hides only its duplicate shortcut.
 
-<img src="../assets/readme/final/en/ui-jev-report.svg" width="440" alt="jev report" />
+<img src="https://raw.githubusercontent.com/AmbasaS2/SillyTavern-LorebookOrdering/fec8480cfce9a7dfcb2cce992806df9a4cc174f5/assets/readme/stlo-guide/en/jev-report-mobile.svg" width="440" alt="jev report" />
 
 Assessed → Jev selected → Within budget → Activated shows the number of entries at each stage. Actual RP injection is a separate result, as are Jev injection budget usage and Jev AI usage. Jev off? A recorded budget run can show the budget report.
 
@@ -241,7 +253,7 @@ Collection/review/Side Prompts, AI maintenance, Jev and new AI translation/editi
 
 Earlier guide and verification baseline: Memory Books 9.4.0-ambasa.7 ([d6c87d1](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/commit/d6c87d1a0cbbdbc14ffcfda9d9e391cefd344687)), STLO 2.2.4-ambasa.12 ([8a9c197](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering/commit/8a9c197a18bdb5d1be853b8ec678411e6dcbef79)), WorldInfo Info 1.7.1-ambasa.14 ([1d58bb1](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo/commit/1d58bb1f331418bf7d8b322123a76af9409f0214)), Lorebook Manager 1.4.85-ambasa.86 ([3242559](https://github.com/AmbasaS2/lore-manager/commit/3242559015e6e83392614a57e696adaff9ea9568)). Use a host supporting the structured World Info scan event; WII request verification is scoped to supported Chat Completion routes. Individual test records are in the repositories; this guide is not a claim of new joint testing on every device. All integrations are optional.
 
-This documentation refresh follows the final user guides and the current repository manifests; it is a documentation-only change, not a new joint runtime test.
+Current compatibility check (2026-12-08): Memory Books .98, STLO .37, WorldInfo Info .38, Lorebook Manager .143. [Four-extension contract CI](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/actions/runs/48013052269) passed all 6 cross-extension contract tests and 5 reader fixture tests, including 16 reader/theme combinations. This is not a new full live-provider or installed-device test.
 
 </details>
 
@@ -346,7 +358,7 @@ https://github.com/AmbasaS2/lore-manager
 
 <img src="../assets/readme/final/ko/ko-medium-ui-collection-settings-440.svg" width="440" alt="수집 설정" />
 
-이전 Scene의 호출 방식(벡터/키워드)만 확인하면 준비 끝!
+이전 Scene의 호출 방식(벡터/키워드)을 확인하면 준비 끝!<br />요약 프롬프트는 디폴트(분량 제한 없음), 밀도형(500단어), 압축형(300단어), 핵심형(150단어) 중 선택할 수 있어요. 분량은 Scene 하나당 영어 단어 수입니다.
 <details>
 <summary>💡 기존 로어북이나 여러 AU를 쓰는 분만</summary>
 
@@ -398,19 +410,14 @@ https://github.com/AmbasaS2/lore-manager
 
 ---
 
-## ④ Jev 연결하기 (안 쓸 거라면 패스! 나노GPT Jev만 지원합니다.)
+## ④ Jev 연결하기 (안 쓸 거라면 패스!)
 
-나노GPT 구독 키 → Billing → Subscription only
+- <b>TypeSafe 직접 연결:</b> Jev API 키 입력 → 키 저장 → 직접 연결 테스트(선택). 별도 서버 플러그인은 필요하지 않습니다.
+- <b>연결 프로필:</b> 저장된 나노GPT(구독 또는 종량제)나 TypeSafe Custom 프로필을 선택합니다. 나노GPT 구독 전용 주소는 `https://nano-gpt.com/api/subscription/v1`, 일반 API 주소는 `https://api.nano-gpt.com/api/v1`입니다. 일반 API의 결제는 키와 계정 설정을 따릅니다.
 
-실리태번 Chat Completion → Custom → 아래 주소로 연결 프로필 저장
+확장 메뉴 → <b>로어북 예산 관리기 → Jev 호출 → 현재 캐릭터 스위치 켜기 → Jev 연결 설정 → Jev 주입 설정에서 전체 예산 지정 → 설정 저장</b>
 
-```txt
-https://nano-gpt.com/api/subscription/v1
-```
-
-확장 메뉴 → <b>로어북 Jev 호출 → Jev 사용 → 연결 프로필과 Jev 전체 주입 예산 → 저장</b>
-
-<img src="../assets/readme/final/ko/ko-medium-jev-settings-v12-440.svg" width="440" alt="로어북 Jev 호출" />
+<img src="https://raw.githubusercontent.com/AmbasaS2/SillyTavern-LorebookOrdering/fec8480cfce9a7dfcb2cce992806df9a4cc174f5/assets/readme/stlo-guide/ko/jev-connection-methods.svg" width="440" alt="Jev 연결 방식" />
 
 처음엔 기본값 그대로 쓰시는 것을 추천합니다. <br />1:1 채팅의 Jev ON/OFF는 캐릭터별, 연결 프로필, 총예산, 고급 설정은 공통입니다. <br />특정 책만 기존 호출 방식으로 쓰고 싶다면 예산 관리 카드에서 <b>Jev 제외</b>를 선택하세요. <br />그룹 채팅은 책별로 설정합니다.
 
@@ -418,21 +425,24 @@ https://nano-gpt.com/api/subscription/v1
 
 <b>🎁 가끔 뜻밖의 기억도 떠올랐으면?</b>
 
-Jev 고급 설정 → 판정 성향 옆 🎁 보너스 체크 (기본 꺼짐)
+Jev 고급 설정 → 🎁 보너스 행의 스위치 켜기 (기본 꺼짐)
 
-Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니다. <br />둘만의 농담이나 뜻밖의 추억도 장면에 어울린다면 선택할 수 있어요. <br />기존 예산은 그대로!
+지금 장면과 관련이 없어도 불쑥 등장하거나 회상하면 재미있을 로어를 선택할 수 있어요.<br />기억과 세계관 로어 모두 대상이며 기존 주입 예산은 그대로 적용합니다.
 
 <details>
 <summary>💡 판정 방식이나 예산을 더 만지고 싶을 때만</summary>
 
 - 전체 로어북 항목: 기본값. 적격 기억 전체 판단
 - 벡터/키워드 검색 후보: 기존 검색에 잡힌 것만 판단
-- 입력량에 따라 자동 전환 (실험): 예상 입력 기준 기본 56,000. 기준 이하면 전체를, 넘으면 검색 후보와 기억 단서를 판단. 벡터 회수 불가/적격 후보 없음이면 전체 판단으로 돌아갑니다.
+- 입력량에 따라 자동 전환: 예상 입력 기준 기본 56,000토큰. 기준 이하면 전체, 넘으면 검색 후보와 기억 단서를 판단합니다. 벡터 검색이 불가능하거나 후보가 없으면 전체를 판단합니다.
+- 읽기 방식: 전문(기본), 요약, 요약 선별 후 전문 검토. 공통 설정과 책별 Jev 설정에서 선택합니다. 요약 선별 후 전문 검토는 AI 요청이 추가될 수 있습니다. 예산은 원문 기준입니다.
+- 요청 방식: 자동 분할(기본 56K 추정 토큰). TypeSafe 직접 연결은 단일 요청 우선도 선택할 수 있습니다(필요 시 230K 추정 토큰). 나노GPT는 자동 분할을 사용합니다.
 - 부분 주입(실험): 기본 꺼짐. 내장 판정 프롬프트, 읽기 제한 없음, Timeline/Scene/Result 구조가 분명한 적격 긴 Scene에서 원문 발췌가 가능합니다. 전문 기준 발동, 재귀, 예산은 그대로. 남는 공간에 다른 기억을 더 넣지 않으며 품질이나 절약을 보장하지 않습니다.
-- 기본 설정: TypeSafe Jev 1.14 / 최근 메시지 20개(시스템 제외) / 글자 제한 0 / 총 주입 예산 10,000토큰 / 균형 성향. 엄격/관대/사용자 프롬프트도 선택 가능합니다.
+- 기본 설정: TypeSafe Jev 1.14 / 최근 메시지 20개(시스템 제외) / 글자 제한 0 / 총 주입 예산 10,000토큰 / 균형 성향.
+- 판정 성향: 엄격은 다음 답변에 필수적인 로어, 균형은 현재 장면에 구체적으로 유용한 로어, 관대는 자연스럽게 이어질 장면에 활용 가능한 로어까지 선택합니다. 관련 없는 재미있는 로어는 보너스의 영역입니다.
 - Jev가 읽는 입력량과 골라 주입할 전문 예산은 다릅니다. 후보가 많으면 요청을 나누며, 실패한 배치만 재시도합니다. 복구 불가 또는 답변 취소 시 롤플 생성도 중단되고 기존 키워드 방식으로 자동 대체되지 않습니다.
 
-전체 월드 인포 예산, 책별 예산, Jev 예산을 모두 지킵니다. Jev 예산은 API 입력 상한이 아니에요. 파란불, Sticky, Outlet 등 특수 규칙은 유지됩니다. 실패하면 재시도 또는 답변 취소. 그룹은 책별 Jev 설정을 사용합니다. 직접 Jev 키 대신 나노GPT 구독 전용 경로를 사용합니다.
+전체 월드 인포 예산, 책별 예산, Jev 예산을 모두 지킵니다. Jev 예산은 API 입력 상한이 아니에요. 파란불, Sticky, Outlet 등 특수 규칙은 유지됩니다. 실패하면 재시도 또는 답변 취소. 그룹은 책별 Jev 설정을 사용합니다. TypeSafe 직접 연결과 나노GPT 연결 프로필을 지원합니다.
 </details>
 
 자세한 설명서는: [게으름뱅이 로어북 예산 관리기 / Lorebook Ordering (Sloth)](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering#korean)
@@ -467,7 +477,7 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 
 기억을 요약하고 싶을 때 <br /><i>입력창 옆 메모리북 아이콘 → </i><i><b>기억 수집</b></i><i>을 선택</i>
 
-수집 범위와 메시지 수, 대상 로어북, 수집 AI, 요약 프롬프트 및 Hide 설정을 확인하세요. 이번에만 반영할 내용은 이번 수집 요청에 입력합니다. 진행 화면에서 원문 준비 → 기억 작성 → 저장 및 결과 확인을 볼 수 있고, 결과에서 저장한 Scene과 Nexus 변경, 실제 Hide 범위, 남은 원문을 확인합니다. AI가 완료된 사건을 저장하고 진행 중인 사건은 다음 수집을 위해 남겨 둡니다.
+수집 범위와 메시지 수, 대상 로어북, 수집 AI, 요약 프롬프트 및 Hide 설정을 확인하세요.<br />이번에만 반영할 내용은 이번 수집 요청에 입력합니다.<br />수동 수집에서는 작성된 Scene과 Nexus 변경을 확인하고 저장하거나 취소합니다. 긴 목록은 내부에서 스크롤할 수 있어요.<br />완료된 사건은 기억으로 저장하고 진행 중인 사건은 다음 수집을 위해 남겨 둡니다.
 
 <img src="../assets/readme/final/ko/ko-medium-memory-books-workflow-mobile-440-blue.svg" width="440" alt="롤플 → 기억 수집 → 다시 롤플" />
 
@@ -483,11 +493,11 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 
 <img src="../assets/readme/final/ko/ko-medium-ui-sloth-mini-range-440-blue.svg" width="440" alt="기억 수집과 구간 수집" />
 
-<img src="../assets/readme/final/ko/ko-medium-ui-collection-result-r4-440.svg" width="440" alt="수집 진행과 결과" />
+<img src="../assets/readme/notion-guide/ko/11-collection-result.svg" width="440" alt="수집 진행과 결과" />
 
 - <b>사이드 프롬프트:</b> 채팅 메시지 범위 또는 저장된 Scene 선택 → 실행할 프롬프트 체크 → 초안 확인·편집·번역 → 선택 저장. 설정의 사이드 프롬프트에서도 같은 작업을 인라인으로 실행할 수 있습니다.
 
-<img src="../assets/readme/final/ko/ko-medium-ui-sloth-mini-side-440-blue.svg" width="440" alt="사이드 프롬프트 실행" />
+<img src="../assets/readme/notion-guide/ko/12-mini-side-prompts.svg" width="440" alt="사이드 프롬프트 실행" />
 
 <img src="../assets/readme/final/ko/ko-medium-ui-side-inline-r4-440.svg" width="440" alt="사이드 프롬프트 인라인 실행 및 초안" />
 
@@ -501,9 +511,9 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 <details>
 <summary>💡 수집할 때 알아두면 좋은 것</summary>
 
-요약 검증 기능은 기본 꺼짐이며 AI 요청이 최대 한 번 더 발생합니다. 고급 설정 → AI 설정의 요약 검증 AI에서 수집 AI 또는 별도 검증 AI를 선택할 수 있어요. 진행 중이거나 검증되지 않은 원문은 남겨 두고 보류 응답은 조건이 맞으면 추가 검증 요청 없이 검토하고 재사용합니다. 일반 기억 수집에는 계획 승인이나 최종 본문 편집 팝업이 없으므로 중요한 기억은 저장 후 확인하세요.
+요약 검증 기능은 기본 꺼짐이며 AI 요청이 최대 한 번 더 발생합니다. 고급 설정 → AI 설정의 요약 검증 AI에서 수집 AI 또는 별도 검증 AI를 선택할 수 있어요. 진행 중인 사건의 원문은 다음 수집을 위해 남겨 둡니다.<br />실패한 AI 응답은 보관하거나 재사용하지 않습니다.<br />수동 수집은 결과 확인 후 저장하며 자동 수집은 별도 승인 없이 저장합니다.
 
-/hide 처리는 고급 설정 → 채팅 및 기억 관리에서 켭니다. (기본 꺼짐, 남길 최근 수집 메시지 수 기본 0)<br />최신 메모리북에서는 수동 수집과 자동 수집 모두 같은 숨김 설정을 적용합니다. 검증 및 저장된 메시지만 숨기며 채팅 삭제가 아닙니다. 아직 수집하지 않은 원문은 그대로 남겨 둡니다.
+/hide 처리는 고급 설정 → 채팅 및 기억 관리에서 설정합니다. (기본 켜짐, 남길 최근 수집 메시지 수 기본 0)<br />최신 메모리북에서는 수동 수집과 자동 수집 모두 같은 숨김 설정을 적용합니다. 검증 및 저장된 메시지만 숨기며 채팅 삭제가 아닙니다. 아직 수집하지 않은 원문은 그대로 남겨 둡니다.
 
 명령어로도 같은 기능을 사용할 수 있습니다. <code>/nextmemory</code> (기억 수집), <code>/scenememory 120-145</code> (구간 수집), <code>/sideprompt 120-145</code> (사이드 프롬프트), <code>/stmb-set-highest 119</code> (120번부터 수집), <code>/stmb-set-highest none</code> (수동 시작점 해제). 시작점 지정은 요약 범위 등록과 다릅니다.
 </details>
@@ -512,8 +522,8 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 <summary>💡 자동 수집, 일기, 명대사, NPC까지 모으고 싶다면</summary>
 
 - 자동 수집: 기본 꺼짐. 토큰(기본 50,000) 또는 메시지(기본 50개) 간격을 정하면 두 기억 책이 연결된 채팅에서 답변 종료 후 수집합니다.
-- 사이드 프롬프트: Diary, NPC Directory, Memorable Quotes 등 내장 또는 사용자 프롬프트를 선택하고 대상 책과 주입 방식을 지정합니다. 기본 미주입이며 초안을 확인, 편집, 승인합니다. 자동 기억 수집 자체는 사이드 프롬프트를 후속 실행하지 않지만, 각 사이드 프롬프트의 트래커는 독립적으로 자동 실행할 수 있습니다(0 = 끄기). 트래커만 실행할 때 Scene 수집이나 Hide는 하지 않습니다.
-- NPC 관리(선택): 기존 NPC 로어북을 연결하거나 기억 정비소 → NPC 정리에서 인물별 기록을 정리할 수 있습니다. 일반 기억 수집만으로 별도 NPC 책이 자동 생성되지는 않습니다. 이후 갱신은 사이드 프롬프트에서 NPC 기록을 선택해 실행하세요.
+- 사이드 프롬프트: 일기, 명대사 모음 등 내장 또는 사용자 프롬프트를 선택하고 대상 책과 주입 방식을 지정합니다. 단독 실행의 채팅 범위에는 숨긴 메시지도 포함됩니다. 기본 미주입이며 초안을 확인, 편집, 승인합니다. 자동 기억 수집 자체는 사이드 프롬프트를 후속 실행하지 않지만, 각 사이드 프롬프트의 트래커는 독립적으로 자동 실행할 수 있습니다(0 = 끄기). 트래커만 실행할 때 Scene 수집이나 Hide는 하지 않습니다.
+- NPC 관리(선택): 기존 NPC 로어북을 연결하거나 기억 정비소 → NPC 정리에서 인물별 기록을 정리할 수 있습니다. 일반 기억 수집만으로 별도 NPC 책이 자동 생성되지는 않습니다. 저장처와 자동 실행은 NPC 관리에서 설정하며, 단독 실행창에서 NPC 기록을 선택할 수 있습니다.
 - AI 프로필은 수집, 선택 검증, 기억 정비소, 초안 번역 용도로 따로 지정할 수 있습니다. 초안 번역은 실리태번 UI 언어를 따르며, 기억 정비소에서는 제안당 버튼 하나로 관련 내용을 함께 번역합니다. 자세한 설정은 메모리북 설명서 ①, ③번과 NPC 관리 부분을 참고하세요.
 </details>
 
@@ -528,7 +538,7 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 - Scene 정비: 사건 합치기/나누기/줄이기를 필요한 항목에만 적용합니다. 원본 백업 후 변경안을 확인하세요. 원문과 범위를 검증할 수 없는 경우 제한됩니다.
 - 기억 주입 변경: 역할별 아이콘 선택기에서 원하는 주입 방식을 지정하고 변경 내용을 검토합니다. 최근 완료 Scene 3개는 상시 주입을 유지하며, 본문과 신규 항목 기본값은 그대로입니다.
 - 수집 되돌리기: 마지막으로 검증 및 저장된 수집과 해당 수집에서 숨긴 메시지를 조건에 따라 복원합니다. 외부 수정이나 연결 변경 등으로 제한될 수 있어요. 메시지 삭제 시 자동 롤백은 별도 선택 기능(기본 꺼짐)입니다.
-- 조작 되돌리기: 해당 서사의 마지막 기억 조작을 파일 선택 없이 복원합니다. 이후 로어북이 변경되면 제한됩니다. 마지막 수집 되돌리기와는 별개입니다.
+- 정비 변경 되돌리기: 저장된 작업 이력에서 복원할 항목을 선택하고 검토 후 복원합니다. 이후 로어북이 변경되면 제한됩니다. 마지막 수집 되돌리기와는 별개입니다.
 - 기억 정비소 → 수집 통계 (기본 화면 및 수집 설정에서도 접근): 최근 30회의 수집 AI 사용량, 비용, 시간, 저장 및 복구 결과를 현재 브라우저에서 확인합니다. 두 기억 책의 저장이 한 번에 성공하거나 취소되는 원자적 저장은 아니므로 별도 백업을 권장합니다.
 
 세부 사용법은 메모리북 설명서 ④\~⑤번을 참고하세요.
@@ -539,19 +549,24 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 
 기억 조작은 메모리북 단독으로 사용할 수 있습니다.
 
-<img src="../assets/readme/final/ko/ko-medium-ui-retcon-location-v53-unified-440.svg" width="440" alt="기억 편집에서 기억 조작 선택" />
+<img src="../assets/readme/notion-guide/ko/21-revision-menu.svg" width="440" alt="기억 편집에서 기억 조작 선택" />
 
-<img src="../assets/readme/final/ko/ko-medium-ui-retcon-input-v53-unified-440.svg" width="440" alt="기억 조작 입력 화면" />
+<img src="../assets/readme/notion-guide/ko/22-revision-input.svg" width="440" alt="기억 조작 입력 화면" />
 
-기억 조작 입력 화면 · 설명용 SVG
+기억 조작 입력 화면
 
 1. 메모리북 → 기억 정비소 → 기억 조작.
-2. 원하는 변경 입력 → 기억 분석하기. 예시) 단둘이 한번도 여행한 적 없는 걸로 조작할래!
-3. 여러 수정 제안을 펼쳐 확인 → 바꿀 기억만 체크 → <b>선택한 기억 N개 수정</b>.
+2. 원하는 변경 입력 → 기억 분석하기.
+   - 두 사람이 지금까지 한 번도 함께 여행한 적 없는 설정으로 바꿔줘.
+   - 첫 데이트 전에 함께 생일을 보낸 기억을 추가해줘.
+   - 앞으로 5년간 두 사람이 연애를 이어가고, 각자의 직업을 갖고 동거를 시작한 기억을 만들어줘. 그 사이의 중요한 사건은 자연스럽게 구성해줘.
+3. 제안을 펼쳐 확인 → 원하는 변경만 체크 → <b>선택한 변경 N개 적용</b>.
 
-<img src="../assets/readme/final/ko/ko-medium-ui-retcon-review-v53-unified-440.svg" width="440" alt="기억 조작 수정 제안 3개 중 2개 선택" />
+타임스킵 후에는 같은 로어북을 연결한 새 채팅에서 이어가세요.
 
-수정 제안 3개 중 2개 선택 · 설명용 SVG
+<img src="../assets/readme/notion-guide/ko/23-revision-review.svg" width="440" alt="기억 조작 수정 제안 3개 중 2개 선택" />
+
+수정 제안 3개 중 2개 선택
 
 기억별 번역문 보기로 변경 이유 / 이전 / 이후를 함께 확인할 수 있습니다. 실제 저장은 원문 기준이며 백업 다운로드는 필요하지 않습니다.
 
@@ -562,7 +577,7 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 - 월드인포인포: 수정한 기억이 실제 주입됐는지 확인합니다.
 - 로어북 매니저: 수정된 로어북 본문을 서재에서 열람합니다. 기존 번역은 원문 변경 여부를 확인하세요.
 
-<b>잘못 조작했다면?</b> 기억 정비소 → 조작 되돌리기 → 확인. 파일 선택 없이 해당 서사의 마지막 조작 한 건을 복원합니다. 이후 로어북이 변경되면 제한될 수 있으며 AI 호출은 없어요.
+<b>잘못 조작했다면?</b><br />기억 정비소 → 정비 변경 되돌리기 → 이력 선택 → 복원 검토 → 복원.<br />이후 로어북이 변경되면 제한될 수 있으며 AI 호출은 없어요.
 
 채팅 원문과 선택하지 않은 기억은 그대로입니다.
 
@@ -589,7 +604,9 @@ Jev가 지금 장면에 재미나 의외성을 더할 기억도 함께 찾습니
 
 ## ③ 실제로 들어간 로어 확인하기
 
-<b>떠 있는 책 버튼</b>을 누르세요
+<b>책 버튼</b>을 누르세요.<br />챗탑바가 설치되어 있다면 책 버튼 설정에서 책 버튼을 챗탑바에 표시할 수 있어요.
+
+<img src="https://raw.githubusercontent.com/AmbasaS2/SillyTavern-WorldInfoInfo/0dbd51099f192eaae592e6a18ad5782bc43be9a5/assets/readme/final/ko/wii-docked-lore-mobile.svg" width="440" alt="챗탑바 로어 목록" />
 
 <img src="../assets/readme/final/ko/ko-medium-four-ui-activated-lore-440.svg" width="440" alt="책 버튼과 주입 로어 목록" />
 
@@ -610,12 +627,12 @@ Jev 항목은 🔮!<br />숫자 배지는 마지막 일반 롤플의 실제 주�
 
 <b>Jev가 뭘 골랐는지도 궁금하다면?</b>
 
-로어북 예산 관리 → <b>최근 주입 계산 보기</b> 또는 호환 챗탑바의 ⚖️ 버튼
+로어북 예산 관리기 → <b>검색 결과</b><br />월드인포인포 책 버튼을 챗탑바에 표시하지 않은 경우 호환 챗탑바의 ⚖️ 버튼으로도 열 수 있어요. 책 버튼을 표시하면 STLO의 중복 바로가기만 사라집니다.
 
-<img src="../assets/readme/final/ko/ko-medium-jev-report-v12-440-blue.svg" width="440" alt="Jev 검색 결과" />
+<img src="https://raw.githubusercontent.com/AmbasaS2/SillyTavern-LorebookOrdering/fec8480cfce9a7dfcb2cce992806df9a4cc174f5/assets/readme/stlo-guide/ko/jev-report-mobile.svg" width="440" alt="Jev 검색 결과" />
 
 판정 완료 → Jev 선택 → 예산 내 선택 → 실제 발동의 항목 수와 <b>실제 주입 여부<br /></b>를 따로 확인합니다.
-Jev 주입 예산과 Jev AI 사용량도 별도로 볼 수 있어요. <br />Jev 없이도 예산 검사 기록이 있으면 예산 보고서를 볼 수 있습니다. <br />호환 월드인포인포와 함께 쓰면 실제 주입 근거, 후보 경로, 선택 점수 및 예산 통과 기록(제공되는 경우)을 확인할 수 있습니다.
+Jev 주입 예산과 Jev AI 사용량도 별도로 볼 수 있어요.<br />Jev 없이도 예산 검사 기록이 있으면 예산 보고서를 볼 수 있습니다.<br />월드인포인포를 함께 사용하면 겹치는 발동 목록과 실제 주입 상세는 기본적으로 접혀 있습니다. <br />호환 월드인포인포와 함께 쓰면 실제 주입 근거, 후보 경로, 선택 점수 및 예산 통과 기록(제공되는 경우)을 확인할 수 있습니다.
 
 <details>
 <summary>🔎 기억이 안 들어왔을 때 체크</summary>
