@@ -118,9 +118,9 @@ Choose and save a built-in preset in Collection settings → Summary prompts.
 | Preset | Scene target | Prompted maximum |
 | --- | ---: | ---: |
 | Default (no length limit) | Flexible | None |
-| Dense (target 300 words) | 300 words | 330 words |
-| Compact (target 220 words) | 220 words | 242 words |
-| Essential (target 140 words) | 140 words | 154 words |
+| Dense (target 500 words) | 500 words | 550 words |
+| Compact (target 300 words) | 300 words | 330 words |
+| Essential (target 150 words) | 150 words | 165 words |
 
 The targets refer to English word counts per Scene.<br />
 Timeline, Result, keywords and Nexus updates are outside this budget.<br />
@@ -771,9 +771,9 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 | 프리셋 | Scene 목표 | 최대 분량 지침 |
 | --- | ---: | ---: |
 | 디폴트 (분량 제한 없음) | 자유 | 없음 |
-| 밀도형 (목표치 300단어) | 300단어 | 330단어 |
-| 압축형 (목표치 220단어) | 220단어 | 242단어 |
-| 핵심형 (목표치 140단어) | 140단어 | 154단어 |
+| 밀도형 (목표치 500단어) | 500단어 | 550단어 |
+| 압축형 (목표치 300단어) | 300단어 | 330단어 |
+| 핵심형 (목표치 150단어) | 150단어 | 165단어 |
 
 Scene 하나당 영어 단어 수 기준입니다.<br />
 Timeline / Result / 키워드 / Nexus는 분량 지침에서 제외합니다.<br />

@@ -107,7 +107,7 @@ test('single collection sends the source once, reads active Nexus and only recen
     await run({...opt,messages:fullSource});
     assert.match(calls.at(-1),/Keep my custom instructions/);
     assert.doesNotMatch(calls.at(-1),/Reading section/);
-    for(const [id,target,max] of [['builtin-dense',300,330],['builtin-compact',220,242],['builtin-essential',140,154]]){
+    for(const [id,target,max] of [['builtin-dense',500,550],['builtin-compact',300,330],['builtin-essential',150,165]]){
         preset=getActiveSlothSummaryPreset({moduleSettings:{slothSummaryPresetId:id}});
         const count=calls.length;
         await run({...opt,messages:fullSource});
@@ -205,9 +205,9 @@ test('bulk injection updates preserve content, mixed legacy role safety, and ski
 test('length presets are immutable built-ins, preserve default and custom settings, and are not serialized as user prompts',()=>{
     const ids=['builtin','builtin-dense','builtin-compact','builtin-essential'];
     assert.deepEqual(SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>record.id),ids);
-    assert.deepEqual(SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>record.name),['🦥 Default (no length limit)','🦥 Dense (target 300 words)','🦥 Compact (target 220 words)','🦥 Essential (target 140 words)']);
+    assert.deepEqual(SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>record.name),['🦥 Default (no length limit)','🦥 Dense (target 500 words)','🦥 Compact (target 300 words)','🦥 Essential (target 150 words)']);
     const koLabels=JSON.parse(readFileSync(new URL('./locales/ko-kr.json',import.meta.url),'utf8'));
-    assert.deepEqual(SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>koLabels['STMemoryBooks_'+record.nameKey]),['🦥 디폴트 (분량 제한 없음)','🦥 밀도형 (목표치 300단어)','🦥 압축형 (목표치 220단어)','🦥 핵심형 (목표치 140단어)']);
+    assert.deepEqual(SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>koLabels['STMemoryBooks_'+record.nameKey]),['🦥 디폴트 (분량 제한 없음)','🦥 밀도형 (목표치 500단어)','🦥 압축형 (목표치 300단어)','🦥 핵심형 (목표치 150단어)']);
     assert.ok(SLOTH_BUILTIN_SUMMARY_PRESETS.every(record=>record.builtin&&Object.isFrozen(record)));
     assert.equal(SLOTH_BUILTIN_SUMMARY_PRESETS[0].text,SLOTH_R07_DISPLAY_TEXT);
     assert.equal(getActiveSlothSummaryPreset({moduleSettings:{}}).id,'builtin');
@@ -215,7 +215,7 @@ test('length presets are immutable built-ins, preserve default and custom settin
         slothSummaryPresets:[...SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>({...record,text:'Overwritten'})),{id:'personal',name:'Personal',text:'Own instructions'}]}};
     assert.ok(ids.every(isSlothBuiltinSummaryPresetId));
     assert.deepEqual(getSlothSummaryPresets(settings).map(record=>record.id),['personal']);
-    assert.match(getActiveSlothSummaryPreset(settings).text,/maximum 242 English words per Scene/);
+    assert.match(getActiveSlothSummaryPreset(settings).text,/maximum 330 English words per Scene/);
     settings.moduleSettings.slothSummaryPresetId='personal';
     assert.equal(getActiveSlothSummaryPreset(settings).text,'Own instructions');
     const ui=readFileSync(new URL('./slothSettingsDialogs.js',import.meta.url),'utf8');
@@ -224,5 +224,22 @@ test('length presets are immutable built-ins, preserve default and custom settin
     for(const locale of ['de-de','es-es','fr-fr','id-id','ja-jp','ko-kr','ms-my','pt-br','ru-ru','zh-cn','zh-tw']){
         const labels=JSON.parse(readFileSync(new URL('./locales/'+locale+'.json',import.meta.url),'utf8'));
         for(const record of SLOTH_BUILTIN_SUMMARY_PRESETS)assert.ok(labels['STMemoryBooks_'+record.nameKey],locale+' '+record.nameKey);
+    }
+});
+
+test('copies of the former length presets keep their original budgets in both writing paths',()=>{
+    for(const [id,name,oldName,target,max,oldTarget,oldMax] of [
+        ['builtin-dense','Dense','Dense (75%)',500,550,300,330],
+        ['builtin-compact','Compact','Compact (55%)',300,330,220,242],
+        ['builtin-essential','Essential','Essential (35%)',150,165,140,154]
+    ]){
+        const record=SLOTH_BUILTIN_SUMMARY_PRESETS.find(p=>p.id===id);
+        const text=record.text.replace('Scene length budget ('+name+')','Scene length budget ('+oldName+')')
+            .replace('aim for '+target+' English','aim for '+oldTarget+' English')
+            .replace('maximum '+max+' English','maximum '+oldMax+' English');
+        const copy=getActiveSlothSummaryPreset({moduleSettings:{slothSummaryPresetId:'custom',slothSummaryPresets:[{id:'custom',name:'Custom',text}]}});
+        assert.equal(copy.r07WritingText,text);
+        assert.match(copy.text,new RegExp('maximum '+oldMax+' English words per Scene'));
+        assert.equal(copy.text,getActiveSlothSummaryPreset({moduleSettings:{slothSummaryPresetId:id}}).text.replace('Scene length budget ('+name+')','Scene length budget ('+oldName+')').replace('aim for '+target+' English','aim for '+oldTarget+' English').replace('maximum '+max+' English','maximum '+oldMax+' English'));
     }
 });
