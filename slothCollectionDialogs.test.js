@@ -41,7 +41,10 @@ test('review uses Save and Cancel with translatable titles, before/after bodies 
     const h=setup(1);let mounted=0;
     assert.equal(await h.run(fixture,{review:true,show:popup=>{mounted++;return popup.show();}}),'save');
     assert.equal(mounted,1);assert.equal(h.type,1);assert.equal(h.options.okButton,'Save');assert.equal(h.options.cancelButton,'Cancel');
+    assert.match(h.root.innerHTML,/<details class="stmb-collection-review-help">/);
     assert.match(h.root.innerHTML,/Nothing has been saved yet/);
+    assert.doesNotMatch(h.root.innerHTML,/class="stmb-collection-result-state"/);
+    assert.equal((h.root.innerHTML.match(/class="stmb-collection-summary-inner"/g)||[]).length,2);
     assert.match(h.root.innerHTML,/Ranges to save/);
     assert.equal((h.root.innerHTML.match(/data-stmb-workshop-translation-group/g)||[]).length,2);
     assert.equal((h.root.innerHTML.match(/data-stmb-workshop-translate>/g)||[]).length,5);
@@ -61,43 +64,24 @@ test('saved results retain stats, undo, translation groups and OK; failure retai
     assert.equal(failed.options.customButtons[0].result,5);
 });
 
-test('cancel opens a separate confirmation; continue keeps the original review; confirmed cancel closes it',async()=>{
+test('read-only collection cancel closes directly, with no nested dialog',async()=>{
     const h=setup([]),pending=h.run(fixture,{review:true});
-    const first=h.popups[0];assert.ok(first.dlg.open);
-    await first.complete(0);
-    assert.equal(h.popups.length,2);
-    const second=h.popups[1];
-    assert.match(second.content.innerHTML,/Cancel memory collection\?/);
-    assert.match(second.content.innerHTML,/<p>[^<]*will not be saved\.<\/p><p>[^<]*No messages will be hidden\.<\/p>/);
-    assert.equal(second.options.cancelButton,'Continue reviewing');
-    assert.equal(second.options.defaultResult,0);
-    assert.equal(first.dlg.open,true);
-    await second.complete(0);
-    await new Promise(resolve=>setImmediate(resolve));
-    assert.equal(first.dlg.open,true);
-    assert.equal(h.popups[0],first);
-    await first.complete(0);
-    assert.equal(h.popups.length,3);
-    await h.popups[2].complete(1);
-    assert.equal(await pending,'cancel');
-    assert.equal(first.dlg.open,false);
-});
-test('after choosing continue, Save approves without reopening the review',async()=>{
-    const h=setup([]),pending=h.run(fixture,{review:true});
-    await h.popups[0].complete(0);await h.popups[1].complete(0);
-    await new Promise(resolve=>setImmediate(resolve));
-    await h.popups[0].complete(1);
-    assert.equal(await pending,'save');assert.equal(h.popups.length,2);
-});
-test('external abort closes both confirmation and review; it cannot leave a pending dialog',async()=>{
-    const controller=new AbortController();
-    const h=setup([]),pending=h.run(fixture,{review:true,signal:controller.signal});
+    assert.ok(h.popups[0].dlg.open);
     await h.popups[0].complete(0);
-    controller.abort();
+    assert.equal(await pending,'cancel');
+    assert.equal(h.popups.length,1);
+    assert.equal(h.popups[0].dlg.open,false);
+    const next=h.run(fixture,{review:true});
+    await h.popups[1].complete(1);
+    assert.equal(await next,'save');
+    assert.ok(h.popups.every(p=>!p.dlg.open));
+});
+test('external cancel closes the review without opening another dialog',async()=>{
+    const h=setup([]),pending=h.run(fixture,{review:true});
     await h.popups[0].completeCancelled();
     assert.equal(await pending,'cancel');
-    await new Promise(resolve=>setImmediate(resolve));
-    assert.ok(h.popups.every(p=>!p.dlg.open));
+    assert.equal(h.popups.length,1);
+    assert.ok(!h.popups[0].dlg.open);
 });
 
 test('Side Prompt cancellation preserves the same editable review and only confirmed discard closes it',async()=>{

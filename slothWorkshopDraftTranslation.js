@@ -239,7 +239,9 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
             const header=group.querySelector(':scope > .stmb-workshop-item-header,:scope > .stmb-workshop-heading');
             const summary=group.tagName==='DETAILS'?group.querySelector(':scope > summary'):null;
             const toolbar=group.querySelector(':scope > .stmb-retcon-detail-body > [data-stmb-workshop-translation-toolbar]');
-            if(toolbar)toolbar.append(button);
+            const reviewHeader=summary?.querySelector?.('.stmb-collection-summary-inner');
+            if(reviewHeader)reviewHeader.append(button);
+            else if(toolbar)toolbar.append(button);
             else if(header)header.append(button);
             else if(caption){
                 const heading=doc.createElement('div');heading.className='stmb-workshop-translation-heading';
@@ -292,7 +294,8 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
                 if(field.canEdit&&showing&&!field.translation){field.editor?.refresh();return;}
                 view(false);
             });
-            button.addEventListener('click',async()=>{
+            button.addEventListener('click',async event=>{
+                if(reviewHeader){event?.preventDefault();event?.stopPropagation();}
                 if(pending||reverseBusy||controller.signal.aborted||!group.isConnected)return;
                 if(showing){
                     try{await flush({group,selectedOnly:false});view(false);}
