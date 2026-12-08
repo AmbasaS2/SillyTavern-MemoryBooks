@@ -117,12 +117,12 @@ Choose and save a built-in preset in Collection settings → Summary prompts.
 
 | Preset | Scene target | Prompted maximum |
 | --- | ---: | ---: |
-| Default | Flexible | None |
-| Dense (75%) | 300 words | 330 words |
-| Compact (55%) | 220 words | 242 words |
-| Essential (35%) | 140 words | 154 words |
+| Default (no length limit) | Flexible | None |
+| Dense (target 300 words) | 300 words | 330 words |
+| Compact (target 220 words) | 220 words | 242 words |
+| Essential (target 140 words) | 140 words | 154 words |
 
-The targets use English word counts and an illustrative 400-word reference, not measured compression ratios.<br />
+The targets refer to English word counts per Scene.<br />
 Timeline, Result, keywords and Nexus updates are outside this budget.<br />
 Simple events can be shorter.<br />
 Exceeding the target does not truncate text, fail collection or trigger another AI request.
@@ -759,12 +759,12 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 | 프리셋 | Scene 목표 | 최대 분량 지침 |
 | --- | ---: | ---: |
-| 기본 (Default) | 자유 | 없음 |
-| 밀도형 (75%) | 300단어 | 330단어 |
-| 간결형 (55%) | 220단어 | 242단어 |
-| 핵심형 (35%) | 140단어 | 154단어 |
+| 디폴트 (분량 제한 없음) | 자유 | 없음 |
+| 밀도형 (목표치 300단어) | 300단어 | 330단어 |
+| 압축형 (목표치 220단어) | 220단어 | 242단어 |
+| 핵심형 (목표치 140단어) | 140단어 | 154단어 |
 
-영어 단어 수 기준이며 비율은 400단어를 예시 기준으로 한 목표 압축 수준입니다.<br />
+Scene 하나당 영어 단어 수 기준입니다.<br />
 Timeline / Result / 키워드 / Nexus는 분량 지침에서 제외합니다.<br />
 단순한 사건은 더 짧게 작성할 수 있어요.<br />
 초과 시 강제 절삭, 수집 실패, 자동 재호출을 하지 않습니다.
