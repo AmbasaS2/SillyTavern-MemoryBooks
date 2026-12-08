@@ -153,8 +153,9 @@ The defaults are a good starting point!
 
 Core and Current Continuity are always on by default.<br />
 Core is maintained as a concise long-term reference (roughly 400–600 English words total).<br />
-Current is refreshed to the latest situation (roughly 200–350 words total); completed threads leave Current and remain in their event records.<br />
-These are flexible targets independent of the Scene preset. The same collection request merges repetition and preserves unique or still-active information without automatic trimming or extra requests.<br />
+Current is refreshed to the latest situation (roughly 200–350 words total); completed threads leave Current; meaningful details remain in event records or Anchors.<br />
+These are flexible targets independent of the Scene preset. The same collection request merges repetition and moves independently recallable details to matching or new Anchors when useful.<br />
+Core keeps essential facts and Current keeps unresolved live state. Details stay in their original memory if they cannot be safely preserved elsewhere. No automatic trimming or extra requests.<br />
 Anchors and NPCs use the existing detail recall mode (normally Vector).<br />
 You can choose the injection mode for each role.
 
@@ -796,8 +797,9 @@ Timeline / Result / 키워드 / Nexus는 분량 지침에서 제외합니다.<br
 
 코어와 현재 상태는 기본적으로 상시 주입됩니다.<br />
 코어는 장기적으로 필요한 사실을 통합하고 전체 영어 400~600단어 정도를 목표로 합니다.<br />
-현재 상태는 최신 상황으로 갱신하고 전체 영어 200~350단어 정도를 목표로 합니다. 해결된 일은 현재 상태에서 빼고 사건 기록에 남깁니다.<br />
-Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 중복을 정리하고 고유한 기억과 진행 중인 사실은 보존합니다. 강제 절삭이나 추가 AI 요청은 없습니다.<br />앵커와 NPC는 기존 상세 호출 방식(보통 벡터)이 기본입니다.<br />각 역할별 주입 방식은 선택할 수 있어요.
+현재 상태는 최신 상황으로 갱신하고 전체 영어 200~350단어 정도를 목표로 합니다. 해결된 일은 현재 상태에서 빼고 중요한 상세 내용은 사건 기록 또는 앵커에 남깁니다.<br />
+Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 중복을 정리하고 독립 회상할 가치가 있는 상세 기억은 필요에 따라 기존 또는 새 앵커로 옮깁니다.<br />
+코어의 핵심 사실과 현재 상태의 미해결 사실은 유지합니다. 다른 기억에 안전하게 보존할 수 없는 상세 내용은 원래 기억에 남깁니다. 강제 절삭이나 추가 AI 요청은 없습니다.<br />앵커와 NPC는 기존 상세 호출 방식(보통 벡터)이 기본입니다.<br />각 역할별 주입 방식은 선택할 수 있어요.
 
 #### Memory: 오래되어도 사건 기록은 그대로!
 
