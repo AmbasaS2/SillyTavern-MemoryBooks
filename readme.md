@@ -356,6 +356,8 @@ Use an NPC lorebook if you want to organize memories of people around your chara
 
 ### Connect or create an NPC lorebook
 
+With automatic character lorebook linking enabled, assigning or clearing the NPC destination also updates the additional lorebooks. Books still used by another chat or Side Prompt remain linked; the files and entries are never deleted by unlinking.
+
 - If you already have an NPC book, open **NPC management (optional)** below Side Prompts and select it.
 - To create a new book or organize existing records:<br />**Memory Workshop → Organize NPCs** → select an existing book or enter a new lorebook name → choose injection mode → Next!
 
@@ -940,6 +942,9 @@ Timeline / Result / 키워드 / Nexus는 분량 지침에서 제외합니다.<br
 캐릭터 주변 인물의 기억을 인물별로 따로 정리하고 싶다면 NPC 로어북을 사용해 보세요.
 
 ### NPC 로어북 연결 및 생성
+
+캐릭터 로어북 자동 연동을 켜면 NPC 로어북의 지정 및 해제도 추가 로어북 목록에 반영됩니다.
+다른 채팅이나 사이드 프롬프트에서 사용하는 책은 연결을 유지하며, 연결 해제로 로어북 파일이나 항목을 삭제하지 않습니다.
 
 - 이미 NPC 로어북이 있다면 사이드 프롬프트 아래 <b>NPC 관리 (선택)</b> → NPC 로어북을 지정
 - 새 책을 만들거나 기존 기록을 정리하려면<br /><b>기억 정비소 → NPC 정리</b> → 기존 책 선택 또는 새 로어북 이름 지정 → 주입 방식 선택 → 다음!

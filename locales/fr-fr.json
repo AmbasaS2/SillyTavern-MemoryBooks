@@ -2237,7 +2237,7 @@
     "STMemoryBooks_SlothRecoveryUnavailable": "Impossible de vérifier le fichier de récupération. La collecte automatique est suspendue.",
     "STMemoryBooks_SlothPaidDraftFailed": "La réponse de l'IA est conservée. Relancez la collecte pour l'examiner ou la retraiter sans nouvelle requête à l'IA.",
     "STMemoryBooks_SlothAutoLinkCharacterBooks": "Lier automatiquement les livres du personnage",
-    "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "L'attribution ou le retrait de Nexus et Memory met aussi à jour les lorebooks auxiliaires du personnage.",
+    "STMemoryBooks_SlothAutoLinkCharacterBooksHelp": "L’attribution ou le retrait de Nexus, Memory ou NPC met aussi à jour les lorebooks auxiliaires du personnage.\nUn lorebook NPC reste lié si un autre chat ou Side Prompt l’utilise.",
     "STMemoryBooks_SlothAutoLinkReconnect": "Reconnecter les lorebooks sélectionnés",
     "STMemoryBooks_SlothAutoLinkInvalid": "Choisissez un lorebook disponible pour ce personnage.",
     "STMemoryBooks_SlothAutoLinkUnsupported": "Cette version de SillyTavern ne permet pas de mettre à jour les lorebooks auxiliaires du personnage.",
@@ -2521,5 +2521,7 @@
   "STMemoryBooks_SlothAiTimeoutError": "La requête IA a dépassé {{seconds}} secondes. Veuillez réessayer.",
   "STMemoryBooks_SlothMaintenanceAIHelp": "Utilisé dans l’atelier des souvenirs pour fusionner, diviser, raccourcir et modifier des souvenirs.\nSans choix, utilise l’IA de collecte de ce chat.",
   "STMemoryBooks_SlothRememberProfileHelp": "Activez cette option pour choisir ci-dessous une IA de collecte propre à ce chat.\nSi elle est désactivée, l’IA par défaut des paramètres de collecte est utilisée.",
-  "STMemoryBooks_SlothHideRecentHelp": "Lors du masquage après la collecte, ce nombre de derniers messages enregistrés reste visible.\n0 masque tous les messages enregistrés ; les messages non collectés restent visibles."
+  "STMemoryBooks_SlothHideRecentHelp": "Lors du masquage après la collecte, ce nombre de derniers messages enregistrés reste visible.\n0 masque tous les messages enregistrés ; les messages non collectés restent visibles.",
+  "STMemoryBooks_SlothNpcUnbindHelp": "Retirer la destination NPC de cette histoire ? Si la liaison automatique est activée, le lien auxiliaire n’est retiré que si aucun autre chat ou Side Prompt ne l’utilise. Le lorebook et ses entrées sont conservés.",
+  "STMemoryBooks_SlothNpcAdoptPartial": "La liaison NPC a peut-être été enregistrée partiellement. Rechargez et vérifiez le lorebook et sa liaison."
 }

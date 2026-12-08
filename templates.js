@@ -389,7 +389,8 @@ It does not affect normal roleplay, review, or saving.</small>
             </label>
             <button type="button" id="stmb-sloth-auto-link-help-toggle" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-auto-link-help" aria-label="Automatically link character lorebooks" data-i18n="[aria-label]STMemoryBooks_SlothAutoLinkCharacterBooks"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
             </div>
-            <small id="stmb-sloth-auto-link-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothAutoLinkCharacterBooksHelp" hidden>Assigning or clearing Nexus and Memory also updates the character's auxiliary lorebooks.</small>
+            <small id="stmb-sloth-auto-link-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothAutoLinkCharacterBooksHelp" hidden>Assigning or clearing Nexus, Memory or NPC updates the character's auxiliary lorebooks.
+NPC books still used by another chat or Side Prompt stay linked.</small>
             {{/if}}
             <div class="stmb-sloth-help-row">
               <label class="checkbox_label"><input id="stmb-sloth-auto-rollback" type="checkbox" {{#if slothAutoRollbackEnabled}}checked{{/if}}><span data-i18n="STMemoryBooks_SlothUndoEnabled">Automatic rollback after message deletion</span></label>
