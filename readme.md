@@ -39,12 +39,12 @@ In SillyTavern, open Install extension, paste the URL, install and reload.
 ## ⚡ Quick start
 
 **Once:**<br />
-For memory collection, choose two books, Nexus and Memory → choose the collection AI → choose how older memories are recalled!
+Prepare Nexus and Memory → choose the collection AI → choose how older memories are recalled!<br />If you don't have the books yet, create them when saving your first collection.
 
 **Everyday:**<br />
-RP as usual → select Collect memories from the collection icon whenever you want to organize memories → check the saved result → back to RP!
+RP → Memory Books icon next to the chat input → Collect memories → review and save → back to RP!
 
-<img src="assets/readme/notion-guide/en/01-workflow.svg" width="640" alt="RP, collect memories, return to RP" />
+<img src="assets/readme/notion-guide/en/01-workflow.svg" width="480" alt="RP, collect memories, return to RP" />
 
 Older memories keep their full text; only their recall mode changes.<br />
 Use SillyTavern's native recall or Jev in Lorebook Ordering (the STLO fork) to retrieve the memories you need.
@@ -57,7 +57,7 @@ Use SillyTavern's native recall or Jev in Lorebook Ordering (the STLO fork) to r
 
 Individual character chat → Extensions → Memory Books → **Mode dropdown → For Sloth**.
 
-<img src="assets/readme/notion-guide/en/02-mode.svg" width="640" alt="Usage mode and Sloth home" />
+<img src="assets/readme/notion-guide/en/02-mode.svg" width="480" alt="Usage mode and Sloth home" />
 
 - **For Sloth (default for 1:1):** the dedicated Sloth mode
 - **Original Memory Books:** choose this to use the original features
@@ -68,9 +68,9 @@ Group chats use Original Memory Books.
 
 ### 2. Choose two lorebooks
 
-Under Lorebook setup, assign two different books to Nexus and Memory for memory collection.<br />If you only use Side Prompts, you can skip this step.
+Under Lorebook setup, assign two different books to Nexus and Memory.<br />If you don't have the books yet, they can be created on your first approved save.<br />If you only want diaries or memorable quotes, you can skip the two memory books.
 
-<img src="assets/readme/notion-guide/en/03-lorebooks.svg" width="640" alt="Nexus and Memory lorebook setup" />
+<img src="assets/readme/notion-guide/en/03-lorebooks.svg" width="480" alt="Nexus and Memory lorebook setup" />
 
 #### 🧭 Nexus: Who are we now?
 
@@ -102,18 +102,15 @@ Changing books after collecting memories may require a separate migration review
 
 Collection settings → **Collection AI** → select a connection profile.
 
-<img src="assets/readme/notion-guide/en/04-collection-ai.svg" width="640" alt="Collection AI settings" />
+<img src="assets/readme/notion-guide/en/04-collection-ai.svg" width="480" alt="Collection AI settings" />
 
 Use a SillyTavern connection profile or a Memory Books AI profile.<br />
 You can choose different AIs for RP and memory collection.<br />
 A separate collection profile is recommended.
 
-**Start with the default prompt!**<br />
-The default collection prompt preserves the sequence of events, characters' actions, dialogue, quantities and emotional context.
+**Start with the Default prompt!**<br />Collection settings → Summary prompts → choose and save a preset.<br />Choose Dense for more dialogue and emotional detail, or Compact or Essential for shorter memories.
 
-Choose and save a built-in preset in Collection settings → Summary prompts.
-
-<img src="assets/readme/notion-guide/en/26-summary-presets.svg" width="640" alt="Summary prompt presets" />
+<img src="assets/readme/notion-guide/en/26-summary-presets.svg" width="480" alt="Summary prompt presets" />
 
 | Preset | Scene target | Prompted maximum |
 | --- | ---: | ---: |
@@ -142,7 +139,7 @@ Exceeding the target does not truncate text, fail collection or trigger another 
 Lorebook setup → **Injection settings**.<br />
 The defaults are a good starting point!
 
-<img src="assets/readme/notion-guide/en/05-injection.svg" width="640" alt="Injection settings" />
+<img src="assets/readme/notion-guide/en/05-injection.svg" width="480" alt="Injection settings" />
 
 #### Nexus: Four kinds of essential memories
 
@@ -152,12 +149,16 @@ The defaults are a good starting point!
 - **NPC:** memories organized by person
 
 Core and Current Continuity are always on by default.<br />
-Core is maintained as a concise long-term reference (roughly 400–600 English words total).<br />
-Current is refreshed to the latest situation (roughly 200–350 words total); completed threads leave Current; meaningful details remain in event records or Anchors.<br />
-These are flexible targets independent of the Scene preset. The same collection request merges repetition and moves independently recallable details to matching or new Anchors when useful.<br />
-Core keeps essential facts and Current keeps unresolved live state. Details stay in their original memory if they cannot be safely preserved elsewhere. No automatic trimming or extra requests.<br />
-Anchors and NPCs use the existing detail recall mode (normally Vector).<br />
-You can choose the injection mode for each role.
+Core keeps facts that should stay known; Current keeps the latest situation and unresolved matters.<br />
+Detailed memories can move to Anchors when useful. Anchors and NPCs use on-demand recall (normally Vector). You can choose the injection mode of each role.
+
+<details>
+<summary>Memory length targets</summary>
+
+Core targets about 400–600 English words in total; Current targets about 200–350. Anchors follow the topic.<br />
+These flexible targets are independent of the Scene preset. Existing collection requests consolidate repetition and preserve independently recallable details in Anchors where appropriate, without additional AI calls or forced trimming. Details that cannot be preserved safely elsewhere stay in their original memory.
+
+</details>
 
 #### Memory: Even old event records keep their full text!
 
@@ -188,11 +189,12 @@ Or enter this command in the chat input!
 /nextmemory
 ```
 
-**Check the collection range, message count, destination, collection AI, summary prompt and Hide settings.**<br />
-You can optionally add a one-time request to the selected summary prompt for this collection.<br />
-The selected summary preset is shown before collection.<br />
-After collection, check completed Scenes, Nexus updates, remaining messages and the saved content in the result view.<br />
-**Remaining in range:** the number of messages in this collection range that have not been saved as memories yet.<br />This is independent of Hide.
+1. Check the source range, destination, collection AI, summary prompt and Hide settings. Add a one-time request if needed, then start.
+2. When the AI finishes, review the new Scenes and Nexus changes. Scroll through longer lists or use Translate / Original to read them.
+3. Select **Save** if you're satisfied, or **Cancel** to close the review without saving or hiding messages.
+
+**Hide:** Hide the messages saved as memories from the RP AI (on by default). This does not delete chat messages.<br />
+**Remaining in range:** messages in the selected range not yet saved as memories. This is separate from Hide.
 
 Completed events → saved to Memory
 
@@ -205,40 +207,40 @@ If collection fails, Memory Books shows the reason and offers a new collection r
 
 Tap the collection icon next to the input to access five actions without opening the Extensions menu.
 
-<img src="assets/readme/notion-guide/en/06-mini-menu.svg" width="640" alt="Ready mini menu" />
+<img src="assets/readme/notion-guide/en/06-mini-menu.svg" width="480" alt="Ready mini menu" />
 
 *Ready mini menu*
 
-<img src="assets/readme/notion-guide/en/07-mini-menu-working.svg" width="640" alt="Mini menu during collection" />
+<img src="assets/readme/notion-guide/en/07-mini-menu-working.svg" width="480" alt="Mini menu during collection" />
 
 *Mini menu during collection*
 
 - **Collect memories:** check the source range, message count and save settings, and enter a one-time request if needed.<br />The AI identifies completed events in uncollected messages and leaves ongoing events for the next collection.<br />Command: `/nextmemory`
 - **Collect a range:** to collect a specific event, enter a message range (e.g. 120-145) or use the marked scene.<br />Already collected messages are skipped.<br />Command: `/scenememory 120-145`
 
-<img src="assets/readme/notion-guide/en/08-collection-dialog.svg" width="640" alt="Collection settings dialog" />
+<img src="assets/readme/notion-guide/en/08-collection-dialog.svg" width="480" alt="Collection settings dialog" />
 
 *Collection settings*
 
-<img src="assets/readme/notion-guide/en/09-range-dialog.svg" width="640" alt="Collect a range dialog" />
+<img src="assets/readme/notion-guide/en/09-range-dialog.svg" width="480" alt="Collect a range dialog" />
 
 *Range collection settings*
 
-<img src="assets/readme/notion-guide/en/10-collection-progress.svg" width="640" alt="Collection progress" />
+<img src="assets/readme/notion-guide/en/10-collection-progress.svg" width="480" alt="Collection progress" />
 
 *Preparing source: closes before the AI request*
 
-<img src="assets/readme/notion-guide/en/11-collection-result.svg" width="640" alt="Review collected memories" />
+<img src="assets/readme/notion-guide/en/11-collection-result.svg" width="480" alt="Review collected memories" />
 
 *Review collected memories*
 
-In manual collection dialogs, scroll through the new memories and Nexus changes before saving. **Translate / Original** switches the title and body of each memory for read-only review. **Save** commits the whole prepared collection. **Cancel** closes the review without saving or hiding messages.<br />Successful saves show a single notification.<br />Automatic collection remains unchanged.
+*Read-only collection review. Automatic collection saves without this confirmation.*
 
 - **Side Prompts:** run only the prompts you've configured, such as a diary or memorable quotes.<br />Select a chat message range (or a saved Scene, if available) → check the prompts to run → review and edit the drafts → save selected drafts.<br />Cancellation requires confirmation; successful saves show one notification.<br />**(View translation / View original lets you inspect a translated draft too!)**<br />The home screen, mini menu and Side Prompts settings all open the same selection dialog.<br />Choose any configured prompt for this run, even if its collection checkbox is off.<br />After confirmation the settings close and the shared mini-menu/chat-top-bar progress is shown; the draft review opens when ready.<br />Command: `/sideprompt 120-145`
 
-<img src="assets/readme/notion-guide/en/12-mini-side-prompts.svg" width="640" alt="Choose Side Prompts" />
+<img src="assets/readme/notion-guide/en/12-mini-side-prompts.svg" width="480" alt="Choose Side Prompts" />
 
-<img src="assets/readme/notion-guide/en/14-side-prompt-draft.svg" width="640" alt="Review Side Prompt drafts" />
+<img src="assets/readme/notion-guide/en/14-side-prompt-draft.svg" width="480" alt="Review Side Prompt drafts" />
 
 *Review Side Prompt drafts*
 
@@ -257,7 +259,7 @@ In Sloth mode, `/sideprompt` opens the configured prompt picker; existing named 
 
 </details>
 
-<img src="assets/readme/notion-guide/en/15-collection-start.svg" width="640" alt="Set and clear collection start" />
+<img src="assets/readme/notion-guide/en/15-collection-start.svg" width="480" alt="Set and clear collection start" />
 
 The preparation view closes before the AI request; use the chat top bar or mini menu to check progress.<br />You can cancel from the mini menu before saving starts.<br />
 Review the saved Scenes and Nexus updates in the result view, then close it.<br />
@@ -308,8 +310,11 @@ Built-in Side Prompts include:
 - **Diary:** a character's diary
 - **Memorable Quotes:** actual memorable lines of dialogue
 
-Choose a prompt in an empty slot, select its destination and injection mode, and check it if it should accompany manual collection or use its configured tracker.<br />
-Run it from Side Prompts on the home screen or from the mini menu, review and edit the drafts, and save the selected ones.<br />Nexus and Memory are optional for standalone Side Prompts: select a chat message range and a destination lorebook (or create one on the first approved save).
+1. Choose a prompt in an empty slot.
+2. Choose its destination lorebook and injection mode. Select Create lorebook if needed.
+3. Run Side Prompts from the home screen or mini menu. Choose the source range and prompts, review and edit the drafts, then save.
+
+Check a prompt if you also want it to run with manual collection.<br />A created dedicated book becomes that prompt's saved destination. Nexus and Memory are optional for standalone Side Prompts.
 
 <details>
 <summary>💡 More about Side Prompts</summary>
@@ -319,16 +324,19 @@ Continue existing entries or create a dedicated book on the first approved save.
 No injection is the default; Always on, Vector and Keywords are also available.<br />
 Edit keywords in the review screen before saving.
 
-Checked Side Prompts without a tracker interval run together with manual memory collection; all selected drafts are prepared before saving.<br />Standalone runs list configured destinations regardless of the persistent check; select only this run’s prompts.<br />The selection does not change settings.<br />
-Draft review, editing and approval are separate steps.<br />Regular automatic memory collection does not run these follow-ups.<br />
-Expand a Side Prompt card and set its tracker interval to run that prompt independently even without Nexus/Memory or automatic memory collection (0 = off).<br />
-**Count again from current message** sets the current chat end as the new counting point; existing notes are retained.<br />
-Trackers do not collect Scenes or Hide messages.
+**When should they run?**
+
+- Checked with tracker interval 0: run with manual memory collection.
+- Tracker interval set: run that prompt independently at the configured message interval, even without the two memory books or automatic memory collection.
+- One-time run: choose any configured destination in the standalone dialog without changing the persistent checkbox.
+
+Regular automatic collection does not run these follow-ups.<br />
+Count again from current message restarts the counter for new messages without removing existing notes. Trackers do not collect Scenes or Hide messages.
 
 </details>
 
 <details>
-<summary>🎛️ Collection buttons and Hide settings</summary>
+<summary>🎛️ Advanced settings (AI, collection buttons and chat management)</summary>
 
 Advanced settings lets you adjust AI, Hide, reminders, automatic collection, the mini menu and chat-specific roles.<br />
 In a branch, check whether the current chat uses shared or independent memories.
@@ -345,10 +353,13 @@ Set icon visibility, appearance, position and size (default 14px) in the mini me
 Choose from 20 icons; the Memory Books book is the default.<br />
 During an operation, a rotating hourglass appears, returning to your chosen icon when it finishes.
 
-Chat and memory management includes Hide after collection (default: on), the number of recent collected messages to keep visible (default: 0), and automatic rollback on message deletion (default: off).<br />
-Existing explicit user settings are preserved after updating.<br />
-Undo the latest collection in ④ Memory Workshop.<br />
-Hidden messages can also be restored when the required conditions are met.
+**Chat and memory management**
+
+- **Hide after collection (default: on):** hide messages saved as memories.
+- **Recent collected messages to keep visible (default: 0):** choose how many of the latest collected messages stay visible.
+- **Automatic rollback on message deletion (default: off):** if you delete the end of the last collected conversation, automatically undo the latest collection when it can be safely restored. This helps keep deleted events out of memory.
+
+Existing explicit user settings are preserved after updating.
 
 </details>
 
@@ -365,11 +376,11 @@ With automatic character lorebook linking enabled, assigning or clearing the NPC
 - If you already have an NPC book, open **NPC management (optional)** below Side Prompts and select it.
 - To create a new book or organize existing records:<br />**Memory Workshop → Organize NPCs** → select an existing book or enter a new lorebook name → choose injection mode → Next!
 
-<img src="assets/readme/notion-guide/en/16-npc-link.svg" width="640" alt="Connect an existing NPC lorebook" />
+<img src="assets/readme/notion-guide/en/16-npc-link.svg" width="480" alt="Connect an existing NPC lorebook" />
 
 *Connect an existing NPC lorebook*
 
-<img src="assets/readme/notion-guide/en/17-npc-workshop.svg" width="640" alt="Organize NPCs in Memory Workshop" />
+<img src="assets/readme/notion-guide/en/17-npc-workshop.svg" width="480" alt="Organize NPCs in Memory Workshop" />
 
 *Organize NPCs in Memory Workshop*
 
@@ -391,15 +402,23 @@ Normal memory collection does not automatically create an NPC book.
 
 ## ④ Want to tidy up lorebooks saved by Memory Books? Try Memory Workshop!
 
-On the Sloth home screen, select **Memory Workshop** next to Current memory.<br />
-Use Back to return to the home screen.<br />
-The tools appear in two columns on wide screens and one column on narrow screens.<br />During AI work, you can leave the Workshop menu open or close it yourself.<br />The progress notification does not block chat.<br />In draft reviews, expand the original when needed and use Edit on the revised memory itself.<br />In translated drafts, only modified paragraphs are translated back before saving; failed translation keeps the edits without saving.
+On the Sloth home screen, select **Memory Workshop** next to Current memory. Use Back to return.<br />
+Review changes when the AI finishes. You can close the Workshop menu while it works.
 
-<img src="assets/readme/notion-guide/en/18-workshop.svg" width="640" alt="Memory Workshop" />
+**Which button do I need?**
+
+- See how much memory is stored → Memory overview
+- Clean up duplicate or conflicting facts → Nexus analysis and cleanup
+- Change past events or add new ones → Memory revision
+- Merge, split or shorten events → Scene maintenance
+- Change how often memories are recalled → Change memory injection
+- Undo a recent collection or maintenance operation → the corresponding Undo button
+
+<img src="assets/readme/notion-guide/en/18-workshop.svg" width="480" alt="Memory Workshop" />
 
 ### 🔎 Memory overview
 
-<img src="assets/readme/notion-guide/en/19-memory-overview.svg" width="640" alt="Memory overview" />
+<img src="assets/readme/notion-guide/en/19-memory-overview.svg" width="480" alt="Memory overview" />
 
 Compare Nexus and Memory stored-body tokens and always-on tokens in one table.<br />
 Check total and always-on Scene counts.<br />
@@ -414,7 +433,7 @@ Run **Nexus analysis and cleanup** under Memory editing.
 
 Ask AI for cleanup proposals when memories are duplicated or inconsistent.
 
-<img src="assets/readme/notion-guide/en/20-memory-review.svg" width="640" alt="AI memory review and cleanup" />
+<img src="assets/readme/notion-guide/en/20-memory-review.svg" width="480" alt="AI memory review and cleanup" />
 
 Nexus analysis and cleanup → check the proposals you want → compare all changes → **Apply selected changes**
 
@@ -443,9 +462,9 @@ Check semantic accuracy yourself.
 Want to change the story, add an event that never happened in chat, or skip ahead in time?<br />
 AI proposes related revisions, removals and new memories.
 
-<img src="assets/readme/notion-guide/en/21-revision-menu.svg" width="640" alt="Memory revision menu" />
+<img src="assets/readme/notion-guide/en/21-revision-menu.svg" width="480" alt="Memory revision menu" />
 
-<img src="assets/readme/notion-guide/en/22-revision-input.svg" width="640" alt="Memory revision input" />
+<img src="assets/readme/notion-guide/en/22-revision-input.svg" width="480" alt="Memory revision input" />
 
 *Memory revision input*
 
@@ -462,7 +481,7 @@ AI proposes related revisions, removals and new memories.
 One View translation button translates the expanded proposal's reason, before and after texts together.<br />
 Edit the revised memory directly in either the original or translated view; only modified translated paragraphs are translated back before saving.
 
-<img src="assets/readme/notion-guide/en/23-revision-review.svg" width="640" alt="Two of three revision proposals selected" />
+<img src="assets/readme/notion-guide/en/23-revision-review.svg" width="480" alt="Two of three revision proposals selected" />
 
 *Two of three revision proposals selected (example)*
 
@@ -500,7 +519,7 @@ Shorten event shows Timeline / Scene / Result in one body.<br />
 AI shortens only the Scene; manual editing can cover the whole draft.<br />
 If merge or split finds no suitable candidates, the result shows analysis, exclusion and failure counts without saving changes.
 
-<img src="assets/readme/notion-guide/en/27-shorten-event.svg" width="640" alt="Shorten event review" />
+<img src="assets/readme/notion-guide/en/27-shorten-event.svg" width="480" alt="Shorten event review" />
 
 This does not continuously merge or compress memories.<br />
 Use it as a one-time operation whenever needed!
@@ -526,25 +545,21 @@ Want to change injection modes for saved memories?
 - The latest three completed Scenes are always on by default, and manual choices take priority.<br />Changes in World Info or Workshop persist across collections.<br />Text and defaults for new entries stay unchanged.
 - Enter missing keywords when changing an individual entry to keyword recall.<br />Role-wide changes skip keywordless entries when needed and report them.
 
-<img src="assets/readme/notion-guide/en/28-bulk-recall.svg" width="640" alt="Current role-wide injection modes" />
+<img src="assets/readme/notion-guide/en/28-bulk-recall.svg" width="480" alt="Current role-wide injection modes" />
 
-<img src="assets/readme/notion-guide/en/29-individual-recall.svg" width="640" alt="Individual memory list" />
+<img src="assets/readme/notion-guide/en/29-individual-recall.svg" width="480" alt="Individual memory list" />
 
 ### ↩️ Undo the latest collection
 
-Undo the latest verified and saved collection.<br />
-Messages hidden by that collection are restored too.
+Undo the latest verified and saved collection.<br />Memory Workshop → **Undo the latest collection** → confirm or cancel.<br />Messages hidden by that collection are restored too. No AI request.
 
 Newly created books stay linked and their collected entries are removed when undoing.<br />A missing undo record, an unverified save or externally modified lorebooks may prevent undo.
-
-Automatic rollback on message deletion is a separate Advanced settings feature that runs only after verified deletion from the end of the chat.<br />
-Finish any interrupted undo first.
 
 ### ↩️ Undo Workshop changes
 
 Memory Workshop → **Undo Workshop changes** → choose a history entry → Review restoration → Restore or Cancel.
 
-<img src="assets/readme/notion-guide/en/30-undo-workshop.svg" width="640" alt="Workshop restoration history" />
+<img src="assets/readme/notion-guide/en/30-undo-workshop.svg" width="480" alt="Workshop restoration history" />
 
 Review the operation, date and affected lorebooks for saved Workshop changes.<br />
 History retains up to 12 entries within its size limit.<br />
@@ -557,7 +572,7 @@ Collection undo is separate.<br />Earlier backup files can still be restored whe
 
 Memory Workshop → **Register ranges to skip**
 
-<img src="assets/readme/notion-guide/en/24-register-ranges.svg" width="640" alt="Register ranges to skip" />
+<img src="assets/readme/notion-guide/en/24-register-ranges.svg" width="480" alt="Register ranges to skip" />
 
 Enter only source message numbers already saved in the current Memory book.<br />
 Example: 0-18, 22-25.
@@ -583,7 +598,7 @@ Switching tabs is not the same as switching modes; group chats use Original mode
 
 Collection history on the home screen, or Collection settings → **Recent collection statistics**
 
-<img src="assets/readme/notion-guide/en/25-statistics.svg" width="640" alt="Recent collection statistics" />
+<img src="assets/readme/notion-guide/en/25-statistics.svg" width="480" alt="Recent collection statistics" />
 
 ### What you can see in recent collection statistics
 
@@ -597,6 +612,7 @@ The latest 30 collection records are kept in the current browser. (These are mem
 <details>
 <summary>💡 Statistics and save recovery</summary>
 
+- If an undo was interrupted, run **Undo the latest collection** again in Memory Workshop to finish restoring.
 - Provider-reported values and estimates are separate.<br />Unmeasured values are not zero; cache tokens are not counted twice.
 - Clear local statistics deletes only this browser's statistics.<br />Memories, settings and recovery records stay intact.<br />No original chat text or credentials are stored in statistics.
 - You can distinguish collection, summary review and Side Prompt requests.
@@ -694,11 +710,14 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 ## ⚡ 간단 사용 설명
 
-<b>처음 한 번</b><br />기억 수집을 하려면 Nexus와 Memory 두 권 지정 → 수집에 사용할 AI 선택 → 이전 기억의 호출 방식 선택!
+<b>처음 한 번</b><br />
+Nexus와 Memory 두 권 준비 → 수집에 사용할 AI 선택 → 이전 기억의 호출 방식 선택!<br />
+책이 없다면 첫 수집을 저장할 때 만들 수 있어요.
 
-<b>평소에는</b><br />평소처럼 롤플 → 기억을 정리하고 싶을 때 수집 아이콘에서 기억 수집 선택 → 저장 확인 → 다시 롤플!
+<b>평소에는</b><br />
+롤플 → 입력창 옆 메모리북 아이콘 → 기억 수집 → 결과 확인 후 저장 → 다시 롤플!
 
-<img src="assets/readme/notion-guide/ko/01-workflow.svg" width="640" alt="롤플, 기억 수집, 다시 롤플" />
+<img src="assets/readme/notion-guide/ko/01-workflow.svg" width="480" alt="롤플, 기억 수집, 다시 롤플" />
 
 오래된 기억은 본문을 줄이는 대신 호출 방식만 바꿉니다.<br />실리태번 기본 호출 또는 게으름뱅이 로어북 예산 관리기(STLO 포크)의 Jev 기능으로 필요한 기억을 불러올 수 있어요.
 
@@ -710,7 +729,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 1:1 캐릭터 채팅 → 확장 메뉴 → 메모리 북 → <b>상단 모드 선택 → For 게으름뱅이</b>
 
-<img src="assets/readme/notion-guide/ko/02-mode.svg" width="640" alt="사용 모드와 기본 화면" />
+<img src="assets/readme/notion-guide/ko/02-mode.svg" width="480" alt="사용 모드와 기본 화면" />
 
 - <b>For 게으름뱅이 (1:1 기본값)</b>: 게으름뱅이 전용 모드
 - <b>기존 메모리북</b>: 원본 기능을 그대로 사용하고 싶을 때
@@ -719,9 +738,11 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 ### 2. 로어북 두 권 지정하기
 
-기억 수집을 하려면 로어북 준비에서 Nexus와 Memory에 서로 다른 두 권을 지정하세요.<br />사이드 프롬프트만 사용한다면 생략해도 됩니다.
+로어북 준비에서 Nexus와 Memory를 서로 다른 두 권으로 지정하세요.<br />
+책이 아직 없어도 괜찮아요. 첫 수집을 저장할 때 자동으로 만들 수 있습니다.<br />
+일기나 명대사만 모으고 싶다면 두 기억 책은 생략해도 돼요.
 
-<img src="assets/readme/notion-guide/ko/03-lorebooks.svg" width="640" alt="Nexus와 Memory 로어북 준비" />
+<img src="assets/readme/notion-guide/ko/03-lorebooks.svg" width="480" alt="Nexus와 Memory 로어북 준비" />
 
 #### 🧭 Nexus: 지금 우리는 어떤 사이인가?
 
@@ -747,15 +768,15 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 
 수집 설정 → <b>수집에 사용할 AI</b> → 연결 프로필 선택
 
-<img src="assets/readme/notion-guide/ko/04-collection-ai.svg" width="640" alt="수집 AI 설정" />
+<img src="assets/readme/notion-guide/ko/04-collection-ai.svg" width="480" alt="수집 AI 설정" />
 
 실리태번 연결 프로필 또는 메모리북 AI 프로필을 사용합니다.<br />평소 롤플에 사용할 AI와 수집 AI를 따로 지정할 수 있습니다.<br />롤플용 AI와는 별도의 프로필을 추천합니다.
 
-<b>일단 기본 프롬프트로 시작하세요!</b><br />기본 수집은 사건 순서와 인물의 행동, 대사, 수량과 감정 맥락을 보존하도록 작성합니다.
+<b>일단 디폴트 프롬프트로 시작하세요!</b><br />
+수집 설정 → 요약 프롬프트에서 원하는 분량을 골라 저장하면 됩니다.<br />
+상세한 대사나 감정까지 남기고 싶다면 밀도형, 짧고 간결하게 남기고 싶다면 압축형이나 핵심형을 골라 보세요.
 
-수집 설정 → 요약 프롬프트에서 분량이 다른 내장 프리셋을 선택하고 저장할 수 있어요.
-
-<img src="assets/readme/notion-guide/ko/26-summary-presets.svg" width="640" alt="내장 요약 프리셋" />
+<img src="assets/readme/notion-guide/ko/26-summary-presets.svg" width="480" alt="내장 요약 프리셋" />
 
 | 프리셋 | Scene 목표 | 최대 분량 지침 |
 | --- | ---: | ---: |
@@ -764,7 +785,7 @@ https://github.com/AmbasaS2/SillyTavern-MemoryBooks
 | 압축형 (목표치 300단어) | 300단어 | 330단어 |
 | 핵심형 (목표치 150단어) | 150단어 | 165단어 |
 
-Scene 하나당 영어 단어 수 기준입니다.<br />
+위 분량은 전체 수집 결과가 아니라 <b>완료된 사건 기록(Scene) 하나당</b> 영어 단어 수 기준입니다.<br />
 Timeline / Result / 키워드 / Nexus는 분량 지침에서 제외합니다.<br />
 단순한 사건은 더 짧게 작성할 수 있어요.<br />
 초과 시 강제 절삭, 수집 실패, 자동 재호출을 하지 않습니다.
@@ -782,7 +803,7 @@ Timeline / Result / 키워드 / Nexus는 분량 지침에서 제외합니다.<br
 
 로어북 준비 → <b>주입 설정</b>.<br />기본값으로 써도 충분합니다!
 
-<img src="assets/readme/notion-guide/ko/05-injection.svg" width="640" alt="주입 설정" />
+<img src="assets/readme/notion-guide/ko/05-injection.svg" width="480" alt="주입 설정" />
 
 #### Nexus: 네 종류의 핵심 기록
 
@@ -792,10 +813,16 @@ Timeline / Result / 키워드 / Nexus는 분량 지침에서 제외합니다.<br
 - <b>NPC</b> 인물별 기억
 
 코어와 현재 상태는 기본적으로 상시 주입됩니다.<br />
-코어는 장기적으로 필요한 사실을 통합하고 전체 영어 400~600단어 정도를 목표로 합니다.<br />
-현재 상태는 최신 상황으로 갱신하고 전체 영어 200~350단어 정도를 목표로 합니다. 해결된 일은 현재 상태에서 빼고 중요한 상세 내용은 사건 기록 또는 앵커에 남깁니다.<br />
-Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 중복을 정리하고 독립 회상할 가치가 있는 상세 기억은 필요에 따라 기존 또는 새 앵커로 옮깁니다.<br />
-코어의 핵심 사실과 현재 상태의 미해결 사실은 유지합니다. 다른 기억에 안전하게 보존할 수 없는 상세 내용은 원래 기억에 남깁니다. 강제 절삭이나 추가 AI 요청은 없습니다.<br />앵커와 NPC는 기존 상세 호출 방식(보통 벡터)이 기본입니다.<br />각 역할별 주입 방식은 선택할 수 있어요.
+코어는 계속 알아야 할 사실을, 현재 상태는 지금 진행 중인 상황을 중심으로 정리합니다. 상세한 추억은 필요에 따라 앵커에 남겨요.<br />
+앵커와 NPC는 필요할 때 호출하는 방식(보통 벡터)이 기본이며 각 역할의 주입 방식은 바꿀 수 있습니다.
+
+<details>
+<summary>분량 기준이 궁금하다면</summary>
+
+코어는 전체 400~600단어, 현재 상태는 전체 200~350단어 정도가 목표입니다. 앵커는 주제에 맞게 작성합니다.<br />
+Scene 프리셋과 별개의 권장 분량이며, 중요한 내용은 안전하게 다른 기억으로 옮길 수 없으면 원래 기억에 남깁니다. 강제로 자르거나 AI를 추가 호출하지 않습니다.
+
+</details>
 
 #### Memory: 오래되어도 사건 기록은 그대로!
 
@@ -824,7 +851,12 @@ Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 
 /nextmemory
 ```
 
-<b>수집 범위, 메시지 수, 저장 대상, 수집 AI, 요약 프롬프트와 Hide 설정을 확인하세요.</b><br />선택한 요약 프롬프트에 이번 수집에만 적용할 요청을 추가할 수 있습니다.<br />수집 전 확인창에서 선택한 요약 프리셋을 확인할 수 있어요.<br />수집 후 결과 화면에서 완료 Scene, Nexus 갱신, 남은 메시지와 저장 내용을 확인하세요.<br /><b>이번 범위 미수집:</b> 이번 수집 범위 중 아직 기억으로 저장하지 않은 메시지 수입니다.<br />Hide 여부와는 별개입니다.
+1. 수집할 범위와 수집 AI, 요약 프롬프트, 저장 대상 및 Hide 설정을 확인하고 시작하세요. 필요하면 이번 수집에만 적용할 요청을 입력합니다.
+2. AI가 작성을 마치면 수집 내용 확인 창에서 새 Scene과 Nexus 변경 내용을 읽어 보세요. 긴 목록은 스크롤할 수 있고 번역 버튼으로 번역문도 확인할 수 있습니다.
+3. 괜찮다면 <b>저장</b>, 마음에 들지 않으면 <b>취소</b>를 누르세요. 취소하면 기억을 저장하거나 원문을 숨기지 않습니다.
+
+<b>Hide:</b> 저장된 원문을 롤플 AI가 다시 읽지 않도록 숨기는 설정입니다. 기본 켜짐이며 채팅을 삭제하는 것이 아니에요.<br />
+<b>이번 범위 미수집:</b> 아직 기억으로 저장하지 않은 메시지 수입니다. Hide 여부와는 별개예요.
 
 완료 사건 → Memory에 저장
 
@@ -836,30 +868,30 @@ Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 
 
 확장 메뉴를 열 필요 없이 입력창 옆 수집 아이콘을 누르면 다섯 가지 기능을 바로 선택할 수 있습니다.
 
-<img src="assets/readme/notion-guide/ko/06-mini-menu.svg" width="640" alt="평소 미니 메뉴" />
+<img src="assets/readme/notion-guide/ko/06-mini-menu.svg" width="480" alt="평소 미니 메뉴" />
 
 *평소 미니 메뉴*
 
-<img src="assets/readme/notion-guide/ko/07-mini-menu-working.svg" width="640" alt="수집 중 미니 메뉴" />
+<img src="assets/readme/notion-guide/ko/07-mini-menu-working.svg" width="480" alt="수집 중 미니 메뉴" />
 
 *수집 중 미니 메뉴*
 
 - <b>기억 수집:</b> 수집 범위, 메시지 수와 저장 설정을 확인하고 필요하다면 이번 수집 요청을 입력하세요.<br />AI가 미수집 원문에서 완료된 사건을 찾아 저장하고 진행 중인 사건은 다음 수집을 위해 남겨 둡니다.<br />명령어는 <code>/nextmemory</code>
 - <b>구간 수집:</b> 특정 사건만 수집하고 싶다면 메시지 범위(예: 120-145)를 입력하거나 표시한 장면을 사용하세요.<br />이미 수집한 메시지는 제외합니다.<br />명령어는 <code>/scenememory 120-145</code>
 
-<img src="assets/readme/notion-guide/ko/08-collection-dialog.svg" width="640" alt="기억 수집 설정" />
+<img src="assets/readme/notion-guide/ko/08-collection-dialog.svg" width="480" alt="기억 수집 설정" />
 
 *기억 수집 설정*
 
-<img src="assets/readme/notion-guide/ko/09-range-dialog.svg" width="640" alt="구간 수집 설정" />
+<img src="assets/readme/notion-guide/ko/09-range-dialog.svg" width="480" alt="구간 수집 설정" />
 
 *구간 수집 설정*
 
-<img src="assets/readme/notion-guide/ko/10-collection-progress.svg" width="640" alt="기억 수집 진행 화면" />
+<img src="assets/readme/notion-guide/ko/10-collection-progress.svg" width="480" alt="기억 수집 진행 화면" />
 
 *원문 준비 화면: AI 요청 직전에 닫힙니다.*
 
-<img src="assets/readme/notion-guide/ko/11-collection-result.svg" width="640" alt="수집 내용 확인 화면" />
+<img src="assets/readme/notion-guide/ko/11-collection-result.svg" width="480" alt="수집 내용 확인 화면" />
 
 *수집 내용 확인 화면*
 
@@ -867,9 +899,9 @@ Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 
 
 - <b>사이드 프롬프트:</b> 일기나 명대사 등 설정해 둔 사이드 프롬프트만 따로 실행할 때 사용합니다.<br />채팅 메시지 범위 또는 저장된 Scene(있는 경우) 선택 → 실행할 프롬프트 체크 → 초안을 확인하고 편집한 후 선택 저장!<br />취소는 한 번 더 확인하며 저장 완료 시 토스트를 표시합니다.<br /><b>(번역문 보기 / 원문 보기로 초안도 번역해서 확인 가능합니다!)</b><br />기본 화면 / 미니 메뉴 / 사이드 프롬프트 설정에서 같은 선택창을 엽니다.<br />설정 체크 여부와 무관하게 저장처가 지정된 항목을 이번에만 선택할 수 있어요.<br />확인 후 설정창을 닫고 미니메뉴 / 챗탑바에 진행 상황을 표시하며 응답이 오면 초안을 검토합니다.<br />명령어는 <code>/sideprompt 120-145</code>
 
-<img src="assets/readme/notion-guide/ko/12-mini-side-prompts.svg" width="640" alt="사이드 프롬프트 선택" />
+<img src="assets/readme/notion-guide/ko/12-mini-side-prompts.svg" width="480" alt="사이드 프롬프트 선택" />
 
-<img src="assets/readme/notion-guide/ko/14-side-prompt-draft.svg" width="640" alt="사이드 프롬프트 초안 검토 화면" />
+<img src="assets/readme/notion-guide/ko/14-side-prompt-draft.svg" width="480" alt="사이드 프롬프트 초안 검토 화면" />
 
 *사이드 프롬프트 초안 검토 화면*
 
@@ -884,7 +916,7 @@ Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 
 명령어는 모두 원본과 동일하며, 선택한 모드에 따라 실행됩니다.<br /><code>/stmb-set-highest N</code>은 N+1번부터 수집한다는 뜻이므로 120번부터 수집하려면 <code>119</code>를 입력하세요.<br />0번부터 수집을 직접 지정하려면 <code>/stmb-set-highest -1</code>, 시작점 해제는 <code>/stmb-set-highest none</code>입니다.<br />게으름뱅이 모드의 <code>/sideprompt</code>는 설정된 프롬프트 선택 창을 열며 기존 이름 기반 템플릿과 세트 명령어도 유지합니다.
 </details>
 
-<img src="assets/readme/notion-guide/ko/15-collection-start.svg" width="640" alt="수집 시작점 설정과 해제" />
+<img src="assets/readme/notion-guide/ko/15-collection-start.svg" width="480" alt="수집 시작점 설정과 해제" />
 
 원문 준비 화면은 AI 요청 직전에 닫힙니다.<br />수집 진행 상태는 챗탑바와 미니 메뉴에서 확인하고, 저장 시작 전에는 미니 메뉴에서 취소할 수 있습니다.<br />결과 화면에서 저장한 Scene과 Nexus 갱신을 확인하고 닫을 수 있습니다.<br />저장한 기억은 로어북 매니저에서도 확인할 수 있습니다.
 
@@ -923,7 +955,12 @@ Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 
 - <b>Diary</b> 캐릭터의 일기
 - <b>Memorable Quotes</b> 실제 대사 명대사 모음 등
 
-빈 칸에서 프롬프트를 선택하고 대상 로어북과 주입 방식을 지정하세요.<br />수동 기억 수집에 함께 실행하거나 설정된 자동 갱신을 사용할 항목만 체크하세요.<br />기본 화면의 사이드 프롬프트 또는 미니 메뉴에서 실행하고 초안을 확인하고 편집한 뒤 선택 저장할 수 있습니다.<br />Nexus와 Memory 없이도 사이드 프롬프트만 사용할 수 있어요.<br />채팅 메시지 범위와 대상 로어북을 선택하세요(첫 승인 저장 때 새 책 생성도 가능).
+1. 빈 칸에서 원하는 프롬프트를 선택하세요.
+2. 저장할 로어북과 주입 방식을 지정하세요. 책이 없다면 로어북 생성하기를 선택하면 됩니다.
+3. 기본 화면 또는 미니 메뉴의 사이드 프롬프트를 실행하세요. 범위와 프롬프트를 고른 뒤 초안을 확인하고 저장하면 끝!
+
+평소 기억을 수집할 때도 같이 실행하고 싶다면 해당 항목을 체크하세요.<br />
+생성한 전용 책은 다음 실행부터 저장처로 사용합니다. Nexus와 Memory 없이도 쓸 수 있어요.
 
 <details>
 <summary>💡 사이드 프롬프트를 더 알고 싶다면</summary>
@@ -935,11 +972,18 @@ Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 
 미주입이 기본이며 상시 / 벡터 / 키워드도 선택합니다.<br />
 키워드는 저장 전 검토 화면에서 수정하세요.
 
-체크한 항목 중 자동 갱신 간격이 없는 프롬프트는 수동 기억 수집과 함께 실행하며, 선택한 전체 초안을 준비한 뒤 저장합니다.<br />단독 실행에서는 저장처가 지정된 항목을 체크 여부와 상관없이 이번에만 선택하며 기존 설정은 바꾸지 않아요.<br />초안 검토, 편집, 승인은 별개이고 일반 자동 기억 수집은 후속 실행하지 않습니다.<br />사이드 프롬프트 카드를 펼쳐 자동 갱신 간격을 지정하면 Nexus / Memory가 없거나 자동 기억 수집이 꺼져 있어도 해당 사이드 프롬프트만 자동 실행합니다(0 = 끄기).<br /><b>현재 메시지부터 다시 계산</b>을 누르면 현재 채팅의 마지막 메시지를 기준으로 이후 새 메시지부터 다시 세며, 기존 기록은 유지됩니다.<br />Scene 수집이나 Hide는 하지 않습니다.
+<b>언제 실행할까요?</b>
+
+- 체크하고 자동 갱신 간격 0: 수동 기억 수집과 함께 실행합니다.
+- 자동 갱신 간격 설정: 일반 자동 수집을 꺼도 해당 프롬프트만 설정한 메시지 간격으로 실행합니다. 두 기억 책이 없어도 됩니다.
+- 한 번만 실행: 기본 화면 또는 미니 메뉴에서 직접 실행하세요. 평소 체크 여부는 바뀌지 않습니다.
+
+일반 자동 기억 수집 자체는 사이드 프롬프트를 후속 실행하지 않습니다.<br />
+현재 메시지부터 다시 계산을 누르면 새 메시지부터 간격을 다시 셉니다. 기존 기록은 유지되며 사이드 프롬프트만 실행할 때 Scene 수집이나 Hide는 하지 않습니다.
 </details>
 
 <details>
-<summary>🎛️ 수집 버튼과 숨김 설정</summary>
+<summary>🎛️ 고급 설정 (AI, 수집 버튼, 채팅 관리)</summary>
 
 고급 설정에서 AI, Hide, 알림, 자동 수집, 미니 메뉴와 채팅별 역할을 조정할 수 있습니다.<br />분기에서 현재 채팅이 공용 기억과 독립 기억 중 무엇을 쓰는지 확인할 수 있습니다.
 
@@ -952,7 +996,13 @@ Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 
 
 알림은 자동 기억 수집을 꺼도 작동해요.<br />미니 메뉴에서 아이콘의 표시 여부, 모양, 위치, 크기(기본 14px)를 설정합니다.<br />아이콘은 20개 중 선택하며 기본값은 메모리북 책입니다.<br />작업 중에는 회전하는 모래시계가 표시되고, 작업이 끝나면 선택한 아이콘으로 돌아옵니다.
 
-채팅 및 기억 관리에는 /hide 처리(기본 켜짐), 남길 최근 수집 메시지 수(기본 0), 메시지 삭제 시 자동 롤백(기본 꺼짐)이 있어요.<br />기존 사용자가 직접 설정한 값은 업데이트 후에도 유지됩니다.<br />마지막 수집 되돌리기는 ④ 기억 정비소에서 실행합니다.<br />숨긴 메시지도 조건을 충족하면 복원할 수 있어요.
+<b>채팅 및 기억 관리</b>
+
+- <b>/hide 처리 (기본 켜짐):</b> 기억으로 저장한 메시지를 숨깁니다.
+- <b>남길 최근 수집 메시지 수 (기본 0):</b> 수집한 메시지 중 최근 몇 개를 숨기지 않고 남길지 정합니다.
+- <b>메시지 삭제 시 자동 롤백 (기본 꺼짐):</b> 마지막으로 수집한 채팅의 끝부분을 삭제하면, 안전하게 복원할 수 있는 경우 마지막 수집을 자동으로 되돌립니다. 삭제한 이야기가 기억에 남지 않도록 하는 기능입니다.
+
+기존 사용자 설정은 업데이트 후에도 유지됩니다.
 </details>
 
 ---
@@ -970,11 +1020,11 @@ Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 
 - 이미 NPC 로어북이 있다면 사이드 프롬프트 아래 <b>NPC 관리 (선택)</b> → NPC 로어북을 지정
 - 새 책을 만들거나 기존 기록을 정리하려면<br /><b>기억 정비소 → NPC 정리</b> → 기존 책 선택 또는 새 로어북 이름 지정 → 주입 방식 선택 → 다음!
 
-<img src="assets/readme/notion-guide/ko/16-npc-link.svg" width="640" alt="기존 NPC 로어북 연결" />
+<img src="assets/readme/notion-guide/ko/16-npc-link.svg" width="480" alt="기존 NPC 로어북 연결" />
 
 *기존 NPC 로어북 연결*
 
-<img src="assets/readme/notion-guide/ko/17-npc-workshop.svg" width="640" alt="기억 정비소의 NPC 정리" />
+<img src="assets/readme/notion-guide/ko/17-npc-workshop.svg" width="480" alt="기억 정비소의 NPC 정리" />
 
 *기억 정비소의 NPC 정리*
 
@@ -994,13 +1044,23 @@ Scene 프리셋과 별개인 권장 분량입니다. 기존 수집 요청에서 
 
 ## ④ 메모리북을 통해 저장한 로어북을 정리시키고 싶다면? 기억 정비소!
 
-Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누르세요.<br />뒤로 버튼으로 기본 화면에 돌아갑니다.<br />넓은 화면에서는 2열, 좁은 화면에서는 1열로 표시됩니다.<br />AI 작업 중 정비소 메뉴는 유지하거나 직접 닫을 수 있습니다.<br />진행 토스트가 채팅을 막지 않습니다.<br />초안 검토에서는 이전 기억을 필요할 때 펼치고 수정된 기억의 편집 버튼으로 바로 편집합니다.<br />번역문에서 수정했다면 바뀐 문단만 역번역해 저장하고 실패 시 편집 내용을 유지합니다.
+Sloth 기본 화면의 현재 기억 옆 <b>기억 정비소</b> 버튼을 누르세요. 뒤로 버튼으로 돌아갈 수 있습니다.<br />
+AI 작업이 끝나면 변경안을 검토할 수 있어요. 작업 중 정비소를 닫아도 됩니다.
 
-<img src="assets/readme/notion-guide/ko/18-workshop.svg" width="640" alt="기억 정비소" />
+<b>어떤 버튼을 누르면 될까요?</b>
+
+- 기억이 얼마나 쌓였는지 보고 싶다면 → 기억 개요
+- 중복되거나 앞뒤가 안 맞는 설정을 정리하고 싶다면 → Nexus 분석 및 정리
+- 과거 설정을 바꾸거나 없던 사건을 추가하고 싶다면 → 기억 조작
+- 사건을 합치거나 나누거나 짧게 만들고 싶다면 → Scene 정비
+- 어떤 기억을 자주 불러올지 바꾸고 싶다면 → 기억 주입 변경
+- 방금 수집한 기억이나 정비 결과를 되돌리고 싶다면 → 해당 되돌리기 버튼
+
+<img src="assets/readme/notion-guide/ko/18-workshop.svg" width="480" alt="기억 정비소" />
 
 ### 🔎 기억 개요
 
-<img src="assets/readme/notion-guide/ko/19-memory-overview.svg" width="640" alt="기억 개요" />
+<img src="assets/readme/notion-guide/ko/19-memory-overview.svg" width="480" alt="기억 개요" />
 
 Nexus와 Memory의 저장 본문과 상시 설정 토큰을 한 표에서 비교하고 전체 Scene, 상시 Scene 수를 확인할 수 있습니다.<br />
 크기순 항목, 최근 상시 Scene, 역할별 분량과 중복 문단은 필요할 때 펼치세요.<br />
@@ -1014,7 +1074,7 @@ Nexus와 Memory의 저장 본문과 상시 설정 토큰을 한 표에서 비교
 
 중복되거나 앞뒤가 안 맞는 기억이 있다면 AI에게 정리 제안을 받을 수 있습니다.
 
-<img src="assets/readme/notion-guide/ko/20-memory-review.svg" width="640" alt="기억 분석 및 정리" />
+<img src="assets/readme/notion-guide/ko/20-memory-review.svg" width="480" alt="기억 분석 및 정리" />
 
 Nexus 분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후 보기 → <b>선택한 변경 적용</b>
 
@@ -1036,9 +1096,9 @@ Nexus 분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후 보
 
 기존 이야기를 바꾸거나 채팅에서 실제로 진행하지 않은 사건을 추가하고 싶다면?<br />AI가 관련 기억 수정, 제거, 새 사건 추가와 타임스킵을 제안해 줍니다.
 
-<img src="assets/readme/notion-guide/ko/21-revision-menu.svg" width="640" alt="기억 조작 메뉴" />
+<img src="assets/readme/notion-guide/ko/21-revision-menu.svg" width="480" alt="기억 조작 메뉴" />
 
-<img src="assets/readme/notion-guide/ko/22-revision-input.svg" width="640" alt="기억 조작 입력 화면" />
+<img src="assets/readme/notion-guide/ko/22-revision-input.svg" width="480" alt="기억 조작 입력 화면" />
 
 *기억 조작 입력 화면*
 
@@ -1052,7 +1112,7 @@ Nexus 분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후 보
 
 번역문 보기를 한 번 누르면 펼친 기억의 변경 이유 / 이전 / 이후를 함께 번역해 줍니다.<br />수정된 기억은 원문 / 번역문 어느 쪽에서도 바로 편집할 수 있습니다.<br />번역문에서 바뀐 문단만 역번역하여 원문 언어로 저장합니다.
 
-<img src="assets/readme/notion-guide/ko/23-revision-review.svg" width="640" alt="수정 제안 3개 중 2개 선택" />
+<img src="assets/readme/notion-guide/ko/23-revision-review.svg" width="480" alt="수정 제안 3개 중 2개 선택" />
 
 *수정 제안 3개 중 2개 선택 (예시 화면)*
 
@@ -1085,7 +1145,7 @@ Nexus 분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후 보
 AI가 줄이는 부분은 Scene이며 직접 편집할 때는 전체를 수정할 수 있어요.<br />
 병합 또는 분할에서 후보가 없으면 분석, 제외, 실패 수치와 변경 사항이 없음을 확인할 수 있어요.
 
-<img src="assets/readme/notion-guide/ko/27-shorten-event.svg" width="640" alt="사건 줄이기" />
+<img src="assets/readme/notion-guide/ko/27-shorten-event.svg" width="480" alt="사건 줄이기" />
 
 매번 기억을 합치고 압축하는 기능은 아닙니다.<br />필요한 때에만 한 번씩 사용하세요!
 
@@ -1105,23 +1165,23 @@ AI가 줄이는 부분은 Scene이며 직접 편집할 때는 전체를 수정�
 - 최근 완료 Scene 3개는 기본 상시 주입이며 직접 변경한 방식이 우선합니다.<br />월드인포 / 정비소에서 바꾼 방식은 다음 수집에도 유지됩니다.<br />본문과 신규 항목 기본 설정은 그대로예요.
 - 개별 기억을 키워드 방식으로 바꿀 때 키워드가 없으면 입력할 수 있습니다.<br />역할별 일괄 변경에서 키워드가 부족한 항목은 건너뛰고 안내합니다.
 
-<img src="assets/readme/notion-guide/ko/28-bulk-recall.svg" width="640" alt="역할별 일괄 변경" />
+<img src="assets/readme/notion-guide/ko/28-bulk-recall.svg" width="480" alt="역할별 일괄 변경" />
 
-<img src="assets/readme/notion-guide/ko/29-individual-recall.svg" width="640" alt="개별 기억 목록" />
+<img src="assets/readme/notion-guide/ko/29-individual-recall.svg" width="480" alt="개별 기억 목록" />
 
 ### ↩️ 마지막 수집 되돌리기
 
-마지막으로 검증 및 저장된 수집을 되돌릴 수 있습니다.<br />해당 수집으로 숨긴 메시지도 복원됩니다.
+마지막으로 검증 및 저장된 수집을 되돌릴 수 있습니다.<br />
+기억 정비소 → <b>마지막 수집 되돌리기</b> → 확인창에서 승인 또는 취소.<br />
+해당 수집으로 숨긴 메시지도 복원됩니다. AI 호출은 없습니다.
 
 최초 수집에서 새로 만든 책은 연결을 유지하며 이번 수집으로 생성된 항목만 제거합니다.<br />되돌리기 기록이 없거나 저장 확인에 실패했거나 외부에서 로어북을 수정한 경우 되돌리기가 제한될 수 있습니다.
-
-고급 설정의 메시지 삭제 시 자동 롤백은 채팅 끝부분의 정확한 삭제가 확인되었을 때 자동으로 되돌리는 별도 기능입니다.<br />중단된 되돌리기가 있다면 먼저 완료하세요.
 
 ### ↩️ 정비 변경 되돌리기
 
 기억 정비소 → <b>정비 변경 되돌리기</b> → 이력 선택 → 복원 검토 → 복원 또는 취소
 
-<img src="assets/readme/notion-guide/ko/30-undo-workshop.svg" width="640" alt="정비 변경 되돌리기" />
+<img src="assets/readme/notion-guide/ko/30-undo-workshop.svg" width="480" alt="정비 변경 되돌리기" />
 
 저장된 정비 변경의 종류, 날짜, 변경된 로어북을 확인할 수 있습니다.<br />
 최근 최대 12건을 용량 한도 내에서 기록합니다.<br />
@@ -1134,7 +1194,7 @@ AI 호출 없이 복원합니다.<br />
 
 기억 정비소 → <b>요약 건너뛸 구간 등록</b>
 
-<img src="assets/readme/notion-guide/ko/24-register-ranges.svg" width="640" alt="요약 건너뛸 구간 등록" />
+<img src="assets/readme/notion-guide/ko/24-register-ranges.svg" width="480" alt="요약 건너뛸 구간 등록" />
 
 현재 Memory에 이미 저장한 원문 메시지 번호만 입력합니다.<br />예: <code>0-18, 22-25</code>.
 
@@ -1154,7 +1214,7 @@ AI 호출 없이 복원합니다.<br />
 
 기본 화면의 수집 기록 또는 수집 설정 → <b>최근 수집 통계</b>
 
-<img src="assets/readme/notion-guide/ko/25-statistics.svg" width="640" alt="최근 수집 통계" />
+<img src="assets/readme/notion-guide/ko/25-statistics.svg" width="480" alt="최근 수집 통계" />
 
 ### 최근 수집 통계에서 확인할 수 있는 것
 
@@ -1168,6 +1228,7 @@ AI 호출 없이 복원합니다.<br />
 <details>
 <summary>💡 통계와 저장 복구에 관해</summary>
 
+- 수집 되돌리기가 중단됐다는 안내가 나오면 기억 정비소의 <b>마지막 수집 되돌리기</b>를 다시 실행하세요.
 - 공급자가 보고한 값과 추정값은 별개입니다.<br />측정하지 못한 값은 0으로 취급하지 않으며 캐시 토큰은 중복 합산하지 않습니다.
 - 로컬 통계 삭제는 이 브라우저의 통계만 삭제합니다.<br />기억, 설정, 복구 기록은 유지되고 통계에 채팅 본문이나 인증정보를 저장하지 않습니다.
 - 기억 수집, 요약 검증, 사이드 프롬프트 요청을 구분해 볼 수 있어요.
