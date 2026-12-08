@@ -279,7 +279,7 @@ test('Workshop cancel or error releases only its own lock, not unrelated disable
     const next={disabled:false,dataset:{stmbSlothAction:'recall-apply'}};
     let calls=0,release;
     const popup={querySelector:()=>other,querySelectorAll:()=>[npc,other,next]};
-    const ctx={cancelSlothCollectionFrom:()=>false,activeSlothCollectionButton:null,activeSlothMiniOperation:null,
+    const ctx={hasSlothDeletionWork:()=>false,cancelSlothCollectionFrom:()=>false,activeSlothCollectionButton:null,activeSlothMiniOperation:null,
         isSlothOperationBusy:()=>false,getMemoryBooksMode:()=> 'sloth',getCurrentStmbChatRef:()=>({}),getStmbChatKey:()=> 'chat',
         getSlothSourceConflict:()=>false,getSceneMarkers:()=>({}),getSlothProfileConfiguration:()=>({}),
         hasLocalSlothUndoPending:()=>false,migrateSlothNpcBook:()=>new Promise(resolve=>{release=resolve}),
@@ -501,7 +501,7 @@ test('home Side Prompts launches the shared popup without opening the settings d
     const button={disabled:false,dataset:{stmbSlothAction:'home-side'}};
     const owner={};
     let release;
-    const ctx={cancelSlothCollectionFrom:()=>false,activeSlothCollectionButton:null,activeSlothMiniOperation:null,
+    const ctx={hasSlothDeletionWork:()=>false,cancelSlothCollectionFrom:()=>false,activeSlothCollectionButton:null,activeSlothMiniOperation:null,
         isSlothOperationBusy:()=>false,getMemoryBooksMode:()=> 'sloth',getCurrentStmbChatRef:()=>({}),getStmbChatKey:()=> 'chat',
         getSlothSourceConflict:()=>false,getSceneMarkers:()=>({}),getSlothProfileConfiguration:()=>({}),
         hasLocalSlothUndoPending:()=>false,runSlothMiniAction:action=>{calls.push(action);return new Promise(resolve=>{release=resolve;});},

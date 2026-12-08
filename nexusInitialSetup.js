@@ -3,20 +3,24 @@
 
 import { getCharacterNexusRoles } from './nexusCharacterRoles.js';
 import { getNexusChatRoleOverride } from './nexusChatRoleOverrides.js';
+import { deletedPairOverride,deletedRoleOverride } from './slothDeletedBooks.js';
 
 export function canInitializeNexusBooks({ character, ref, key, settings }) {
     const avatar = character?.avatar;
     if (!avatar || ref?.type !== 'character' || ref.avatarUrl !== avatar || !ref.fileName || !key) return false;
     const roles = getCharacterNexusRoles(settings?.nexusCharacterRoles, avatar);
-    return !roles.nexus && !roles.memory
-        && !getNexusChatRoleOverride(settings?.nexusChatRoleOverrides, ref, key);
+    const override=getNexusChatRoleOverride(settings?.nexusChatRoleOverrides,ref,key);
+    if(override)return !!deletedPairOverride(settings,ref,key);
+    return !roles.nexus && !roles.memory;
 }
 
 export function getNexusCompanionPlan({ character, ref, key, settings, linkedBooks }) {
     const avatar = character?.avatar;
-    if (!avatar || ref?.type !== 'character' || ref.avatarUrl !== avatar || !ref.fileName || !key ||
-        getNexusChatRoleOverride(settings?.nexusChatRoleOverrides, ref, key)) return null;
-    const roles = getCharacterNexusRoles(settings?.nexusCharacterRoles, avatar);
+    if (!avatar || ref?.type !== 'character' || ref.avatarUrl !== avatar || !ref.fileName || !key) return null;
+    const override=getNexusChatRoleOverride(settings?.nexusChatRoleOverrides,ref,key);
+    const deleted=deletedRoleOverride(settings,ref,key);
+    if(override&&!deleted)return null;
+    const roles = deleted||getCharacterNexusRoles(settings?.nexusCharacterRoles, avatar);
     if (Boolean(roles.nexus) === Boolean(roles.memory)) return null;
     const existingRole = roles.nexus ? 'nexus' : 'memory';
     const existing = roles[existingRole];

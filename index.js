@@ -83,6 +83,7 @@ import {
 } from './nexusChatRoleOverrides.js';
 import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCollector, runNexusSceneMerge, runNexusSceneSplit,
   runNexusSidePromptFollowup, runSlothSceneCompression, queueSlothSideRename, retrySlothSideRenames, applySlothNexusRecallSettings, reviewSlothLegacyCoverage, showSlothNexusHealth, runSlothNexusHealthReview, runSlothRetcon, runSlothRetconRestore,
+  beginSlothLorebookDeletion, clearSlothLorebookDeletionIntents, reconcileSlothDeletedBooks, hasSlothDeletionWork,
   beginSlothLorebookRename, observeSlothLorebookSave, finishSlothLorebookRename, finishPendingSlothLorebookRenames, hasPendingSlothLorebookRenames,
   hasPendingSlothSideRename, SLOTH_RENAME_RETRIED_EVENT,
   getSlothAutomaticProgress, invalidateSlothAutomaticProgress, isSlothOperationBusy, discardLegacySlothResponse, getSlothCollectionBoundary, setSlothCollectionBoundary, runSlothUndoLatest, runSlothTrackers, prepareSlothBranch, migrateSlothNpcBook, bindExistingSlothNpcBook,
@@ -1674,6 +1675,26 @@ function clearLegacySlothResponseForCurrentChat() {
     void discardLegacySlothResponse(ref);
 }
 
+async function refreshSlothDeletionState({nativeOnly=false,strict=false,refresh=true}={}){
+  if(!hasSlothDeletionWork({nativeOnly}))return false;
+  try{
+    const changed=await reconcileSlothDeletedBooks({nativeOnly});
+    if(changed&&refresh){
+      slothBoundaryResolver.invalidate();
+      invalidateTrackerCheckpoints();
+      refreshMemoryBoundaryDivider();
+      populateInlineButtons();
+      slothMiniMenu?.refresh();
+      await refreshSlothRoleControls({forceRoles:true});
+    }
+    return changed;
+  }catch(error){
+    if(strict)throw error;
+    console.warn('🦥 STMemoryBooks','Sloth lorebook deletion reconciliation stopped:',error);
+    return false;
+  }
+}
+
 async function handleChatChanged(chatId) {
   narratorCastDrawerDragState?.cancel();
   memoryBoundaryButtonDragState?.cancel();
@@ -1692,6 +1713,8 @@ async function handleChatChanged(chatId) {
   memoryReminderController?.dismiss();
   slothReminderController?.dismiss();
   progressChatLoaded();
+  if(hasSlothDeletionWork())await refreshSlothDeletionState();
+  if (getStmbChatKey() !== originChatKey) return;
   if(isOriginalMemoryBooksChat())await getBranchLorebookController().handleChatChanged(chatId);
   else {
     getBranchLorebookController().initialize();
@@ -11797,6 +11820,8 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false } = {})
 async function showSettingsPopup(event) {
   if (currentPopupInstance?.dlg.open) return;
   const settings = initializeSettings();
+  if(hasSlothDeletionWork())await refreshSlothDeletionState({refresh:false});
+  if (currentPopupInstance?.dlg.open) return;
   const slothData = buildSlothTemplateData(settings);
   const markup = settingsTemplate(slothData);
   const content = DOMPurify.sanitize(markup);
@@ -12136,6 +12161,9 @@ async function runSlothCollectionEntryPoint({ signal, onSaveStart, onCancel, ran
     await retrySlothSideRenames();
     return '';
   }
+  try{if(hasSlothDeletionWork())await refreshSlothDeletionState({strict:true});}
+  catch(error){toastr.error(formatSlothException(error),'STMemoryBooks');return '';}
+  if(getStmbChatKey(ref)!==getStmbChatKey())return '';
   if (!ref?.fileName || (!canStartNexusSetup(ref,settings) && !['nexus','memory'].every(role=>
     getNexusRoleResolutionForChatRef(role,ref,settings).state === 'ready'))) {
     toastr.info(translate('Open a character chat and check Lorebook setup in the Sloth tab.', 'STMemoryBooks_SlothCollectUnavailable'),
@@ -12343,6 +12371,9 @@ async function runSlothMiniAction(action,raw='',{direct=false,presetIds=null,onB
     toastr.info(translate('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'),'STMemoryBooks');return '';
   }
   if(slothMiniBusy()){toastr.info(translate('Finish the current memory operation before changing modes.','STMemoryBooks_ModeBusy'),'STMemoryBooks');return '';}
+  try{if(hasSlothDeletionWork())await refreshSlothDeletionState({strict:true});}
+  catch(error){toastr.error(formatSlothException(error),'STMemoryBooks');return '';}
+  if(getStmbChatKey()!==key||slothMiniBusy())return '';
   if(hasLocalSlothUndoPending(getSceneMarkers(),ref)){toastr.warning(translate('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'),'STMemoryBooks');return '';}
   const controller=new AbortController(),operation={action:action==='catchup'?'collect':action,chatKey:key,controller,saving:false,startedAt:Date.now()};
   activeSlothMiniOperation=operation;slothMiniMenu?.refresh();
@@ -12405,7 +12436,7 @@ async function runSlothMiniAction(action,raw='',{direct=false,presetIds=null,onB
   }catch(error){
     if(controller.signal.aborted)toastr.info(translate('Memory collection canceled.','STMemoryBooks_SlothCollectionCanceled'),'STMemoryBooks');
     else toastr.error(formatSlothException(error),'STMemoryBooks',{timeOut:8500});
-  }finally{activeSlothMiniOperation=null;slothMiniMenu?.refresh();}
+  }finally{activeSlothMiniOperation=null;slothMiniMenu?.refresh();if(hasSlothDeletionWork())await refreshSlothDeletionState();}
   return '';
 }
 function ensureSlothMiniMenu(){
@@ -12467,6 +12498,10 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   if (cancelSlothCollectionFrom(button) || activeSlothCollectionButton || activeSlothMiniOperation || isSlothOperationBusy()) return;
   if (getMemoryBooksMode(settings, getCurrentStmbChatRef(), getStmbChatKey()) !== 'sloth') return;
   if (slothSettingsActionActive || button.disabled) return;
+  const originKey=getStmbChatKey();
+  try{if(hasSlothDeletionWork())await refreshSlothDeletionState({strict:true});}
+  catch(error){toastr.error(formatSlothException(error),'STMemoryBooks');return;}
+  if(originKey!==getStmbChatKey()||slothSettingsActionActive)return;
   if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey())&&['merge','split'].includes(button.dataset.stmbSlothAction)){
     toastr.warning(translate('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict'),'STMemoryBooks');return;
   }
@@ -12529,6 +12564,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   } finally {
     button.disabled=false;
     slothSettingsActionActive=false;
+    if(hasSlothDeletionWork())await refreshSlothDeletionState();
     if (collection && currentPopupInstance?.dlg === popupElement) {
       syncSlothAutomaticStatus();
     }
@@ -12689,7 +12725,7 @@ function syncSlothHomeStatus(panel,{settings,ref,nexus,memory,automatic,automati
       translate('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict');
     drawer = context ? 'stmb-manage-memories' : 'stmb-sloth-lorebooks';
     action = context ? translate('Memory Workshop','STMemoryBooks_SlothManageBooks') : translate('Lorebook setup','STMemoryBooks_SlothRolesTitle');
-  } else if (nexus.state === 'branch-pending' || memory.state === 'branch-pending') {
+  } else if (!setup && (nexus.state === 'branch-pending' || memory.state === 'branch-pending') && !getSlothCompanion(ref,settings)) {
     warning = translate('Finish the pending lorebook copy before choosing a different option.','STMemoryBooks_SlothBranchFinishPending');
     action = translate('Chat lorebooks and branches','STMemoryBooks_SlothChatBooksSettings');
     drawer = 'stmb-sloth-chat-books';
@@ -15624,8 +15660,14 @@ function setupEventListeners() {
   });
   // Capture the old name before the native rename dialog changes the editor.
   document.addEventListener('click',event=>{
-    if(event.target?.closest?.('#world_popup_name_button'))
+    if(event.target?.closest?.('#world_popup_name_button')){
+      clearSlothLorebookDeletionIntents();
       beginSlothLorebookRename(getCurrentLorebookEditorName(),world_names);
+    }
+    else if(event.target?.closest?.('#world_popup_delete'))
+      beginSlothLorebookDeletion(getCurrentLorebookEditorName(),world_names);
+    else if(event.target?.closest?.('#world_import_button,#world_create_button,#world_popup_new'))
+      clearSlothLorebookDeletionIntents();
   },true);
   const refreshAfterSlothRename=()=>{
     invalidateSlothAutomaticProgress();
@@ -15675,8 +15717,9 @@ function setupEventListeners() {
   });
   $(document).on('change', '#world_editor_select', () => {
     const name = getCurrentLorebookEditorName();
-    void finishSlothLorebookRename(name, world_names).then(changed => {
+    void finishSlothLorebookRename(name, world_names).then(async changed => {
       if(changed)refreshAfterSlothRename();
+      if(hasSlothDeletionWork({nativeOnly:true}))await refreshSlothDeletionState({nativeOnly:true});
     }).catch(error => console.warn('🦥 STMemoryBooks', 'Memory Books lorebook rename verification stopped:', error));
     scheduleSlothRenameCheck();
   });
@@ -15892,6 +15935,8 @@ function setupEventListeners() {
       activeSlothAutomaticOperation=operation;
       try {
         slothMiniMenu?.refresh();
+        if(hasSlothDeletionWork())await refreshSlothDeletionState({strict:true});
+        if(completed.key!==getStmbChatKey()||controller.signal.aborted)return;
         const options={...getSlothProfileConfiguration(extension_settings.STMemoryBooks),automaticChatKey:completed.key,
           signal:controller.signal,onSaveStart:()=>{operation.saving=true;slothMiniMenu?.refresh();}};
         // Trackers review visible source before optional collection can Hide it.
@@ -15908,6 +15953,7 @@ function setupEventListeners() {
       } catch (error) { if(!controller.signal.aborted)console.warn('🦥 STMemoryBooks', 'Automatic Sloth collection stopped:',error); }
       finally {
         if(activeSlothAutomaticOperation===operation)activeSlothAutomaticOperation=null;
+        if(hasSlothDeletionWork())await refreshSlothDeletionState();
         syncSlothAutomaticStatus();slothMiniMenu?.refresh();
       }
     }, 900);
@@ -17024,6 +17070,7 @@ async function init() {
   registerMemoryTierMacros();
   void retrySlothSideRenames();
   clearLegacySlothResponseForCurrentChat();
+  if(hasSlothDeletionWork())await refreshSlothDeletionState({refresh:false});
   await refreshMemoryTierMacroCache();
   registerStmbJobExecutor("memory", executeQueuedMemoryJob);
   registerStmbJobExecutor("memoryAssistance", executeQueuedMemoryAssistanceJob);
