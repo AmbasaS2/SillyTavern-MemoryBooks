@@ -1301,7 +1301,10 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-advanced-group > summary {
     min-block-size: 34px;
     padding-block: 5px;
-    font-weight: 500;
+    font-weight: 600;
+}
+.popup.stmb-popup #stmb-sloth-panel > .stmb-workspace-drawer:not(.stmb-sloth-maintenance) > summary {
+    font-weight: 700;
 }
 .popup.stmb-popup #stmb-sloth-panel > .stmb-workspace-drawer[open] > summary,
 .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-advanced-group[open] > summary {
@@ -1798,7 +1801,7 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 }
 .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-maintenance > summary {
     gap: 8px;
-    font-weight: 600;
+    font-weight: 700;
 }
 .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-maintenance > summary::before { display: none; }
 .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-maintenance > summary > i {
@@ -1901,7 +1904,7 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
     margin: 0;
     font-size: 13px;
     opacity: .8;
-    font-weight: 600;
+    font-weight: 700;
 }
 .popup.stmb-popup .stmb-workshop-action-list {
     display: grid;
@@ -2108,6 +2111,7 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
     border-block-start: 1px solid var(--stmb-workspace-rule);
     margin-block-start: 10px;
 }
+.popup.stmb-popup #stmb-sloth-panel .stmb-side-npc > summary { font-weight: 600; }
 .popup.stmb-popup .stmb-side-npc > summary > small { margin-inline-start: 5px; font-weight: 400; overflow-wrap: anywhere; }
 .popup.stmb-popup #stmb-sloth-panel .stmb-side-npc > button { width: auto; max-width: 100%; min-height: 44px; }
 .popup.stmb-popup .stmb-side-hint { font-size: .9em; opacity: .86; margin: 7px 0 0; }
@@ -2842,6 +2846,10 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup .stmb-workshop-dialog textarea[data-retcon-instruction] { min-height:80px; }
 .popup.stmb-popup .stmb-workshop-dialog :is(details,summary,article,section) { min-width:0; overflow-wrap:anywhere; }
 .popup.stmb-popup .stmb-workshop-dialog details > summary { cursor:pointer; color:inherit; line-height:1.45; }
+/* Bold structural callouts, not disclosure links, recall controls or values. */
+.popup.stmb-popup .stmb-workshop-dialog :is(.stmb-health-section,.stmb-sloth-detail,.stmb-stats-card) > summary,
+.popup.stmb-popup .stmb-workshop-dialog .stmb-stats-card > h4 { font-weight:600; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-health-section > summary > span { font-weight:400; }
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-more { border:0; background:transparent; padding:0; margin:0; color:inherit; }
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-more > summary { padding-block:4px; font-weight:400; }
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-more[open] > p { margin:4px 0 0; padding:6px 8px; border-inline-start:1px solid var(--SmartThemeBorderColor); }
@@ -3037,7 +3045,7 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
     border-radius:8px; min-width:0;
 }
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-before > summary {
-    font-weight:500; overflow-wrap:anywhere;
+    font-weight:600; overflow-wrap:anywhere;
 }
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-before[open] > summary { margin-bottom:8px; }
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-after {
