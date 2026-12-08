@@ -1,0 +1,37 @@
+name: Temporary verified help bundle
+on:
+  push:
+    branches: [fix/sloth-help-paragraphs-20261208]
+permissions:
+  contents: write
+jobs:
+  verified-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: node --check index.build.js
+      - run: node --test
+      - name: Commit verified deployment files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/fix/sloth-help-paragraphs-20261208"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object index.build.js)" = "e2a47cb69a2476ce4d9beef7998d6f5fec6956cc"
+          test "$(git hash-object index.build.js.map)" = "e00f127d26be3aaaec1edb5c02ad7e44cd21b431"
+          test "$(git hash-object style.build.css)" = "09d6678b96387fa78be0b51711b24e84c3d7f29c"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f index.build.js index.build.js.map style.build.css
+          if ! git diff --cached --quiet; then
+            git commit -m "Commit CI-verified .84 deployment bundle"
+            git push origin HEAD:refs/heads/fix/sloth-help-paragraphs-20261208
+          fi
