@@ -1,0 +1,29 @@
+name: Build debug log distribution once
+on:
+  push:
+    branches: [feat/sloth-debug-20261208]
+permissions:
+  contents: write
+jobs:
+  build:
+    if: github.ref == 'refs/heads/feat/sloth-debug-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5.0.0
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: node --check index.build.js
+      - run: node --test
+      - name: Commit generated distribution on feature branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.build.js index.build.js.map style.build.css
+          git rm .github/workflows/sloth-debug-build-once.yml
+          git commit -m "Rebuild verified Memory Books distribution"
+          git push origin HEAD:refs/heads/feat/sloth-debug-20261208
