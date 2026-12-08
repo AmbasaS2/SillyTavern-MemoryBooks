@@ -334,6 +334,7 @@ In a branch, check whether the current chat uses shared or independent memories.
 - **Summary review AI:** choose a separate AI for Review and retry summaries.<br />Use collection AI is the default.
 - **Draft translation AI:** used by View translation in both Side Prompts and Memory Workshop.<br />Use collection AI is the default.<br />The translation language follows the SillyTavern UI language.<br />In Workshop, one button translates related content for a proposal.<br />Editable drafts can also be edited in translation; only changed paragraphs are translated back to the original language before saving.
 - **Separate Memory Workshop AI:** choose an AI for memory analysis, revision, merging, splitting or shortening events, and NPC cleanup.
+- **AI request timeout:** set a per-request limit in Advanced settings → AI settings (0 keeps the existing behavior). A timed-out Sloth request is stopped and reported as failed; no automatic retry is added.
 
 Reminders work even when automatic memory collection is off.<br />
 Set icon visibility, appearance, position and size (default 14px) in the mini menu settings.<br />
@@ -925,6 +926,7 @@ Timeline / Result / 키워드 / Nexus는 분량 지침에서 제외합니다.<br
 - <b>요약 검증 AI:</b> 요약 검증 및 재시도를 켠 경우에 사용할 AI를 따로 지정합니다.<br />기본값은 수집 AI 사용입니다.
 - <b>초안 번역 AI:</b> 사이드 프롬프트와 기억 정비소의 번역문 보기에 공통으로 사용합니다.<br />기본값은 수집 AI 사용입니다.<br />번역 언어는 실리태번 UI 언어를 따라갑니다.<br />정비소에서는 제안당 버튼 한 번으로 관련 내용을 함께 번역합니다.<br />편집 가능한 초안은 번역문도 수정할 수 있으며 저장 전 수정된 문단만 원문 언어로 역번역합니다.
 - <b>기억 정비소 AI 별도 설정:</b> AI 기억 분석, 기억 조작, 사건 합치기 / 나누기 / 줄이기, NPC 정리 등에 사용할 AI를 따로 지정합니다.
+- <b>AI 요청 타임아웃:</b> 고급 설정 → AI 설정에서 요청별 최대 대기 시간을 지정합니다. 0은 기존 동작을 유지합니다. 시간 초과는 실패로 안내하며 자동 재시도를 추가하지 않습니다.
 
 알림은 자동 기억 수집을 꺼도 작동해요.<br />미니 메뉴에서 아이콘의 표시 여부, 모양, 위치, 크기(기본 14px)를 설정합니다.<br />아이콘은 20개 중 선택하며 기본값은 메모리북 책입니다.<br />작업 중에는 회전하는 모래시계가 표시되고, 작업이 끝나면 선택한 아이콘으로 돌아옵니다.
 

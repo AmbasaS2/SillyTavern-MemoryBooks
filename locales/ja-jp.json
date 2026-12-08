@@ -2515,5 +2515,9 @@
   "STMemoryBooks_SlothRunRecover": "Review recovery",
   "STMemoryBooks_SlothRunRetry": "Retry the same request",
     "STMemoryBooks_SlothRunCreateDestination": "Created and linked on the first save",
-    "STMemoryBooks_SlothRunSavedToBooks": "Saved to lorebooks"
+    "STMemoryBooks_SlothRunSavedToBooks": "Saved to lorebooks",
+  "STMemoryBooks_SlothAiTimeout": "AIリクエストのタイムアウト（秒）",
+  "STMemoryBooks_SlothAiTimeoutHelp": "SlothモードでのAIリクエストごとの最大待ち時間です。0は従来の動作を維持します。通常のRP、確認、保存には影響しません。",
+  "STMemoryBooks_SlothAiTimeoutError": "AIリクエストが{{seconds}}秒を超えました。再試行してください。",
+  "STMemoryBooks_SlothMaintenanceAIHelp": "記憶の結合、分割、短縮、修正などの記憶ワークショップで使用します。未指定の場合はこのチャットの収集AIを使用します。"
 }

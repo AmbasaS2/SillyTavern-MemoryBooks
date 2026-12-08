@@ -2515,5 +2515,9 @@
   "STMemoryBooks_SlothRunRecover": "Review recovery",
   "STMemoryBooks_SlothRunRetry": "Retry the same request",
     "STMemoryBooks_SlothRunCreateDestination": "Created and linked on the first save",
-    "STMemoryBooks_SlothRunSavedToBooks": "Saved to lorebooks"
+    "STMemoryBooks_SlothRunSavedToBooks": "Saved to lorebooks",
+  "STMemoryBooks_SlothAiTimeout": "Délai maximal de requête IA (secondes)",
+  "STMemoryBooks_SlothAiTimeoutHelp": "Attente maximale par requête IA en mode Sloth. 0 conserve le comportement actuel. Le jeu de rôle, la vérification et la sauvegarde ne sont pas affectés.",
+  "STMemoryBooks_SlothAiTimeoutError": "La requête IA a dépassé {{seconds}} secondes. Veuillez réessayer.",
+  "STMemoryBooks_SlothMaintenanceAIHelp": "Utilisé dans l’atelier des souvenirs pour fusionner, diviser, raccourcir et modifier des souvenirs. Sans choix, utilise l’IA de collecte de ce chat."
 }

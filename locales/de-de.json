@@ -2515,5 +2515,9 @@
   "STMemoryBooks_SlothRunRecover": "Review recovery",
   "STMemoryBooks_SlothRunRetry": "Retry the same request",
     "STMemoryBooks_SlothRunCreateDestination": "Created and linked on the first save",
-    "STMemoryBooks_SlothRunSavedToBooks": "Saved to lorebooks"
+    "STMemoryBooks_SlothRunSavedToBooks": "Saved to lorebooks",
+  "STMemoryBooks_SlothAiTimeout": "KI-Anfragezeitlimit (Sekunden)",
+  "STMemoryBooks_SlothAiTimeoutHelp": "Maximale Wartezeit pro KI-Anfrage im Sloth-Modus. 0 behält das bisherige Verhalten bei. Rollenspiel, Überprüfung und Speichern bleiben unverändert.",
+  "STMemoryBooks_SlothAiTimeoutError": "KI-Anfrage dauerte länger als {{seconds}} Sekunden. Bitte erneut versuchen.",
+  "STMemoryBooks_SlothMaintenanceAIHelp": "Gilt für die Gedächtniswerkstatt, einschließlich Zusammenführen, Teilen, Kürzen und Überarbeiten. Ohne Auswahl wird die Sammel-KI dieses Chats verwendet."
 }

@@ -2514,5 +2514,9 @@
   "STMemoryBooks_SlothRunRecover": "Review recovery",
   "STMemoryBooks_SlothRunRetry": "Retry the same request",
     "STMemoryBooks_SlothRunCreateDestination": "Created and linked on the first save",
-    "STMemoryBooks_SlothRunSavedToBooks": "Saved to lorebooks"
+    "STMemoryBooks_SlothRunSavedToBooks": "Saved to lorebooks",
+  "STMemoryBooks_SlothAiTimeout": "Tempo limite da solicitação de IA (segundos)",
+  "STMemoryBooks_SlothAiTimeoutHelp": "Espera máxima por solicitação de IA no modo Sloth. 0 mantém o comportamento atual. Não afeta o RPG, a revisão ou o salvamento.",
+  "STMemoryBooks_SlothAiTimeoutError": "A solicitação de IA excedeu {{seconds}} segundos. Tente novamente.",
+  "STMemoryBooks_SlothMaintenanceAIHelp": "Usada na oficina de memórias para unir, dividir, encurtar e revisar memórias. Se não selecionada, usa a IA de coleta deste chat."
 }
