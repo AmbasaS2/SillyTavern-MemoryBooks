@@ -82,15 +82,15 @@ function fitDiscoveryExcerpts(rows,maxChars,maxBatches){
     }
     return best;
 }
-export function workshopSceneBatches(catalog,{merge=false,maxChars=WORKSHOP_DISCOVERY_CHARS,maxRequests=WORKSHOP_DISCOVERY_REQUESTS}={}){
+export function workshopSceneBatches(catalog,{merge=false,storedOnly=false,maxChars=WORKSHOP_DISCOVERY_CHARS,maxRequests=WORKSHOP_DISCOVERY_REQUESTS}={}){
     maxChars=Math.min(WORKSHOP_DISCOVERY_CHARS,maxChars);
     maxRequests=Math.min(WORKSHOP_DISCOVERY_REQUESTS,maxRequests);
     check(Number.isSafeInteger(maxChars)&&maxChars>2&&Number.isSafeInteger(maxRequests)&&maxRequests>0,'Invalid discovery budget.');
     const groups=new Map(),skipped=[],batches=[];
     for(const item of catalog){
         if(!Number.isSafeInteger(item.uid)||item.uid<0||typeof item.content!=='string'||!item.content.trim()||
-            merge&&(typeof item.chatId!=='string'||!item.chatId.trim())){skipped.push(item.uid);continue;}
-        const key=merge?item.chatId:'all';
+            merge&&!storedOnly&&(typeof item.chatId!=='string'||!item.chatId.trim())){skipped.push(item.uid);continue;}
+        const key=merge&&!storedOnly?item.chatId:'all';
         if(!groups.has(key))groups.set(key,[]);
         groups.get(key).push(item);
     }
@@ -135,7 +135,7 @@ export function workshopRecallRows(states,storyKey){
             let allowed=[],bulkKinds=[];
             const current=workshopRecallMode(entry);
             const protectedEntry=Number(entry.position)===7||!!entry.outletName||!!entry.group||!!entry.STMB_slothLegacyArchive||
-                !!entry.STMB_slothSceneMergedInto||!!entry.STMB_slothSceneSplitArchive;
+                !!entry.STMB_slothSceneMergedInto||!!entry.STMB_slothSceneSplitArchive||!!entry.STMB_slothWorkshopReplaced;
             if(!protectedEntry&&state.role==='nexus'){
                 const info=describeNexusCollectionEntry(entry,{ignoreManagedInjection:true});
                 if(!info.protected&&info.roles.length&&info.roles.every(role=>['core','continuity','lt','npc'].includes(role))){

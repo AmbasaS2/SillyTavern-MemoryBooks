@@ -75,7 +75,7 @@ test('post-persistence network failure is compensated without losing original',a
         original:h.original,staged:h.staged.proposedMemory},h.args),/original was restored/);
     assert.equal(saves,2);assert.deepEqual(h.persisted,h.original);
 });
-test('runtime discovers or selects explicitly, reviews original sources, and journals approved changes',()=>{
+test('runtime discovers or selects saved Scenes and journals approved changes',()=>{
     const index=file('./index.js'),runtime=file('./nexusCollectorRuntime.js');
     assert.match(index,/const maintenanceProfile=getSlothProfileConfiguration\(settings,true\)/);
     assert.match(index,/runCancellableSlothButton\([^;]*runNexusSceneSplit/);
@@ -84,14 +84,13 @@ test('runtime discovers or selects explicitly, reviews original sources, and jou
     assert.ok(start>0);
     const part=runtime.slice(start,runtime.indexOf('export async function runSlothUndoLatest',start));
     for(const name of [
-        'collectorBusy','inspectNexusSceneSplit','chooseWorkshopSearchMode','chooseWorkshopScenes','suggestSlothSplitCandidates','suggestSlothSceneSplit',
-        'validateNexusSceneSplitProposal','composeSlothScene','stageNexusSceneSplit',
-        'sourceUid:sourcePlan.sourceUid','verifySource','allowHidden:true',
+        'collectorBusy','inspectStoredSceneSelection','chooseWorkshopSearchMode','chooseWorkshopScenes','suggestSlothSplitCandidates','suggestStoredSlothSceneSplit',
+        'stageStoredSceneEdit','sourceUids:[sourcePlan.sourceUid]',
         'commitWorkshopBooks',"commitWorkshopBooks(ref,names,'split'",'assertSlothBookRoles',
-        'fingerprintSlothChat','reloadEditor(names.memory)',
+        'reloadEditor(names.memory)',
     ])assert.ok(part.includes(name),name);
     assert.match(part,/name:names\.memory,original,staged:staged\.proposedMemory/);
-    assert.doesNotMatch(part,/slothPreciseReviewEnabled|auditSlothDraft/);
+    assert.doesNotMatch(part,/slothPreciseReviewEnabled|auditSlothDraft|readStoredSlothChat|fingerprintSlothChat|workshopSplitSource|verifySource/);
     assert.doesNotMatch(part,/updateCollectedLedger|saveWorldInfo\(names\.nexus|hideChat/);
 });
 test('model prompt is read-only, independent events are not split by date or token',()=>{

@@ -214,7 +214,7 @@ function allocateRetconScene(state,change,createEntry,used){
 function orderRetconScenes(state,created,olderMode){
     const original=state.original,book=state.staged;
     const order=readSlothRecallOrder(original),uids=[...order.olderUids,...order.recentUids];
-    const maxNumber=Math.max(0,...Object.values(original.entries).map(e=>sceneNumberFromTitle(e.comment)||0));
+    const maxNumber=Math.max(0,...Object.values(original.entries).filter(e=>!e.STMB_slothWorkshopReplaced).map(e=>sceneNumberFromTitle(e.comment)||0));
     const middle=created.some(x=>x.placement!=='end');
     const assign=(entry,n,isNew=false)=>{need(Number.isSafeInteger(n)&&n>0,'Scene numbering overflow.');entry.comment=String(n).padStart(3,'0')+' - '+(isNew?entry.comment:workshopSceneTitle(entry.comment));};
     if(!middle){
@@ -230,7 +230,7 @@ function orderRetconScenes(state,created,olderMode){
         // Keep protected and archived numbers reserved, even where a split
         // child's historical number differs from its effective story position.
         const active=new Set(uids.filter(uid=>isSlothRecallScene(book.entries[uid])&&!book.entries[uid].decorators?.length));
-        const reserved=new Set(Object.values(original.entries).filter(e=>!active.has(e.uid))
+        const reserved=new Set(Object.values(original.entries).filter(e=>!active.has(e.uid)&&!e.STMB_slothWorkshopReplaced)
             .map(e=>sceneNumberFromTitle(e.comment)).filter(n=>n!==null));
         let number=0;
         const place=(entry,isNew=false)=>{

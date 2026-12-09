@@ -2540,5 +2540,10 @@
   "STMemoryBooks_SlothEmptyResponse": "L’IA n’a renvoyé aucun texte utilisable. Vérifiez la limite de sortie du modèle et la connexion. Rien n’a été enregistré.",
   "STMemoryBooks_SlothMiniProcessingResponse": "Traitement de la réponse",
   "STMemoryBooks_SlothFailureRequest": "Requête IA",
-    "STMemoryBooks_Workshop_ViewStoredOriginal": "Voir le texte original"
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "Voir le texte original",
+    "STMemoryBooks_Workshop_MergeLimit": "2 à 16 scènes dans la limite de saisie",
+    "STMemoryBooks_Workshop_MergePick": "Sélectionnez au moins deux scènes liées.",
+    "STMemoryBooks_Workshop_SearchDetails": "L’IA lit les scènes enregistrées dans le livre Memory associé. Les entrées protégées, désactivées et archivées sont exclues. Les grandes collections sont analysées par lots limités ; les suggestions peuvent être incomplètes.",
+    "STMemoryBooks_Workshop_Body": "Contenu",
+    "STMemoryBooks_Workshop_SavedEvidence": "Motif et scènes enregistrées"
 }

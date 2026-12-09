@@ -12525,9 +12525,6 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   try{if(hasSlothDeletionWork())await refreshSlothDeletionState({strict:true});}
   catch(error){toastr.error(formatSlothException(error),'STMemoryBooks');return;}
   if(originKey!==getStmbChatKey()||slothSettingsActionActive)return;
-  if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey())&&['merge','split'].includes(button.dataset.stmbSlothAction)){
-    toastr.warning(translate('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict'),'STMemoryBooks');return;
-  }
   const {profileIndex,stConnectionProfileId}=getSlothProfileConfiguration(settings);
   const maintenanceProfile=getSlothProfileConfiguration(settings,true);
   const standaloneSide=()=>runSlothMiniAction('side','',{onBackground:async()=>{

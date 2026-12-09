@@ -2540,5 +2540,10 @@
   "STMemoryBooks_SlothEmptyResponse": "AI 未傳回可用的本文。請檢查模型輸出上限和連線設定。未儲存任何內容。",
   "STMemoryBooks_SlothMiniProcessingResponse": "正在處理回覆",
   "STMemoryBooks_SlothFailureRequest": "AI 請求",
-    "STMemoryBooks_Workshop_ViewStoredOriginal": "查看原文"
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "查看原文",
+    "STMemoryBooks_Workshop_MergeLimit": "輸入限制內的 2–16 個場景",
+    "STMemoryBooks_Workshop_MergePick": "請選擇至少兩個相關場景。",
+    "STMemoryBooks_Workshop_SearchDetails": "AI 讀取連結的 Memory 中已儲存的場景。受保護、已停用和已封存的條目不參與分析。大量記憶將分批分析，可能遺漏部分候選。",
+    "STMemoryBooks_Workshop_Body": "正文",
+    "STMemoryBooks_Workshop_SavedEvidence": "理由與已儲存的場景"
 }

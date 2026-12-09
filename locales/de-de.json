@@ -2540,5 +2540,10 @@
   "STMemoryBooks_SlothEmptyResponse": "Die KI hat keinen nutzbaren Text zurückgegeben. Prüfe die Ausgabegrenze des Modells und die Verbindung. Es wurde nichts gespeichert.",
   "STMemoryBooks_SlothMiniProcessingResponse": "Antwort wird verarbeitet",
   "STMemoryBooks_SlothFailureRequest": "KI-Anfrage",
-    "STMemoryBooks_Workshop_ViewStoredOriginal": "Original anzeigen"
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "Original anzeigen",
+    "STMemoryBooks_Workshop_MergeLimit": "2–16 Szenen innerhalb des Eingabelimits",
+    "STMemoryBooks_Workshop_MergePick": "Wähle mindestens zwei zusammengehörige Szenen.",
+    "STMemoryBooks_Workshop_SearchDetails": "Die KI liest die gespeicherten Szenen im verknüpften Memory-Buch. Geschützte, deaktivierte und archivierte Einträge werden ausgeschlossen. Große Bestände werden in begrenzten Gruppen analysiert; Vorschläge können unvollständig sein.",
+    "STMemoryBooks_Workshop_Body": "Text",
+    "STMemoryBooks_Workshop_SavedEvidence": "Begründung und gespeicherte Szenen"
 }

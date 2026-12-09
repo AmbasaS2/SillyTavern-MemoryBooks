@@ -2540,5 +2540,10 @@
   "STMemoryBooks_SlothEmptyResponse": "AI tidak mengembalikan teks yang boleh digunakan. Semak had output model dan sambungan. Tiada apa-apa disimpan.",
   "STMemoryBooks_SlothMiniProcessingResponse": "Memproses respons",
   "STMemoryBooks_SlothFailureRequest": "Permintaan AI",
-    "STMemoryBooks_Workshop_ViewStoredOriginal": "Lihat teks asal"
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "Lihat teks asal",
+    "STMemoryBooks_Workshop_MergeLimit": "2–16 Scene dalam had input",
+    "STMemoryBooks_Workshop_MergePick": "Pilih sekurang-kurangnya dua Scene berkaitan.",
+    "STMemoryBooks_Workshop_SearchDetails": "AI membaca Scene tersimpan dalam buku Memory yang dipautkan. Entri dilindungi, dinyahaktifkan dan diarkibkan dikecualikan. Koleksi besar dianalisis dalam kumpulan terhad; cadangan mungkin tidak lengkap.",
+    "STMemoryBooks_Workshop_Body": "Kandungan",
+    "STMemoryBooks_Workshop_SavedEvidence": "Sebab dan Scene tersimpan"
 }

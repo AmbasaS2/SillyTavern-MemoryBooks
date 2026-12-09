@@ -2540,5 +2540,10 @@
   "STMemoryBooks_SlothEmptyResponse": "AI tidak mengembalikan teks yang dapat digunakan. Periksa batas keluaran model dan koneksi. Tidak ada yang disimpan.",
   "STMemoryBooks_SlothMiniProcessingResponse": "Memproses respons",
   "STMemoryBooks_SlothFailureRequest": "Permintaan AI",
-    "STMemoryBooks_Workshop_ViewStoredOriginal": "Lihat teks asli"
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "Lihat teks asli",
+    "STMemoryBooks_Workshop_MergeLimit": "2–16 Scene dalam batas masukan",
+    "STMemoryBooks_Workshop_MergePick": "Pilih setidaknya dua Scene yang berkaitan.",
+    "STMemoryBooks_Workshop_SearchDetails": "AI membaca Scene yang tersimpan dalam buku Memory terkait. Entri terlindungi, nonaktif, dan arsip dikecualikan. Koleksi besar dianalisis dalam kelompok terbatas; saran mungkin tidak lengkap.",
+    "STMemoryBooks_Workshop_Body": "Isi",
+    "STMemoryBooks_Workshop_SavedEvidence": "Alasan dan Scene tersimpan"
 }

@@ -14,7 +14,7 @@ export function readSlothBookCoverage(memoryBook, chatIds) {
     const ranges=[];
     for(const entry of Object.values(memoryBook?.entries||{})){
         if(!ids.has(String(entry?.STMB_chatId||'')))continue;
-        const legacy=entry.stmemorybooks===true&&(isCompletedSceneEntry(entry)||entry.STMB_slothRetconRemoved===true)&&
+        const legacy=entry.stmemorybooks===true&&(isCompletedSceneEntry(entry)||entry.STMB_slothRetconRemoved===true||entry.STMB_slothWorkshopReplaced===true)&&
             Number.isSafeInteger(entry.STMB_start)&&Number.isSafeInteger(entry.STMB_end)?
             [[entry.STMB_start,entry.STMB_end]]:[];
         const coverage=Object.hasOwn(entry,'STMB_collectedRanges')?entry.STMB_collectedRanges:
