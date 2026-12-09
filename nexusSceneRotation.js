@@ -22,7 +22,7 @@ export function sceneNumberFromTitle(title) {
 }
 
 export function isCompletedSceneEntry(entry) {
-    if (!entry || typeof entry !== 'object' || entry.STMB_slothRetconRemoved) return false;
+    if (!entry || typeof entry !== 'object' || entry.STMB_slothRetconRemoved || entry.STMB_slothWorkshopReplaced) return false;
     const body = String(entry.content || '');
     if (!sceneNumberFromTitle(entry.comment) || !SCENE_HEADER.test(body)) return false;
     const resultMarker = RESULT_HEADER.exec(body);
@@ -180,10 +180,15 @@ function preservedRecall(old,previousRecent,olderMode){
     return actual!==expected?actual:null;
 }
 
-function recallRotationOrder(memory,{collection,includeUninjected=false}){
+function recallRotationOrder(memory,{collection,includeUninjected=false,storedOnly=false}){
     const entries = Object.values(memory.entries);
     let splitOrder=new Map(),excludeArchiveHistory=false;
-    if(collection){
+    if(storedOnly){
+        for(const entry of entries){
+            const marker=entry?.STMB_slothSceneSplitFrom;
+            if(marker?.completionOrder==="original"&&Number.isSafeInteger(marker.sourceNumber)&&marker.sourceNumber>0&&Number.isSafeInteger(marker.partIndex)&&marker.partIndex>=0)splitOrder.set(entry.uid,{sequence:marker.sourceNumber,part:marker.partIndex+1});
+        }
+    }else if(collection){
         // Rotation only changes activation flags. A damaged historical
         // merge/split is not a reason to discard an unrelated new memory.
         try{validateMergedArchives(entries);splitOrder=validateSplitArchives(entries,sceneNumberFromTitle);}
@@ -196,7 +201,7 @@ function recallRotationOrder(memory,{collection,includeUninjected=false}){
     const originalByUid = new Map();
     const usedNumbers = new Set();
     for (const entry of entries) {
-        if(entry?.STMB_slothRetconRemoved)continue;
+        if(entry?.STMB_slothRetconRemoved||entry?.STMB_slothWorkshopReplaced)continue;
         if(collection&&(!isSlothRecallScene(entry)||!includeUninjected&&entry.disable||!Number.isSafeInteger(entry.uid)||entry.uid<0||
             excludeArchiveHistory&&(entry[MERGED_INTO]||entry[MERGE_HISTORY]||entry[SPLIT_ARCHIVE]||entry.STMB_slothSceneSplitFrom)))continue;
         const uid = requireValidUid(entry);
@@ -222,13 +227,13 @@ function recallRotationOrder(memory,{collection,includeUninjected=false}){
 
 /** Chronological slots, including explicit non-injection choices; no clone
  * or activation write is needed merely to display recall controls. */
-export function readSlothRecallOrder(memory,keepRecent=3){
-    const {numbered}=recallRotationOrder(memory,{collection:true,includeUninjected:true});
+export function readSlothRecallOrder(memory,keepRecent=3,{storedOnly=false}={}){
+    const {numbered}=recallRotationOrder(memory,{collection:true,includeUninjected:true,storedOnly});
     return {recentUids:numbered.slice(-keepRecent).map(row=>row.uid),
         olderUids:numbered.slice(0,-keepRecent).map(row=>row.uid)};
 }
 
-export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecent = 3, collection = false, previousMemory = null, includeUninjected = false } = {}) {
+export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecent = 3, collection = false, previousMemory = null, includeUninjected = false, storedOnly = false } = {}) {
     if (!memory || typeof memory !== 'object' || !memory.entries || Array.isArray(memory.entries)) {
         throw new Error('Memory must be a World Info object with entries.');
     }
@@ -240,17 +245,17 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
     }
 
     const track=collection&&!!previousMemory;
-    const {numbered,originalByUid}=recallRotationOrder(memory,{collection,includeUninjected:track||includeUninjected});
+    const {numbered,originalByUid}=recallRotationOrder(memory,{collection,includeUninjected:track||includeUninjected,storedOnly});
     const recentUids = numbered.slice(-keepRecent).map(x => x.uid);
     const recent = new Set(recentUids);
     // Compute the old order before newly created/replaced Scenes enter it.
     // This is pure, on-demand, and does not watch World Info or make requests.
     const previous=previousMemory?new Map(Object.values(previousMemory.entries||{}).map(entry=>[entry.uid,entry])):null;
-    const previousRecent=track?new Set(recallRotationOrder(previousMemory,{collection:true}).numbered.slice(-keepRecent).map(row=>row.uid)):null;
+    const previousRecent=track?new Set(recallRotationOrder(previousMemory,{collection:true,storedOnly}).numbered.slice(-keepRecent).map(row=>row.uid)):null;
     const staged = structuredClone(memory);
     const changes = [],keywordless=[];
     for (const entry of Object.values(staged.entries)) {
-        if (entry.STMB_slothRetconRemoved) continue;
+        if (entry.STMB_slothRetconRemoved||entry.STMB_slothWorkshopReplaced) continue;
         if (Object.prototype.hasOwnProperty.call(entry, MERGED_INTO) ||
             Object.prototype.hasOwnProperty.call(entry, SPLIT_ARCHIVE)) continue; // archived original retained only for lossless recovery
         if(collection&&!originalByUid.has(entry?.uid))continue;
@@ -314,11 +319,11 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
 }
 
 /** Reindex only chronological Scene records; leave recovery snapshots and special entries intact. */
-export function renumberWorkshopScenes(memory,uids){
+export function renumberWorkshopScenes(memory,uids,{storedOnly=false}={}){
     const records=Object.values(memory.entries);
-    validateMergedArchives(records);validateSplitArchives(records,sceneNumberFromTitle);
+    if(!storedOnly){validateMergedArchives(records);validateSplitArchives(records,sceneNumberFromTitle);}
     const byUid=new Map(records.map(entry=>[entry.uid,entry]));
-    const reserved=new Set(Object.values(memory.entries).filter(e=>!isSlothRecallScene(e)&&!e[MERGED_INTO]&&!e[SPLIT_ARCHIVE]&&!e.STMB_slothRetconRemoved).map(e=>sceneNumberFromTitle(e.comment)).filter(Boolean));
+    const reserved=new Set(Object.values(memory.entries).filter(e=>!isSlothRecallScene(e)&&!e[MERGED_INTO]&&!e[SPLIT_ARCHIVE]&&!e.STMB_slothRetconRemoved&&!e.STMB_slothWorkshopReplaced).map(e=>sceneNumberFromTitle(e.comment)).filter(Boolean));
     let number=0;
     for(const uid of uids){
         const entry=byUid.get(uid);

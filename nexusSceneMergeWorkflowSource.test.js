@@ -21,7 +21,7 @@ test('Scene merge is an explicit button, not an automatic collector or migration
     assert.match(block,/chooseSlothMergeCandidate/);
     assert.match(block,/composeSlothMergedScene/);
     assert.match(block,/reviewSlothMergeDraft/);
-    assert.match(block,/stageNexusSceneMerge/);
+    assert.match(block,/stageStoredSceneEdit/);
     assert.match(block,/approveSlothSceneMerge/);
     assert.match(block,/commitWorkshopBooks/);
     assert.ok(block.indexOf('chooseWorkshopSearchMode')<block.indexOf('runWorkshopScan'));

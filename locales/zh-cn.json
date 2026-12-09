@@ -2540,5 +2540,10 @@
   "STMemoryBooks_SlothEmptyResponse": "AI 未返回可用的正文。请检查模型输出上限和连接设置。未保存任何内容。",
   "STMemoryBooks_SlothMiniProcessingResponse": "正在处理回复",
   "STMemoryBooks_SlothFailureRequest": "AI 请求",
-    "STMemoryBooks_Workshop_ViewStoredOriginal": "查看原文"
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "查看原文",
+    "STMemoryBooks_Workshop_MergeLimit": "输入限制内的 2–16 个场景",
+    "STMemoryBooks_Workshop_MergePick": "请选择至少两个相关场景。",
+    "STMemoryBooks_Workshop_SearchDetails": "AI 读取关联的 Memory 中已保存的场景。受保护、已停用和已归档的条目不参与分析。大量记忆将分批分析，可能遗漏部分候选。",
+    "STMemoryBooks_Workshop_Body": "正文",
+    "STMemoryBooks_Workshop_SavedEvidence": "理由与已保存的场景"
 }

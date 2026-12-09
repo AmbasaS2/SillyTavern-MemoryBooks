@@ -2540,5 +2540,10 @@
   "STMemoryBooks_SlothEmptyResponse": "La IA no devolvió texto utilizable. Comprueba el límite de salida del modelo y la conexión. No se guardó nada.",
   "STMemoryBooks_SlothMiniProcessingResponse": "Procesando respuesta",
   "STMemoryBooks_SlothFailureRequest": "Solicitud de IA",
-    "STMemoryBooks_Workshop_ViewStoredOriginal": "Ver original"
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "Ver original",
+    "STMemoryBooks_Workshop_MergeLimit": "2–16 escenas dentro del límite de entrada",
+    "STMemoryBooks_Workshop_MergePick": "Selecciona al menos dos escenas relacionadas.",
+    "STMemoryBooks_Workshop_SearchDetails": "La IA lee las escenas guardadas en el libro Memory vinculado. Se excluyen las entradas protegidas, desactivadas y archivadas. Las colecciones grandes se analizan en grupos limitados; las sugerencias pueden ser incompletas.",
+    "STMemoryBooks_Workshop_Body": "Contenido",
+    "STMemoryBooks_Workshop_SavedEvidence": "Motivo y escenas guardadas"
 }

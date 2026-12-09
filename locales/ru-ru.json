@@ -2540,5 +2540,10 @@
   "STMemoryBooks_SlothEmptyResponse": "ИИ не вернул пригодный текст. Проверьте лимит вывода модели и подключение. Ничего не сохранено.",
   "STMemoryBooks_SlothMiniProcessingResponse": "Обработка ответа",
   "STMemoryBooks_SlothFailureRequest": "Запрос ИИ",
-    "STMemoryBooks_Workshop_ViewStoredOriginal": "Показать оригинал"
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "Показать оригинал",
+    "STMemoryBooks_Workshop_MergeLimit": "2–16 сцен в пределах лимита ввода",
+    "STMemoryBooks_Workshop_MergePick": "Выберите не менее двух связанных сцен.",
+    "STMemoryBooks_Workshop_SearchDetails": "ИИ читает сохранённые сцены в связанной книге Memory. Защищённые, отключённые и архивные записи исключаются. Большие коллекции анализируются ограниченными группами; предложения могут быть неполными.",
+    "STMemoryBooks_Workshop_Body": "Текст",
+    "STMemoryBooks_Workshop_SavedEvidence": "Причина и сохранённые сцены"
 }

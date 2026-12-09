@@ -87,7 +87,7 @@ export function validateSplitArchives(entries,sceneNumberFromTitle) {
                     marker.sourceNumber===m.sourceNumber &&
                     marker.completionOrder===m.completionOrder &&
                     part.STMB_chatId===original.STMB_chatId &&
-                    (part.disable!==true||part.STMB_slothRetconRemoved===true) && typeof part.content==='string' &&
+                    (part.disable!==true||part.STMB_slothRetconRemoved===true||part.STMB_slothWorkshopReplaced===true) && typeof part.content==='string' &&
                     part.content.trim(),
                     'Scene split child or provenance is missing/corrupt UID '+uid+'.');
                 const ids=expandSplitRanges(sourceRangesForSplit(part));
