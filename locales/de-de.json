@@ -2545,5 +2545,21 @@
     "STMemoryBooks_Workshop_MergePick": "Wähle mindestens zwei zusammengehörige Szenen.",
     "STMemoryBooks_Workshop_SearchDetails": "Die KI liest die gespeicherten Szenen im verknüpften Memory-Buch. Geschützte, deaktivierte und archivierte Einträge werden ausgeschlossen. Große Bestände werden in begrenzten Gruppen analysiert; Vorschläge können unvollständig sein.",
     "STMemoryBooks_Workshop_Body": "Text",
-    "STMemoryBooks_Workshop_SavedEvidence": "Begründung und gespeicherte Szenen"
+    "STMemoryBooks_Workshop_SavedEvidence": "Begründung und gespeicherte Szenen",
+    "STMemoryBooks_Workshop_BatchRange": "Listennummern oder Bereiche",
+    "STMemoryBooks_Workshop_BatchSelect": "Auswählen",
+    "STMemoryBooks_Workshop_BatchAll": "Alle auswählen",
+    "STMemoryBooks_Workshop_BatchNone": "Auswahl aufheben",
+    "STMemoryBooks_Workshop_BatchRangeHelp": "Verwende die Listennummern links, nicht die ursprünglichen Scene-Nummern.",
+    "STMemoryBooks_Workshop_BatchOverlapHelp": "Kandidaten mit derselben Scene können nicht zusammen ausgewählt werden. Alle auswählen wählt nur überschneidungsfreie Gruppen.",
+    "STMemoryBooks_Workshop_BatchInvalidRange": "Prüfe Listennummern, Auswahlgrenzen oder Überschneidungen.",
+    "STMemoryBooks_Workshop_BatchResult": "Entwürfe: {{ready}} / {{total}}",
+    "STMemoryBooks_Workshop_BatchUnchanged": "Unverändert: {{count}}",
+    "STMemoryBooks_Workshop_BatchFailed": "Entwurf fehlgeschlagen",
+    "STMemoryBooks_Workshop_BatchSkipped": "Keine passende Änderung",
+    "STMemoryBooks_Workshop_BatchNothingSaved": "Es wurde nichts gespeichert.",
+    "STMemoryBooks_Workshop_BatchReviewHelp": "Prüfe oder bearbeite die Entwürfe. Deaktiviere Ergebnisse, die du nicht speichern möchtest.",
+    "STMemoryBooks_Workshop_BatchInvalidDraft": "Prüfe Titel und Text oder schließe dieses Ergebnis aus.",
+    "STMemoryBooks_Workshop_BatchSave": "Auswahl speichern",
+    "STMemoryBooks_Workshop_BatchReview": "Auswahl prüfen"
 }

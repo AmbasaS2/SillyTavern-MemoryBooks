@@ -2545,5 +2545,21 @@
     "STMemoryBooks_Workshop_MergePick": "Выберите не менее двух связанных сцен.",
     "STMemoryBooks_Workshop_SearchDetails": "ИИ читает сохранённые сцены в связанной книге Memory. Защищённые, отключённые и архивные записи исключаются. Большие коллекции анализируются ограниченными группами; предложения могут быть неполными.",
     "STMemoryBooks_Workshop_Body": "Текст",
-    "STMemoryBooks_Workshop_SavedEvidence": "Причина и сохранённые сцены"
+    "STMemoryBooks_Workshop_SavedEvidence": "Причина и сохранённые сцены",
+    "STMemoryBooks_Workshop_BatchRange": "Номера или диапазоны списка",
+    "STMemoryBooks_Workshop_BatchSelect": "Выбрать",
+    "STMemoryBooks_Workshop_BatchAll": "Выбрать всё",
+    "STMemoryBooks_Workshop_BatchNone": "Снять выбор",
+    "STMemoryBooks_Workshop_BatchRangeHelp": "Используйте номера списка слева, а не исходные номера Scene.",
+    "STMemoryBooks_Workshop_BatchOverlapHelp": "Кандидаты с общей Scene нельзя выбирать одновременно. Выбрать всё выбирает непересекающиеся группы.",
+    "STMemoryBooks_Workshop_BatchInvalidRange": "Проверьте номера, ограничения выбора или пересечения групп.",
+    "STMemoryBooks_Workshop_BatchResult": "Черновики: {{ready}} / {{total}}",
+    "STMemoryBooks_Workshop_BatchUnchanged": "Без изменений: {{count}}",
+    "STMemoryBooks_Workshop_BatchFailed": "Ошибка создания черновика",
+    "STMemoryBooks_Workshop_BatchSkipped": "Нет подходящих изменений",
+    "STMemoryBooks_Workshop_BatchNothingSaved": "Ничего не сохранено.",
+    "STMemoryBooks_Workshop_BatchReviewHelp": "Проверьте или отредактируйте черновики. Снимите выбор с результатов, которые не хотите сохранять.",
+    "STMemoryBooks_Workshop_BatchInvalidDraft": "Проверьте заголовок и текст или исключите этот результат.",
+    "STMemoryBooks_Workshop_BatchSave": "Сохранить выбранное",
+    "STMemoryBooks_Workshop_BatchReview": "Проверить выбранное"
 }

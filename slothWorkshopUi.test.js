@@ -79,11 +79,9 @@ test('Workshop-only popup typography and native help cover all maintenance flows
         ['export async function runSlothRetcon(options','async function restoreLegacySlothRetcon('],
         ['async function restoreLegacySlothRetcon(','export async function runSlothRetconRestore('],
         ['export async function runSlothNexusHealthReview(','async function settleSlothAutoAttempt('],
-        ['export async function runSlothSceneCompression(','const workshopText='],
         ['function workshopDialog(','function workshopDetails('],
-        ['async function reviewSlothMergeDraft(','async function approveSlothSceneMerge('],
-        ['export async function runNexusSceneSplit(','import { slothToastr as toastr }'],
     ])assert.match(between(a,b),/stmb-workshop-dialog/,a);
+    for(const [a,b] of [['export async function runSlothSceneCompression(','const workshopText='],['async function reviewWorkshopBatch(','async function chooseWorkshopScenes('],['export async function runNexusSceneSplit(','import { slothToastr as toastr }']])assert.match(between(a,b),/workshopDialog\(|reviewWorkshopBatch\(/,a);
     assert.match(read('./slothCollectionStatsDialog.js'),/stmb-workshop-dialog/);
     assert.match(read('./slothNexusHealthReviewDialog.js'),/stmb-workshop-dialog/);
     const retcon=between('export async function runSlothRetcon(options','async function restoreLegacySlothRetcon(');

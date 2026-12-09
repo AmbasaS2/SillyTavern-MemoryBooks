@@ -85,7 +85,7 @@ test('runtime discovers or selects saved Scenes and journals approved changes',(
     const part=runtime.slice(start,runtime.indexOf('export async function runSlothUndoLatest',start));
     for(const name of [
         'collectorBusy','inspectStoredSceneSelection','chooseWorkshopSearchMode','chooseWorkshopScenes','suggestSlothSplitCandidates','suggestStoredSlothSceneSplit',
-        'stageStoredSceneEdit','sourceUids:[sourcePlan.sourceUid]',
+        'stageStoredSceneEdit','sourceUids:[item.row.uid]','runWorkshopDraftBatch','reviewWorkshopBatch',
         'commitWorkshopBooks',"commitWorkshopBooks(ref,names,'split'",'assertSlothBookRoles',
         'reloadEditor(names.memory)',
     ])assert.ok(part.includes(name),name);

@@ -2545,5 +2545,21 @@
     "STMemoryBooks_Workshop_MergePick": "请选择至少两个相关场景。",
     "STMemoryBooks_Workshop_SearchDetails": "AI 读取关联的 Memory 中已保存的场景。受保护、已停用和已归档的条目不参与分析。大量记忆将分批分析，可能遗漏部分候选。",
     "STMemoryBooks_Workshop_Body": "正文",
-    "STMemoryBooks_Workshop_SavedEvidence": "理由与已保存的场景"
+    "STMemoryBooks_Workshop_SavedEvidence": "理由与已保存的场景",
+    "STMemoryBooks_Workshop_BatchRange": "列表编号或范围",
+    "STMemoryBooks_Workshop_BatchSelect": "选择",
+    "STMemoryBooks_Workshop_BatchAll": "全选",
+    "STMemoryBooks_Workshop_BatchNone": "取消选择",
+    "STMemoryBooks_Workshop_BatchRangeHelp": "请使用左侧列表编号，而非 Scene 原始编号。",
+    "STMemoryBooks_Workshop_BatchOverlapHelp": "含有相同 Scene 的候选项不能同时选择。全选只选择互不重叠的候选项。",
+    "STMemoryBooks_Workshop_BatchInvalidRange": "请检查列表编号、范围或重叠的候选项。",
+    "STMemoryBooks_Workshop_BatchResult": "草稿：{{ready}} / {{total}}",
+    "STMemoryBooks_Workshop_BatchUnchanged": "未更改：{{count}} 项",
+    "STMemoryBooks_Workshop_BatchFailed": "草稿生成失败",
+    "STMemoryBooks_Workshop_BatchSkipped": "没有合适的更改",
+    "STMemoryBooks_Workshop_BatchNothingSaved": "未保存任何更改。",
+    "STMemoryBooks_Workshop_BatchReviewHelp": "请检查或编辑草稿，取消选择不想保存的结果。",
+    "STMemoryBooks_Workshop_BatchInvalidDraft": "请检查标题和正文，或取消选择此结果。",
+    "STMemoryBooks_Workshop_BatchSave": "保存所选",
+    "STMemoryBooks_Workshop_BatchReview": "检查所选"
 }

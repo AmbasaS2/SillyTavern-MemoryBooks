@@ -94,7 +94,7 @@ test('all Workshop translation entry points are explicitly grouped, no backgroun
     const rt=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
     const health=readFileSync(new URL('./slothNexusHealthReviewDialog.js',import.meta.url),'utf8');
     for(const [start,end] of [['export async function migrateSlothNpcBook(','async function runReviewedSlothSidePrompts('],['export async function runSlothRetcon(','export async function runSlothRetconRestore('],['export async function runSlothSceneCompression(','export async function runNexusSceneMerge('],['export async function runNexusSceneSplit(','import { slothToastr']]){
-        const part=rt.slice(rt.indexOf(start),rt.indexOf(end,rt.indexOf(start)+1));assert.match(part,/data-stmb-workshop-translation-group/);
+        const part=rt.slice(rt.indexOf(start),rt.indexOf(end,rt.indexOf(start)+1));assert.match(part,/data-stmb-workshop-translation-group|reviewWorkshopBatch\(/);
     }
     assert.match(health,/data-stmb-workshop-translation-group/);
     assert.doesNotMatch(readFileSync(new URL('./slothWorkshopDraftTranslation.js',import.meta.url),'utf8'),/MutationObserver|ResizeObserver|setInterval|localStorage|saveWorldInfo|fetch\(/);

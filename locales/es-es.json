@@ -2545,5 +2545,21 @@
     "STMemoryBooks_Workshop_MergePick": "Selecciona al menos dos escenas relacionadas.",
     "STMemoryBooks_Workshop_SearchDetails": "La IA lee las escenas guardadas en el libro Memory vinculado. Se excluyen las entradas protegidas, desactivadas y archivadas. Las colecciones grandes se analizan en grupos limitados; las sugerencias pueden ser incompletas.",
     "STMemoryBooks_Workshop_Body": "Contenido",
-    "STMemoryBooks_Workshop_SavedEvidence": "Motivo y escenas guardadas"
+    "STMemoryBooks_Workshop_SavedEvidence": "Motivo y escenas guardadas",
+    "STMemoryBooks_Workshop_BatchRange": "Números o rangos de la lista",
+    "STMemoryBooks_Workshop_BatchSelect": "Seleccionar",
+    "STMemoryBooks_Workshop_BatchAll": "Seleccionar todo",
+    "STMemoryBooks_Workshop_BatchNone": "Deseleccionar",
+    "STMemoryBooks_Workshop_BatchRangeHelp": "Usa los números de la lista a la izquierda, no los números originales de Scene.",
+    "STMemoryBooks_Workshop_BatchOverlapHelp": "No se pueden seleccionar juntos candidatos que compartan una Scene. Seleccionar todo elige grupos sin solapamientos.",
+    "STMemoryBooks_Workshop_BatchInvalidRange": "Comprueba los números, los límites o los grupos solapados.",
+    "STMemoryBooks_Workshop_BatchResult": "Borradores: {{ready}} / {{total}}",
+    "STMemoryBooks_Workshop_BatchUnchanged": "Sin cambios: {{count}}",
+    "STMemoryBooks_Workshop_BatchFailed": "Error al generar borrador",
+    "STMemoryBooks_Workshop_BatchSkipped": "Sin cambios adecuados",
+    "STMemoryBooks_Workshop_BatchNothingSaved": "No se ha guardado nada.",
+    "STMemoryBooks_Workshop_BatchReviewHelp": "Revisa o edita los borradores. Desmarca los resultados que no quieras guardar.",
+    "STMemoryBooks_Workshop_BatchInvalidDraft": "Comprueba el título y el texto o excluye este resultado.",
+    "STMemoryBooks_Workshop_BatchSave": "Guardar selección",
+    "STMemoryBooks_Workshop_BatchReview": "Revisar selección"
 }
