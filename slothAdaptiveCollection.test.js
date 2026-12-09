@@ -64,9 +64,9 @@ test('cancel during partition never advances the draft',async()=>{
 test('860 messages use proactive quality windows even with a very large context',async()=>{
  const rows=msg(860),windows=[];
  const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
-   assert.ok(window.length<=120);windows.push(window.map(m=>m.id));return result(window.map(m=>m.id));
+   assert.ok(window.length<=50);windows.push(window.map(m=>m.id));return result(window.map(m=>m.id));
  }});
- assert.ok(windows.length>=8);assert.deepEqual(windows.flat(),rows.map(m=>m.id));assert.deepEqual(r.pendingRanges,[]);
+ assert.equal(windows.length,18);assert.deepEqual(windows.flat(),rows.map(m=>m.id));assert.deepEqual(r.pendingRanges,[]);
 });
 test('source byte ceiling splits long Korean messages before dispatch',async()=>{
  const rows=msg(30).map(m=>({...m,mes:'긴 메시지 '.repeat(1600)})),sizes=[];
@@ -110,4 +110,30 @@ test('summary review splits only its drafts and uses assigned original messages'
  });
  assert.deepEqual(calls,[[0,1],[4,5],[6,7]]);
  assert.deepEqual(review.repairs.map(r=>r.id),['a','b','c']);
+});
+
+test('50-message ceiling includes carried open messages, while a full open window stays pending',async()=>{
+ const rows=msg(110),calls=[];
+ const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
+   const ids=window.map(m=>m.id);calls.push(ids);assert.ok(ids.length<=50);
+   if(calls.length===1)return result(ids.slice(0,40),{plan:{deferred:[{messageIds:ids.slice(40)}]}});
+   if(calls.length===2)return result([],{plan:{deferred:[{messageIds:ids}]}});
+   return result(ids);
+ }});
+ assert.equal(calls[0].length,50);
+ assert.deepEqual(calls[1],rows.slice(40,90).map(m=>m.id));
+ assert.deepEqual(calls[2],rows.slice(90).map(m=>m.id));
+ assert.deepEqual(r.pendingRanges,[[40,89]]);
+ assert.deepEqual(r.unclassifiedRanges,[]);
+ assert.deepEqual(r.scenes.flatMap(s=>s.messageIds),[...rows.slice(0,40),...rows.slice(90)].map(m=>m.id));
+});
+test('50 messages fit in a single request; 51 are partitioned even without context pressure',async()=>{
+ for(const count of [50,51]){
+  const rows=msg(count),calls=[];
+  await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
+   const ids=window.map(m=>m.id);calls.push(ids);return result(ids);
+  }});
+  assert.deepEqual(calls.map(ids=>ids.length),count===50?[50]:[50,1]);
+  assert.deepEqual(calls.flat(),rows.map(m=>m.id));
+ }
 });

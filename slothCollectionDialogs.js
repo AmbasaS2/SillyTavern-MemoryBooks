@@ -38,7 +38,8 @@ export async function showSlothCollectionPreflight(messages, {
     root.className = 'stmb-sloth-review stmb-mini-input stmb-collection-preflight';
     root.innerHTML = heading(title, 'book') + '<section class="stmb-collection-range-card">' +
         '<div class="stmb-collection-range-line" data-stmb-run-source aria-live="polite"></div>' + (interactiveRange
-        ? '<label class="stmb-sloth-edit">' + html(tr('SlothStatsRange', 'Message ranges')) +
+        ? '<div data-stmb-run-remaining class="stmb-collection-range-line" aria-live="polite"></div>' +
+            '<label class="stmb-sloth-edit">' + html(tr('SlothStatsRange', 'Message ranges')) +
             '<input class="text_pole" data-stmb-run-range placeholder="' +
             html(tr('ExampleRange', 'Example) 120-145')) + '"></label>' +
             (markedRange ? '<button type="button" class="menu_button stmb-mini-marked" data-stmb-run-marked>' +
@@ -62,6 +63,7 @@ export async function showSlothCollectionPreflight(messages, {
 
     const rangeInput = root.querySelector('[data-stmb-run-range]');
     const rangeSummary = root.querySelector('[data-stmb-run-source]');
+    const remainingSummary = root.querySelector('[data-stmb-run-remaining]');
     const focus = root.querySelector('[data-stmb-run-focus]');
     let selection = null, confirmed = null, confirmedRange = null, checking = false;
     let available = messages, rangeReady = !loadRange, rangeError = '';
@@ -127,6 +129,7 @@ export async function showSlothCollectionPreflight(messages, {
         }
     }
     const updateRange = () => {
+        if (remainingSummary) remainingSummary.innerHTML = '<div><small>' + html(label('Remaining', 'Messages left ({{count}})').replace('{{count}}', rangeReady ? number(available.length) : '—')) + '</small><strong>' + html(rangeReady ? sourceRange(available) : '—') + '</strong></div>';
         confirmed = null;
         confirmedRange = null;
         const range = parseSlothMiniRange(rangeInput.value, chatLength);
@@ -155,6 +158,13 @@ export async function showSlothCollectionPreflight(messages, {
             if (!isOpen()) return;
             available = loaded.messages;
             rangeReady = true;
+            // Suggest the earliest remaining contiguous interval, but never overwrite typed input.
+            if (rangeInput && !rangeInput.value.trim() && available.length) {
+                const first = available[0].id;
+                let last = first;
+                for (let i = 1; i < available.length && available[i].id === last + 1; i++) last = available[i].id;
+                rangeInput.value = first + '-' + last;
+            }
         } catch (error) {
             if (!isOpen()) return;
             rangeError = error.message;

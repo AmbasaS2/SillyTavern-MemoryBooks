@@ -3,7 +3,7 @@
 import { slothSourceRanges } from './nexusCollectionPolicy.js';
 
 // Bound source independently of the provider's context limit to protect recall quality.
-export const SLOTH_SOURCE_WINDOW_MESSAGES=120;
+export const SLOTH_SOURCE_WINDOW_MESSAGES=50;
 export const SLOTH_SOURCE_WINDOW_BYTES=64*1024;
 const encoder=new TextEncoder();
 function sourceBytes(m){
@@ -74,13 +74,19 @@ export async function collectWithAdaptiveSource({messages,initial,partialSource,
         }
     }
     check();
-    let cursor=0,take=rejection?smaller(messages.length,rejection):firstTake,state=initialState,carry=[],rounds=0;
+    let cursor=0,limit=rejection?smaller(messages.length,rejection):SLOTH_SOURCE_WINDOW_MESSAGES,state=initialState,carry=[],rounds=0;
     const scenes=[],changesByUid=new Map(),unclassified=new Set(),parkedOpen=new Set();
     let inputTokens=0,inputTokensExact=true,reviewFailed=false,skippedScenes=0,skippedNexusEdits=0,sceneProposed=0,nexusProposed=0;
     const sourceIds=messages.map(m=>m.id);
     while(cursor<messages.length) {
         check();
-        take=Math.min(take,boundedSourceCount(messages,cursor),messages.length-cursor);
+        // Carried open messages count towards the same per-request ceiling.
+        // If they fill it, retain them as pending rather than forcing completion.
+        if(carry.length>=SLOTH_SOURCE_WINDOW_MESSAGES){
+            for(const m of carry)parkedOpen.add(m.id);
+            carry=[];
+        }
+        const take=Math.min(limit,boundedSourceCount(messages,cursor),messages.length-cursor,SLOTH_SOURCE_WINDOW_MESSAGES-carry.length);
         const fresh=messages.slice(cursor,cursor+take),window=[...carry,...fresh];
         const last=cursor+take===messages.length;
         onBatch({start:window[0].id,end:window.at(-1).id,done:cursor,total:messages.length});
@@ -90,12 +96,12 @@ export async function collectWithAdaptiveSource({messages,initial,partialSource,
                 splitContinuation:rounds>0});
         } catch(error) {
             if (!preflightBlocked(error)||fitsNothing(error)) throw error;
-            if(take>1){take=smaller(take,error);continue;}
+            if(take>1){limit=smaller(take,error);continue;}
             if(carry.length){
                 // A long unresolved incident no longer fits; leave it pending.
                 for(const m of carry)parkedOpen.add(m.id);
                 carry=[];
-                take=boundedSourceCount(messages,cursor);
+                limit=SLOTH_SOURCE_WINDOW_MESSAGES;
                 continue;
             }
             throw error;
