@@ -3,7 +3,7 @@
 // Reviewed split backed by visible original-chat messages and proven order.
 // The original UID, body and metadata survive in the disabled archive.
 
-import {isCompletedSceneEntry,planNexusSceneRotation,sceneNumberFromTitle,normalizeWorkshopSceneBody,workshopSceneTitle,isProtectedWorkshopScene,hasWorkshopSceneReference}
+import {isCompletedSceneEntry,planNexusSceneRotation,readSlothRecallOrder,renumberWorkshopScenes,sceneNumberFromTitle,normalizeWorkshopSceneBody,workshopSceneTitle,isProtectedWorkshopScene,hasWorkshopSceneReference}
     from './nexusSceneRotation.js';
 import {slothSourceRanges} from './nexusCollectionPolicy.js';
 import {SPLIT_ARCHIVE,SPLIT_FROM,sourceRangesForSplit,
@@ -225,6 +225,9 @@ export function stageNexusSceneSplit(memory,{
         writes.push({uid:newEntry.uid,title:newEntry.comment,
             segments:structuredClone(event.segments),before:'',after:newEntry.content});
     }
+    const order=readSlothRecallOrder(memory);
+    renumberWorkshopScenes(staged,[...order.olderUids,...order.recentUids].flatMap(uid=>uid===sourceUid?writes.map(w=>w.uid):[uid]));
+    for(const write of writes)write.title=staged.entries[write.uid].comment;
     const rotated=planNexusSceneRotation(staged,{olderMode,collection:true,previousMemory:memory});
     assert(JSON.stringify(original)===JSON.stringify(memory),
         'Source Memory changed during split staging.');

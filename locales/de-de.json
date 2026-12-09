@@ -2539,5 +2539,6 @@
   "STMemoryBooks_SlothOutputLimitSuspected": "Die unbrauchbare KI-Antwort hat die angeforderte Ausgabegrenze erreicht und wurde möglicherweise abgeschnitten. Erhöhe die maximalen Antworttokens unter Erweiterte Einstellungen > KI-Einstellungen oder verkleinere den Sammelbereich. Es wurde nichts gespeichert.",
   "STMemoryBooks_SlothEmptyResponse": "Die KI hat keinen nutzbaren Text zurückgegeben. Prüfe die Ausgabegrenze des Modells und die Verbindung. Es wurde nichts gespeichert.",
   "STMemoryBooks_SlothMiniProcessingResponse": "Antwort wird verarbeitet",
-  "STMemoryBooks_SlothFailureRequest": "KI-Anfrage"
+  "STMemoryBooks_SlothFailureRequest": "KI-Anfrage",
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "Original anzeigen"
 }

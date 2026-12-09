@@ -78,7 +78,7 @@ test('new scene can be appended after a reviewed merge without reactivating arch
     assert.equal(after.staged.entries[10].disable,true);
     assert.equal(after.staged.entries[10].constant,false);
     assert.equal(after.staged.entries[10].vectorized,false);
-    assert.equal(after.writes[0].title,'006 - Afterward');
+    assert.equal(after.writes[0].title,'005 - Afterward');
     assert.equal(after.staged.entries[12].content,merged.entries[12].content);
     assert.deepEqual(after.staged.entries[25].STMB_sourceRanges,[[0,3],[9,10],[15,16]]);
 });
@@ -114,12 +114,12 @@ test('only actual reviewed source and nonempty body are required; harmless headi
     assert.throws(()=>stageNexusSceneMerge(example(),{...review,sameCausalIncident:false}),/causal reason/);
     assert.throws(()=>stageNexusSceneMerge(example(),{...review,content:' '}),/nonempty/);
     const repaired=stageNexusSceneMerge(example(),{...review,content:'The characters resolved the disagreement.',title:'001 - New title',keywords:null});
-    assert.equal(repaired.proposedMemory.entries[25].comment,'003 - New title');
+    assert.equal(repaired.proposedMemory.entries[25].comment,'002 - New title');
     assert.match(repaired.proposedMemory.entries[25].content,/The characters resolved the disagreement\./);
     assert.match(repaired.proposedMemory.entries[25].content,/No separate result supplied\./);
     assert.deepEqual(repaired.proposedMemory.entries[25].key,['actor-10','actor-25']);
     assert.throws(()=>stageNexusSceneMerge(example(),{...review,sourceUids:[10,10]}),/different/);
-    assert.equal(stageNexusSceneMerge(example(),{...review,title:'001 - duplicate'}).proposedMemory.entries[25].comment,'003 - duplicate');
+    assert.equal(stageNexusSceneMerge(example(),{...review,title:'001 - duplicate'}).proposedMemory.entries[25].comment,'002 - duplicate');
 });
 test('tampered merged history or reenabled archived source fails closed',()=>{
     const pristine=stageNexusSceneMerge(example(),review).proposedMemory;
@@ -213,4 +213,19 @@ test('unrelated group, Outlet and side-prompt records do not prevent a reviewed 
     assert.deepEqual(out.entries[12],before);
     source.entries[10].group='protected';
     assert.throws(()=>inspectNexusSceneMerge(source,[10,25]),/group/);
+});
+
+// Regression: the user's middle-of-book cases, including subsequent append.
+test('20 Scenes: merge 005-008, compact active labels and actual indexes; retain archived UIDs',()=>{
+    const source={entries:Object.fromEntries(Array.from({length:20},(_,i)=>[i+1,make(i+1,i+1,[[i*3,i*3+2]])]))};
+    const snapshot=structuredClone(source);
+    const out=stageNexusSceneMerge(source,{...review,sourceUids:[5,6,7,8]}).proposedMemory;
+    assert.deepEqual(source,snapshot);
+    const active=Object.values(out.entries).filter(e=>!e.STMB_slothSceneMergedInto).sort((a,b)=>a.displayIndex-b.displayIndex);
+    assert.deepEqual(active.map(e=>e.displayIndex),Array.from({length:17},(_,i)=>i+1));
+    assert.deepEqual(active.map(e=>e.order),active.map(e=>e.displayIndex));
+    assert.equal(out.entries[8].comment.slice(0,3),'005');
+    assert.equal(out.entries[9].comment.slice(0,3),'006');
+    for(const uid of [5,6,7])assert.equal(out.entries[uid].comment,snapshot.entries[uid].comment);
+    assert.equal(stageMemoryScenes(out,[newScene],entryMaker,{chatId:'chat-a'}).writes[0].title,'018 - Afterward');
 });

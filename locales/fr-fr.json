@@ -2539,5 +2539,6 @@
   "STMemoryBooks_SlothOutputLimitSuspected": "La réponse IA inutilisable a atteint la limite de sortie demandée et a peut-être été tronquée. Augmentez le nombre maximal de jetons de réponse dans Paramètres avancés > Paramètres IA ou réduisez la plage de collecte. Rien n’a été enregistré.",
   "STMemoryBooks_SlothEmptyResponse": "L’IA n’a renvoyé aucun texte utilisable. Vérifiez la limite de sortie du modèle et la connexion. Rien n’a été enregistré.",
   "STMemoryBooks_SlothMiniProcessingResponse": "Traitement de la réponse",
-  "STMemoryBooks_SlothFailureRequest": "Requête IA"
+  "STMemoryBooks_SlothFailureRequest": "Requête IA",
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "Voir le texte original"
 }

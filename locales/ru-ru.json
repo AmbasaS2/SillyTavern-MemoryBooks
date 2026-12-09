@@ -2539,5 +2539,6 @@
   "STMemoryBooks_SlothOutputLimitSuspected": "Непригодный ответ ИИ достиг запрошенного лимита вывода и мог быть обрезан. Увеличьте максимум токенов ответа в разделе Расширенные настройки > Настройки ИИ или уменьшите диапазон сбора. Ничего не сохранено.",
   "STMemoryBooks_SlothEmptyResponse": "ИИ не вернул пригодный текст. Проверьте лимит вывода модели и подключение. Ничего не сохранено.",
   "STMemoryBooks_SlothMiniProcessingResponse": "Обработка ответа",
-  "STMemoryBooks_SlothFailureRequest": "Запрос ИИ"
+  "STMemoryBooks_SlothFailureRequest": "Запрос ИИ",
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "Показать оригинал"
 }

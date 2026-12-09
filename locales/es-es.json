@@ -2539,5 +2539,6 @@
   "STMemoryBooks_SlothOutputLimitSuspected": "La respuesta inutilizable de IA alcanzó el límite de salida solicitado y podría haberse truncado. Aumenta el máximo de tokens de respuesta en Ajustes avanzados > Ajustes de IA o reduce el rango de recopilación. No se guardó nada.",
   "STMemoryBooks_SlothEmptyResponse": "La IA no devolvió texto utilizable. Comprueba el límite de salida del modelo y la conexión. No se guardó nada.",
   "STMemoryBooks_SlothMiniProcessingResponse": "Procesando respuesta",
-  "STMemoryBooks_SlothFailureRequest": "Solicitud de IA"
+  "STMemoryBooks_SlothFailureRequest": "Solicitud de IA",
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "Ver original"
 }

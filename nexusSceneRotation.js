@@ -204,11 +204,12 @@ function recallRotationOrder(memory,{collection,includeUninjected=false}){
         if (!isCompletedSceneEntry(entry)) {
             throw new Error(`Memory contains an incomplete or non-Scene entry (UID ${uid}).`);
         }
-        if (originalByUid.has(uid) || !collection&&usedNumbers.has(sequence)) {
+        const archive=Object.hasOwn(entry,MERGED_INTO)||Object.hasOwn(entry,SPLIT_ARCHIVE);
+        if (originalByUid.has(uid) || !archive&&!collection&&usedNumbers.has(sequence)) {
             throw new Error(`Ambiguous Memory Scene UID or sequence (UID ${uid}, Scene ${sequence}).`);
         }
         originalByUid.set(uid, entry);
-        usedNumbers.add(sequence);
+        if(!archive)usedNumbers.add(sequence);
         if (!Object.prototype.hasOwnProperty.call(entry, MERGED_INTO) &&
             !Object.prototype.hasOwnProperty.call(entry, SPLIT_ARCHIVE)) {
             numbered.push({ uid, ...(!entry.STMB_slothSceneChronologicalNumber&&splitOrder.get(uid) || { sequence, part: 0 }) });
@@ -310,4 +311,22 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
         changes,
         ...(collection?{keywordless}:{}),
     };
+}
+
+/** Reindex only chronological Scene records; leave recovery snapshots and special entries intact. */
+export function renumberWorkshopScenes(memory,uids){
+    const records=Object.values(memory.entries);
+    validateMergedArchives(records);validateSplitArchives(records,sceneNumberFromTitle);
+    const byUid=new Map(records.map(entry=>[entry.uid,entry]));
+    const reserved=new Set(Object.values(memory.entries).filter(e=>!isSlothRecallScene(e)&&!e[MERGED_INTO]&&!e[SPLIT_ARCHIVE]&&!e.STMB_slothRetconRemoved).map(e=>sceneNumberFromTitle(e.comment)).filter(Boolean));
+    let number=0;
+    for(const uid of uids){
+        const entry=byUid.get(uid);
+        if(!isSlothRecallScene(entry))throw Error("Invalid Scene in chronological reindex.");
+        do{number++;}while(reserved.has(number));
+        if(sceneNumberFromTitle(entry.comment)!==number)entry.comment=String(number).padStart(3,"0")+" - "+workshopSceneTitle(entry.comment);
+        entry.displayIndex=number;
+        entry.order=number;
+        if(entry.STMB_slothSceneSplitFrom)entry.STMB_slothSceneChronologicalNumber=true;
+    }
 }

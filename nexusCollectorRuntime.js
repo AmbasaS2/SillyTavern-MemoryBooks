@@ -71,6 +71,8 @@ import { formatSlothException } from './sloth-notifications.js';
 import { getSlothMaxResponseTokens } from './slothOutputBudget.js';
 import { inspectSlothNexusHealth, SLOTH_HEALTH_ROLES } from './slothNexusHealth.js';
 import { createSlothHealthTranslationSession, createSlothHealthMarkdownRenderer } from './slothHealthReader.js';
+import { readManagerTranslationBook } from './lore-manager-translations.js';
+import { createWorkshopStoredLookup } from './slothWorkshopStoredTranslation.js';
 import { buildSlothHealthCatalog, stageSlothHealthReviewBatch, applySlothHealthBodyEdits } from './slothNexusHealthReview.js';
 import { showSlothHealthReviewFindings, healthReviewLabel } from './slothNexusHealthReviewDialog.js';
 import { createSlothCollectionRun, addSlothRequestMetric, recordSlothCollectionRun } from './slothCollectionStats.js';
@@ -1861,6 +1863,24 @@ function showSlothTranslationPreviewNotice(editable=false){
 
 // Translation shares the existing Side Prompt translation AI choice; the
 // inherited profile remains the collection profile, not the Workshop override.
+const workshopStoredLookups=new WeakMap();
+async function loadWorkshopStoredLookup(ref,cache,loadedBooks=[]){
+    const settings=extension_settings.STMemoryBooks,legacy=extension_settings['simple-lorebook'];
+    if(!legacy&&!globalThis.__slbLoreManagerActive)return null;
+    if(cache&&workshopStoredLookups.has(cache))return workshopStoredLookups.get(cache);
+    const pending=(async()=>{
+        const names=[...new Set(['nexus','memory'].map(role=>getNexusRoleResolutionForChatRef(role,ref,settings).name).concat(getSlothSideDestination(settings,SLOTH_NPC_RECORDS_ID,ref).book).filter(Boolean))];
+        const books=await Promise.all(names.map(async name=>{
+            const snapshot=await readManagerTranslationBook(name,(url,options)=>fetch(url,options),getRequestHeaders());
+            if(!snapshot&&!legacy?.translations)return null;
+            const book=loadedBooks.find(item=>item.name===name)?.original??worldInfoCache.get(name)??await loadServerWorld(name).catch(()=>null);
+            return {name,book,snapshot};
+        }));
+        return createWorkshopStoredLookup(books.filter(Boolean),legacy);
+    })().catch(()=>null);
+    if(cache)workshopStoredLookups.set(cache,pending);
+    return pending;
+}
 async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin=()=>{},signal,translationCache}={}){
     const key=getStmbChatKey(ref);
     const verify=()=>{if(getStmbChatKey()!==key)throw slothWriteConflict();verifyOrigin();};
@@ -1891,7 +1911,19 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
         ...options,ALLOW_DATA_ATTR:false,ALLOW_ARIA_ATTR:false,FORBID_ATTR:[...options.FORBID_ATTR,'id','class','name'],
         FORBID_TAGS:[...options.FORBID_TAGS,'img','video','audio','source','picture','svg','math'],
     })):undefined;
+    const originalToggle=workshop?document.createElement('label'):null;
+    const originalCheck=originalToggle?document.createElement('input'):null;
+    if(originalToggle){
+        originalToggle.className='checkbox_label stmb-workshop-stored-original';originalToggle.hidden=true;
+        originalCheck.type='checkbox';
+        const caption=document.createElement('span');caption.textContent=t('View original','STMemoryBooks_Workshop_ViewStoredOriginal');
+        originalToggle.append(originalCheck,caption);
+        const container=popup.dlg.querySelector('.stmb-workshop-dialog');
+        const heading=container.querySelector('.stmb-workshop-heading');
+        if(heading)heading.after(originalToggle);else container.prepend(originalToggle);
+    }
     const session=createSlothWorkshopTranslationSession({
+        onStoredAvailability:available=>{if(originalToggle)originalToggle.hidden=!available;},
         signal,locale,cache:translationCache,verifyOrigin:verify,renderMarkdown,
         onStart:startSlothTranslationNotice,onPreview:showSlothTranslationPreviewNotice,
         onReverseStart:()=>startSlothProgressNotice(t('Translating edited paragraphs back…','STMemoryBooks_Workshop_ReverseProgress')),
@@ -1922,8 +1954,19 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
         return originalClose?await originalClose.call(popup,self):true;
     };
     popup.stmbWorkshopTranslationMount=session.mount;
-    try{session.mount(popup.dlg);return await showCollectionPopup(popup,signal);}
-    finally{popup.onClosing=originalClose;delete popup.stmbWorkshopTranslationMount;session.dispose();}
+    let closed=false;
+    try{
+        session.mount(popup.dlg);
+        if(originalCheck){
+            originalCheck.addEventListener('change',()=>session.setShowStored(!originalCheck.checked));
+            if(popup.dlg.querySelector('[data-stmb-workshop-translate]'))void loadWorkshopStoredLookup(ref,translationCache).then(lookup=>{
+                if(closed||signal?.aborted||!lookup)return;
+                try{verify();session.setStoredLookup(lookup);}catch{}
+            });
+        }
+        return await showCollectionPopup(popup,signal);
+    }
+    finally{closed=true;popup.onClosing=originalClose;delete popup.stmbWorkshopTranslationMount;session.dispose();}
 }
 
 async function loadServerWorld(name, signal) {
@@ -2325,8 +2368,8 @@ export async function showSlothNexusHealth(){
         const unknown=n=>n?'<small class="stmb-health-unknown">'+html(tr('Unknown','Uncounted: '))+num(n)+'</small>':'';
         const value=(n,missing)=>'<span class="stmb-health-value">'+html(amount(n,missing))+unknown(missing)+'</span>';
         const recent=scenes?recentSlothWorkshopScenes(scenes):[];
-        const scenePreview=recent.map(entry=>
-            '<details class="stmb-health-section"><summary>'+html(entry.comment)+'</summary>'+
+        const scenePreview=recent.map((entry,i)=>
+            '<details class="stmb-health-section" data-health-scene="'+i+'"><summary>'+html(entry.comment)+'</summary>'+
             '<div class="stmb-health-text stmb-health-scene-body">'+html(entry.content)+'</div></details>').join('');
         const units=t('Tokens','STMemoryBooks_Tokens');
         const stored=tr('Total','Stored'),always=tr('Always','Always-on');
@@ -2354,10 +2397,10 @@ export async function showSlothNexusHealth(){
                 '<small class="stmb-health-help">'+html(tr('ScenesUnavailable','Memory Scene counts are unavailable.'))+'</small>')+
             '<details class="stmb-health-section stmb-health-disclosure" data-health-entries><summary>'+html(tr('Inspect','Inspect entries by size'))+
             ' <span>('+num(report.rows.length)+')</span></summary>'+chooser('data-health-entry',tr('Inspect','Inspect entries by size'),tr('Choose','Choose an entry'))+
-            '<div class="stmb-health-reader-controls" data-health-reader-controls hidden><button type="button" class="menu_button" data-health-original aria-pressed="false">'+html(tr('ViewOriginal','View original'))+'</button></div>'+
+            '<label class="checkbox_label stmb-workshop-stored-original" data-health-reader-controls hidden><input type="checkbox" data-health-original><span>'+html(t('View original','STMemoryBooks_Workshop_ViewStoredOriginal'))+'</span></label>'+
             '<div class="stmb-health-text stmb-health-markdown" data-health-body hidden></div></details>'+
             (scenePreview?'<details class="stmb-health-section stmb-health-disclosure" data-health-scenes><summary>'+html(tr('RecentScenes','Recent always-on Scenes'))+
-                ' <span>('+num(recent.length)+')</span></summary><div class="stmb-health-scenes">'+scenePreview+'</div></details>':'')+
+                ' <span>('+num(recent.length)+')</span></summary><div class="stmb-health-scenes"><label class="checkbox_label stmb-workshop-stored-original" data-health-scene-controls hidden><input type="checkbox" data-health-scene-original><span>'+html(t('View original','STMemoryBooks_Workshop_ViewStoredOriginal'))+'</span></label>'+scenePreview+'</div></details>':'')+
             '<details class="stmb-health-section stmb-health-disclosure" data-health-details><summary>'+html(t('Details','STMemoryBooks_SlothRetconDetails'))+'</summary>'+
             '<div class="stmb-health-details-content"><p class="stmb-health-book">'+html(roles.nexus+' + '+roles.memory)+'</p>'+
             '<p class="stmb-health-help">'+html(tr('Help','Read-only snapshot of stored body text, estimated with the current tokenizer. Always-on flags are not proof of actual injection. Nothing is deleted or reclassified.'))+'</p>'+
@@ -2378,6 +2421,33 @@ export async function showSlothNexusHealth(){
             (url,options)=>fetch(url,options),getRequestHeaders(),legacySettings,
             Boolean(legacySettings||globalThis.__slbLoreManagerActive));
         const renderMarkdown=createSlothHealthMarkdownRenderer(showdown.Converter,(value,options)=>DOMPurify.sanitize(value,options));
+        const sceneSection=popup.dlg.querySelector('[data-health-scenes]');
+        if(sceneSection){
+            const controls=sceneSection.querySelector('[data-health-scene-controls]'),check=controls.querySelector('[data-health-scene-original]');
+            let loaded=false,sceneLookup=null;
+            const paint=()=>{
+                let available=false;
+                for(const detail of sceneSection.querySelectorAll('[data-health-scene]')){
+                    const entry=recent[Number(detail.dataset.healthScene)],row={uid:entry.uid,title:entry.comment,body:entry.content};
+                    const title=sceneLookup?.(row.title),body=sceneLookup?.(row.body);
+                    available||=!!(title||body);
+                    detail.querySelector('summary').textContent=(!check.checked&&title)||row.title;
+                    if(detail.open)renderMarkdown(detail.querySelector('.stmb-health-scene-body'),(!check.checked&&body)||row.body);
+                }
+                controls.hidden=!available;
+            };
+            check.addEventListener('change',paint);
+            for(const detail of sceneSection.querySelectorAll('[data-health-scene]'))detail.addEventListener('toggle',()=>{if(detail.open)paint();});
+            sceneSection.addEventListener('toggle',async()=>{
+                if(!sceneSection.open||loaded)return;
+                loaded=true;
+                if(legacySettings||globalThis.__slbLoreManagerActive){
+                    const snapshot=await readManagerTranslationBook(roles.memory,(url,options)=>fetch(url,options),getRequestHeaders());
+                    sceneLookup=createWorkshopStoredLookup([{name:roles.memory,book:memory,snapshot}],legacySettings);
+                }
+                if(popup.dlg.open&&workshopChatKey===getStmbChatKey())paint();
+            });
+        }
         const mountList=(detailsSelector,selectSelector,bodySelector,items,labelFor,textFor,readEntry=false)=>{
             const details=popup.dlg.querySelector(detailsSelector),select=details?.querySelector(selectSelector);
             if(!select)return;
@@ -2395,19 +2465,17 @@ export async function showSlothNexusHealth(){
             const updateReader=()=>{
                 if(!current)return;
                 const translated=translations.body(current);
-                if(controls)controls.hidden=!translated;
-                if(switchButton){
-                    switchButton.textContent=showOriginal?tr('ViewTranslation','View translation'):tr('ViewOriginal','View original');
-                    switchButton.setAttribute('aria-pressed',String(showOriginal));
-                }
+                if(controls)controls.hidden=!(translated||translations.title(current));
+                if(switchButton)switchButton.checked=showOriginal;
                 render(!showOriginal&&translated?translated:textFor(current));
             };
-            if(switchButton)switchButton.addEventListener('click',()=>{
-                showOriginal=!showOriginal;
+            if(switchButton)switchButton.addEventListener('change',()=>{
+                showOriginal=switchButton.checked;
+                for(const option of select.options){
+                    if(option.value==='')continue;
+                    const row=items[Number(option.value)];if(row)option.textContent=labelFor(row,showOriginal);
+                }
                 updateReader();
-                if(!showOriginal&&current&&translations.body(current))
-                    toastr.info(t('The translation is for viewing only. The original text is unchanged.',
-                        'STMemoryBooks_SlothStoredTranslationPreviewNotice'),'STMemoryBooks');
             });
             details.addEventListener('toggle',()=>{
                 if(!details.open||populated)return;
@@ -2421,7 +2489,6 @@ export async function showSlothNexusHealth(){
             select.addEventListener('change',async()=>{
                 const ticket=++selection;
                 current=select.value===''?null:items[Number(select.value)];
-                showOriginal=false;
                 if(!current){
                     body.replaceChildren();body.hidden=true;lastRendered=null;
                     if(controls)controls.hidden=true;
@@ -2439,11 +2506,11 @@ export async function showSlothNexusHealth(){
                         if(option.value==='')continue;
                         const row=items[Number(option.value)];
                         if(!row)continue;
-                        const label=labelFor(row);
+                        const label=labelFor(row,showOriginal);
                         if(option.textContent!==label)option.textContent=label;
                     }
                 }else{
-                    const label=labelFor(current);
+                    const label=labelFor(current,showOriginal);
                     if(select.selectedOptions[0]?.textContent!==label&&select.selectedOptions[0])
                         select.selectedOptions[0].textContent=label;
                 }
@@ -2451,7 +2518,7 @@ export async function showSlothNexusHealth(){
             });
         };
         mountList('[data-health-entries]','[data-health-entry]','[data-health-body]',report.rows,
-            row=>slothDisplayAnchorTitle(translations.title(row)||row.title||'UID '+row.uid,labels.lt)+' · '+labels[row.role]+' · '+(row.tokens===null?'—':amount(row.tokens)),row=>row.body,true);
+            (row,original=false)=>slothDisplayAnchorTitle((!original&&translations.title(row))||row.title||'UID '+row.uid,labels.lt)+' · '+labels[row.role]+' · '+(row.tokens===null?'—':amount(row.tokens)),row=>row.body,true);
         mountList('[data-health-repeats]','[data-health-repeat]','[data-health-repeat-body]',report.duplicates,
             item=>item.entries.map(e=>slothDisplayAnchorTitle(e.title||'UID '+e.uid,labels.lt)).join(' · '),item=>item.text);
         if(await popup.show()===2&&workshopChatKey===getStmbChatKey())return 'analyze';
@@ -2506,7 +2573,18 @@ export async function applySlothNexusRecallSettings(){
             workshopDetails(tr('RecallDetails','The latest three Scenes default to always-on; manual injection choices take priority. Individual and bulk changes to existing memories persist. Managed Nexus bodies and the latest three Scene titles and Results are read independently of chat injection. Protected and archived entries remain excluded. Icons show configured injection, not actual injection.')),
             tr('ReviewChanges','Review changes'),{wide:true});
         const picker=wireWorkshopRecallPicker(popup.dlg,available=>setSidePromptConfirmationAvailable(popup.dlg.querySelector('.popup-button-ok'),available),{groups,renderRow,t,html});
-        if(await showCollectionPopup(popup)!==POPUP_RESULT.AFFIRMATIVE||!picker.hasChanges())return {saved:false};
+        const originalLabel=document.createElement('label'),originalCheck=document.createElement('input'),originalCaption=document.createElement('span');
+        originalLabel.className='checkbox_label stmb-workshop-stored-original';originalLabel.hidden=true;originalCheck.type='checkbox';
+        originalCaption.textContent=t('View original','STMemoryBooks_Workshop_ViewStoredOriginal');originalLabel.append(originalCheck,originalCaption);
+        popup.dlg.querySelector('.stmb-workshop-heading').after(originalLabel);
+        originalCheck.addEventListener('change',()=>picker.setShowStoredTitles(!originalCheck.checked));
+        let readerClosed=false;
+        void loadWorkshopStoredLookup(ref,translationCache,originals).then(lookup=>{
+            if(readerClosed||!lookup)return;
+            try{verifyOrigin();originalLabel.hidden=!picker.setTitleLookup(lookup);}catch{}
+        });
+        try{if(await showCollectionPopup(popup)!==POPUP_RESULT.AFFIRMATIVE||!picker.hasChanges())return {saved:false};}
+        finally{readerClosed=true;}
         const picked=picker.values();
         verifyOrigin();
         const staged=originals.map(s=>({...s,staged:structuredClone(s.original)})),notices=[];
@@ -3924,7 +4002,7 @@ async function showWorkshopEmpty(title,report,options){
 async function chooseSlothMergeCandidate(candidates,translationOptions,report='') {
     const descriptions=candidates.map((candidate,index)=>
         '<article class="stmb-workshop-selection" data-stmb-workshop-translation-group>'+
-        '<label class="checkbox_label"><input type="radio" name="stmb-workshop-candidate" value="'+index+'"><span data-stmb-workshop-translate>'+html(candidate.titles.join(' + '))+'</span></label>'+
+        '<label class="checkbox_label"><input type="radio" name="stmb-workshop-candidate" value="'+index+'"><span>'+candidate.titles.map(title=>'<span data-stmb-workshop-translate>'+html(title)+'</span>').join(' + ')+'</span></label>'+
         '<p data-stmb-workshop-translate>'+html(candidate.reason)+'</p><details><summary>'+html(workshopText('Evidence','Evidence and original Scenes'))+'</summary><ul>'+
         candidate.evidence.map(line=>'<li data-stmb-workshop-translate>'+html(line)+'</li>').join('')+'</ul>'+
         candidate.plan.sourceEntries.map(entry=>'<h4 data-stmb-workshop-translate>'+html(entry.comment)+'</h4><pre data-stmb-workshop-translate>'+html(entry.content)+'</pre>').join('')+
@@ -4208,7 +4286,7 @@ export async function runNexusSceneSplit({profileIndex, stConnectionProfileId,si
             '" value="'+html(readableSegments(part.segments))+'" aria-label="Source ranges" />'+
             '</div>').join('');
         const planBody='<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-long-review">'+
-            workshopHeader(t('Review independent Scene events','STMemoryBooks_SlothSplitPlanTitle'),'code-branch')+'<p>'+html(t('Check the independent causes, endings and exact message ranges. Replacement Scenes keep their original place in completion order and receive new numbers. Shared message ranges are allowed. Preserve the original source range; do not add unrelated message IDs.',
+            workshopHeader(t('Review independent Scene events','STMemoryBooks_SlothSplitPlanTitle'),'code-branch')+'<p>'+html(t('Check the independent causes, endings and exact message ranges. Replacement Scenes keep their original place in completion order. Later Scenes are renumbered. Shared message ranges are allowed. Preserve the original source range; do not add unrelated message IDs.',
                 'STMemoryBooks_SlothSplitPlanHelp'))+'</p>'+
             '<details class="stmb-sloth-detail" data-stmb-workshop-translation-group><summary><span data-stmb-workshop-translate>'+html(sourcePlan.sourceTitle)+
             '</span> · UID '+html(sourcePlan.sourceUid)+'</summary><pre data-stmb-workshop-translate>'+

@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createWorkshopStoredLookup} from './slothWorkshopStoredTranslation.js';
+const hash=value=>{let h=2166136261;for(let i=0;i<value.length;i++)h=Math.imul(h^value.charCodeAt(i),16777619)>>>0;return h.toString(36)+'_'+value.length;};
+const name='Memory',entry={uid:5,comment:'003 - Old title',content:'Original memory'};
+const record={language:'Korean',sourceHash:hash(entry.content),text:'Stored translation',fields:{comment:{source:'008 - Old title',text:'008 - Translated title'}}};
+const snapshot={records:{[name+'\u241f5']:record},pairs:{[name+'\u241f5']:{translationLanguage:'Korean'}}};
+test('stored translation uses exact content, survives number-only title change, rejects stale or ambiguous text',()=>{
+    const book={entries:{5:entry}},before=structuredClone(book);
+    const lookup=createWorkshopStoredLookup([{name,book,snapshot}]);
+    assert.equal(lookup(entry.comment),'003 - Translated title');
+    assert.equal(lookup(entry.content),'Stored translation');
+    assert.equal(lookup('Edited memory'),null);
+    assert.deepEqual(book,before);
+    const stale=createWorkshopStoredLookup([{name,book:{entries:{5:{...entry,content:'Edited memory',comment:'003 - Changed title'}}},snapshot}]);
+    assert.equal(stale('Edited memory'),null);assert.equal(stale('003 - Changed title'),null);
+    const wrong=createWorkshopStoredLookup([{name,book,snapshot:{...snapshot,pairs:{[name+'\u241f5']:{translationLanguage:'Japanese'}}}}]);
+    assert.equal(wrong(entry.content),null);
+    const other='Other',ambiguous=createWorkshopStoredLookup([{name,book,snapshot},{name:other,book,snapshot:{records:{[other+'\u241f5']:{...record,text:'Different translation'}}}}]);
+    assert.equal(ambiguous(entry.content),null);
+});

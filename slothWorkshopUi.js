@@ -43,7 +43,7 @@ export function renderWorkshopRecallField(kind,label,allowed,t,html,{iconOnly=fa
         const name=labelOverride??t(choice[1],choice[2]);
         return '<span class="stmb-sloth-recall-icon" data-mode="'+html(choice[0])+'" title="'+html(name)+'" aria-label="'+html(name)+'"><i class="'+html(choice[3])+'" aria-hidden="true"></i></span>';
     };
-    if(!options.length)return '<div class="stmb-workshop-recall-row stmb-workshop-locked-row"><span>'+html(label)+'</span><div class="stmb-workshop-current-mode">'+modeIcon(currentMode)+' <i class="fa-solid fa-lock" title="'+html(lockedReason||t('Protected entry','STMemoryBooks_Workshop_RecallProtected'))+'" aria-label="'+html(lockedReason||t('Protected entry','STMemoryBooks_Workshop_RecallProtected'))+'"></i></div></div>';
+    if(!options.length)return '<div class="stmb-workshop-recall-row stmb-workshop-locked-row"><span id="'+html(field)+'-label">'+html(label)+'</span><div class="stmb-workshop-current-mode">'+modeIcon(currentMode)+' <i class="fa-solid fa-lock" title="'+html(lockedReason||t('Protected entry','STMemoryBooks_Workshop_RecallProtected'))+'" aria-label="'+html(lockedReason||t('Protected entry','STMemoryBooks_Workshop_RecallProtected'))+'"></i></div></div>';
     if(iconOnly){
         // Aggregate displays are separate from the draft's preserve sentinel.
         // Selecting an already-uniform role must still be an explicit change.
@@ -199,6 +199,22 @@ export function wireWorkshopRecallPicker(root,setAvailable,{groups=[],renderRow,
         paint(row,{focus});
     }
     const pages=new Map();
+    let titleLookup=null,showStoredTitles=true;
+    const paintTitles=()=>{
+        let available=false;
+        for(const row of rows){
+            const translated=titleLookup?.(row.title);
+            available||=!!translated;
+            const label=root.querySelector('#stmb-workshop-recall-'+row.kind+'-label');
+            if(!label)continue;
+            const text=showStoredTitles&&translated?translated:row.title;
+            label.textContent=text;
+            checks.get(row.kind)?.setAttribute('aria-label',text);
+            const summary=fields.get(row.kind)?.closest('.stmb-workshop-recall-value')?.querySelector('summary');
+            if(summary)summary.setAttribute('aria-label',text+' '+(summary.title||''));
+        }
+        return available;
+    };
     function appendRows(page,limit){
         const next=page.group.rows.slice(page.shown,Math.min(page.group.rows.length,page.shown+limit));
         if(next.length){
@@ -207,6 +223,7 @@ export function wireWorkshopRecallPicker(root,setAvailable,{groups=[],renderRow,
             register(frag.content);
             page.fields.append(frag.content);
             page.shown+=next.length;
+            if(titleLookup)paintTitles();
             for(const row of next){const state=draft.entries.get(row.kind);if(state)paint(state);}
         }
         const remaining=page.group.rows.length-page.shown;
@@ -251,7 +268,7 @@ export function wireWorkshopRecallPicker(root,setAvailable,{groups=[],renderRow,
         apply(rowFor(select.dataset.recallKind),option.dataset.workshopRecallChoice,{toggle:true,focus:true});refresh();
     });
     refresh();
-    return {hasChanges:()=>changed()&&!draft.missing().length,
+    return {setTitleLookup(lookup){titleLookup=lookup;return paintTitles();},setShowStoredTitles(show){showStoredTitles=show;paintTitles();},hasChanges:()=>changed()&&!draft.missing().length,
         values:()=>Object.fromEntries([...bulkFields.values(),...draft.entries.values()].map(row=>[row.kind,row.value])),
         keywords:()=>new Map([...draft.entries.values()].map(row=>[row.kind,row.keywords]))};
 }

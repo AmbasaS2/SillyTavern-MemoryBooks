@@ -4,7 +4,7 @@
 // This module NEVER writes a World Info file or calls a model.
 
 import { isCompletedSceneEntry, sceneNumberFromTitle,
-    planNexusSceneRotation,normalizeWorkshopSceneBody,workshopSceneTitle,isProtectedWorkshopScene,hasWorkshopSceneReference } from './nexusSceneRotation.js';
+    planNexusSceneRotation,readSlothRecallOrder,renumberWorkshopScenes,normalizeWorkshopSceneBody,workshopSceneTitle,isProtectedWorkshopScene,hasWorkshopSceneReference } from './nexusSceneRotation.js';
 import { SPLIT_ARCHIVE, SPLIT_FROM, unionSceneRanges } from './nexusSceneSplitArchives.js';
 import { hasRecognizedNexusStloSettings } from './nexusStloSettings.js';
 
@@ -154,6 +154,8 @@ export function stageNexusSceneMerge(memory, {
         archived.disable=true;archived.constant=false;archived.vectorized=false;archived.selective=false;
         archived[archiveField]={version:1,targetUid:surviving.uid};
     }
+    const order=readSlothRecallOrder(memory);
+    renumberWorkshopScenes(staged,[...order.olderUids,...order.recentUids].filter(uid=>!plan.retiredUids.includes(uid)));
     const rotated = planNexusSceneRotation(staged,{olderMode,collection:true,previousMemory:memory});
     return {
         proposedMemory: rotated.proposedMemory, plan,
