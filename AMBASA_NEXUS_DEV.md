@@ -1,5 +1,9 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-12-10 — Dedicated built-in summary presets (V16)
+
+Approved targets are 520 / 320 / 170 English words per completed memory, including Timeline, Scene and Result and headings; default and authored custom copies retain their previous behavior and text. Evaluation permits 10% tolerance (572 / 352 / 187), but no runtime truncation, rejection or automatic retry is introduced. Adopted V9 writing style with only updated numeric targets. In isolated SillyTavern, DeepSeek V4.1 Flash returned all three complete events in each of three requests: Essential 153/143/157; Compact 243/265/280; Dense 370/341/352 words (9/9 at nominal targets, 9/9 source ranges, HTTP 200 x3). Important commitments, amounts, treatment and unresolved adoption were preserved; some secondary details and Nexus overgeneralization remain model-dependent. No additional calls or changes to Nexus rules, default, existing data or Original mode. Synthetic single-fixture experiment is not a universal quality guarantee. Prior experiments below are historical.
+
 ## 2026-12-09 분량별 전용 작성 프롬프트 실험 (진행 중 / 배포 보류)
 
 기준 main: `bdac41d0c43e2572fbb2da6b0307e6f6f8287fa0` (.100, PR #99). 기존 핵심형은 Scene 본문만 165단어 상한, #99는 Timeline + Scene + Result 합계 150단어 상한을 기존 R07 상세 서술 지침에 추가했습니다. 회사 PC SillyTavern 1.19.1 격리 환경, NanoGPT DeepSeek V4.1 Flash, 가상 RP 18개 메시지/완료 사건 3개, 실제 요청 각 1회에서 이전 전체 본문 362/345/352단어, #99 327/297/324단어로 둘 다 150단어 준수 0/3이었습니다. ST 토크나이저 추정 평균 409→366토큰. 단순히 분량 지시를 덧붙이는 방법은 충분하지 않습니다.

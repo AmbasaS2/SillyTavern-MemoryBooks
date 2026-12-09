@@ -115,9 +115,9 @@ A separate collection profile is recommended.
 | Preset | Memory body maximum (prompt) |
 | --- | ---: |
 | Default (no length limit) | None |
-| Dense (target 500 words) | 500 words |
-| Compact (target 300 words) | 300 words |
-| Essential (target 150 words) | 150 words |
+| Dense (target 520 words) | 520 words |
+| Compact (target 320 words) | 320 words |
+| Essential (target 170 words) | 170 words |
 
 The prompted maximum counts Timeline, Scene and Result together for each completed memory, in English words.<br />
 Titles, keywords and Nexus updates are outside this budget.<br />
@@ -785,9 +785,9 @@ Nexus와 Memory 두 권 준비 → 수집에 사용할 AI 선택 → 이전 기�
 | 프리셋 | 기억 본문 최대 분량 지침 |
 | --- | ---: |
 | 디폴트 (분량 제한 없음) | 없음 |
-| 밀도형 (목표치 500단어) | 500단어 |
-| 압축형 (목표치 300단어) | 300단어 |
-| 핵심형 (목표치 150단어) | 150단어 |
+| 밀도형 (목표치 520단어) | 520단어 |
+| 압축형 (목표치 320단어) | 320단어 |
+| 핵심형 (목표치 170단어) | 170단어 |
 
 위 분량은 <b>완료된 사건 하나의 Timeline, Scene, Result를 합친</b> 영어 단어 수 상한 지침입니다.<br />
 제목, 키워드, Nexus는 분량 지침에서 제외합니다.<br />
