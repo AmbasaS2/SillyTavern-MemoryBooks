@@ -3318,3 +3318,16 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 @media(max-width:480px) {
     .popup.stmb-popup .stmb-workshop-dialog :is(.stmb-workshop-selection,.stmb-workshop-before,.stmb-health-section,.stmb-retcon-card,.stmb-sloth-detail) {padding:9px 10px;}
 }
+
+/* Keep native popup action labels readable in both light and dark themes. */
+.popup.stmb-popup .popup-controls :is(.popup-button-ok,.popup-button-cancel,.popup-button-close) {
+    color: var(--SmartThemeBodyColor, inherit) !important;
+    background: color-mix(in srgb, var(--SmartThemeBodyColor,currentColor) 9%, var(--SmartThemeBlurTintColor,transparent)) !important;
+    border-color: color-mix(in srgb, var(--SmartThemeBodyColor,currentColor) 40%, var(--SmartThemeBorderColor,transparent)) !important;
+    text-shadow: none !important;
+}
+.popup.stmb-popup .popup-controls :is(.popup-button-ok,.popup-button-cancel,.popup-button-close):not(:disabled) { opacity: 1; filter: none; }
+.popup.stmb-popup .popup-controls :is(.popup-button-ok,.popup-button-cancel,.popup-button-close):is(:hover,:focus-visible):not(:disabled) {
+    background: color-mix(in srgb, var(--SmartThemeBodyColor,currentColor) 17%, var(--SmartThemeBlurTintColor,transparent)) !important;
+}
+.popup.stmb-popup .popup-controls :is(.popup-button-ok,.popup-button-cancel,.popup-button-close) :is(i,span) { color: inherit !important; }
