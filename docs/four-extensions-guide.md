@@ -35,7 +35,7 @@ Prepare two distinct books → collection AI → older-Scene Vector or Keyword r
 
 <img src="../assets/readme/notion-guide/en/04-collection-ai.svg" width="480" alt="collection settings" />
 
-Try manual collection first. Choose a summary preset: Default (no length limit), Dense (500 words), Compact (300), or Essential (150). Each prompted maximum counts Timeline, Scene and Result together for one completed memory, not the whole collection.
+Try manual collection first. Choose a summary preset: Default (no length limit), Dense (520 words), Compact (320), or Essential (170). Each prompted maximum counts Timeline, Scene and Result together for one completed memory, not the whole collection.
 
 <details>
 <summary>Existing books, AUs and role options</summary>
@@ -364,7 +364,7 @@ https://github.com/AmbasaS2/lore-manager
 
 <img src="../assets/readme/notion-guide/ko/04-collection-ai.svg" width="480" alt="수집 설정" />
 
-이전 Scene의 호출 방식(벡터/키워드)을 확인하면 준비 끝!<br />요약 프롬프트는 디폴트(분량 제한 없음), 밀도형(500단어), 압축형(300단어), 핵심형(150단어) 중 선택할 수 있어요. 분량은 사건 하나의 Timeline, Scene, Result를 합친 영어 단어 수 상한 지침입니다.
+이전 Scene의 호출 방식(벡터/키워드)을 확인하면 준비 끝!<br />요약 프롬프트는 디폴트(분량 제한 없음), 밀도형(520단어), 압축형(320단어), 핵심형(170단어) 중 선택할 수 있어요. 분량은 사건 하나의 Timeline, Scene, Result를 합친 영어 단어 수 상한 지침입니다.
 <details>
 <summary>💡 기존 로어북이나 여러 AU를 쓰는 분만</summary>
 

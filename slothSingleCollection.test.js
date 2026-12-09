@@ -107,25 +107,23 @@ test('single collection sends the source once, reads active Nexus and only recen
     await run({...opt,messages:fullSource});
     assert.match(calls.at(-1),/Keep my custom instructions/);
     assert.doesNotMatch(calls.at(-1),/Reading section/);
-    for(const [id,target] of [['builtin-dense',500],['builtin-compact',300],['builtin-essential',150]]){
+    for(const [id,target] of [['builtin-dense',520],['builtin-compact',320],['builtin-essential',170]]){
         preset=getActiveSlothSummaryPreset({moduleSettings:{slothSummaryPresetId:id}});
         const count=calls.length;
         await run({...opt,messages:fullSource});
         assert.equal(calls.length,count+1,'length preset must not generate an extra baseline or retry');
         const request=calls.at(-1);
-        assert.match(request,new RegExp('aim for '+target+' English words or fewer'));
         assert.match(request,new RegExp('maximum '+target+' English words per completed memory'));
-        assert.match(request,/Timeline, Scene and Result COMBINED in EACH completed memory/);
+        assert.match(request,/Timeline \+ Scene \+ Result, including headings/);
         assert.match(request,/ceiling, not a quota/);
-        assert.match(request,/Exclude the title, keywords, Nexus updates, source ranges and JSON syntax/);
-        assert.match(request,/silently estimate the combined word count for each completed memory/);
-        assert.match(request,/do not merge, split, defer or omit incidents/);
-        assert.doesNotMatch(request,/maximum (550|330|165) English words per Scene/);
+        assert.match(request,/Exclude title, keywords, Nexus, source ranges and JSON/);
+        assert.match(request,/FINAL OUTPUT CHECK:/);
+        assert.match(request,/Do not merge, split, defer or omit incidents/);
+        assert.doesNotMatch(request,/maximum (572|352|187) English words per Scene/);
         assert.match(request,/Reading section 1 of 4/);
-        assert.ok(request.startsWith(builtInRequest.slice(0,300)));
+        assert.doesNotMatch(request,/full connected prose|Write Scene in connected past-tense prose/);
         assert.equal(request.split(messages[0].mes).length,2);
-        assert.equal(request.slice(0,request.lastIndexOf('\n\nScene length budget')),builtInRequest,
-            'length variants only append guidance to the original R07 request');
+        assert.ok(request.lastIndexOf('FINAL OUTPUT CHECK:')>request.indexOf('Original source messages'));
         const record=SLOTH_BUILTIN_SUMMARY_PRESETS.find(item=>item.id===id);
         const copy=getActiveSlothSummaryPreset({moduleSettings:{slothSummaryPresetId:'custom-copy',slothSummaryPresets:[{id:'custom-copy',name:'Copy',text:record.text}]}});
         assert.equal(copy.r07WritingText,preset.r07WritingText);
@@ -210,9 +208,9 @@ test('bulk injection updates preserve content, mixed legacy role safety, and ski
 test('length presets are immutable built-ins, preserve default and custom settings, and are not serialized as user prompts',()=>{
     const ids=['builtin','builtin-dense','builtin-compact','builtin-essential'];
     assert.deepEqual(SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>record.id),ids);
-    assert.deepEqual(SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>record.name),['🦥 Default (no length limit)','🦥 Dense (target 500 words)','🦥 Compact (target 300 words)','🦥 Essential (target 150 words)']);
+    assert.deepEqual(SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>record.name),['🦥 Default (no length limit)','🦥 Dense (target 520 words)','🦥 Compact (target 320 words)','🦥 Essential (target 170 words)']);
     const koLabels=JSON.parse(readFileSync(new URL('./locales/ko-kr.json',import.meta.url),'utf8'));
-    assert.deepEqual(SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>koLabels['STMemoryBooks_'+record.nameKey]),['🦥 디폴트 (분량 제한 없음)','🦥 밀도형 (목표치 500단어)','🦥 압축형 (목표치 300단어)','🦥 핵심형 (목표치 150단어)']);
+    assert.deepEqual(SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>koLabels['STMemoryBooks_'+record.nameKey]),['🦥 디폴트 (분량 제한 없음)','🦥 밀도형 (목표치 520단어)','🦥 압축형 (목표치 320단어)','🦥 핵심형 (목표치 170단어)']);
     assert.ok(SLOTH_BUILTIN_SUMMARY_PRESETS.every(record=>record.builtin&&Object.isFrozen(record)));
     assert.equal(SLOTH_BUILTIN_SUMMARY_PRESETS[0].text,SLOTH_R07_DISPLAY_TEXT);
     assert.equal(getActiveSlothSummaryPreset({moduleSettings:{}}).id,'builtin');
@@ -220,7 +218,7 @@ test('length presets are immutable built-ins, preserve default and custom settin
         slothSummaryPresets:[...SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>({...record,text:'Overwritten'})),{id:'personal',name:'Personal',text:'Own instructions'}]}};
     assert.ok(ids.every(isSlothBuiltinSummaryPresetId));
     assert.deepEqual(getSlothSummaryPresets(settings).map(record=>record.id),['personal']);
-    assert.match(getActiveSlothSummaryPreset(settings).text,/maximum 300 English words per completed memory/);
+    assert.match(getActiveSlothSummaryPreset(settings).text,/maximum 320 English words per completed memory/);
     settings.moduleSettings.slothSummaryPresetId='personal';
     assert.equal(getActiveSlothSummaryPreset(settings).text,'Own instructions');
     const ui=readFileSync(new URL('./slothSettingsDialogs.js',import.meta.url),'utf8');
@@ -238,9 +236,14 @@ test('copies of both former length preset generations keep their exact authored 
         ['builtin-compact','Compact','Compact (55%)',300,330,220,242],
         ['builtin-essential','Essential','Essential (35%)',150,165,140,154]
     ]){
-        const record=SLOTH_BUILTIN_SUMMARY_PRESETS.find(p=>p.id===id);
-        const suffix=record.text.slice(SLOTH_R07_DISPLAY_TEXT.length+2);
-        const middle=suffix.slice(suffix.indexOf('This combined limit takes precedence over any general length guidance.')+'This combined limit takes precedence over any general length guidance.'.length+1,suffix.indexOf(' Count the words of Timeline, Scene and Result together'));
+        const priorities={"Dense":"Retain vivid causal and emotional details, characteristic humor, short dialogue anchors, and concrete recall cues. Combine repeated reactions and remove routine movement, redundant explanations and incidental description first.","Compact":"Use dense connected prose. Fold setup and repeated exchanges into short clauses. Preserve the turning points, individual agency, actual replies, meaningful emotional changes, and the most distinctive short quotes or humor that carry the event.","Essential":"Write compact connected archival prose around the cause, consequential choices and replies, actual outcome and final state. Retain character-specific voice through a short distinctive dialogue anchor or concrete action when present. Integrate each essential commitment, boundary, knowledge difference and relationship change into concise clauses. Keep only concrete secondary details that affect continuity or recall."};
+        const middle=priorities[name]+' Keep the original writing rules for causal coverage, actor-specific voice, humor, facts, chronology, emotional intensity, knowledge, commitments, exact outcome and unresolved states. Compress phrasing and incidental or repeated details before losing a meaningful fact. Preserve the distinct incidents and their source ranges; do not merge, split, defer or omit incidents merely to fit a word budget.';
+        const combined=['Scene length budget ('+name+'): aim for '+target+' English words or fewer across Timeline, Scene and Result COMBINED in EACH completed memory; maximum '+target+' English words per completed memory. This is a ceiling, not a quota. Use fewer words whenever sufficient. Apply the tighter applicable budget if the overall response or another writing path has a smaller limit. This combined limit takes precedence over any general length guidance.',middle,'Count the words of Timeline, Scene and Result together, including their headings. Exclude the title, keywords, Nexus updates, source ranges and JSON syntax. Keep Timeline brief and Result to one concise sentence; leave the remaining words for Scene. Before returning the complete JSON, silently estimate the combined word count for each completed memory and condense its wording until it fits the maximum. Do not return word counts or a separate draft.'].join(' ');
+        const combinedText=SLOTH_R07_DISPLAY_TEXT+'\n\n'+combined;
+        const combinedCopy=getActiveSlothSummaryPreset({moduleSettings:{slothSummaryPresetId:'custom',slothSummaryPresets:[{id:'custom',name:'Custom',text:combinedText}]}});
+        assert.equal(combinedCopy.r07WritingText,combinedText);
+        assert.equal(combinedCopy.text,getActiveSlothSummaryPreset({moduleSettings:{}}).text+'\n\n'+combined);
+        assert.equal(combinedCopy.boundedWriting,undefined);
         for(const [legacyName,legacyTarget,legacyMax] of [[name,target,max],[oldName,oldTarget,oldMax]]){
             const guidance=['Scene length budget ('+legacyName+'): aim for '+legacyTarget+' English words or fewer in EACH completed Scene prose field; maximum '+legacyMax+' English words per Scene. Use less for simple events. Apply the tighter applicable budget if the overall response or another writing path has a smaller limit.',middle,'This word budget applies only to Scene prose, not title, Timeline, Result, keywords, Nexus updates, source ranges or JSON. Before returning the complete JSON, silently estimate each Scene word count and condense wording that exceeds its maximum. Do not return word counts or a separate draft.'].join(' ');
             const text=SLOTH_R07_DISPLAY_TEXT+'\n\n'+guidance;
