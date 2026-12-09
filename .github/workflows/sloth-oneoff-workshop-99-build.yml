@@ -17,9 +17,9 @@ jobs:
         with:
           bun-version: '1.4.5'
       - run: bun install --frozen-lockfile --ignore-scripts
-      - run: node --test
       - run: bun run build
       - run: node --check index.build.js
+      - run: node --test
       - name: Commit only verified generated files
         shell: bash
         run: |
