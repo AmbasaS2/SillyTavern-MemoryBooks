@@ -13,6 +13,7 @@ import { oai_settings, model_list } from '../../../openai.js';
 import { getMaxContextSize, getRequestHeaders } from '../../../../script.js';
 import { translate } from '../../../i18n.js';
 import { resolveSlothCapacity, assessSlothCapacity, isSlothGemma31 } from './slothCollectionCapacity.js';
+import { isSlothProviderContextRejection, reviewSlothDraftGroups } from './slothAdaptiveCollection.js';
 import { getTokenCountAsync } from '../../../tokenizers.js';
 import { getContext } from '../../../extensions.js';
 import { getSelectedConnectionProfile } from './connectionProfileRequest.js';
@@ -156,6 +157,10 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
             response=await requestCompletion({...connection,prompt,extra,signal,singleAttempt,timeoutSeconds:settings?.moduleSettings?.slothAiTimeoutSeconds,maxResponseTokens:max,...(beforeRequest?{beforeRequest}:{}),...(onRequestMetric?{onRequestMetric,metricPhase:phase==='Summary review'?'review':'collection'}:{})});
         }catch(error){
             if(error?.code!=='STMB_PROVIDER_REQUEST_FAILED')throw error;
+            if(isSlothProviderContextRejection(error)){
+                const message=translate('The selected provider rejected this request because its context is too large.','STMemoryBooks_SlothProviderContextRejected');
+                throw Object.assign(new Error(message,{cause:error}),{code:'STMB_SLOTH_PROVIDER_CONTEXT',slothCollectionPhase:phase,budget:estimate});
+            }
             const message=Number.isInteger(error.status)
                 ?translate('The model request failed (HTTP {{status}}). Check the connection profile.','STMemoryBooks_SlothProviderRequestStatus').replace('{{status}}',String(error.status))
                 :translate('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed');
@@ -792,7 +797,7 @@ export async function composeWholeSlothCollection(options) {
             ? "Earlier Scene titles and outcomes (background reference; titles do not establish source coverage. Collect consequential episodes shown in the eligible original turns even if a recap overlaps): "
             : 'Recent saved Scene titles and outcomes (reference only; do not collect them again): ') + JSON.stringify(recent),
         wholeSlothNexusGuidance({nexus,settings,initial,partialSource}),
-        'Ground new memory claims and state changes in the actual story; ground relocation of existing information in the supplied memory bodies. Return all completed events and explicit open incidents in this response. No separate proof quotations or patch instructions. Consider every selected source message before answering; use real incident ranges and explicitly classify unfinished incidents. Do not stop after the first part of the supplied source.',
+        'Ground new memory claims and state changes in the actual story; ground relocation of existing information in the supplied memory bodies. Return all completed events and explicit open incidents in this response. No separate proof quotations or patch instructions. Consider every selected source message before answering; use real incident ranges and explicitly classify unfinished incidents. Do not stop after the first part of the supplied source. Before returning, check every original message ID against the event ranges. Do not skip isolated turns or bridge a missing consequential action with a broad range. Include its actual contribution in the Scene, or leave its incident explicitly open if unresolved. Preserve meaningful decisions and reactions even in a short exchange.',
         ...(splitContinuation?['This source window may include carried messages from explicitly unfinished incidents in an earlier window. Complete those incidents only when the supplied original messages establish their outcome. Earlier Scene titles and outcomes describe completed draft memories, not events to collect again. Preserve real source IDs; leave unresolved incidents open.']:[]),
         ...(focus ? ['One-time collection focus (a writing preference, not source evidence). Use it to select and emphasize source-backed details while following the same source, coverage, and JSON rules: '+JSON.stringify(focus)] : []),
         'Original source messages (use each record’s id as its original message number):',source,
@@ -811,12 +816,12 @@ export async function composeWholeSlothCollection(options) {
     if(reviewSummaries&&result.scenes.length){
         onPhase?.('Reviewing summaries','STMemoryBooks_SlothMiniReviewing');
         const reviewAsk=reviewProfile===profile?ask:requester(reviewProfile,settings,signal,true,()=>{},verifyOrigin,onRequestMetric);
-        const response=await reviewAsk([
-            'Review these drafted memories against the assigned chat messages. Correct major factual omissions or distortions only. Preserve all unrelated information and voice. Return {"repairs":[{"id":"event-1","timeline":"date or Unknown","scene":"complete revised body","result":"actual outcome","keywords":[]}]} or an empty repairs array. No proof quotations are required.',
+        const response=await reviewSlothDraftGroups(result.scenes,messages,(drafts,source)=>reviewAsk([
+            'Review these drafted memories against the assigned chat messages. Check every assigned turn, especially isolated turns and consequential decisions, replies or reactions omitted from the prose. Correct major factual omissions or distortions only. Preserve all unrelated information and voice. Return {"repairs":[{"id":"event-1","timeline":"date or Unknown","scene":"complete revised body","result":"actual outcome","keywords":[]}]} or an empty repairs array. No proof quotations are required.',
             getActiveSlothSummaryPreset(settings).text,
-            'Drafts: '+JSON.stringify(result.scenes),
-            'Original messages: '+compact(messages)
-        ].join('\n\n'),'Summary review');
+            'Drafts: '+JSON.stringify(drafts),
+            'Original messages: '+compact(source)
+        ].join('\n\n'),'Summary review'),()=>{signal?.throwIfAborted();verifyOrigin();});
         const repairs=normalizeSlothCollectionFormat({events:response.repairs}).events;
         if(!Array.isArray(repairs))throw Error('Summary review did not return a repairs array.');
         const seen=new Map();

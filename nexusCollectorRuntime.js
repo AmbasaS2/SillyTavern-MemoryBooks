@@ -3532,7 +3532,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             }
             const inChunk=new Set(currentChunk.map(message=>message.id));
             return {savedRanges:slothSourceRanges(covered),remainingRanges:slothSourceRanges(remaining),remainingCount:remaining.length,
-                remainingInRange:remaining.filter(id=>inChunk.has(id)).length};
+                remainingInRange:remaining.filter(id=>inChunk.has(id)).length,unclassifiedRanges:collection.unclassifiedRanges??[]};
         };
 
         showProgress('Validating','STMemoryBooks_SlothValidating');

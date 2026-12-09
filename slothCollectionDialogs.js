@@ -318,7 +318,7 @@ export function createSlothReviewCloseGuard(getPopup,{signal,side=false,valid=()
 
 export async function showSlothCollectionResult(result, { review = false, signal, show = popup => popup.show() } = {}) {
     const { status, message, scenes = [], reused = 0, nexusChanges = [], savedRanges = [],
-        remainingRanges = [], remainingCount = 0, remainingInRange = remainingCount, hiddenMessages, hiddenRanges = [], hideAfter, elapsed,
+        remainingRanges = [], remainingCount = 0, remainingInRange = remainingCount, unclassifiedRanges = [], hiddenMessages, hiddenRanges = [], hideAfter, elapsed,
         skippedScenes = 0, skippedNexusEdits = 0, undoId = '', canRetry = false, sideCount = 0 } = result;
     const title = review ? label('ReviewTitle', 'Review collected memories') : label('Result', 'Collection result');
     const statusText = review ? label('ReviewPending', 'Ready to save') : ({
@@ -360,6 +360,7 @@ export async function showSlothCollectionResult(result, { review = false, signal
                     ? tr('SlothStatsNotVerified', 'Not verified') : ranges(hiddenRanges))) +
             (remainingCount || hiddenMessages !== undefined
                 ? pair(label('Remaining', 'Messages left ({{count}})').replace('{{count}}', number(remainingCount)), ranges(remainingRanges)) : '') +
+            (unclassifiedRanges.length ? pair(label('Unclassified', 'Not classified by AI (still uncollected)'), ranges(unclassifiedRanges)) : '') +
             (review && sideCount ? pair(tr('SlothSidePromptAction', 'Run Side Prompts'), number(sideCount)) : '') +
             (!review ? pair(tr('SlothStatsElapsed', 'Total elapsed time'), (Math.round(elapsed / 100) / 10).toLocaleString() + ' s') : '')) +
         (skippedScenes ? '<small>' + html(tr('SlothCollectionSkippedScenes', '{{count}} planned memories were incomplete and were skipped.')

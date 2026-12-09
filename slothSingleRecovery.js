@@ -221,8 +221,10 @@ export function prepareWholeSlothScenes(raw,sourceIds) {
     // extra validation-rejected or pending-response queue is created.
     for(const scene of scenes)scene.collectedRanges=collectionRanges(scene.messageIds.filter(id=>!openIds.has(id)));
     const covered=new Set(scenes.flatMap(s=>s.messageIds.filter(id=>!openIds.has(id))));
+    const assigned=new Set([...events,...deferred].flatMap(event=>event.messageIds));
     return {plan:{events,deferred,sourceIds,start:sourceIds[0],end:sourceIds.at(-1),fullyCollected:sourceIds.every(id=>covered.has(id))},
-        scenes,skippedScenes:0,pendingRanges:collectionRanges(sourceIds.filter(id=>!covered.has(id)))};
+        scenes,skippedScenes:0,pendingRanges:collectionRanges(sourceIds.filter(id=>!covered.has(id))),
+        unclassifiedRanges:collectionRanges(sourceIds.filter(id=>!assigned.has(id)))};
 }
 
 export function parseSingleSlothCollectionDraft(raw,phase='Single collection',options={}) {

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {collectWithAdaptiveSource} from './slothAdaptiveCollection.js';
+import {collectWithAdaptiveSource,reviewSlothDraftGroups} from './slothAdaptiveCollection.js';
 import { isSlothRoleSyncPending } from './nexusAuxLinks.js';
 import { getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers } from './slothUndoJournal.js';
 import {stageMemoryScenes,stageNexusEdits,stageWholeSlothNexus,describeNexusCollectionEntry,getSlothHideRanges,normalizeSlothVisibleTail,
@@ -85,7 +85,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         section(ai,'export async function composeWholeSlothCollection(','export async function composeSingleSlothCollection(').replace('export async','async'),
         'composeWholeSlothCollection',
     ].join('\n'),{
-        ...recovery,describeNexusCollectionEntry,isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene,
+        ...recovery,describeNexusCollectionEntry,isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene,reviewSlothDraftGroups,
         DEFAULT_SLOTH_COLLECTION_PROMPTS:{plan:'Plan'},getActiveSlothSummaryPreset:()=>({text:'Summary'}),
         SCENE_KEYWORD_GUIDANCE:'Keywords',compact:JSON.stringify,
         requester:(_p,_s,_sig,_single,_usage,_verify,onRequestMetric)=>async(prompt,phase,parse)=>{

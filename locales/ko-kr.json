@@ -2759,5 +2759,7 @@
   "STMemoryBooks_SlothFailureRequest": "AI 요청",
     "STMemoryBooks_Workshop_ViewStoredOriginal": "원문 보기",
     "STMemoryBooks_Workshop_Body": "본문",
-    "STMemoryBooks_Workshop_SavedEvidence": "판단 근거와 저장된 Scene"
+    "STMemoryBooks_Workshop_SavedEvidence": "판단 근거와 저장된 Scene",
+    "STMemoryBooks_SlothProviderContextRejected": "선택한 AI 제공자가 컨텍스트 한도 초과로 요청을 거절했습니다.",
+    "STMemoryBooks_SlothRunUnclassified": "AI가 분류하지 못한 메시지 (미수집)"
 }

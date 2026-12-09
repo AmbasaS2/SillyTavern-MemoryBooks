@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {collectWithAdaptiveSource} from './slothAdaptiveCollection.js';
+import {collectWithAdaptiveSource,reviewSlothDraftGroups,isSlothProviderContextRejection,SLOTH_SOURCE_WINDOW_MESSAGES} from './slothAdaptiveCollection.js';
 import {stageWholeSlothNexus,slothSourceRanges} from './nexusCollectionPolicy.js';
 const msg=(n)=>Array.from({length:n},(_,id)=>({id,mes:'message '+id}));
 const blocked=()=>Object.assign(Error('capacity'),{code:'STMB_SLOTH_INPUT_BUDGET',slothCollectionPhase:'Single collection',budget:{input:90000,output:20000,reserve:10000,limit:100000}});
@@ -27,7 +27,7 @@ test('800 messages are automatically partitioned; original source and Nexus stay
   const ids=window.map(m=>m.id);
   return result(ids,{edits:state.nexus.entries[0]?[{uid:0,content:'Through '+ids.at(-1)}]:[{action:'create',kind:'core',title:'Core Memory',content:'Through '+ids.at(-1)}]});
  }});
- assert.equal(calls[0],800);assert.ok(paid.length>1);
+ assert.ok(calls[0]<=SLOTH_SOURCE_WINDOW_MESSAGES);assert.ok(paid.length>1);
  assert.deepEqual(paid.flatMap(p=>p.ids),rows.map(m=>m.id));assert.equal(paid[0].opts.initial,true);
  assert.equal(paid[0].opts.partialSource,true);assert.equal(paid.at(-1).opts.partialSource,false);
  assert.ok(paid.slice(1).every(p=>p.previous&&p.opts.splitContinuation));
@@ -59,4 +59,55 @@ test('cancel during partition never advances the draft',async()=>{
  const controller=new AbortController();let n=0;
  await assert.rejects(collectWithAdaptiveSource({messages:msg(20),initialState:empty,signal:controller.signal,advance:()=>assert.fail('cancelled stage'),
  run:async()=>{if(n++===0)throw blocked();controller.abort();return result([0]);}}),{name:'AbortError'});
+});
+
+test('860 messages use proactive quality windows even with a very large context',async()=>{
+ const rows=msg(860),windows=[];
+ const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
+   assert.ok(window.length<=120);windows.push(window.map(m=>m.id));return result(window.map(m=>m.id));
+ }});
+ assert.ok(windows.length>=8);assert.deepEqual(windows.flat(),rows.map(m=>m.id));assert.deepEqual(r.pendingRanges,[]);
+});
+test('source byte ceiling splits long Korean messages before dispatch',async()=>{
+ const rows=msg(30).map(m=>({...m,mes:'긴 메시지 '.repeat(1600)})),sizes=[];
+ const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
+   sizes.push(window.length);return result(window.map(m=>m.id));
+ }});
+ assert.ok(sizes.every(size=>size<30));assert.deepEqual(r.pendingRanges,[]);
+});
+test('explicit provider context rejection shrinks only the rejected window',async()=>{
+ const rejected=Object.assign(Error('context rejected'),{code:'STMB_SLOTH_PROVIDER_CONTEXT',slothCollectionPhase:'Single collection'});
+ const rows=msg(860),paid=[];
+ const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
+   if(window.length>80)throw rejected;
+   const ids=window.map(m=>m.id);paid.push(...ids);return result(ids);
+ }});
+ assert.deepEqual(paid,rows.map(m=>m.id));assert.deepEqual(r.pendingRanges,[]);
+});
+test('provider context recognition excludes paid truncation, auth, throttling and generic errors',()=>{
+ const http=(status,body)=>Object.assign(Error('request failed'),{code:'STMB_PROVIDER_REQUEST_FAILED',status,providerBody:body});
+ assert.equal(isSlothProviderContextRejection(http(400,'{"error":{"code":"context_length_exceeded"}}')),true);
+ assert.equal(isSlothProviderContextRejection(http(400,'maximum context length exceeded')),true);
+ assert.equal(isSlothProviderContextRejection(http(429,'maximum context length exceeded')),false);
+ assert.equal(isSlothProviderContextRejection(http(500,'maximum context length exceeded')),false);
+ assert.equal(isSlothProviderContextRejection(http(400,'invalid api key')),false);
+ assert.equal(isSlothProviderContextRejection(Object.assign(Error('context length exceeded'),{code:'STMB_SLOTH_OUTPUT_TRUNCATED'})),false);
+});
+test('unclassified isolated turn remains pending and is distinct from open incident',async()=>{
+ const rows=msg(860);
+ const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
+   const ids=window.map(m=>m.id);
+   return result(ids.filter(id=>id!==45&&id!==859),{plan:{deferred:ids.includes(859)?[{messageIds:[859]}]:[]}});
+ }});
+ assert.deepEqual(r.unclassifiedRanges,[[45,45]]);
+ assert.deepEqual(r.pendingRanges,[[45,45],[859,859]]);
+});
+test('summary review splits only its drafts and uses assigned original messages',async()=>{
+ const rows=msg(8),scenes=[{...scene([0,1]),id:'a'},{...scene([4,5]),id:'b'},{...scene([6,7]),id:'c'}],calls=[];
+ const review=await reviewSlothDraftGroups(scenes,rows,async (group,source)=>{
+  if(group.length>1)throw Object.assign(blocked(),{slothCollectionPhase:'Summary review'});
+  calls.push(source.map(m=>m.id));return {repairs:group.map(s=>({id:s.id}))};
+ });
+ assert.deepEqual(calls,[[0,1],[4,5],[6,7]]);
+ assert.deepEqual(review.repairs.map(r=>r.id),['a','b','c']);
 });
