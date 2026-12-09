@@ -2539,5 +2539,6 @@
   "STMemoryBooks_SlothOutputLimitSuspected": "無法讀取的 AI 回覆達到請求的輸出上限，可能已被截斷。請在進階設定 > AI 設定中增加最大回覆權杖數，或縮小收集範圍。未儲存任何內容。",
   "STMemoryBooks_SlothEmptyResponse": "AI 未傳回可用的本文。請檢查模型輸出上限和連線設定。未儲存任何內容。",
   "STMemoryBooks_SlothMiniProcessingResponse": "正在處理回覆",
-  "STMemoryBooks_SlothFailureRequest": "AI 請求"
+  "STMemoryBooks_SlothFailureRequest": "AI 請求",
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "查看原文"
 }

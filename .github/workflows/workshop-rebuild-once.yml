@@ -1,0 +1,31 @@
+name: Rebuild verified Workshop bundle once
+on:
+  push:
+    branches: [fix/workshop-scene-order-cached-translation]
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: node --check index.build.js
+      - run: node --test
+      - name: Verify and commit generated bundle
+        run: |
+          git hash-object index.build.js index.build.js.map style.build.css
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.build.js index.build.js.map style.build.css
+          git rm .github/workflows/workshop-rebuild-once.yml
+          git commit -m "Rebuild verified distribution and remove one-time build workflow"
+          git push origin HEAD:refs/heads/fix/workshop-scene-order-cached-translation

@@ -3263,3 +3263,7 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 }
 .popup.stmb-popup .stmb-collection-result .stmb-workshop-markdown :is(ul,ol) {padding-inline-start:1.5em;}
 .popup.stmb-popup .stmb-collection-result .stmb-workshop-markdown > :last-child {margin-bottom:0;}
+
+/* A display-only switch, hidden unless a verified stored translation exists. */
+.stmb-workshop-stored-original[hidden]{display:none!important;}
+.stmb-workshop-stored-original{align-self:flex-end;gap:6px;}

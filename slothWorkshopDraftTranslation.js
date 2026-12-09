@@ -102,11 +102,19 @@ export async function resolveSlothWorkshopTranslations(sources,{locale,cache,req
     return sources.map(source=>values.get(source));
 }
 
-export function createSlothWorkshopTranslationSession({labels,request,reverseRequest,renderMarkdown,onError,onStart,onPreview,onReverseStart,signal,locale='en',cache,verifyOrigin=()=>{}}){
+export function createSlothWorkshopTranslationSession({labels,request,reverseRequest,renderMarkdown,onError,onStart,onPreview,onReverseStart,signal,locale='en',cache,verifyOrigin=()=>{},onStoredAvailability}){
     const ownsCache=!cache;
     cache??=createSlothWorkshopTranslationCache();
     const controller=new AbortController(),mounted=new WeakSet(),groups=new Set();
-    let reverseBusy=false,applying=false;
+    let reverseBusy=false,applying=false,storedLookup=null,showStored=true;
+    const refreshStored=()=>{
+        let available=false;
+        for(const state of groups){
+            if(!state.group.isConnected)continue;
+            available=state.refreshStored?.()||available;
+        }
+        onStoredAvailability?.(available);
+    };
     const abort=()=>controller.abort();
     if(signal?.aborted)abort();
     else signal?.addEventListener('abort',abort,{once:true});
@@ -210,7 +218,7 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
                     for(const {name,value} of source.attributes)view.setAttribute(name,value);
                     view.textContent=raw;source.replaceWith(view);source=view;
                 }
-                const field={source,editable,canEdit,markdown,displayOnly,displayTranslation:null,
+                const field={source,editable,canEdit,markdown,displayOnly,displayTranslation:null,storedTranslation:null,
                     read:()=>editable?source.value:displayOnly?raw:source.textContent,
                     translation:null,baseline:null,editor:null};
                 if(displayOnly){
@@ -224,7 +232,7 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
                         rendered=value;
                     };
                     field.showDisplay=show=>{
-                        value=show?field.displayTranslation??raw:raw;
+                        value=field.storedTranslation?(showStored?field.storedTranslation:raw):(show?field.displayTranslation??raw:raw);
                         render();
                     };
                     if(markdown)source.classList.add('stmb-workshop-markdown');
@@ -285,6 +293,14 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
                 button.setAttribute('aria-pressed',String(show));
                 state.refreshDiscard();
             };
+            state.refreshStored=()=>{
+                for(const field of fields)if(field.displayOnly){
+                    field.storedTranslation=storedLookup?.(field.read())||null;
+                    field.showDisplay(showing);
+                }
+                button.hidden=fields.every(field=>!!field.storedTranslation);
+                return fields.some(field=>!!field.storedTranslation);
+            };
             view(false);
             for(const field of fields)if(field.editable)field.source.addEventListener('input',()=>{
                 if(applying)return;
@@ -310,7 +326,7 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
                     // Editable drafts are translated as mapped paragraphs.
                     // Read-only references keep the established whole-field
                     // translation path and cache.
-                    const jobs=fields.map((field,i)=>field.canEdit&&field.baseline?.source===originals[i]?
+                    const jobs=fields.map((field,i)=>field.storedTranslation?{stored:true,parts:[]}:field.canEdit&&field.baseline?.source===originals[i]?
                         {cached:field.baseline,parts:[]}:
                         {parts:field.canEdit?workshopEditableBlocks(originals[i]):[originals[i]]});
                     const values=await resolveSlothWorkshopTranslations(jobs.flatMap(job=>job.parts),{locale,cache,signal:controller.signal,
@@ -323,6 +339,7 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
                     let offset=0;
                     for(let i=0;i<fields.length;i++){
                         const field=fields[i],job=jobs[i];
+                        if(job.stored)continue;
                         let translated=values.slice(offset,offset+job.parts.length);offset+=job.parts.length;
                         if(field.canEdit&&field.source.tagName==='INPUT')translated=translated.map(value=>value.replace(/[\r\n]+/gu,' '));
                         if(field.canEdit)field.baseline=job.cached??makeWorkshopEditBaseline(originals[i],translated);
@@ -354,7 +371,8 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
                 finally{pending=false;button.disabled=false;button.setAttribute('aria-busy','false');}
             });
         }
+        if(storedLookup)refreshStored();
     }
-    return {mount,flush,hasDirty:()=>dirty().length>0,get reverseBusy(){return reverseBusy;},abort,
+    return {mount,flush,setStoredLookup(lookup){storedLookup=lookup;refreshStored();},setShowStored(show){showStored=show;refreshStored();},hasDirty:()=>dirty().length>0,get reverseBusy(){return reverseBusy;},abort,
         dispose(){abort();groups.clear();if(ownsCache)cache.clear();signal?.removeEventListener('abort',abort);}};
 }

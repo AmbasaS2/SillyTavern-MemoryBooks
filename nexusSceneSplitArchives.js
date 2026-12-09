@@ -92,7 +92,7 @@ export function validateSplitArchives(entries,sceneNumberFromTitle) {
                     'Scene split child or provenance is missing/corrupt UID '+uid+'.');
                 const ids=expandSplitRanges(sourceRangesForSplit(part));
                 if(m.completionOrder==='original'){
-                    assert(ids.at(-1)>=lastEnd&&sceneNumberFromTitle(part.comment)>m.sourceNumber,
+                    assert(ids.at(-1)>=lastEnd&&(part.STMB_slothSceneChronologicalNumber===true?sceneNumberFromTitle(part.comment)>0:sceneNumberFromTitle(part.comment)>m.sourceNumber),
                         'Invalid Scene split completion order UID '+uid+'.');
                     completionOrder.set(uid,{sequence:m.sourceNumber,part:index+1});
                 }

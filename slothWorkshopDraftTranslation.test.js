@@ -187,3 +187,27 @@ test('Workshop read-only translations reuse the original display element and raw
     assert.ok(renders.length>=3);
     session.dispose();
 });
+
+test('stored preview is default, original checkbox restores exact original, no API calls or editable mutation',async()=>{
+    const {group,nodes}=fakeGroup(['Title','Saved body','Draft body']),calls=[],availability=[];
+    nodes[0].tagName='SPAN';nodes[1].tagName='P';nodes[2].tagName='TEXTAREA';
+    const session=createSlothWorkshopTranslationSession({labels:{translate:'Translate',original:'Original'},locale:'ko',
+        renderMarkdown:()=>{},onStoredAvailability:value=>availability.push(value),
+        request:async values=>{calls.push(values);return values.map(x=>'T '+x);}
+    });
+    session.mount(group);
+    session.setStoredLookup(s=>({'Title':'Translated title','Saved body':'Translated body','Draft body':'Must not replace'})[s]);
+    assert.equal(nodes[0].textContent,'Translated title');
+    assert.equal(nodes[1].textContent,'Translated body');
+    assert.equal(nodes[2].value,'Draft body');
+    assert.equal(availability.at(-1),true);
+    assert.equal(calls.length,0);
+    session.setShowStored(false);
+    assert.equal(nodes[0].textContent,'Title');
+    assert.equal(nodes[1].textContent,'Saved body');
+    session.setShowStored(true);
+    await group.button.fire('click');
+    assert.deepEqual(calls,[['Draft body']]);
+    assert.equal(nodes[2].value,'Draft body');
+    session.dispose();
+});

@@ -607,7 +607,7 @@ export function stageMemoryScenes(original,scenes,createEntry,{chatId='',olderMo
     requireThat(plain(original?.entries) && Array.isArray(scenes) && scenes.length &&
         typeof createEntry==='function','Invalid Memory staging input.');
     const staged=structuredClone(original);
-    const numbers=Object.values(staged.entries).map(e=>sceneNumberFromTitle(e.comment)).filter(number=>number!==null);
+    const numbers=Object.values(staged.entries).filter(e=>!e.STMB_slothSceneMergedInto&&!e.STMB_slothSceneSplitArchive&&!e.STMB_slothRetconRemoved).map(e=>sceneNumberFromTitle(e.comment)).filter(number=>number!==null);
     let next=Math.max(0,...numbers)+1;const writes=[];
     for(const item of scenes){
         const content=str(item?.content),title=slothUnnumberedSceneTitle(item?.title)||'Scene';
@@ -643,6 +643,7 @@ export function stageMemoryScenes(original,scenes,createEntry,{chatId='',olderMo
         const entry=createEntry(staged);
         requireThat(entry && intUid(entry.uid)!==null,'Memory entry constructor failed.');
         entry.comment=String(next++).padStart(3,'0')+' - '+title;
+        entry.displayIndex=entry.order=next-1;
         entry.content=content;entry.stmemorybooks=true;
         // Discontiguous incidents are not represented as a fictitious
         // single continuous source range in legacy STMB metadata.

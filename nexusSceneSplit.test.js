@@ -63,7 +63,7 @@ test('approved split covers every original message exactly once without touching
     assert.deepEqual(b,original);
     assert.deepEqual(result.plan.sourceSnapshot,original.entries[9]);
     const after=result.proposedMemory.entries;
-    assert.deepEqual(after[4],{...original.entries[4],constant:false,vectorized:true,STMB_slothSceneRecallApplied:'vector'});
+    assert.deepEqual(after[4],{...original.entries[4],displayIndex:1,order:1,constant:false,vectorized:true,STMB_slothSceneRecallApplied:'vector'});
     assert.equal(after[9].content,original.entries[9].content);
     assert.equal(after[9].disable,true);
     assert.equal(after[9].constant,false);
@@ -71,8 +71,8 @@ test('approved split covers every original message exactly once without touching
     assert.equal(after[9].selective,false);
     assert.deepEqual(after[9].STMB_slothSceneSplitArchive.source,original.entries[9]);
     assert.deepEqual(after[9].STMB_slothSceneSplitArchive.children,[10,11]);
-    assert.equal(after[10].comment,'004 - Hike through the mountains');
-    assert.equal(after[11].comment,'005 - Cafe reunion with a friend');
+    assert.equal(after[10].comment,'003 - Hike through the mountains');
+    assert.equal(after[11].comment,'004 - Cafe reunion with a friend');
     assert.deepEqual(after[10].STMB_sourceRanges,[[30,32]]);
     assert.deepEqual(after[11].STMB_sourceRanges,[[35,38]]);
     assert.equal(after[10].STMB_chatId,'chat-1');
@@ -87,7 +87,7 @@ test('new future completed Scene preserves archived origin and rotates only acti
     const after=stageMemoryScenes(split,[scene],maker,{chatId:'chat-1'}).staged;
     assert.equal(after.entries[9].disable,true);
     assert.equal(after.entries[9].content,book().entries[9].content);
-    assert.equal(after.entries[12].comment,'006 - A later event');
+    assert.equal(after.entries[12].comment,'005 - A later event');
     assert.deepEqual(planNexusSceneRotation(after).recentUids,[10,11,12]);
     assert.equal(inspectNexusSceneSplit(after, ['chat-1']).sourceUid, 12);
 });
@@ -110,7 +110,7 @@ test('missing or invented sources and wrong selected chat cannot be split',()=>{
     const hidden=messages.filter(m=>m.id!==37);
     assert.throws(()=>validateNexusSceneSplitProposal(plan,raw,hidden),/hidden or absent/);
 });
-test('splitting an earlier Scene preserves its occurrence order and existing numbers',()=>{
+test('splitting an earlier Scene preserves occurrence order and shifts later numbers',()=>{
     const earlier=book();
     earlier.entries[10]=make(10,4,[[39,41]]);
     earlier.entries[11]=make(11,5,[[42,44]]);
@@ -118,15 +118,17 @@ test('splitting an earlier Scene preserves its occurrence order and existing num
         id=>messages.some(message=>message.id===id)).sources,[{uid:9,title:earlier.entries[9].comment}]);
     const {proposedMemory}=stageNexusSceneSplit(earlier,{sourceUid:9,
         parts:drafts(),messages,createEntry:maker});
-    for(const uid of [4,7,10,11])assert.equal(proposedMemory.entries[uid].comment,earlier.entries[uid].comment);
-    assert.equal(proposedMemory.entries[12].comment,'006 - Hike through the mountains');
-    assert.equal(proposedMemory.entries[13].comment,'007 - Cafe reunion with a friend');
+    for(const uid of [4,7])assert.equal(proposedMemory.entries[uid].comment,earlier.entries[uid].comment);
+    assert.equal(proposedMemory.entries[10].comment,"005 - Original 4");
+    assert.equal(proposedMemory.entries[11].comment,"006 - Original 5");
+    assert.equal(proposedMemory.entries[12].comment,'003 - Hike through the mountains');
+    assert.equal(proposedMemory.entries[13].comment,'004 - Cafe reunion with a friend');
     assert.deepEqual(planNexusSceneRotation(proposedMemory).olderUids,[4,7,12]);
     assert.deepEqual(planNexusSceneRotation(proposedMemory).recentUids,[13,10,11]);
     const result=stageMemoryScenes(proposedMemory,[{title:'Later',content:body('Later'),
         segments:[[45,46]],messageIds:[45,46],keywords:['later']}],maker,{chatId:'chat-1'});
     assert.deepEqual(planNexusSceneRotation(result.staged).recentUids,[10,11,14]);
-    assert.equal(result.staged.entries[14].comment,'008 - Later');
+    assert.equal(result.staged.entries[14].comment,'007 - Later');
 });
 
 test('split readiness distinguishes missing memories, source chats, and hidden source messages',()=>{
@@ -193,7 +195,7 @@ test('split preserves the full reviewed prose and actual source partition even w
     const entries=staged.proposedMemory.entries;
     assert.deepEqual(entries[40],b.entries[40]);assert.deepEqual(entries[9].STMB_slothSceneSplitArchive.source,b.entries[9]);
     const children=staged.writes.map(w=>entries[w.uid]);
-    assert.equal(children[0].comment,'004 - Mountain');
+    assert.equal(children[0].comment,'003 - Mountain');
     assert.match(children[0].content,/The hike ended at the station\./);
     assert.match(children[1].content,/Everyone returned home\./);
     assert.deepEqual(children.map(c=>c.STMB_sourceRanges),[[[30,32]],[[35,38]]]);
@@ -238,4 +240,22 @@ test('unrelated protected group and Outlet records survive a split unchanged',()
     const out=stageNexusSceneSplit(b,{sourceUid:9,parts:drafts(),messages,createEntry:maker}).proposedMemory;
     assert.deepEqual(out.entries[4],before);
     assert.throws(()=>inspectNexusSceneSplit(b,['chat-1'],4),/group or Outlet/);
+});
+
+test('20 Scenes: split 002 into four, shift every subsequent Scene, and append 024',()=>{
+    const source={entries:Object.fromEntries(Array.from({length:20},(_,i)=>[i+1,make(i+1,i+1,i===1?[[30,32],[35,38]]:[[100+i*3,102+i*3]])]))};
+    const original=structuredClone(source);
+    const parts=[[[30,31]],[[32,32]],[[35,36]],[[37,38]]].map((segments,i)=>({title:'Part '+(i+1),segments,content:body(i),keywords:['part'],complete:true}));
+    const result=stageNexusSceneSplit(source,{sourceUid:2,parts,messages,createEntry:maker});
+    const out=result.proposedMemory;
+    assert.deepEqual(source,original);
+    assert.deepEqual(result.writes.map(w=>w.title.slice(0,3)),['002','003','004','005']);
+    assert.equal(out.entries[3].comment.slice(0,3),'006');
+    assert.equal(out.entries[20].comment.slice(0,3),'023');
+    const active=Object.values(out.entries).filter(e=>!e.STMB_slothSceneSplitArchive).sort((a,b)=>a.displayIndex-b.displayIndex);
+    assert.deepEqual(active.map(e=>e.displayIndex),Array.from({length:23},(_,i)=>i+1));
+    assert.deepEqual(active.map(e=>e.order),active.map(e=>e.displayIndex));
+    assert.deepEqual(out.entries[2].STMB_slothSceneSplitArchive.source,original.entries[2]);
+    const next=stageMemoryScenes(out,[{title:'Next',content:body('next'),segments:[[200,201]],messageIds:[200,201],keywords:['next']}],maker,{chatId:'chat-1'});
+    assert.equal(next.writes[0].title,'024 - Next');
 });

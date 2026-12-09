@@ -2539,5 +2539,6 @@
   "STMemoryBooks_SlothOutputLimitSuspected": "読み取れない AI 応答が指定した出力上限に達しました。応答が途中で切れた可能性があります。詳細設定 > AI 設定で最大応答トークン数を増やすか、収集範囲を縮小してください。保存されていません。",
   "STMemoryBooks_SlothEmptyResponse": "AI が利用できる本文を返しませんでした。モデルの出力上限と接続を確認してください。保存されていません。",
   "STMemoryBooks_SlothMiniProcessingResponse": "応答処理中",
-  "STMemoryBooks_SlothFailureRequest": "AI リクエスト"
+  "STMemoryBooks_SlothFailureRequest": "AI リクエスト",
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "原文を表示"
 }

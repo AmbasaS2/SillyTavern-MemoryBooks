@@ -2539,5 +2539,6 @@
   "STMemoryBooks_SlothOutputLimitSuspected": "Respons AI yang tidak boleh digunakan telah mencapai had output yang diminta dan mungkin terpotong. Tingkatkan token respons maksimum dalam Tetapan lanjutan > Tetapan AI atau kecilkan julat pengumpulan. Tiada apa-apa disimpan.",
   "STMemoryBooks_SlothEmptyResponse": "AI tidak mengembalikan teks yang boleh digunakan. Semak had output model dan sambungan. Tiada apa-apa disimpan.",
   "STMemoryBooks_SlothMiniProcessingResponse": "Memproses respons",
-  "STMemoryBooks_SlothFailureRequest": "Permintaan AI"
+  "STMemoryBooks_SlothFailureRequest": "Permintaan AI",
+    "STMemoryBooks_Workshop_ViewStoredOriginal": "Lihat teks asal"
 }
