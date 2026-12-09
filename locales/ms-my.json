@@ -2545,5 +2545,21 @@
     "STMemoryBooks_Workshop_MergePick": "Pilih sekurang-kurangnya dua Scene berkaitan.",
     "STMemoryBooks_Workshop_SearchDetails": "AI membaca Scene tersimpan dalam buku Memory yang dipautkan. Entri dilindungi, dinyahaktifkan dan diarkibkan dikecualikan. Koleksi besar dianalisis dalam kumpulan terhad; cadangan mungkin tidak lengkap.",
     "STMemoryBooks_Workshop_Body": "Kandungan",
-    "STMemoryBooks_Workshop_SavedEvidence": "Sebab dan Scene tersimpan"
+    "STMemoryBooks_Workshop_SavedEvidence": "Sebab dan Scene tersimpan",
+    "STMemoryBooks_Workshop_BatchRange": "Nombor atau julat senarai",
+    "STMemoryBooks_Workshop_BatchSelect": "Pilih",
+    "STMemoryBooks_Workshop_BatchAll": "Pilih semua",
+    "STMemoryBooks_Workshop_BatchNone": "Kosongkan pilihan",
+    "STMemoryBooks_Workshop_BatchRangeHelp": "Gunakan nombor senarai di sebelah kiri, bukan nombor Scene asal.",
+    "STMemoryBooks_Workshop_BatchOverlapHelp": "Calon dengan Scene yang sama tidak boleh dipilih bersama. Pilih semua hanya memilih kumpulan yang tidak bertindih.",
+    "STMemoryBooks_Workshop_BatchInvalidRange": "Semak nombor, had pilihan atau kumpulan bertindih.",
+    "STMemoryBooks_Workshop_BatchResult": "Draf: {{ready}} / {{total}}",
+    "STMemoryBooks_Workshop_BatchUnchanged": "Tiada perubahan: {{count}}",
+    "STMemoryBooks_Workshop_BatchFailed": "Draf gagal",
+    "STMemoryBooks_Workshop_BatchSkipped": "Tiada perubahan yang sesuai",
+    "STMemoryBooks_Workshop_BatchNothingSaved": "Tiada apa-apa disimpan.",
+    "STMemoryBooks_Workshop_BatchReviewHelp": "Semak atau sunting draf. Nyahpilih hasil yang tidak mahu disimpan.",
+    "STMemoryBooks_Workshop_BatchInvalidDraft": "Semak tajuk dan isi atau kecualikan hasil ini.",
+    "STMemoryBooks_Workshop_BatchSave": "Simpan pilihan",
+    "STMemoryBooks_Workshop_BatchReview": "Semak pilihan"
 }

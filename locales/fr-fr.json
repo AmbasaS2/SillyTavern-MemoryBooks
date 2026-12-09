@@ -2545,5 +2545,21 @@
     "STMemoryBooks_Workshop_MergePick": "Sélectionnez au moins deux scènes liées.",
     "STMemoryBooks_Workshop_SearchDetails": "L’IA lit les scènes enregistrées dans le livre Memory associé. Les entrées protégées, désactivées et archivées sont exclues. Les grandes collections sont analysées par lots limités ; les suggestions peuvent être incomplètes.",
     "STMemoryBooks_Workshop_Body": "Contenu",
-    "STMemoryBooks_Workshop_SavedEvidence": "Motif et scènes enregistrées"
+    "STMemoryBooks_Workshop_SavedEvidence": "Motif et scènes enregistrées",
+    "STMemoryBooks_Workshop_BatchRange": "Numéros ou plages de la liste",
+    "STMemoryBooks_Workshop_BatchSelect": "Sélectionner",
+    "STMemoryBooks_Workshop_BatchAll": "Tout sélectionner",
+    "STMemoryBooks_Workshop_BatchNone": "Tout désélectionner",
+    "STMemoryBooks_Workshop_BatchRangeHelp": "Utilisez les numéros de liste à gauche, et non les numéros Scene d’origine.",
+    "STMemoryBooks_Workshop_BatchOverlapHelp": "Les candidats partageant une Scene ne peuvent pas être sélectionnés ensemble. Tout sélectionner choisit des groupes sans chevauchement.",
+    "STMemoryBooks_Workshop_BatchInvalidRange": "Vérifiez les numéros, les limites ou les groupes qui se chevauchent.",
+    "STMemoryBooks_Workshop_BatchResult": "Brouillons : {{ready}} / {{total}}",
+    "STMemoryBooks_Workshop_BatchUnchanged": "Sans changement : {{count}}",
+    "STMemoryBooks_Workshop_BatchFailed": "Échec du brouillon",
+    "STMemoryBooks_Workshop_BatchSkipped": "Aucun changement approprié",
+    "STMemoryBooks_Workshop_BatchNothingSaved": "Rien n’a été enregistré.",
+    "STMemoryBooks_Workshop_BatchReviewHelp": "Vérifiez ou modifiez les brouillons. Décochez les résultats à ne pas enregistrer.",
+    "STMemoryBooks_Workshop_BatchInvalidDraft": "Vérifiez le titre et le texte ou excluez ce résultat.",
+    "STMemoryBooks_Workshop_BatchSave": "Enregistrer la sélection",
+    "STMemoryBooks_Workshop_BatchReview": "Vérifier la sélection"
 }

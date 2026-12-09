@@ -513,6 +513,8 @@ After a time skip, start a new chat linked to the same books to continue from th
 - **Shorten event:** organize a particularly long event
 
 Select only the events you need → review the proposals → save.<br />Successful lorebook changes show one completion notification.
+Select multiple candidates with checkboxes or list-number ranges (1-10, 15, 20-25). Merge candidates must not overlap.<br />
+Review drafts together, then save the approved results as one Workshop change.<br />
 
 Merge, split and shorten operations can also translate individual proposals or comparison groups.<br />
 Text translated during the same operation is reused in subsequent review screens.<br />
@@ -1141,7 +1143,10 @@ Nexus 분석 및 정리 → 원하는 제안 체크 → 전체 변경 전후 보
 - <b>Scene 분할:</b> 한 기록에 여러 사건이 섞였을 때
 - <b>사건 줄이기:</b> 유독 긴 사건을 골라 정리
 
-필요한 사건만 선택 → 변경안 확인 → 저장.<br />로어북 저장 완료 시 토스트 하나를 표시합니다.
+체크박스로 여러 후보를 고르거나 왼쪽 목록 번호를 범위로 입력합니다(예: 1-10, 15, 20-25).<br />
+병합 후보가 같은 Scene을 공유하면 함께 선택할 수 없습니다.<br />
+완성된 초안을 한 화면에서 확인하고 저장할 결과만 선택해 한 번에 저장합니다.<br />
+실패하거나 적합한 변경안이 없는 기억은 그대로 유지되며, 일괄 저장은 정비 변경 되돌리기 한 건으로 기록합니다.<br />로어북 저장 완료 시 토스트 하나를 표시합니다.
 
 합치기 / 나누기 / 줄이기도 제안이나 비교 묶음 단위로 번역할 수 있어요.<br />같은 작업에서 번역한 본문은 다음 검토창에서도 재사용합니다.<br />
 이전 기억은 접어 둘 수 있고 수정된 기억은 마크다운으로 읽다가 편집 버튼으로 바로 수정합니다.<br />

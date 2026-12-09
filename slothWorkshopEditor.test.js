@@ -60,7 +60,7 @@ test('Workshop owner remains optional and only the proposed fields are marked ed
     const ui=readFileSync(new URL('./slothNexusHealthReviewDialog.js',import.meta.url),'utf8');
     assert.match(index,/if\(\(run\.action==='collect'\|\|run\.action==='partial'\)&&currentPopupInstance\?\.dlg===run\.owner/);
     assert.match(index,/'npc-migrate': \(\) => migrateSlothNpcBook\(maintenanceProfile\)/);
-    for(const key of ['data-retcon-edit','data-stmb-compression-edit','stmb-sloth-merge-content','stmb-sloth-split-draft-content','stmb-sloth-side-review'])
+    for(const key of ['data-retcon-edit','data-batch-title','data-batch-content','stmb-sloth-side-review'])
         assert.match(runtime,new RegExp('data-stmb-workshop-editable[^\\n]*'+key));
     assert.match(ui,/data-stmb-workshop-editable data-health-edit-index/);
     assert.doesNotMatch(runtime,/data-stmb-workshop-editable[^\\n]*<pre/);

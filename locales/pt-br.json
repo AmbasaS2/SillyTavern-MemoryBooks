@@ -2544,5 +2544,21 @@
     "STMemoryBooks_Workshop_MergePick": "Selecione pelo menos duas cenas relacionadas.",
     "STMemoryBooks_Workshop_SearchDetails": "A IA lê as cenas salvas no livro Memory vinculado. Entradas protegidas, desativadas e arquivadas são excluídas. Coleções grandes são analisadas em grupos limitados; as sugestões podem ser incompletas.",
     "STMemoryBooks_Workshop_Body": "Conteúdo",
-    "STMemoryBooks_Workshop_SavedEvidence": "Motivo e cenas salvas"
+    "STMemoryBooks_Workshop_SavedEvidence": "Motivo e cenas salvas",
+    "STMemoryBooks_Workshop_BatchRange": "Números ou intervalos da lista",
+    "STMemoryBooks_Workshop_BatchSelect": "Selecionar",
+    "STMemoryBooks_Workshop_BatchAll": "Selecionar tudo",
+    "STMemoryBooks_Workshop_BatchNone": "Limpar seleção",
+    "STMemoryBooks_Workshop_BatchRangeHelp": "Use os números da lista à esquerda, não os números originais de Scene.",
+    "STMemoryBooks_Workshop_BatchOverlapHelp": "Candidatos que compartilham uma Scene não podem ser selecionados juntos. Selecionar tudo escolhe grupos sem sobreposição.",
+    "STMemoryBooks_Workshop_BatchInvalidRange": "Verifique os números, os limites ou os grupos sobrepostos.",
+    "STMemoryBooks_Workshop_BatchResult": "Rascunhos: {{ready}} / {{total}}",
+    "STMemoryBooks_Workshop_BatchUnchanged": "Sem alterações: {{count}}",
+    "STMemoryBooks_Workshop_BatchFailed": "Falha no rascunho",
+    "STMemoryBooks_Workshop_BatchSkipped": "Nenhuma alteração adequada",
+    "STMemoryBooks_Workshop_BatchNothingSaved": "Nada foi salvo.",
+    "STMemoryBooks_Workshop_BatchReviewHelp": "Revise ou edite os rascunhos. Desmarque os resultados que não deseja salvar.",
+    "STMemoryBooks_Workshop_BatchInvalidDraft": "Verifique o título e o texto ou exclua este resultado.",
+    "STMemoryBooks_Workshop_BatchSave": "Salvar seleção",
+    "STMemoryBooks_Workshop_BatchReview": "Revisar seleção"
 }

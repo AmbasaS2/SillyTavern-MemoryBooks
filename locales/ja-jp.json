@@ -2545,5 +2545,21 @@
     "STMemoryBooks_Workshop_MergePick": "関連するSceneを2件以上選択してください。",
     "STMemoryBooks_Workshop_SearchDetails": "AIは紐付けられたMemoryの保存済みSceneを読みます。保護・無効化・アーカイブ済みの項目は対象外です。件数が多い場合は分割して分析するため、候補を見落とすことがあります。",
     "STMemoryBooks_Workshop_Body": "本文",
-    "STMemoryBooks_Workshop_SavedEvidence": "理由と保存済みScene"
+    "STMemoryBooks_Workshop_SavedEvidence": "理由と保存済みScene",
+    "STMemoryBooks_Workshop_BatchRange": "一覧番号または範囲",
+    "STMemoryBooks_Workshop_BatchSelect": "選択",
+    "STMemoryBooks_Workshop_BatchAll": "すべて選択",
+    "STMemoryBooks_Workshop_BatchNone": "選択解除",
+    "STMemoryBooks_Workshop_BatchRangeHelp": "左側の一覧番号を使用してください。Scene の元の番号とは異なる場合があります。",
+    "STMemoryBooks_Workshop_BatchOverlapHelp": "同じ Scene を含む候補は同時に選べません。すべて選択では重複しない候補のみを選びます。",
+    "STMemoryBooks_Workshop_BatchInvalidRange": "一覧番号、範囲、重複する候補を確認してください。",
+    "STMemoryBooks_Workshop_BatchResult": "下書き: {{ready}} / {{total}}",
+    "STMemoryBooks_Workshop_BatchUnchanged": "変更なし: {{count}} 件",
+    "STMemoryBooks_Workshop_BatchFailed": "下書きの生成に失敗",
+    "STMemoryBooks_Workshop_BatchSkipped": "適切な変更なし",
+    "STMemoryBooks_Workshop_BatchNothingSaved": "変更は保存されませんでした。",
+    "STMemoryBooks_Workshop_BatchReviewHelp": "下書きを確認・編集し、保存しない結果の選択を解除してください。",
+    "STMemoryBooks_Workshop_BatchInvalidDraft": "タイトルと本文を確認するか、この結果の選択を解除してください。",
+    "STMemoryBooks_Workshop_BatchSave": "選択項目を保存",
+    "STMemoryBooks_Workshop_BatchReview": "選択項目を確認"
 }
