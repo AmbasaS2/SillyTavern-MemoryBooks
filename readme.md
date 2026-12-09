@@ -216,6 +216,8 @@ Tap the collection icon next to the input to access five actions without opening
 *Mini menu during collection*
 
 - **Collect memories:** check the source range, message count and save settings, and enter a one-time request if needed.<br />The AI identifies completed events in uncollected messages and leaves ongoing events for the next collection.<br />Command: `/nextmemory`
+Long ordinary or range collections automatically split into smaller requests when the safe input budget is exceeded. Drafts are combined for the usual final review; unfinished source remains pending. If even a single message plus required context cannot fit, the operation stops without saving.
+
 - **Collect a range:** to collect a specific event, enter a message range (e.g. 120-145) or use the marked scene.<br />Already collected messages are skipped.<br />Command: `/scenememory 120-145`
 
 <img src="assets/readme/notion-guide/en/08-collection-dialog.svg" width="480" alt="Collection settings dialog" />
@@ -877,6 +879,8 @@ Scene 프리셋과 별개의 권장 분량이며, 중요한 내용은 안전하�
 *수집 중 미니 메뉴*
 
 - <b>기억 수집:</b> 수집 범위, 메시지 수와 저장 설정을 확인하고 필요하다면 이번 수집 요청을 입력하세요.<br />AI가 미수집 원문에서 완료된 사건을 찾아 저장하고 진행 중인 사건은 다음 수집을 위해 남겨 둡니다.<br />명령어는 <code>/nextmemory</code>
+긴 채팅이나 구간 수집은 안전 입력 한도를 넘으면 자동으로 나누어 요청합니다. 전체 수집 결과를 검토한 뒤 저장하며, 미완료 원문은 수집 완료로 표시하지 않습니다. 단일 메시지와 필수 배경도 한도에 맞지 않으면 저장하지 않고 중단합니다.
+
 - <b>구간 수집:</b> 특정 사건만 수집하고 싶다면 메시지 범위(예: 120-145)를 입력하거나 표시한 장면을 사용하세요.<br />이미 수집한 메시지는 제외합니다.<br />명령어는 <code>/scenememory 120-145</code>
 
 <img src="assets/readme/notion-guide/ko/08-collection-dialog.svg" width="480" alt="기억 수집 설정" />

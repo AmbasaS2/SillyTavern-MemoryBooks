@@ -80,7 +80,7 @@ test('Sloth collection generates once without a plan approval and validates befo
     const template=readFileSync(new URL('./templates.js',import.meta.url),'utf8');
     const source=readFileSync(new URL('./index.js',import.meta.url),'utf8');
     const collection=runtime.slice(runtime.indexOf('export async function runNexusCollector'),runtime.indexOf('function isVisibleSceneMessage'));
-    assert.match(collection,/await composeWholeSlothCollection[\s\S]*stageMemoryScenes[\s\S]*await savePreparedSlothOperation/);
+    assert.match(collection,/await collectWithAdaptiveSource[\s\S]*stageMemoryScenes[\s\S]*await savePreparedSlothOperation/);
     assert.doesNotMatch(collection,/await planApproval|await confirmSlothCollectionStart|await showSlothRetryPrompt|await analyzeSlothEvents/);
     assert.match(collection,/showProgress\('Validating','STMemoryBooks_SlothValidating'\)/);
     assert.match(collection,/else if \(!presentResult\) \{\s*toastr\.info\(t\([^\n]*'STMemoryBooks_SlothAnalyzing'/);
@@ -99,7 +99,7 @@ test('manual normal collection confirms its exact source before any generation; 
     const collection=runtime.slice(runtime.indexOf('export async function runNexusCollector'),runtime.indexOf('function isVisibleSceneMessage'));
     const confirmation=readFileSync(new URL('./slothCollectionDialogs.js',import.meta.url),'utf8');
     assert.match(collection,/else if\(!automatic&&!range\)\{\s*const confirmed=await confirmSlothSourceRange\(currentChunk,signal,/);
-    assert.ok(collection.indexOf('await confirmSlothSourceRange')<collection.indexOf('await composeWholeSlothCollection'));
+    assert.ok(collection.indexOf('await confirmSlothSourceRange')<collection.indexOf('await collectWithAdaptiveSource'));
     assert.doesNotMatch(collection,/rememberPaidSlothDraft|choosePaidSlothDraft|partialReplay/);
     assert.match(confirmation,/slothSourceRanges\(messages.map\(message => message.id\)\)/);
     assert.match(confirmation,/number\(rows.length\)/);

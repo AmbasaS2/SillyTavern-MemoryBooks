@@ -136,7 +136,12 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
         if(signal?.aborted)throw new Error('Collection cancelled.');
         let estimate=null;
         const beforeRequest=(['Single collection','Summary review','Nexus health review'].includes(phase)||phase==='Memory revision'||phase==='Workshop draft translation'||phase.startsWith('Workshop Scene')||phase==='Existing Scene merge candidates'||phase==='Combined Scene draft'||phase==='Scene causal split plan'||phase==='Shorten saved Scene')?async request=>{
-            estimate=await preflightSingleSlothCollection(request,signal);
+            try {
+                estimate=await preflightSingleSlothCollection(request,signal);
+            } catch (error) {
+                if(error?.code==='STMB_SLOTH_INPUT_BUDGET')error.slothCollectionPhase=phase;
+                throw error;
+            }
             if(translationSources){
                 const output=estimate.output;
                 if(output>0&&estimateWorkshopTranslationOutput(translationSources)>output)
@@ -734,7 +739,7 @@ function wholeSlothNexusGuidance({nexus,settings,initial,partialSource}){
 export async function composeWholeSlothCollection(options) {
     const {nexus,memory,messages,profile,settings,characterContext='',initial=false,
         partialSource=false,signal=null,verifyOrigin=()=>{},reviewSummaries=false,reviewProfile=profile,
-        onRequestMetric=null,onPhase=null,oneTimeRequest=''}=options;
+        onRequestMetric=null,onPhase=null,oneTimeRequest='',splitContinuation=false}=options;
     if(reviewSummaries&&reviewProfile===null)throw new Error('Missing summary review profile.');
     const ids=messages.map(m=>m.id);
     const recent=Object.values(memory?.entries||{}).filter(isSlothRecallScene)
@@ -788,6 +793,7 @@ export async function composeWholeSlothCollection(options) {
             : 'Recent saved Scene titles and outcomes (reference only; do not collect them again): ') + JSON.stringify(recent),
         wholeSlothNexusGuidance({nexus,settings,initial,partialSource}),
         'Ground new memory claims and state changes in the actual story; ground relocation of existing information in the supplied memory bodies. Return all completed events and explicit open incidents in this response. No separate proof quotations or patch instructions. Consider every selected source message before answering; use real incident ranges and explicitly classify unfinished incidents. Do not stop after the first part of the supplied source.',
+        ...(splitContinuation?['This source window may include carried messages from explicitly unfinished incidents in an earlier window. Complete those incidents only when the supplied original messages establish their outcome. Earlier Scene titles and outcomes describe completed draft memories, not events to collect again. Preserve real source IDs; leave unresolved incidents open.']:[]),
         ...(focus ? ['One-time collection focus (a writing preference, not source evidence). Use it to select and emphasize source-backed details while following the same source, coverage, and JSON rules: '+JSON.stringify(focus)] : []),
         'Original source messages (use each record’s id as its original message number):',source,
         ...(useBuiltInWriting && r07Closing ? [r07Closing] : []),

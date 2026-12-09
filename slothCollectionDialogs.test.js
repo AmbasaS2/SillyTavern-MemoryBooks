@@ -120,3 +120,34 @@ test('Hide shows only the actual ranges for preview and saved results; off and u
     assert.match(css,/\.stmb-collection-result-popup \.popup-content\s*\{[^}]*overflow-y:auto!important/s);
     assert.match(css,/\.stmb-collection-result-popup \.popup-controls \{ flex:0 0 auto; \}/);
 });
+
+// The native Popup resets result/value after a rejected close. Model that microtask ordering.
+test('range confirmation succeeds even when the async range preparation resolves immediately',async()=>{
+    const snippet=source.slice(source.indexOf('function firstSourceIndexAtOrAfter('),source.indexOf('export function openSlothCollectionProgress(')).replace('export async','async');
+    const callbacks={},input={value:'',addEventListener:(event,fn)=>callbacks[event]=fn};
+    const summary={innerHTML:''},focus={value:'focus'},ok={toggleAttribute(){},setAttribute(){}};
+    let dialog;
+    class NativePopup{
+        constructor(root,type,title,options){this.options=options;this.dlg={open:false,classList:{add(){}},querySelector:()=>ok,hasAttribute:()=>false};dialog=this;}
+        show(){this.dlg.open=true;return new Promise(r=>{this.resolve=r;});}
+        async complete(result){
+            this.value=this.result=result;
+            if(!await this.options.onClosing(this)){this.value=this.result=undefined;return;}
+            this.dlg.open=false;this.resolve(this.value);
+        }
+        completeAffirmative(){return this.complete(1);}
+    }
+    const run=vm.runInNewContext(snippet+'\nshowSlothCollectionPreflight',{
+        Popup:NativePopup,POPUP_TYPE:{CONFIRM:1},POPUP_RESULT:{AFFIRMATIVE:1},markStmbPopup:x=>x,
+        document:{createElement:()=>({querySelector:s=>s.includes('run-range')?input:s.includes('run-source')?summary:s.includes('run-focus')?focus:null})},
+        tr:(_k,v)=>v,label:(_k,v)=>v,html:String,heading:x=>x,summary:x=>x,pair:()=>'',number:String,
+        sourceRange:rows=>rows.map(x=>x.id).join(','),ranges:()=>'',setTimeout,
+        parseSlothMiniRange:(value)=>value==='0-200'?[0,200]:null,
+    });
+    const messages=Array.from({length:201},(_,id)=>({id}));let calls=0;
+    const pending=run(messages,{roleNames:{nexus:'N',memory:'M'},interactiveRange:true,chatLength:201,
+        prepareRange:async(range,preview)=>{calls++;assert.equal(preview.length,201);return {range,selection:preview};},show:p=>p.show()});
+    input.value='0-200';callbacks.input();await dialog.complete(1);
+    const value=await pending;
+    assert.equal(calls,1);assert.equal(value.range.join('-'),'0-200');assert.equal(value.oneTimeRequest,'focus');
+});

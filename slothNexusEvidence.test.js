@@ -64,7 +64,7 @@ test('new sensitive failures remain pending independently and legacy drafts reta
 test('live collection does not retain or replay failed AI responses',()=>{
     const text=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
     assert.doesNotMatch(text,/rememberPaidSlothDraft|choosePaidSlothDraft|refreshSlothPaidDraft/);
-    assert.match(text,/await composeWholeSlothCollection/);
+    assert.match(text,/await collectWithAdaptiveSource/);
     assert.match(text,/await discardLegacySlothResponse\(ref\)/);
 });
 

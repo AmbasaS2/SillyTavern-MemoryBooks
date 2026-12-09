@@ -45,7 +45,7 @@ test('manual and tracker side-only paths share the guarded optional role scope; 
 test('collection closes only the preparation popup and releases its settings owner before making the AI request',()=>{
     const runtime=read('./nexusCollectorRuntime.js'),index=read('./index.js');
     const run=runtime.slice(runtime.indexOf('export async function runNexusCollector('),runtime.indexOf('export async function runSlothSceneCompression('));
-    assert.match(run,/await closeProgress\(\);\s*await onBackground\?\.\(\);\s*checkBeforeSave\(\);[\s\S]*?await composeWholeSlothCollection/);
+    assert.match(run,/await closeProgress\(\);\s*await onBackground\?\.\(\);\s*checkBeforeSave\(\);[\s\S]*?await collectWithAdaptiveSource/);
     assert.match(run,/setSlothCollectionProgress\(progressChatKey,text,\{kind,startedAt:collectionStartedAt,\.\.\.extra\}\)/);
     assert.match(run,/setSlothCollectionProgress\(progressChatKey, ''\)/);
     assert.match(index,/onBackground:async\(\)=>\{\s*if\(\(run\.action==='collect'\|\|run\.action==='partial'\)&&currentPopupInstance\?\.dlg===run\.owner&&run\.owner\?\.open\)\s*await currentPopupInstance\.completeCancelled\(\)/);

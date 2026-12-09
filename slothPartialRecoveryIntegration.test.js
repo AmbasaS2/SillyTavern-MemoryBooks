@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {collectWithAdaptiveSource} from './slothAdaptiveCollection.js';
 import { isSlothRoleSyncPending } from './nexusAuxLinks.js';
 import { getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers } from './slothUndoJournal.js';
 import {stageMemoryScenes,stageNexusEdits,stageWholeSlothNexus,describeNexusCollectionEntry,getSlothHideRanges,normalizeSlothVisibleTail,
@@ -173,7 +174,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
             if(failResultDialog)throw new Error('Synthetic result dialog failure');
             results.push(clone(result));
         },
-        composeWholeSlothCollection:compose,stageMemoryScenes,stageWholeSlothNexus,isCompletedSceneEntry,
+        composeWholeSlothCollection:compose,collectWithAdaptiveSource,stageMemoryScenes,stageWholeSlothNexus,isCompletedSceneEntry,
         ...(!realSide?{prepareSlothSideTargets:()=>({storyKey:'fixture-story',allowLegacyInheritance:false}),prepareSlothSideDestinations:async()=>{if(sideDestinationMissing)throw Error('The selected Side Prompt lorebook no longer exists.');return new Map();},
         runReviewedSlothSidePrompts:async({baseStates})=>{
             assert.equal(bookWrites,0,'side generation finishes before any book is written');

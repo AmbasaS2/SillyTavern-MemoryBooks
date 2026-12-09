@@ -66,6 +66,7 @@ import { showSlothCollectionStats } from './slothCollectionStatsDialog.js';
 import { getActiveSlothSummaryPreset } from './slothSummaryPrompts.js';
 import { formatSlothException } from './sloth-notifications.js';
 import { getSlothMaxResponseTokens } from './slothOutputBudget.js';
+import { collectWithAdaptiveSource } from './slothAdaptiveCollection.js';
 import { inspectSlothNexusHealth, SLOTH_HEALTH_ROLES } from './slothNexusHealth.js';
 import { createSlothHealthTranslationSession, createSlothHealthMarkdownRenderer } from './slothHealthReader.js';
 import { readManagerTranslationBook } from './lore-manager-translations.js';
@@ -3431,8 +3432,9 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         checkBeforeSave();
         const currentChunk=source;
         checkBeforeSave();
-        // The approved input is never silently reduced to its first chunk.
-        // Provider capacity preflight rejects an oversized full request before sending.
+        // The approved input is never silently reduced. If a full request fails the
+        // pre-dispatch capacity check, collectWithAdaptiveSource processes smaller windows
+        // in memory before the existing review and verified commit.
         if(retry&&!automatic)oneTimeRequest=retry.oneTimeRequest;
         else if(!automatic&&!range){
             const confirmed=await confirmSlothSourceRange(currentChunk,signal,{profile,settings,roleNames,reviewSummaries,createOnSave:initial,...confirmedHide});
@@ -3488,14 +3490,32 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         checkBeforeSave();
         if(presentResult)retryInputs={binding:stringify(draftBinding),requestConfig,oneTimeRequest};
         failurePhase='request';
-        const collection=await composeWholeSlothCollection({nexus:originalBooks.nexus,memory:originalBooks.memory,
-            messages:currentChunk,profile,settings,initial,characterContext,partialSource,signal,
-            reviewSummaries,reviewProfile,verifyOrigin:checkBeforeSave,onRequestMetric,oneTimeRequest,
-            onPhase:(source,key)=>{
-                if(key==='STMemoryBooks_SlothMiniWaiting')failurePhase='request';
-                else if(key==='STMemoryBooks_SlothMiniProcessingResponse'||key==='STMemoryBooks_SlothMiniReviewing')failurePhase='response';
-                showProgress(source,key);
-            }});
+        let splitProgress='';
+        const collection=await collectWithAdaptiveSource({
+            messages:currentChunk,initial,partialSource,initialState:originalBooks,signal,verifyOrigin:checkBeforeSave,
+            onBatch:({start,end,done,total})=>{
+                splitProgress='#'+start+'–#'+end+' ('+done+'/'+total+')';
+                reportProgress(t('Collecting memories','STMemoryBooks_SlothRunInProgress')+' · '+splitProgress);
+            },
+            run:(messages,books,window)=>composeWholeSlothCollection({nexus:books.nexus,memory:books.memory,
+                messages,profile,settings,characterContext,signal,...window,
+                reviewSummaries,reviewProfile,verifyOrigin:checkBeforeSave,onRequestMetric,oneTimeRequest,
+                onPhase:(source,key)=>{
+                    if(key==='STMemoryBooks_SlothMiniWaiting')failurePhase='request';
+                    else if(key==='STMemoryBooks_SlothMiniProcessingResponse'||key==='STMemoryBooks_SlothMiniReviewing')failurePhase='response';
+                    if(splitProgress)reportProgress(t(source,key)+' · '+splitProgress);
+                    else showProgress(source,key);
+                }}),
+            advance:(books,result)=>{
+                // Only temporary drafts. Keep the original snapshot and commit path unchanged.
+                const nexus=result.edits.length?stageWholeSlothNexus(books.nexus,result.edits,
+                    book=>createWorldInfoEntry(roleNames.nexus,book),nexusOptions):{staged:books.nexus,changes:[]};
+                const memory=result.scenes.length?stageMemoryScenes(books.memory,result.scenes,
+                    book=>createWorldInfoEntry(roleNames.memory,book),{chatId:String(ref.fileName||''),
+                        olderMode:settings.moduleSettings?.nexusOlderSceneMode==='keyword'?'keyword':'vector'}).staged:books.memory;
+                return {state:{nexus:nexus.staged,memory},changes:nexus.changes};
+            }
+        });
         checkBeforeSave();
         failurePhase='stage';
         const {scenes,edits,skippedNexusEdits=0,reviewFailed=false,skippedScenes=0}=collection;
@@ -3544,7 +3564,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             states.push({name:roleNames.memory,original:originalBooks.memory,staged});
         }
         if(edits.length||createMain) {
-            const nexusStage=stageWholeSlothNexus(originalBooks.nexus,edits,
+            const nexusStage=collection.preparedNexus??stageWholeSlothNexus(originalBooks.nexus,edits,
                 book=>createWorldInfoEntry(roleNames.nexus,book),nexusOptions);
             nexusChanges=nexusStage.changes;
             states.push({name:roleNames.nexus,original:originalBooks.nexus,staged:nexusStage.staged});
