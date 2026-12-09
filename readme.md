@@ -216,7 +216,7 @@ Tap the collection icon next to the input to access five actions without opening
 *Mini menu during collection*
 
 - **Collect memories:** check the source range, message count and save settings, and enter a one-time request if needed.<br />The AI identifies completed events in uncollected messages and leaves ongoing events for the next collection.<br />Command: `/nextmemory`
-Long ordinary or range collections automatically split into smaller requests when the safe input budget is exceeded. Drafts are combined for the usual final review; unfinished source remains pending. If even a single message plus required context cannot fit, the operation stops without saving.
+Long ordinary or range collections automatically use smaller source windows before hitting the context limit. If the provider explicitly rejects a window for context size, only that window is reduced. Drafts are combined for final review. Unclassified message ranges are shown separately and remain uncollected; unfinished incidents remain pending. If even a single message plus required context cannot fit, the operation stops without saving. Optional summary review can also split its draft groups without regenerating memories.
 
 - **Collect a range:** to collect a specific event, enter a message range (e.g. 120-145) or use the marked scene.<br />Already collected messages are skipped.<br />Command: `/scenememory 120-145`
 
@@ -879,7 +879,7 @@ Scene 프리셋과 별개의 권장 분량이며, 중요한 내용은 안전하�
 *수집 중 미니 메뉴*
 
 - <b>기억 수집:</b> 수집 범위, 메시지 수와 저장 설정을 확인하고 필요하다면 이번 수집 요청을 입력하세요.<br />AI가 미수집 원문에서 완료된 사건을 찾아 저장하고 진행 중인 사건은 다음 수집을 위해 남겨 둡니다.<br />명령어는 <code>/nextmemory</code>
-긴 채팅이나 구간 수집은 안전 입력 한도를 넘으면 자동으로 나누어 요청합니다. 전체 수집 결과를 검토한 뒤 저장하며, 미완료 원문은 수집 완료로 표시하지 않습니다. 단일 메시지와 필수 배경도 한도에 맞지 않으면 저장하지 않고 중단합니다.
+긴 채팅이나 구간 수집은 컨텍스트 한도에 걸리기 전부터 작은 범위로 나누어 요청합니다. AI 제공자가 컨텍스트 초과로 거절한 범위만 더 줄입니다. 전체 결과를 검토한 뒤 저장하며, AI가 분류하지 못한 메시지 번호는 따로 표시하고 미수집으로 남깁니다. 미완결 사건도 다음 수집을 위해 남습니다. 단일 메시지와 필수 배경도 한도에 맞지 않으면 저장하지 않고 중단합니다. 요약 검증을 켰다면 검증 요청도 필요할 때 분할하며 이미 작성된 기억은 다시 생성하지 않습니다.
 
 - <b>구간 수집:</b> 특정 사건만 수집하고 싶다면 메시지 범위(예: 120-145)를 입력하거나 표시한 장면을 사용하세요.<br />이미 수집한 메시지는 제외합니다.<br />명령어는 <code>/scenememory 120-145</code>
 
