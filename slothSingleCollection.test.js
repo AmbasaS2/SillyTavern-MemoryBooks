@@ -107,15 +107,20 @@ test('single collection sends the source once, reads active Nexus and only recen
     await run({...opt,messages:fullSource});
     assert.match(calls.at(-1),/Keep my custom instructions/);
     assert.doesNotMatch(calls.at(-1),/Reading section/);
-    for(const [id,target,max] of [['builtin-dense',500,550],['builtin-compact',300,330],['builtin-essential',150,165]]){
+    for(const [id,target] of [['builtin-dense',500],['builtin-compact',300],['builtin-essential',150]]){
         preset=getActiveSlothSummaryPreset({moduleSettings:{slothSummaryPresetId:id}});
         const count=calls.length;
         await run({...opt,messages:fullSource});
         assert.equal(calls.length,count+1,'length preset must not generate an extra baseline or retry');
         const request=calls.at(-1);
         assert.match(request,new RegExp('aim for '+target+' English words or fewer'));
-        assert.match(request,new RegExp('maximum '+max+' English words per Scene'));
-        assert.match(request,/not title, Timeline, Result, keywords, Nexus updates/);
+        assert.match(request,new RegExp('maximum '+target+' English words per completed memory'));
+        assert.match(request,/Timeline, Scene and Result COMBINED in EACH completed memory/);
+        assert.match(request,/ceiling, not a quota/);
+        assert.match(request,/Exclude the title, keywords, Nexus updates, source ranges and JSON syntax/);
+        assert.match(request,/silently estimate the combined word count for each completed memory/);
+        assert.match(request,/do not merge, split, defer or omit incidents/);
+        assert.doesNotMatch(request,/maximum (550|330|165) English words per Scene/);
         assert.match(request,/Reading section 1 of 4/);
         assert.ok(request.startsWith(builtInRequest.slice(0,300)));
         assert.equal(request.split(messages[0].mes).length,2);
@@ -215,7 +220,7 @@ test('length presets are immutable built-ins, preserve default and custom settin
         slothSummaryPresets:[...SLOTH_BUILTIN_SUMMARY_PRESETS.map(record=>({...record,text:'Overwritten'})),{id:'personal',name:'Personal',text:'Own instructions'}]}};
     assert.ok(ids.every(isSlothBuiltinSummaryPresetId));
     assert.deepEqual(getSlothSummaryPresets(settings).map(record=>record.id),['personal']);
-    assert.match(getActiveSlothSummaryPreset(settings).text,/maximum 330 English words per Scene/);
+    assert.match(getActiveSlothSummaryPreset(settings).text,/maximum 300 English words per completed memory/);
     settings.moduleSettings.slothSummaryPresetId='personal';
     assert.equal(getActiveSlothSummaryPreset(settings).text,'Own instructions');
     const ui=readFileSync(new URL('./slothSettingsDialogs.js',import.meta.url),'utf8');
@@ -227,19 +232,22 @@ test('length presets are immutable built-ins, preserve default and custom settin
     }
 });
 
-test('copies of the former length presets keep their original budgets in both writing paths',()=>{
+test('copies of both former length preset generations keep their exact authored budgets in both writing paths',()=>{
     for(const [id,name,oldName,target,max,oldTarget,oldMax] of [
         ['builtin-dense','Dense','Dense (75%)',500,550,300,330],
         ['builtin-compact','Compact','Compact (55%)',300,330,220,242],
         ['builtin-essential','Essential','Essential (35%)',150,165,140,154]
     ]){
         const record=SLOTH_BUILTIN_SUMMARY_PRESETS.find(p=>p.id===id);
-        const text=record.text.replace('Scene length budget ('+name+')','Scene length budget ('+oldName+')')
-            .replace('aim for '+target+' English','aim for '+oldTarget+' English')
-            .replace('maximum '+max+' English','maximum '+oldMax+' English');
-        const copy=getActiveSlothSummaryPreset({moduleSettings:{slothSummaryPresetId:'custom',slothSummaryPresets:[{id:'custom',name:'Custom',text}]}});
-        assert.equal(copy.r07WritingText,text);
-        assert.match(copy.text,new RegExp('maximum '+oldMax+' English words per Scene'));
-        assert.equal(copy.text,getActiveSlothSummaryPreset({moduleSettings:{slothSummaryPresetId:id}}).text.replace('Scene length budget ('+name+')','Scene length budget ('+oldName+')').replace('aim for '+target+' English','aim for '+oldTarget+' English').replace('maximum '+max+' English','maximum '+oldMax+' English'));
+        const suffix=record.text.slice(SLOTH_R07_DISPLAY_TEXT.length+2);
+        const middle=suffix.slice(suffix.indexOf('This combined limit takes precedence over any general length guidance.')+'This combined limit takes precedence over any general length guidance.'.length+1,suffix.indexOf(' Count the words of Timeline, Scene and Result together'));
+        for(const [legacyName,legacyTarget,legacyMax] of [[name,target,max],[oldName,oldTarget,oldMax]]){
+            const guidance=['Scene length budget ('+legacyName+'): aim for '+legacyTarget+' English words or fewer in EACH completed Scene prose field; maximum '+legacyMax+' English words per Scene. Use less for simple events. Apply the tighter applicable budget if the overall response or another writing path has a smaller limit.',middle,'This word budget applies only to Scene prose, not title, Timeline, Result, keywords, Nexus updates, source ranges or JSON. Before returning the complete JSON, silently estimate each Scene word count and condense wording that exceeds its maximum. Do not return word counts or a separate draft.'].join(' ');
+            const text=SLOTH_R07_DISPLAY_TEXT+'\n\n'+guidance;
+            const copy=getActiveSlothSummaryPreset({moduleSettings:{slothSummaryPresetId:'custom',slothSummaryPresets:[{id:'custom',name:'Custom',text}]}});
+            assert.equal(copy.r07WritingText,text);
+            assert.match(copy.text,new RegExp('maximum '+legacyMax+' English words per Scene'));
+            assert.equal(copy.text,getActiveSlothSummaryPreset({moduleSettings:{}}).text+'\n\n'+guidance);
+        }
     }
 });

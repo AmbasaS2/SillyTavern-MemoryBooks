@@ -6,7 +6,7 @@ import { SLOTH_R07_DISPLAY_TEXT, SLOTH_R07_LEGACY_DISPLAY_TEXT } from './slothR0
 
 export const SLOTH_BUILTIN_PROMPT_ID = 'builtin';
 
-// Only Scene prose has a length target. Legacy copied presets retain their authored budgets.
+// Built-in length targets cover the complete memory body. Copied presets retain their authored budgets.
 const LENGTH_VARIANT_DEFINITIONS = [
     ['builtin-dense','Dense','Dense (target 500 words)','SlothPromptDense',500,550,
         'Retain vivid causal and emotional details, characteristic humor, short dialogue anchors, and concrete recall cues. Combine repeated reactions and remove routine movement, redundant explanations and incidental description first.',['Dense (75%)',300,330]],
@@ -16,18 +16,27 @@ const LENGTH_VARIANT_DEFINITIONS = [
         'Write compact connected archival prose around the cause, consequential choices and replies, actual outcome and final state. Retain character-specific voice through a short distinctive dialogue anchor or concrete action when present. Integrate each essential commitment, boundary, knowledge difference and relationship change into concise clauses. Keep only concrete secondary details that affect continuity or recall.',['Essential (35%)',140,154]],
 ];
 
-const lengthGuidance=(name,target,max,priority)=>[
+const legacyLengthGuidance=(name,target,max,priority)=>[
         'Scene length budget ('+name+'): aim for '+target+' English words or fewer in EACH completed Scene prose field; maximum '+max+' English words per Scene. Use less for simple events. Apply the tighter applicable budget if the overall response or another writing path has a smaller limit.',
         priority,
         'Keep the original writing rules for causal coverage, actor-specific voice, humor, facts, chronology, emotional intensity, knowledge, commitments, exact outcome and unresolved states. Compress phrasing and incidental or repeated details before losing a meaningful fact. Preserve the distinct incidents and their source ranges; do not merge, split, defer or omit incidents merely to fit a word budget.',
         'This word budget applies only to Scene prose, not title, Timeline, Result, keywords, Nexus updates, source ranges or JSON. Before returning the complete JSON, silently estimate each Scene word count and condense wording that exceeds its maximum. Do not return word counts or a separate draft.',
     ].join(' ');
 
+const lengthGuidance=(name,target,priority)=>[
+        'Scene length budget ('+name+'): aim for '+target+' English words or fewer across Timeline, Scene and Result COMBINED in EACH completed memory; maximum '+target+' English words per completed memory. This is a ceiling, not a quota. Use fewer words whenever sufficient. Apply the tighter applicable budget if the overall response or another writing path has a smaller limit. This combined limit takes precedence over any general length guidance.',
+        priority,
+        'Keep the original writing rules for causal coverage, actor-specific voice, humor, facts, chronology, emotional intensity, knowledge, commitments, exact outcome and unresolved states. Compress phrasing and incidental or repeated details before losing a meaningful fact. Preserve the distinct incidents and their source ranges; do not merge, split, defer or omit incidents merely to fit a word budget.',
+        'Count the words of Timeline, Scene and Result together, including their headings. Exclude the title, keywords, Nexus updates, source ranges and JSON syntax. Keep Timeline brief and Result to one concise sentence; leave the remaining words for Scene. Before returning the complete JSON, silently estimate the combined word count for each completed memory and condense its wording until it fits the maximum. Do not return word counts or a separate draft.',
+    ].join(' ');
+
 const LENGTH_VARIANTS = LENGTH_VARIANT_DEFINITIONS.map(([id,name,displayName,nameKey,target,max,priority])=>
     Object.freeze({id,name:'🦥 '+displayName,nameKey,builtin:true,writingMode:'r07',
-        text:SLOTH_R07_DISPLAY_TEXT+'\n\n'+lengthGuidance(name,target,max,priority)}));
-const LEGACY_LENGTH_TEXTS = new Set(LENGTH_VARIANT_DEFINITIONS.map(([, , , , , ,priority,[name,target,max]])=>
-    SLOTH_R07_DISPLAY_TEXT+'\n\n'+lengthGuidance(name,target,max,priority)));
+        text:SLOTH_R07_DISPLAY_TEXT+'\n\n'+lengthGuidance(name,target,priority)}));
+const LEGACY_LENGTH_TEXTS = new Set(LENGTH_VARIANT_DEFINITIONS.flatMap(([,name, , ,target,max,priority,[oldName,oldTarget,oldMax]])=>[
+    SLOTH_R07_DISPLAY_TEXT+'\n\n'+legacyLengthGuidance(name,target,max,priority),
+    SLOTH_R07_DISPLAY_TEXT+'\n\n'+legacyLengthGuidance(oldName,oldTarget,oldMax,priority),
+]));
 
 export const SLOTH_BUILTIN_SUMMARY_PRESETS = Object.freeze([
     Object.freeze({id:SLOTH_BUILTIN_PROMPT_ID,name:'🦥 Default (no length limit)',nameKey:'SlothPromptDefault',

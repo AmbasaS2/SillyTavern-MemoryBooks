@@ -1,0 +1,37 @@
+name: Verify and rebuild Workshop PR 99 (temporary)
+on:
+  push:
+    branches: [feat/workshop-batch-selection-20261209]
+permissions:
+  contents: write
+jobs:
+  build:
+    if: github.repository == 'AmbasaS2/SillyTavern-MemoryBooks' && github.event.head_commit.message == 'Apply combined memory word limits and verify batch maintenance'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: node --test
+      - run: bun run build
+      - run: node --check index.build.js
+      - name: Commit only verified generated files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check
+          git add -- index.build.js index.build.js.map style.build.css
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo "Generated files already current."
+            exit 0
+          fi
+          git fetch origin "$GITHUB_REF_NAME"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Rebuild verified Workshop and combined-length runtime"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
