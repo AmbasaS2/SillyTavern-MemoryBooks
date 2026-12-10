@@ -9,10 +9,11 @@ import { createViewSort } from './viewSortPolicy.js';
 
 function jobsHarness() {
     const state = { blocked: false, loaded: true, saves: 0, metadata: { STMemoryBooks: { keep: true } } };
+    const extension_settings = { STMemoryBooks: { moduleSettings: {} } };
     const source = readFileSync(new URL('./stmbJobs.js', import.meta.url), 'utf8')
         .replace(/^import[\s\S]*?;\r?\n/gm, '').replace(/^export /gm, '');
     const deps = {
-        POPUP_RESULT: { CUSTOM1: 1001 }, createViewSort, structuredClone, console, setTimeout, clearTimeout, AbortController,
+        POPUP_RESULT: { CUSTOM1: 1001 }, createViewSort, structuredClone, console, setTimeout, clearTimeout, clearInterval, AbortController, extension_settings,
         translate: fallback => fallback,
         guardPendingProgress: () => state.blocked,
         isProgressChatLoaded: () => state.loaded,
@@ -22,8 +23,8 @@ function jobsHarness() {
             chatMetadata: state.metadata, saveMetadata: async () => { state.saves++; },
         }),
     };
-    const api = vm.runInNewContext(`(function () { ${source}\njobsEnabled = true; return { patchStmbMetadataForChatRef, enqueueStmbJob, registerStmbJobExecutor, jobStores, pruneIdleJobStores }; })()`, deps);
-    return { state, api };
+    const api = vm.runInNewContext(`(function () { ${source}\njobsEnabled = true; return { patchStmbMetadataForChatRef, enqueueStmbJob, registerStmbJobExecutor, jobStores, pruneIdleJobStores, areStmbJobsEnabled, syncStmbTopBarIconVisibility, setIconFixture(button, panel) { topBarButton = button; jobsPanel = panel; } }; })()`, deps);
+    return { state, api, extension_settings };
 }
 
 test('generic metadata patches reject inactive chats and asynchronous switches', async () => {
@@ -80,4 +81,28 @@ test('idle successful history is bounded without evicting current, running or re
     for(const key of [current,'retry','pending','running','done39'])assert.ok(stores.has(key),key);
     assert.equal([...stores.keys()].filter(key=>key.startsWith('done')).length,32);
     assert.equal(stores.has('done0'),false);
+});
+
+
+test('optional top-bar icon visibility does not disable the job queue', () => {
+    const { api, extension_settings } = jobsHarness();
+    const attrs = new Map();
+    const button = { hidden: false, setAttribute: (name, value) => attrs.set(name, value) };
+    const classes = new Set(['visible']);
+    const panel = { classList: { contains: key => classes.has(key), remove: key => classes.delete(key) } };
+    api.setIconFixture(button, panel);
+    const settings = extension_settings.STMemoryBooks.moduleSettings;
+    api.syncStmbTopBarIconVisibility();
+    assert.equal(button.hidden, false);
+    settings.slothTopBarIconEnabled = false;
+    api.syncStmbTopBarIconVisibility();
+    assert.equal(button.hidden, true);
+    assert.equal(classes.has('visible'), false);
+    assert.equal(attrs.get('aria-expanded'), 'false');
+    assert.equal(api.areStmbJobsEnabled(), true);
+    settings.slothTopBarIconEnabled = true;
+    api.syncStmbTopBarIconVisibility();
+    assert.equal(button.hidden, false);
+    assert.equal(classes.has('visible'), false);
+    assert.equal(api.areStmbJobsEnabled(), true);
 });

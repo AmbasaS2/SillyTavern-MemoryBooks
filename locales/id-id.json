@@ -318,6 +318,7 @@
     "STMemoryBooks_SlothLoadingFailed": "Pengaturan tidak dapat dimuat. Buka kembali Memory Books.",
     "STMemoryBooks_SlothCollectUnavailable": "Buka obrolan karakter dan periksa lorebook di tab Sloth.",
     "STMemoryBooks_SlothAdvanced": "Pengaturan lanjutan",
+    "STMemoryBooks_SlothTopBarIconToggle": "Tampilkan ikon Memory Books di bilah atas chat",
     "STMemoryBooks_SlothComposerToggle": "Tampilkan menu mini",
     "STMemoryBooks_SlothIconBook": "Memory Books",
     "STMemoryBooks_SlothIconOtter": "Berang-berang",

@@ -527,6 +527,12 @@ Does not call AI.</small>
               <span data-i18n="STMemoryBooks_SlothReminderInterval">Reminder interval (messages)</span>
               <input id="stmb-sloth-memory-reminder-interval" class="text_pole" type="number" min="1" step="1" value="{{slothMemoryReminderInterval}}">
             </label>
+            {{#if slothTopBarAvailable}}
+            <label class="checkbox_label">
+              <input id="stmb-sloth-topbar-icon-enabled" type="checkbox" {{#if slothTopBarIconEnabled}}checked{{/if}}>
+              <span data-i18n="STMemoryBooks_SlothTopBarIconToggle">Show Memory Books icon in Chat Top Bar</span>
+            </label>
+            {{/if}}
             <label class="checkbox_label">
               <input id="stmb-sloth-composer-enabled" type="checkbox" aria-controls="stmb-sloth-mini-options" {{#if slothComposerEnabled}}checked{{/if}}>
               <span data-i18n="STMemoryBooks_SlothComposerToggle">Show mini menu in the input bar</span>

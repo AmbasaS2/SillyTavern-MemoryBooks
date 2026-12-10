@@ -351,6 +351,7 @@ In a branch, check whether the current chat uses shared or independent memories.
 - **AI request timeout:** set a per-request limit in Advanced settings → AI settings.<br />The default is 0, which adds no timeout.<br />A timed-out Sloth request is stopped and reported as failed, without an automatic retry.
 
 Reminders work even when automatic memory collection is off.<br />
+If Chat Top Bar is installed, turn off **Show Memory Books icon in Chat Top Bar** under Reminders / mini menu to hide its icon without changing collection or queued jobs.<br />
 Set icon visibility, appearance, position and size (default 14px) in the mini menu settings.<br />
 Choose from 20 icons; the Memory Books book is the default.<br />
 During an operation, a rotating hourglass appears, returning to your chosen icon when it finishes.
@@ -1000,7 +1001,7 @@ Scene 프리셋과 별개의 권장 분량이며, 중요한 내용은 안전하�
 - <b>최대 응답 토큰 수:</b> 고급 설정 → AI 설정에서 게으름뱅이 AI 요청의 출력 한도를 지정합니다.<br />기본값은 20,000입니다. 추론 토큰도 포함될 수 있으며 제공자가 더 낮은 한도를 적용할 수 있습니다.<br />기존 메모리북과 일반 RP의 설정은 그대로 유지됩니다.
 - <b>AI 요청 타임아웃:</b> 고급 설정 → AI 설정에서 요청별 최대 대기 시간을 지정합니다.<br />0은 기본값으로, 별도의 제한을 두지 않습니다.<br />시간 초과 시 실패로 안내하며 자동으로 다시 요청하지 않습니다.
 
-알림은 자동 기억 수집을 꺼도 작동해요.<br />미니 메뉴에서 아이콘의 표시 여부, 모양, 위치, 크기(기본 14px)를 설정합니다.<br />아이콘은 20개 중 선택하며 기본값은 메모리북 책입니다.<br />작업 중에는 회전하는 모래시계가 표시되고, 작업이 끝나면 선택한 아이콘으로 돌아옵니다.
+알림은 자동 기억 수집을 꺼도 작동해요.<br />챗탑바를 사용한다면 알림 / 미니 메뉴에서 <b>챗탑바에 메모리북 아이콘 표시</b>를 끌 수 있어요. 기억 수집과 작업 대기열은 그대로 유지됩니다.<br />미니 메뉴에서 아이콘의 표시 여부, 모양, 위치, 크기(기본 14px)를 설정합니다.<br />아이콘은 20개 중 선택하며 기본값은 메모리북 책입니다.<br />작업 중에는 회전하는 모래시계가 표시되고, 작업이 끝나면 선택한 아이콘으로 돌아옵니다.
 
 <b>채팅 및 기억 관리</b>
 

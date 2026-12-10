@@ -305,6 +305,7 @@ import {
   getStmbChatKey,
   hasActiveStmbJobs,
   initStmbJobsIfTopInfoBarEnabled,
+  syncStmbTopBarIconVisibility,
   registerStmbJobExecutor,
   subscribeToStmbJobs,
   getSlothCollectionProgress,
@@ -731,6 +732,7 @@ const defaultSettings = {
     slothMaxResponseTokens: DEFAULT_SLOTH_MAX_RESPONSE_TOKENS,
     slothLinkedBooksOnly: true,
     slothAutoLinkCharacterBooks: true,
+    slothTopBarIconEnabled: true,
     slothComposerEnabled: true,
     slothComposerPosition: "left",
     ...SLOTH_AUTOMATIC_DEFAULTS,
@@ -11549,6 +11551,8 @@ function buildSlothTemplateData(settings) {
     slothHideAfter: settings.moduleSettings.slothHideAfter === true,
     slothConnectionProfiles,
     slothConnectionProfileId: stConnectionProfileId,
+    slothTopBarAvailable: Boolean(document.getElementById('extensionTopBar')),
+    slothTopBarIconEnabled: settings.moduleSettings.slothTopBarIconEnabled !== false,
     slothComposerEnabled: settings.moduleSettings.slothComposerEnabled !== false,
     slothComposerOnRight: settings.moduleSettings.slothComposerPosition === 'right',
     slothSummaryReview: settings.moduleSettings.slothSummaryReview === true,
@@ -13487,6 +13491,12 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       return;
     }
 
+    if (e.target.matches('#stmb-sloth-topbar-icon-enabled')) {
+      settings.moduleSettings.slothTopBarIconEnabled = e.target.checked;
+      syncStmbTopBarIconVisibility();
+      await saveSettings();
+      return;
+    }
     if (e.target.matches('#stmb-sloth-composer-enabled')) {
       settings.moduleSettings.slothComposerEnabled = e.target.checked;
       const options=popupElement.querySelector('#stmb-sloth-mini-options');

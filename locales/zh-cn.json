@@ -318,6 +318,7 @@
     "STMemoryBooks_SlothLoadingFailed": "无法加载设置。请重新打开记忆簿。",
     "STMemoryBooks_SlothCollectUnavailable": "打开角色聊天并在树懒标签页检查世界书。",
     "STMemoryBooks_SlothAdvanced": "高级设置",
+    "STMemoryBooks_SlothTopBarIconToggle": "在聊天顶栏显示记忆书图标",
     "STMemoryBooks_SlothComposerToggle": "显示迷你菜单",
     "STMemoryBooks_SlothIconBook": "记忆簿",
     "STMemoryBooks_SlothIconOtter": "水獭",

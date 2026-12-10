@@ -318,6 +318,7 @@
     "STMemoryBooks_SlothLoadingFailed": "Einstellungen konnten nicht geladen werden. Öffne Memory Books erneut.",
     "STMemoryBooks_SlothCollectUnavailable": "Öffne einen Charakterchat und prüfe die Lorebooks im Faultier-Tab.",
     "STMemoryBooks_SlothAdvanced": "Erweiterte Einstellungen",
+    "STMemoryBooks_SlothTopBarIconToggle": "Memory-Books-Symbol in der Chat Top Bar anzeigen",
     "STMemoryBooks_SlothComposerToggle": "Minimenü anzeigen",
     "STMemoryBooks_SlothIconBook": "Memory Books",
     "STMemoryBooks_SlothIconOtter": "Otter",
