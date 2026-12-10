@@ -125,8 +125,6 @@ import {
   getSceneMarkers,
   setSceneRange,
   clearScene,
-  updateAllButtonStates,
-  updateNewMessageButtonStates,
   validateSceneMarkers,
   handleMessageDeletion,
   createSceneButtons,
@@ -1536,12 +1534,12 @@ const pendingChatElements = new Set();
  * @param {Node} node The DOM node to process.
  * @returns {Array} Array of message elements that had buttons added
  */
-function processNodeForMessages(node) {
+function processNodeForMessages(node, markers) {
   const processedMessages = [];
 
   // If the node itself is a message element
   if (node.matches && node.matches("#chat .mes[mesid]")) {
-    if (createSceneButtons(node)) {
+    if (createSceneButtons(node, markers)) {
       processedMessages.push(node);
     }
   }
@@ -1549,7 +1547,7 @@ function processNodeForMessages(node) {
   else if (node.querySelectorAll) {
     const newMessages = node.querySelectorAll("#chat .mes[mesid]");
     newMessages.forEach((mes) => {
-      if (createSceneButtons(mes)) {
+      if (createSceneButtons(mes, markers)) {
         processedMessages.push(mes);
       }
     });
@@ -1576,8 +1574,8 @@ function scheduleSceneButtonRefresh(full = false, boundary = false) {
         return;
       }
       const chatContainer = document.getElementById("chat");
-      const messages = nodes.filter(node => chatContainer?.contains(node)).flatMap(processNodeForMessages);
-      if (messages.length) updateNewMessageButtonStates(messages);
+      const markers = nodes.length ? getSceneMarkers() : null;
+      const messages = nodes.filter(node => chatContainer?.contains(node)).flatMap(node => processNodeForMessages(node, markers));
       if (messages.length || boundaryRefresh) refreshMemoryBoundaryUi();
     } catch (error) {
       console.error('🦥 STMemoryBooks', translate(
@@ -14824,10 +14822,9 @@ function processExistingMessages() {
   const messageElements = document.querySelectorAll("#chat .mes[mesid]");
 
   if (messageElements.length > 0) {
-    messageElements.forEach(createSceneButtons);
-
-    // Full update needed for chat loads
-    updateAllButtonStates();
+    const markers = getSceneMarkers();
+    // Create missing endpoints and reconcile existing ones in one pass.
+    for (const messageElement of messageElements) createSceneButtons(messageElement, markers);
   }
 
   refreshMemoryBoundaryUi();
