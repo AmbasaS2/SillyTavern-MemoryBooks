@@ -68,12 +68,21 @@ test('860 messages use proactive quality windows even with a very large context'
  }});
  assert.equal(windows.length,18);assert.deepEqual(windows.flat(),rows.map(m=>m.id));assert.deepEqual(r.pendingRanges,[]);
 });
-test('source byte ceiling splits long Korean messages before dispatch',async()=>{
+test('long Korean source does not split solely on byte size when context fits',async()=>{
  const rows=msg(30).map(m=>({...m,mes:'긴 메시지 '.repeat(1600)})),sizes=[];
  const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
    sizes.push(window.length);return result(window.map(m=>m.id));
  }});
- assert.ok(sizes.every(size=>size<30));assert.deepEqual(r.pendingRanges,[]);
+ assert.deepEqual(sizes,[30]);assert.deepEqual(r.scenes.flatMap(s=>s.messageIds),rows.map(m=>m.id));
+});
+test('long source still splits when its actual request exceeds context capacity',async()=>{
+ const rows=msg(30).map(m=>({...m,mes:'긴 메시지 '.repeat(1600)})),attempts=[],paid=[];
+ const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
+   attempts.push(window.length);
+   if(window.length>10)throw blocked();
+   const ids=window.map(m=>m.id);paid.push(...ids);return result(ids);
+ }});
+ assert.equal(attempts[0],30);assert.deepEqual(paid,rows.map(m=>m.id));assert.deepEqual(r.pendingRanges,[]);
 });
 test('explicit provider context rejection shrinks only the rejected window',async()=>{
  const rejected=Object.assign(Error('context rejected'),{code:'STMB_SLOTH_PROVIDER_CONTEXT',slothCollectionPhase:'Single collection'});

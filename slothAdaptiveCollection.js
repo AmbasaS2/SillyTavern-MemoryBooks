@@ -4,20 +4,6 @@ import { slothSourceRanges } from './nexusCollectionPolicy.js';
 
 // Bound source independently of the provider's context limit to protect recall quality.
 export const SLOTH_SOURCE_WINDOW_MESSAGES=50;
-export const SLOTH_SOURCE_WINDOW_BYTES=64*1024;
-const encoder=new TextEncoder();
-function sourceBytes(m){
-    return encoder.encode(JSON.stringify({id:m.id,name:m.name,mes:m.mes,is_user:!!m.is_user,send_date:m.send_date})).length+1;
-}
-function boundedSourceCount(messages,start){
-    let count=0,bytes=0;
-    while(start+count<messages.length&&count<SLOTH_SOURCE_WINDOW_MESSAGES){
-        const next=sourceBytes(messages[start+count]);
-        if(count&&bytes+next>SLOTH_SOURCE_WINDOW_BYTES)break;
-        bytes+=next;count++;
-    }
-    return count;
-}
 export function isSlothProviderContextRejection(error){
     // Only explicit rejection, never paid truncation, auth, rate limit or 5xx.
     let provider=false,status=null,knownCode=false,detail=[];
@@ -64,8 +50,7 @@ export async function collectWithAdaptiveSource({messages,initial,partialSource,
     const check=()=>{signal?.throwIfAborted();verifyOrigin();};
     check();
     let rejection;
-    const firstTake=boundedSourceCount(messages,0);
-    if(firstTake===messages.length){
+    if(messages.length<=SLOTH_SOURCE_WINDOW_MESSAGES){
         try {
             return await run(messages,initialState,{initial,partialSource,splitContinuation:false});
         } catch (error) {
@@ -86,7 +71,7 @@ export async function collectWithAdaptiveSource({messages,initial,partialSource,
             for(const m of carry)parkedOpen.add(m.id);
             carry=[];
         }
-        const take=Math.min(limit,boundedSourceCount(messages,cursor),messages.length-cursor,SLOTH_SOURCE_WINDOW_MESSAGES-carry.length);
+        const take=Math.min(limit,messages.length-cursor,SLOTH_SOURCE_WINDOW_MESSAGES-carry.length);
         const fresh=messages.slice(cursor,cursor+take),window=[...carry,...fresh];
         const last=cursor+take===messages.length;
         onBatch({start:window[0].id,end:window.at(-1).id,done:cursor,total:messages.length});
