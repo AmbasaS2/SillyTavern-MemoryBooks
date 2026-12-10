@@ -12655,10 +12655,10 @@ function recordSlothSourceMutation(change){
     checkSlothMemoryReminders({refresh:true});
   }
 }
-function recordMemoryBooksMessageChange(messageId) {
+function recordMemoryBooksMessageChange(messageId, refreshBoundary = true) {
   const ref = getCurrentStmbChatRef();
   invalidateSlothStatusForMessageChange(ref);
-  if (slothBoundaryResolver.invalidate(messageId)) scheduleSceneButtonRefresh(false, true);
+  if (slothBoundaryResolver.invalidate(messageId) && refreshBoundary) scheduleSceneButtonRefresh(false, true);
   memoryRollbackDeletionTracker.snapshot(getStmbChatKey(ref), chat, messageId);
 }
 
@@ -15952,19 +15952,21 @@ function setupEventListeners() {
     saveChatDebounced();
   });
   eventSource.on(event_types.MESSAGE_RECEIVED, (messageId, type) => {
-    recordMemoryBooksMessageChange(messageId);
+    // handleMessageReceived schedules the boundary refresh once for this reply.
+    recordMemoryBooksMessageChange(messageId, false);
     scheduleSlothCollectionForReply(messageId, type);
     const generation = narratorResponseGeneration.receive({
       messageId, type, chatKey: getStmbChatKey(), chat,
       narratorMode: getCurrentMemoryBooksContext().isNarratorMode,
       processor: streamingProcessor,
     });
-    if (!generation) return;
-    const message = chat?.[messageId];
-    stampNarratorCast(message, generation.castIds, { merge: generation.merge });
-    saveChatDebounced();
+    if (generation) {
+      const message = chat?.[messageId];
+      stampNarratorCast(message, generation.castIds, { merge: generation.merge });
+      saveChatDebounced();
+    }
+    return handleMessageReceived();
   });
-  eventSource.on(event_types.MESSAGE_RECEIVED, handleMessageReceived);
   eventSource.on(event_types.MESSAGE_EDITED, (messageId) => {
     recordSlothSourceMutation({kind:'edit',start:Number(messageId)});
     recordMemoryBooksMessageChange(messageId);
