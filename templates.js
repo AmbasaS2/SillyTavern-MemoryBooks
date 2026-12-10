@@ -534,6 +534,14 @@ Does not call AI.</small>
             </label>
             {{/if}}
             <label class="checkbox_label">
+              <input id="stmb-sloth-show-floating-clip-button" type="checkbox" {{#if slothFloatingClipEnabled}}checked{{/if}}>
+              <span data-i18n="STMemoryBooks_ShowFloatingClipButton">Show floating Clip button when text is highlighted</span>
+            </label>
+            <label class="checkbox_label">
+              <input id="stmb-sloth-show-boundary-jump" type="checkbox" {{#if slothBoundaryJumpEnabled}}checked{{/if}}>
+              <span data-i18n="STMemoryBooks_JumpToUnprocessedMemory">Jump to first unprocessed message</span>
+            </label>
+            <label class="checkbox_label">
               <input id="stmb-sloth-composer-enabled" type="checkbox" aria-controls="stmb-sloth-mini-options" {{#if slothComposerEnabled}}checked{{/if}}>
               <span data-i18n="STMemoryBooks_SlothComposerToggle">Show mini menu in the input bar</span>
             </label>
