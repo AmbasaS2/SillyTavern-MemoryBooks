@@ -168,17 +168,20 @@ export function updateNewMessageButtonStates(messageElements) {
  * @param {NodeList|Array} messageElements - Message elements to update
  * @param {Object} markers - Current scene markers
  */
+function syncSceneEndpointButton(button, selected) {
+    if (!button) return;
+    if (button.classList.contains('on') !== selected) button.classList.toggle('on', selected);
+    if (button.getAttribute('aria-pressed') !== String(selected)) button.setAttribute('aria-pressed', String(selected));
+}
+
 function updateButtonStatesForElements(messageElements, markers) {
     const { sceneStart, sceneEnd } = markers;
     for (const messageElement of messageElements) {
         const id = parseInt(messageElement.getAttribute('mesid'));
         const startBtn = messageElement.querySelector('.mes_stmb_start');
         const endBtn = messageElement.querySelector('.mes_stmb_end');
-        for (const [button, selected] of [[startBtn, id === sceneStart], [endBtn, id === sceneEnd]]) {
-            if (!button) continue;
-            button.classList.toggle('on', selected);
-            button.setAttribute('aria-pressed', String(selected));
-        }
+        syncSceneEndpointButton(startBtn, id === sceneStart);
+        syncSceneEndpointButton(endBtn, id === sceneEnd);
     }
 }
 
@@ -302,8 +305,14 @@ export function handleMessageDeletion(deletion, settings) {
 /**
  * Create message action buttons with consistent styling
  */
-export function createSceneButtons(messageElement) {
+export function createSceneButtons(messageElement, markers = getSceneMarkers()) {
     const getCurrentMessageId = () => parseInt(messageElement.getAttribute('mesid'));
+    const id = getCurrentMessageId();
+    const existingStart = messageElement.querySelector('.mes_stmb_start');
+    const existingEnd = messageElement.querySelector('.mes_stmb_end');
+    syncSceneEndpointButton(existingStart, id === markers.sceneStart);
+    syncSceneEndpointButton(existingEnd, id === markers.sceneEnd);
+    if (existingStart && existingEnd) return false;
     let extraButtonsContainer = messageElement.querySelector('.extraMesButtons');
     let addedButton = false;
 
@@ -324,13 +333,13 @@ export function createSceneButtons(messageElement) {
         }
     }
     
-    if (!messageElement.querySelector('.mes_stmb_start')) {
+    if (!existingStart) {
         const startButton = document.createElement('div');
         startButton.title = translate('Mark Scene Start', 'STMemoryBooks_MarkSceneStart');
         startButton.classList.add('mes_stmb_start', 'fa-solid', 'fa-caret-right', 'interactable');
         startButton.setAttribute('tabindex', '0');
         startButton.setAttribute('role', 'button');
-        startButton.setAttribute('aria-pressed', 'false');
+        syncSceneEndpointButton(startButton, id === markers.sceneStart);
         startButton.setAttribute('data-i18n', '[title]STMemoryBooks_MarkSceneStart');
         startButton.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -340,13 +349,13 @@ export function createSceneButtons(messageElement) {
         addedButton = true;
     }
 
-    if (!messageElement.querySelector('.mes_stmb_end')) {
+    if (!existingEnd) {
         const endButton = document.createElement('div');
         endButton.title = translate('Mark Scene End', 'STMemoryBooks_MarkSceneEnd');
         endButton.classList.add('mes_stmb_end', 'fa-solid', 'fa-caret-left', 'interactable');
         endButton.setAttribute('tabindex', '0');
         endButton.setAttribute('role', 'button');
-        endButton.setAttribute('aria-pressed', 'false');
+        syncSceneEndpointButton(endButton, id === markers.sceneEnd);
         endButton.setAttribute('data-i18n', '[title]STMemoryBooks_MarkSceneEnd');
         endButton.addEventListener('click', (e) => {
             e.stopPropagation();
