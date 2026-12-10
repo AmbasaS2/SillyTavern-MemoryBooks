@@ -775,6 +775,8 @@
     "STMemoryBooks_ShowMemoryPreviewsTooltip": "Zeigt Vorschauen für Erinnerungen und Side Prompts an, die von der KI zurückgegeben werden.",
     "STMemoryBooks_ShowNotifications": "Benachrichtigungen anzeigen",
     "STMemoryBooks_ShowFloatingClipButton": "Schwebenden Nachricht clippen anzeigen, wenn Text markiert ist",
+    "STMemoryBooks_ShowBoundaryDivider": "Memory-Grenze anzeigen",
+    "STMemoryBooks_ShowBoundaryJumpButton": "Sprungschaltfläche anzeigen",
     "STMemoryBooks_MemoryBoundaryMode": "Memory-Book-Grenzanzeige",
     "STMemoryBooks_MemoryBoundaryModeDesc": "Zeige einen Chat-Trenner, eine Sprungschaltfläche oder beides an der verarbeiteten Memory-Book-Grenze.",
     "STMemoryBooks_MemoryBoundaryModeOff": "Aus",

@@ -538,8 +538,12 @@ Does not call AI.</small>
               <span data-i18n="STMemoryBooks_ShowFloatingClipButton">Show floating Clip button when text is highlighted</span>
             </label>
             <label class="checkbox_label">
+              <input id="stmb-sloth-show-boundary-divider" type="checkbox" {{#if slothBoundaryDividerEnabled}}checked{{/if}}>
+              <span data-i18n="STMemoryBooks_ShowBoundaryDivider">Show memory boundary</span>
+            </label>
+            <label class="checkbox_label">
               <input id="stmb-sloth-show-boundary-jump" type="checkbox" {{#if slothBoundaryJumpEnabled}}checked{{/if}}>
-              <span data-i18n="STMemoryBooks_JumpToUnprocessedMemory">Jump to first unprocessed message</span>
+              <span data-i18n="STMemoryBooks_ShowBoundaryJumpButton">Show jump button</span>
             </label>
             <label class="checkbox_label">
               <input id="stmb-sloth-composer-enabled" type="checkbox" aria-controls="stmb-sloth-mini-options" {{#if slothComposerEnabled}}checked{{/if}}>

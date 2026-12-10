@@ -775,6 +775,8 @@
     "STMemoryBooks_ShowMemoryPreviewsTooltip": "Показывает предпросмотр воспоминаний и сайд-промптов, возвращенных ИИ.",
     "STMemoryBooks_ShowNotifications": "Показывать уведомления",
     "STMemoryBooks_ShowFloatingClipButton": "Показывать плавающую кнопку фрагмента при выделении текста",
+    "STMemoryBooks_ShowBoundaryDivider": "Показывать границу памяти",
+    "STMemoryBooks_ShowBoundaryJumpButton": "Показывать кнопку перехода",
     "STMemoryBooks_MemoryBoundaryMode": "Индикатор границы Книги Памяти",
     "STMemoryBooks_MemoryBoundaryModeDesc": "Показывать разделитель чата, кнопку перехода или оба элемента на обработанной границе Книги Памяти.",
     "STMemoryBooks_MemoryBoundaryModeOff": "Выкл.",

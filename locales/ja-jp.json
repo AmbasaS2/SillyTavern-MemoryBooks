@@ -775,6 +775,8 @@
     "STMemoryBooks_ShowMemoryPreviewsTooltip": "AIが返したメモリとサイドプロンプトのプレビューを表示します。",
     "STMemoryBooks_ShowNotifications": "通知を表示",
     "STMemoryBooks_ShowFloatingClipButton": "テキスト選択時にフローティングクリップボタンを表示",
+    "STMemoryBooks_ShowBoundaryDivider": "メモリ境界を表示",
+    "STMemoryBooks_ShowBoundaryJumpButton": "ジャンプボタンを表示",
     "STMemoryBooks_MemoryBoundaryMode": "メモリーブック境界インジケーター",
     "STMemoryBooks_MemoryBoundaryModeDesc": "メモリーブックの処理済み境界に、チャット区切り線、ジャンプボタン、または両方を表示します。",
     "STMemoryBooks_MemoryBoundaryModeOff": "オフ",

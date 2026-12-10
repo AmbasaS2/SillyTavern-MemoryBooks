@@ -775,6 +775,8 @@
     "STMemoryBooks_ShowMemoryPreviewsTooltip": "Affiche des aperçus des mémoires et des side prompts renvoyés par l'IA.",
     "STMemoryBooks_ShowNotifications": "Afficher les notifications",
     "STMemoryBooks_ShowFloatingClipButton": "Afficher le bouton Épingler flottant lorsque du texte est surligné",
+    "STMemoryBooks_ShowBoundaryDivider": "Afficher la limite de mémoire",
+    "STMemoryBooks_ShowBoundaryJumpButton": "Afficher le bouton de saut",
     "STMemoryBooks_MemoryBoundaryMode": "Indicateur de limite Memory Book",
     "STMemoryBooks_MemoryBoundaryModeDesc": "Affiche un séparateur dans le chat, un bouton de saut, ou les deux à la limite traitée par Memory Book.",
     "STMemoryBooks_MemoryBoundaryModeOff": "Désactivé",

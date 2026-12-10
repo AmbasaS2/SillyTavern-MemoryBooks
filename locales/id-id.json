@@ -774,6 +774,8 @@
     "STMemoryBooks_ShowMemoryPreviewsTooltip": "Menampilkan pratinjau untuk memori dan Prompt Sampingan yang dikembalikan oleh AI.",
     "STMemoryBooks_ShowNotifications": "Tampilkan notifikasi",
     "STMemoryBooks_ShowFloatingClipButton": "Tampilkan tombol Klip mengambang saat teks disorot",
+    "STMemoryBooks_ShowBoundaryDivider": "Tampilkan batas memori",
+    "STMemoryBooks_ShowBoundaryJumpButton": "Tampilkan tombol lompat",
     "STMemoryBooks_MemoryBoundaryMode": "Indikator batas Buku Memori",
     "STMemoryBooks_MemoryBoundaryModeDesc": "Tampilkan pemisah chat, tombol lompat, atau keduanya pada batas Buku Memori yang sudah diproses.",
     "STMemoryBooks_MemoryBoundaryModeOff": "Mati",

@@ -775,6 +775,8 @@
     "STMemoryBooks_ShowMemoryPreviewsTooltip": "Menunjukkan pratonton untuk memori dan prompt sampingan yang dikembalikan oleh AI.",
     "STMemoryBooks_ShowNotifications": "Tunjukkan pemberitahuan",
     "STMemoryBooks_ShowFloatingClipButton": "Tunjukkan butang Klip terapung apabila teks diserlahkan",
+    "STMemoryBooks_ShowBoundaryDivider": "Tunjukkan sempadan memori",
+    "STMemoryBooks_ShowBoundaryJumpButton": "Tunjukkan butang lompat",
     "STMemoryBooks_MemoryBoundaryMode": "Penunjuk sempadan Buku Memori",
     "STMemoryBooks_MemoryBoundaryModeDesc": "Tunjukkan pembahagi sembang, butang lompat, atau kedua-duanya pada sempadan Buku Memori yang telah diproses.",
     "STMemoryBooks_MemoryBoundaryModeOff": "Mati",
