@@ -689,7 +689,7 @@ const MEMORY_BOUNDARY_MODES = Object.freeze({
   BOTH: "both",
 });
 const MEMORY_BOUNDARY_MODE_VALUES = new Set(Object.values(MEMORY_BOUNDARY_MODES));
-const DEFAULT_MEMORY_BOUNDARY_MODE = MEMORY_BOUNDARY_MODES.BOTH;
+const DEFAULT_MEMORY_BOUNDARY_MODE = MEMORY_BOUNDARY_MODES.DIVIDER;
 const MEMORY_BOUNDARY_BUTTON_SIZE = 36;
 const MEMORY_BOUNDARY_BUTTON_MARGIN = 12;
 const MEMORY_BOUNDARY_BUTTON_DEFAULT_BOTTOM = 112;
@@ -701,7 +701,7 @@ const defaultSettings = {
     showMemoryPreviews: false,
     showConsolidationPreviews: false,
     showNotifications: true,
-    showFloatingClipButton: true,
+    showFloatingClipButton: false,
     memoryBoundaryMode: DEFAULT_MEMORY_BOUNDARY_MODE,
     memoryBoundaryButtonPosition: null,
     narratorCastDrawerPosition: null,
@@ -2995,7 +2995,7 @@ function validateSettings(settings) {
     settings.moduleSettings.showConsolidationPreviews = false;
   }
   if (settings.moduleSettings.showFloatingClipButton === undefined) {
-    settings.moduleSettings.showFloatingClipButton = true;
+    settings.moduleSettings.showFloatingClipButton = false;
   }
   settings.moduleSettings.memoryAssistanceMode = normalizeMemoryAssistanceMode(
     settings.moduleSettings.memoryAssistanceMode,
@@ -11553,6 +11553,8 @@ function buildSlothTemplateData(settings) {
     slothConnectionProfileId: stConnectionProfileId,
     slothTopBarAvailable: Boolean(document.getElementById('extensionTopBar')),
     slothTopBarIconEnabled: settings.moduleSettings.slothTopBarIconEnabled !== false,
+    slothFloatingClipEnabled: settings.moduleSettings.showFloatingClipButton === true,
+    slothBoundaryJumpEnabled: isMemoryBoundaryButtonEnabled(settings.moduleSettings.memoryBoundaryMode),
     slothComposerEnabled: settings.moduleSettings.slothComposerEnabled !== false,
     slothComposerOnRight: settings.moduleSettings.slothComposerPosition === 'right',
     slothSummaryReview: settings.moduleSettings.slothSummaryReview === true,
@@ -11725,7 +11727,7 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false } = {})
     nexusOlderSceneMode: settings.moduleSettings.nexusOlderSceneMode === "keyword" ? "keyword" : "vector",
     showConsolidationPreviews: settings.moduleSettings.showConsolidationPreviews,
     showNotifications: settings.moduleSettings.showNotifications,
-    showFloatingClipButton: settings.moduleSettings.showFloatingClipButton !== false,
+    showFloatingClipButton: settings.moduleSettings.showFloatingClipButton === true,
     memoryBoundaryMode: normalizeMemoryBoundaryMode(settings.moduleSettings.memoryBoundaryMode),
     memoryBoundaryModeOptions: getMemoryBoundaryModeOptions(settings.moduleSettings.memoryBoundaryMode),
     unhideBeforeMemory: settings.moduleSettings.unhideBeforeMemory || false,
@@ -13765,15 +13767,29 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       return;
     }
 
-    if (e.target.matches("#stmb-show-floating-clip-button")) {
+    if (e.target.matches("#stmb-show-floating-clip-button, #stmb-sloth-show-floating-clip-button")) {
       settings.moduleSettings.showFloatingClipButton = e.target.checked;
+      for (const input of popupElement.querySelectorAll("#stmb-show-floating-clip-button, #stmb-sloth-show-floating-clip-button")) {
+        input.checked = e.target.checked;
+      }
       saveSettingsDebounced();
       refreshFloatingClipButtonSetting();
       return;
     }
 
-    if (e.target.matches("#stmb-memory-boundary-mode")) {
-      settings.moduleSettings.memoryBoundaryMode = normalizeMemoryBoundaryMode(e.target.value);
+    if (e.target.matches("#stmb-memory-boundary-mode, #stmb-sloth-show-boundary-jump")) {
+      if (e.target.id === "stmb-sloth-show-boundary-jump") {
+        const divider = isMemoryBoundaryDividerEnabled(settings.moduleSettings.memoryBoundaryMode);
+        settings.moduleSettings.memoryBoundaryMode = e.target.checked
+          ? (divider ? MEMORY_BOUNDARY_MODES.BOTH : MEMORY_BOUNDARY_MODES.BUTTON)
+          : (divider ? MEMORY_BOUNDARY_MODES.DIVIDER : MEMORY_BOUNDARY_MODES.OFF);
+      } else {
+        settings.moduleSettings.memoryBoundaryMode = normalizeMemoryBoundaryMode(e.target.value);
+      }
+      const modeSelect = popupElement.querySelector("#stmb-memory-boundary-mode");
+      if (modeSelect) modeSelect.value = settings.moduleSettings.memoryBoundaryMode;
+      const jumpToggle = popupElement.querySelector("#stmb-sloth-show-boundary-jump");
+      if (jumpToggle) jumpToggle.checked = isMemoryBoundaryButtonEnabled(settings.moduleSettings.memoryBoundaryMode);
       saveSettingsDebounced();
       refreshMemoryBoundaryUi();
       return;
@@ -14336,7 +14352,7 @@ function persistMainPopupSettings(popupElement) {
     settings.moduleSettings.showNotifications;
   const showFloatingClipButton =
     popupElement.querySelector("#stmb-show-floating-clip-button")?.checked ??
-    (settings.moduleSettings.showFloatingClipButton !== false);
+    (settings.moduleSettings.showFloatingClipButton === true);
   const memoryBoundaryMode = normalizeMemoryBoundaryMode(
     popupElement.querySelector("#stmb-memory-boundary-mode")?.value ??
       settings.moduleSettings.memoryBoundaryMode,
@@ -14472,7 +14488,7 @@ function persistMainPopupSettings(popupElement) {
     hasChanges = true;
   }
 
-  if (showFloatingClipButton !== (settings.moduleSettings.showFloatingClipButton !== false)) {
+  if (showFloatingClipButton !== (settings.moduleSettings.showFloatingClipButton === true)) {
     settings.moduleSettings.showFloatingClipButton = showFloatingClipButton;
     refreshFloatingClipButtonSetting();
     hasChanges = true;

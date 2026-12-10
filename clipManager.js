@@ -431,7 +431,7 @@ function getSelectionAttachRect(range, direction = 'ltr') {
 }
 
 function isFloatingClipEnabled() {
-    return extension_settings?.STMemoryBooks?.moduleSettings?.showFloatingClipButton !== false;
+    return extension_settings?.STMemoryBooks?.moduleSettings?.showFloatingClipButton === true;
 }
 
 function getSelectedChatText(messageElement = null, options = {}) {
@@ -1029,7 +1029,14 @@ function createFloatingClipButton() {
         const action = document.createElement('button');
         action.type = 'button';
         action.className = 'menu_button';
-        action.textContent = extract ? tr('STMemoryBooks_Extract_Action', 'Extract') : tr('STMemoryBooks_Compaction_TypeClip', 'Clip');
+        const label = extract ? tr('STMemoryBooks_Extract_Action', 'Extract') : tr('STMemoryBooks_Compaction_TypeClip', 'Clip');
+        const icon = document.createElement('i');
+        icon.className = extract ? 'fa-solid fa-magnifying-glass' : 'fa-solid fa-scissors';
+        icon.setAttribute('aria-hidden', 'true');
+        const text = document.createElement('span');
+        text.textContent = label;
+        action.append(icon, text);
+        action.setAttribute('aria-label', label);
         action.addEventListener('click', async event => {
             event.preventDefault();
             event.stopPropagation();
