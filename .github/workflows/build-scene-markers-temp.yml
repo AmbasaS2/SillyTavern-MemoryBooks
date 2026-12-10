@@ -1,0 +1,61 @@
+name: Build endpoint-only scene markers
+on:
+  push:
+    branches: [fix/endpoint-only-scene-markers-20261210]
+    paths:
+      - sceneManager.js
+      - style.css
+      - .github/workflows/build-scene-markers-temp.yml
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/endpoint-only-scene-markers-20261210
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --ignore-scripts
+      - name: Test marker display and selection
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const code=readFileSync('sceneManager.js','utf8');
+          const css=readFileSync('style.css','utf8');
+          const between=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
+          const source=between('function updateAffectedButtonStates(', '/**\n * Set scene marker with validation')+between('function updateButtonStatesForElements(', '/**\n * Validate scene markers after message changes')+between('function calculateNewSceneState(', '/** Compatibility entry point');
+          let markers={sceneStart:21,sceneEnd:24};
+          const button=()=>({selected:false,classList:{toggle(name,value){assert.equal(name,'on');this.owner.selected=value;}},setAttribute(name,value){assert.equal(name,'aria-pressed');assert.equal(value,String(this.selected));}});
+          const rows=Array.from({length:7},(_,i)=>{
+            const id=i+20,start=button(),end=button();start.classList.owner=start;end.classList.owner=end;
+            return {id,start,end,getAttribute:()=>String(id),querySelector:s=>s==='.mes_stmb_start'?start:end};
+          });
+          let queries=[];
+          const document={querySelectorAll(selector){queries.push(selector);return rows.filter(row=>selector.includes('[mesid="'+row.id+'"]'));}};
+          const f=new Function('document','getSceneMarkers',source+';return {updateAffectedButtonStates,updateButtonStatesForElements,calculateNewSceneState};')(document,()=>markers);
+          const active=()=>rows.flatMap(r=>[...(r.start.selected?[[r.id,'start']]:[]),...(r.end.selected?[[r.id,'end']]:[])]);
+          f.updateButtonStatesForElements(rows,markers);
+          assert.deepEqual(active(),[[21,'start'],[24,'end']]);
+          markers={sceneStart:22,sceneEnd:24};f.updateAffectedButtonStates(21,24,22,24);
+          assert.deepEqual(active(),[[22,'start'],[24,'end']]);
+          assert.equal(queries[0],'#chat .mes[mesid="21"], #chat .mes[mesid="24"], #chat .mes[mesid="22"]');
+          markers={sceneStart:22,sceneEnd:22};f.updateAffectedButtonStates(22,24,22,22);
+          assert.deepEqual(active(),[[22,'start'],[22,'end']]);
+          assert.deepEqual(f.calculateNewSceneState(markers,22,'start'),{start:null,end:22});
+          assert.deepEqual(f.calculateNewSceneState(markers,25,'start'),{start:25,end:null});
+          markers={sceneStart:null,sceneEnd:22};f.updateAffectedButtonStates(22,22,null,22);
+          assert.deepEqual(active(),[[22,'end']]);
+          markers={sceneStart:null,sceneEnd:null};f.updateAffectedButtonStates(null,22,null,null);
+          assert.deepEqual(active(),[]);
+          assert.ok(!/valid-start-point|valid-end-point|stmb-pulse|\.in-scene/.test(css));
+          console.log('Endpoint-only markers, moving, toggling, same-message selection and clearing passed.');
+          NODE
+      - run: bun run build
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.build.js index.build.js.map style.build.css
+          git diff --cached --quiet || git commit -m 'Rebuild endpoint-only scene markers'
+          git push origin HEAD:fix/endpoint-only-scene-markers-20261210

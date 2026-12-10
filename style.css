@@ -5,18 +5,18 @@
 
 /* --- CORE BUTTON STYLES --- */
 
-/* Base styling for all scene marker buttons */
-.mes_stmb_start,
-.mes_stmb_end {
+/* Scene markers are ordinary message icons until their endpoint is selected. */
+.mes :is(.mes_stmb_start, .mes_stmb_end) {
     color: var(--SmartThemeBodyColor);
-    background-color: var(--SmartThemeBlurTintColor);
-    border: 1px solid var(--SmartThemeBorderColor);
-    border-radius: 5px;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 4px;
     box-sizing: border-box;
+    width: 19px;
     height: 18px !important;
     min-height: 18px !important;
     padding: 0 3px !important;
-    margin: 0 3px;
+    margin: 0 1px;
     position: relative !important;
     top: -1px !important;
     line-height: 1;
@@ -24,42 +24,24 @@
     box-shadow: none !important;
     text-shadow: none !important;
     filter: none !important;
-    transition: var(--animation-duration-2x);
+    animation: none !important;
+    opacity: .65;
+    transition: background-color var(--animation-duration-2x), opacity var(--animation-duration-2x);
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
 }
+.mes :is(.mes_stmb_start, .mes_stmb_end):hover,
+.mes :is(.mes_stmb_start, .mes_stmb_end):focus-visible {
+    opacity: 1;
+}
 
-/* --- ACTIVE STATE (ON) --- */
-.mes .mes_stmb_start.on,
-.mes .mes_stmb_end.on {
+/* Only the explicitly selected start/end button is highlighted. */
+.mes :is(.mes_stmb_start, .mes_stmb_end).on {
     background-color: var(--SmartThemeQuoteColor) !important;
     color: var(--SmartThemeBlurTintColor) !important;
-    border-color: var(--SmartThemeQuoteColor) !important;
-    font-weight: bold;
-}
-
-/* --- VALID SELECTION POINTS --- */
-.mes_stmb_start.valid-start-point,
-.mes_stmb_end.valid-end-point {
-    background-color: #4CAF50;
-    color: var(--SmartThemeBlurTintColor);
-    border-color: #4CAF50;
-    animation: stmb-pulse 2s infinite;
-}
-
-.mes_stmb_start.valid-start-point:hover,
-.mes_stmb_end.valid-end-point:hover {
-    animation: none;
-}
-
-/* --- IN-SCENE RANGE MARKERS --- */
-.mes_stmb_start.in-scene,
-.mes_stmb_end.in-scene {
-    background-color: var(--SmartThemeQuoteColor);
-    color: var(--SmartThemeBlurTintColor);
-    border-color: var(--SmartThemeQuoteColor);
+    opacity: 1;
 }
 
 .stmb_floating_clip_button {
@@ -282,21 +264,6 @@
     .stmb-narrator-manager-add,
     .stmb-narrator-manager-row {
         grid-template-columns: 1fr;
-    }
-}
-
-/* --- ANIMATIONS --- */
-
-/* Pulse animation for valid selection points */
-@keyframes stmb-pulse {
-    0% {
-        opacity: 0.7;
-    }
-    50% {
-        opacity: 1;
-    }
-    100% {
-        opacity: 0.7;
     }
 }
 
