@@ -281,3 +281,20 @@ test('an explicit deferred-only response is valid and never hides unfinished mes
     assert.equal(result.scenes.length,0);
     assert.deepEqual(result.pendingRanges,[[0,1]]);
 });
+
+test('live collection keeps completed memories when open rows overlap; only uncovered source stays pending',()=>{
+    const raw={events:[event([[0,3]],'First'),event([[3,4]],'Second'),open([[2,3]])],
+        deferred:[{title:'Still open',segments:[[4,5]],reason:'Awaiting an answer.'}]};
+    const out=prepareWholeSlothScenes(raw,[0,1,2,3,4,5]);
+    assert.equal(out.scenes.length,2);
+    assert.deepEqual(out.scenes.map(s=>s.collectedRanges),[[[0,3]],[[3,4]]]);
+    assert.deepEqual(out.plan.deferred.map(row=>row.segments),[[[5,5]]]);
+    assert.deepEqual(out.pendingRanges,[[5,5]]);
+    assert.deepEqual(out.unclassifiedRanges,[]);
+    assert.equal(out.plan.fullyCollected,false);
+    assert.deepEqual(raw.deferred[0].segments,[[4,5]]);
+    const complete=prepareWholeSlothScenes({events:[event([[0,5]]),open([[4,5]])]},[0,1,2,3,4,5]);
+    assert.equal(complete.plan.fullyCollected,true);
+    assert.deepEqual(complete.plan.deferred,[]);
+    assert.deepEqual(complete.pendingRanges,[]);
+});

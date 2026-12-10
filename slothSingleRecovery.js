@@ -195,14 +195,14 @@ export function prepareWholeSlothScenes(raw,sourceIds) {
     if(!record(raw)||!Array.isArray(raw.events)||!Array.isArray(raw.deferred??[])||
         !sourceIds.length||sourceIds.some((id,i)=>!Number.isSafeInteger(id)||id<0||(i&&id<=sourceIds[i-1])))
         throw new Error('Invalid original collection source.');
-    const allowed=new Set(sourceIds),events=[],deferred=[],scenes=[],openIds=new Set();
+    const allowed=new Set(sourceIds),events=[],deferred=[],scenes=[];
     const add=(row,index,open)=>{
         if(!record(row))throw new Error('The AI response was incomplete or unreadable.');
         const range=sourceFor(row,sourceIds,allowed);
         if(range.invalid)throw new Error('Scene source range is invalid.');
         const item={id:'event-'+(index+1),title:text(row.title)||text(row.result),reason:text(row.reason),
             result:text(row.result),segments:collectionRanges(range.ids),messageIds:range.ids,start:range.ids[0],end:range.ids.at(-1)};
-        if(open||row.complete===false){deferred.push({...item,explicitOpen:true});range.ids.forEach(id=>openIds.add(id));return;}
+        if(open||row.complete===false){deferred.push({...item,explicitOpen:true});return;}
         const body=text(row.scene)||text(row.result);
         if(!body)throw new Error('Scene body or outcome is missing or invalid.');
         // The AI has already declared this a completed memory. Preserve its
@@ -217,12 +217,17 @@ export function prepareWholeSlothScenes(raw,sourceIds) {
     raw.events.forEach((row,i)=>add(row,i,false));
     (raw.deferred??[]).forEach((row,i)=>add(row,raw.events.length+i,true));
     events.sort((a,b)=>a.end-b.end);scenes.sort((a,b)=>a.end-b.end);
-    // Shared boundaries with an explicitly open incident stay visible; no
-    // extra validation-rejected or pending-response queue is created.
-    for(const scene of scenes)scene.collectedRanges=collectionRanges(scene.messageIds.filter(id=>!openIds.has(id)));
-    const covered=new Set(scenes.flatMap(s=>s.messageIds.filter(id=>!openIds.has(id))));
-    const assigned=new Set([...events,...deferred].flatMap(event=>event.messageIds));
-    return {plan:{events,deferred,sourceIds,start:sourceIds[0],end:sourceIds.at(-1),fullyCollected:sourceIds.every(id=>covered.has(id))},
+    // Completed memories own their collected source. An overlapping open row
+    // does not undo completed coverage; only its uncovered source stays pending.
+    for(const scene of scenes)scene.collectedRanges=collectionRanges(scene.messageIds);
+    const covered=new Set(scenes.flatMap(s=>s.messageIds));
+    const remaining=deferred.flatMap(row=>{
+        const messageIds=row.messageIds.filter(id=>!covered.has(id));
+        return messageIds.length?[{...row,messageIds,segments:collectionRanges(messageIds),
+            start:messageIds[0],end:messageIds.at(-1)}]:[];
+    });
+    const assigned=new Set([...events,...remaining].flatMap(event=>event.messageIds));
+    return {plan:{events,deferred:remaining,sourceIds,start:sourceIds[0],end:sourceIds.at(-1),fullyCollected:sourceIds.every(id=>covered.has(id))},
         scenes,skippedScenes:0,pendingRanges:collectionRanges(sourceIds.filter(id=>!covered.has(id))),
         unclassifiedRanges:collectionRanges(sourceIds.filter(id=>!assigned.has(id)))};
 }
