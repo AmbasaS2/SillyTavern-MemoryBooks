@@ -4,6 +4,36 @@ import { slothSourceRanges } from './nexusCollectionPolicy.js';
 
 // Bound source independently of the provider's context limit to protect recall quality.
 export const SLOTH_SOURCE_WINDOW_MESSAGES=50;
+export const SLOTH_SOURCE_WINDOW_TOKENS=60000;
+
+// A token estimate only if the host tokenizer is unavailable. No byte ceiling.
+function estimateSourceTokens(text) {
+    let count=0;
+    for(const char of text)count+=char.codePointAt(0)<128?.35:1.2;
+    return Math.ceil(count);
+}
+async function boundedSourceTake(messages,start,maxTake,carry,countSourceTokens,signal) {
+    if(!maxTake)return 0;
+    const count=async take=>{
+        const text=[...carry,...messages.slice(start,start+take)].map(m=>String(m.mes??'')).join('\n');
+        let measured;
+        try{measured=await countSourceTokens?.(text);}catch{}
+        signal?.throwIfAborted();
+        return Number.isFinite(measured)&&measured>0?measured:estimateSourceTokens(text);
+    };
+    // Count once for the normal window. Only search smaller message prefixes
+    // if the candidate exceeds the raw-source budget.
+    if(await count(maxTake)<=SLOTH_SOURCE_WINDOW_TOKENS)return maxTake;
+    let low=0,high=maxTake-1;
+    while(low<high){
+        const mid=Math.ceil((low+high)/2);
+        if(await count(mid)<=SLOTH_SOURCE_WINDOW_TOKENS)low=mid;
+        else high=mid-1;
+    }
+    // A single indivisible message can only go intact; the existing actual
+    // context preflight still applies. Never discard its tail or duplicate IDs.
+    return low||(carry.length?0:1);
+}
 export function isSlothProviderContextRejection(error){
     // Only explicit rejection, never paid truncation, auth, rate limit or 5xx.
     let provider=false,status=null,knownCode=false,detail=[];
@@ -46,16 +76,21 @@ const coveredIds = scenes => {
  * No caller-visible writes occur here; the ordinary approval/commit still owns all persistence.
  */
 export async function collectWithAdaptiveSource({messages,initial,partialSource,run,advance,initialState,signal,
-    verifyOrigin=()=>{},onBatch=()=>{}}) {
+    verifyOrigin=()=>{},onBatch=()=>{},countSourceTokens}) {
     const check=()=>{signal?.throwIfAborted();verifyOrigin();};
     check();
     let rejection;
-    if(messages.length<=SLOTH_SOURCE_WINDOW_MESSAGES){
+    let firstTake=messages.length<=SLOTH_SOURCE_WINDOW_MESSAGES
+        ? await boundedSourceTake(messages,0,messages.length,[],countSourceTokens,signal)
+        : null;
+    if(firstTake===messages.length){
         try {
+            check();
             return await run(messages,initialState,{initial,partialSource,splitContinuation:false});
         } catch (error) {
             if (!preflightBlocked(error)||messages.length<2||fitsNothing(error)) throw error;
             rejection=error;
+            firstTake=null;
         }
     }
     check();
@@ -71,9 +106,20 @@ export async function collectWithAdaptiveSource({messages,initial,partialSource,
             for(const m of carry)parkedOpen.add(m.id);
             carry=[];
         }
-        const take=Math.min(limit,messages.length-cursor,SLOTH_SOURCE_WINDOW_MESSAGES-carry.length);
+        const maxTake=Math.min(limit,messages.length-cursor,SLOTH_SOURCE_WINDOW_MESSAGES-carry.length);
+        const take=firstTake??await boundedSourceTake(messages,cursor,maxTake,carry,countSourceTokens,signal);
+        firstTake=null;
+        if(!take&&carry.length){
+            // The carried incident does not fit with even one new message.
+            // Leave it pending rather than forcing completion or losing source.
+            for(const m of carry)parkedOpen.add(m.id);
+            carry=[];
+            limit=SLOTH_SOURCE_WINDOW_MESSAGES;
+            continue;
+        }
         const fresh=messages.slice(cursor,cursor+take),window=[...carry,...fresh];
         const last=cursor+take===messages.length;
+        check();
         onBatch({start:window[0].id,end:window.at(-1).id,done:cursor,total:messages.length});
         let result;
         try {

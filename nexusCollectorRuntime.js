@@ -3494,6 +3494,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         let splitProgress='';
         const collection=await collectWithAdaptiveSource({
             messages:currentChunk,initial,partialSource,initialState:originalBooks,signal,verifyOrigin:checkBeforeSave,
+            countSourceTokens:getTokenCountAsync,
             onBatch:({start,end,done,total})=>{
                 splitProgress='#'+start+'–#'+end+' ('+done+'/'+total+')';
                 reportProgress(t('Collecting memories','STMemoryBooks_SlothRunInProgress')+' · '+splitProgress);

@@ -69,14 +69,14 @@ test('860 messages use proactive quality windows even with a very large context'
  assert.equal(windows.length,18);assert.deepEqual(windows.flat(),rows.map(m=>m.id));assert.deepEqual(r.pendingRanges,[]);
 });
 test('long Korean source does not split solely on byte size when context fits',async()=>{
- const rows=msg(30).map(m=>({...m,mes:'긴 메시지 '.repeat(1600)})),sizes=[];
+ const rows=msg(30).map(m=>({...m,mes:'긴 메시지 '.repeat(300)})),sizes=[];
  const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
    sizes.push(window.length);return result(window.map(m=>m.id));
  }});
  assert.deepEqual(sizes,[30]);assert.deepEqual(r.scenes.flatMap(s=>s.messageIds),rows.map(m=>m.id));
 });
 test('long source still splits when its actual request exceeds context capacity',async()=>{
- const rows=msg(30).map(m=>({...m,mes:'긴 메시지 '.repeat(1600)})),attempts=[],paid=[];
+ const rows=msg(30).map(m=>({...m,mes:'긴 메시지 '.repeat(300)})),attempts=[],paid=[];
  const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
    attempts.push(window.length);
    if(window.length>10)throw blocked();
@@ -145,4 +145,56 @@ test('50 messages fit in a single request; 51 are partitioned even without conte
   assert.deepEqual(calls.map(ids=>ids.length),count===50?[50]:[50,1]);
   assert.deepEqual(calls.flat(),rows.map(m=>m.id));
  }
+});
+
+const weighted=(weights)=>weights.map((w,id)=>({id,mes:String(w)}));
+const countWeights=text=>text.split('\n').reduce((sum,value)=>sum+Number(value),0);
+test('60,000 raw input tokens and 50 messages are independent limits',async()=>{
+ for(const [weights,expected] of [
+  [Array(30).fill(2000),[30]],
+  [Array(31).fill(2000),[30,1]],
+  [Array(50).fill(1000),[50]],
+  [Array(51).fill(1000),[50,1]],
+  [[59000,1001,59000],[1,1,1]]
+ ]){
+  const rows=weighted(weights),calls=[];
+  await collectWithAdaptiveSource({messages:rows,countSourceTokens:countWeights,initialState:empty,advance,run:async window=>{
+   calls.push(window.map(m=>m.id));
+   assert.ok(countWeights(window.map(m=>m.mes).join('\n'))<=60000);
+   return result(window.map(m=>m.id));
+  }});
+  assert.deepEqual(calls.map(c=>c.length),expected);
+  assert.deepEqual(calls.flat(),rows.map(m=>m.id));
+ }
+});
+test('raw token budget includes carried messages',async()=>{
+ const rows=weighted(Array(8).fill(15000)),calls=[];
+ const r=await collectWithAdaptiveSource({messages:rows,countSourceTokens:countWeights,initialState:empty,advance,run:async window=>{
+   const ids=window.map(m=>m.id);calls.push(ids);
+   assert.ok(countWeights(window.map(m=>m.mes).join('\n'))<=60000);
+   if(calls.length===1)return result(ids.slice(0,-1),{plan:{deferred:[{messageIds:[ids.at(-1)]}]}});
+   return result(ids);
+ }});
+ assert.deepEqual(calls,[[0,1,2,3],[3,4,5,6],[7]]);assert.deepEqual(r.pendingRanges,[]);
+});
+test('an oversized carried incident stays pending; an indivisible long message stays intact',async()=>{
+ const rows=weighted([61000,59000,1000,1500]),calls=[];
+ const r=await collectWithAdaptiveSource({messages:rows,countSourceTokens:countWeights,initialState:empty,advance,run:async window=>{
+   const ids=window.map(m=>m.id);calls.push(ids);
+   if(calls.length===1)return result([],{plan:{deferred:[{messageIds:ids}]}});
+   return result(ids);
+ }});
+ assert.deepEqual(calls,[[0],[1,2],[3]]);assert.deepEqual(r.pendingRanges,[[0,0]]);
+});
+test('normal 50-message windows require one source count each; failed tokenizer uses token estimate',async()=>{
+ let counts=0;const calls=[];
+ await collectWithAdaptiveSource({messages:msg(101),countSourceTokens:async()=>{counts++;return 1000;},initialState:empty,advance,run:async window=>{
+  calls.push(window.length);return result(window.map(m=>m.id));
+ }});
+ assert.equal(counts,3);assert.deepEqual(calls,[50,50,1]);
+ const rows=msg(31).map(m=>({...m,mes:'가'.repeat(2000)})),fallback=[];
+ await collectWithAdaptiveSource({messages:rows,countSourceTokens:async()=>{throw Error('tokenizer unavailable');},initialState:empty,advance,run:async window=>{
+  fallback.push(window.length);return result(window.map(m=>m.id));
+ }});
+ assert.deepEqual(fallback,[24,7]);
 });

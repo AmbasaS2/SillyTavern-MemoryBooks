@@ -1,0 +1,28 @@
+name: Build source token ceiling
+on:
+  push:
+    branches: [fix/source-token-ceiling-20261210]
+    paths:
+      - slothAdaptiveCollection.js
+      - slothAdaptiveCollection.test.js
+      - nexusCollectorRuntime.js
+      - .github/workflows/build-source-token-ceiling-temp.yml
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/source-token-ceiling-20261210
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --ignore-scripts
+      - run: node --test slothAdaptiveCollection.test.js
+      - run: bun run build
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.build.js index.build.js.map style.build.css
+          git diff --cached --quiet || git commit -m 'Rebuild source token ceiling'
+          git push origin HEAD:fix/source-token-ceiling-20261210
