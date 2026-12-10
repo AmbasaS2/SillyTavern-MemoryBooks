@@ -48,6 +48,16 @@ test('shipped bundle uses the precompiled settings and has a complete source map
     assert.notEqual(index, -1);
     assert.equal(map.sourcesContent[index], transformed);
     assert.equal(map.sourcesContent.length, map.sources.length);
-    assert.ok(map.sourcesContent.every(content => typeof content === 'string'));
+    assert.ok(map.mappings.length > 0);
+    assert.ok(map.sourcesContent.some(content => content === null));
+    for (const [i, source] of map.sources.entries()) {
+        const content = map.sourcesContent[i];
+        if (content === null) {
+            assert.ok(!source.startsWith('node_modules/'));
+            assert.ok(readFileSync(new URL(source, import.meta.url), 'utf8').length > 0);
+        } else {
+            assert.equal(typeof content, 'string');
+        }
+    }
     assert.ok(bundle.includes('.template({') && bundle.includes('compiler:[8,'));
 });

@@ -7889,9 +7889,11 @@ function renderManualGroupLorebookBindings(container, stmbData) {
   const settings = initializeSettings();
   const context = getCurrentMemoryBooksContext();
   if (!context.isGroupChat) {
+    delete container.dataset.stmbWorldNames;
     return;
   }
 
+  container.dataset.stmbWorldNames = JSON.stringify(world_names);
   const members = getValidManualGroupMembers();
   const stloAvailable = isStloAvailableForManualGroupLorebooks();
   if (members.length === 0) {
@@ -8203,6 +8205,7 @@ function populateInlineButtons() {
       renderManualGroupLorebookBindings(manualGroupLorebookContainer, stmbData);
     }
   } else if (manualGroupLorebookContainer) {
+    delete manualGroupLorebookContainer.dataset.stmbWorldNames;
     manualGroupLorebookContainer.innerHTML = "";
   }
 
@@ -15817,7 +15820,14 @@ function setupEventListeners() {
       if(currentPopupInstance?.content.querySelector('#stmb-manage-memories[open]'))syncSlothAutomaticStatus();
     }
     if (name === getCurrentLorebookEditorName()) scheduleLorebookRegenerationActionsRefresh();
-    if (currentPopupInstance?.dlg.open) populateInlineButtons();
+    // Entry-content saves do not change the Original tab's button list.
+    // Only the group binding selector needs new options when the book names change.
+    const groupBindings = currentPopupInstance?.dlg.open &&
+      currentPopupInstance.content.querySelector('#stmb-manual-group-lorebook-bindings');
+    if (groupBindings?.dataset?.stmbWorldNames !== undefined &&
+        groupBindings.dataset.stmbWorldNames !== JSON.stringify(world_names)) {
+      renderManualGroupLorebookBindings(groupBindings, getSceneMarkers() || {});
+    }
   });
   $(document).on('change', '#world_editor_select', () => {
     const name = getCurrentLorebookEditorName();

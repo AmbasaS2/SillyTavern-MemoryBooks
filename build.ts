@@ -56,5 +56,17 @@ if (!result.success) {
   process.exit(1);
 }
 
+// Retain embedded transformed and third-party sources, but do not duplicate
+// unchanged source files already shipped alongside this external source map.
+const mapPath = new URL('./index.build.js.map', import.meta.url);
+const map = await Bun.file(mapPath).json();
+map.sourcesContent = await Promise.all(map.sourcesContent.map(async (content, index) => {
+  const source = map.sources[index];
+  if (source === 'templates.js' || source.startsWith('node_modules/')) return content;
+  const file = Bun.file(new URL(source, mapPath));
+  return await file.exists() && await file.text() === content ? null : content;
+}));
+await Bun.write(mapPath, JSON.stringify(map));
+
 console.log('✓ Build complete: index.build.js');
 console.log('  Note: SillyTavern imports are marked as external and will be resolved at runtime');
