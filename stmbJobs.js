@@ -898,7 +898,7 @@ function renderStmbJobsUi() {
 }
 
 function toggleJobsPanel() {
-    if (!jobsPanel || !topBarButton) return;
+    if (!jobsPanel || !topBarButton || topBarButton.hidden) return;
     const nextOpen = !jobsPanel.classList.contains('visible');
     if (!nextOpen) { jobsViewSort.reset(); updateJobsSortButtons(); }
     jobsPanel.classList.toggle('visible', nextOpen);
@@ -1042,8 +1042,21 @@ function ensureJobsUiElements() {
     return Boolean(topBarButton && topBarBadge && jobsPanel && jobsSummary && jobsRows && jobsActions);
 }
 
+export function syncStmbTopBarIconVisibility() {
+    if (!topBarButton) return;
+    topBarButton.hidden = getStmbModuleSettings().slothTopBarIconEnabled === false;
+    if (topBarButton.hidden && jobsPanel?.classList.contains('visible')) {
+        jobsPanel.classList.remove('visible');
+        topBarButton.setAttribute('aria-expanded', 'false');
+        jobsViewSort.reset();
+        updateJobsSortButtons();
+        syncJobsElapsedTimer([]);
+    }
+}
+
 export function initStmbJobsIfTopInfoBarEnabled() {
     if (jobsUiInitialized) {
+        syncStmbTopBarIconVisibility();
         renderStmbJobsUi();
         return jobsEnabled;
     }
@@ -1068,6 +1081,7 @@ export function initStmbJobsIfTopInfoBarEnabled() {
     eventSource.on(event_types.CHAT_CHANGED, renderStmbJobsUi);
     jobsUiInitialized = true;
     jobsEnabled = true;
+    syncStmbTopBarIconVisibility();
     renderStmbJobsUi();
     return true;
 }

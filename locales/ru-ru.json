@@ -318,6 +318,7 @@
     "STMemoryBooks_SlothLoadingFailed": "Не удалось загрузить настройки. Откройте Memory Books заново.",
     "STMemoryBooks_SlothCollectUnavailable": "Откройте чат персонажа и проверьте книги на вкладке «Ленивец».",
     "STMemoryBooks_SlothAdvanced": "Дополнительные настройки",
+    "STMemoryBooks_SlothTopBarIconToggle": "Показывать значок Memory Books в верхней панели чата",
     "STMemoryBooks_SlothComposerToggle": "Показывать мини-меню",
     "STMemoryBooks_SlothIconBook": "Memory Books",
     "STMemoryBooks_SlothIconOtter": "Выдра",

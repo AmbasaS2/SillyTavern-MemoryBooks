@@ -318,6 +318,7 @@
     "STMemoryBooks_SlothLoadingFailed": "無法載入設定。請重新開啟記憶簿。",
     "STMemoryBooks_SlothCollectUnavailable": "開啟角色聊天並在樹懶分頁檢查世界書。",
     "STMemoryBooks_SlothAdvanced": "進階設定",
+    "STMemoryBooks_SlothTopBarIconToggle": "在聊天頂欄顯示記憶書圖示",
     "STMemoryBooks_SlothComposerToggle": "顯示迷你選單",
     "STMemoryBooks_SlothIconBook": "記憶簿",
     "STMemoryBooks_SlothIconOtter": "水獺",

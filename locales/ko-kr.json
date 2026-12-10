@@ -447,6 +447,7 @@
     "STMemoryBooks_SlothLoadingFailed": "설정을 불러오지 못했습니다. 메모리 북을 닫았다가 다시 열어 주십시오.",
     "STMemoryBooks_SlothCollectUnavailable": "캐릭터 채팅을 열고 게으름뱅이 탭에서 로어북을 확인하십시오.",
     "STMemoryBooks_SlothAdvanced": "고급 설정",
+    "STMemoryBooks_SlothTopBarIconToggle": "챗탑바에 메모리북 아이콘 표시",
     "STMemoryBooks_SlothComposerToggle": "미니 메뉴 인풋창에 표시",
     "STMemoryBooks_SlothIconBook": "메모리북",
     "STMemoryBooks_SlothIconOtter": "수달",

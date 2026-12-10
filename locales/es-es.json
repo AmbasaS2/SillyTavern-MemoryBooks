@@ -318,6 +318,7 @@
     "STMemoryBooks_SlothLoadingFailed": "No se pudieron cargar los ajustes. Vuelve a abrir Memory Books.",
     "STMemoryBooks_SlothCollectUnavailable": "Abre un chat de personaje y comprueba los libros en la pestaña Perezoso.",
     "STMemoryBooks_SlothAdvanced": "Ajustes avanzados",
+    "STMemoryBooks_SlothTopBarIconToggle": "Mostrar el icono de Memory Books en la barra superior del chat",
     "STMemoryBooks_SlothComposerToggle": "Mostrar menú compacto",
     "STMemoryBooks_SlothIconBook": "Memory Books",
     "STMemoryBooks_SlothIconOtter": "Nutria",

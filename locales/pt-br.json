@@ -318,6 +318,7 @@
     "STMemoryBooks_SlothLoadingFailed": "Não foi possível carregar as configurações. Reabra o Memory Books.",
     "STMemoryBooks_SlothCollectUnavailable": "Abra um chat de personagem e confira os livros na aba Preguiça.",
     "STMemoryBooks_SlothAdvanced": "Configurações avançadas",
+    "STMemoryBooks_SlothTopBarIconToggle": "Mostrar ícone do Memory Books na barra superior do chat",
     "STMemoryBooks_SlothComposerToggle": "Mostrar minimenu",
     "STMemoryBooks_SlothIconBook": "Memory Books",
     "STMemoryBooks_SlothIconOtter": "Lontra",

@@ -318,6 +318,7 @@
     "STMemoryBooks_SlothLoadingFailed": "Impossible de charger les réglages. Rouvrez Memory Books.",
     "STMemoryBooks_SlothCollectUnavailable": "Ouvrez une discussion de personnage et vérifiez les livres dans l’onglet Paresseux.",
     "STMemoryBooks_SlothAdvanced": "Réglages avancés",
+    "STMemoryBooks_SlothTopBarIconToggle": "Afficher l’icône de Memory Books dans la barre supérieure du chat",
     "STMemoryBooks_SlothComposerToggle": "Afficher le mini-menu",
     "STMemoryBooks_SlothIconBook": "Memory Books",
     "STMemoryBooks_SlothIconOtter": "Loutre",

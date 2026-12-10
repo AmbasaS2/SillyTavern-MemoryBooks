@@ -318,6 +318,7 @@
     "STMemoryBooks_SlothLoadingFailed": "設定を読み込めませんでした。メモリーブックを開き直してください。",
     "STMemoryBooks_SlothCollectUnavailable": "キャラクターのチャットを開き、ナマケモノのタブでロアブックを確認してください。",
     "STMemoryBooks_SlothAdvanced": "詳細設定",
+    "STMemoryBooks_SlothTopBarIconToggle": "チャットトップバーにメモリーブックスのアイコンを表示",
     "STMemoryBooks_SlothComposerToggle": "ミニメニューを表示",
     "STMemoryBooks_SlothIconBook": "メモリーブック",
     "STMemoryBooks_SlothIconOtter": "カワウソ",
