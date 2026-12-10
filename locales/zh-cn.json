@@ -774,6 +774,8 @@
     "STMemoryBooks_ShowMemoryPreviewsTooltip": "显示 AI 返回的记忆和侧边提示预览。",
     "STMemoryBooks_ShowNotifications": "显示通知",
     "STMemoryBooks_ShowFloatingClipButton": "高亮文本时显示浮动摘录按钮",
+    "STMemoryBooks_ShowBoundaryDivider": "显示记忆边界",
+    "STMemoryBooks_ShowBoundaryJumpButton": "显示跳转按钮",
     "STMemoryBooks_MemoryBoundaryMode": "记忆书边界指示器",
     "STMemoryBooks_MemoryBoundaryModeDesc": "在记忆书已处理边界显示聊天分隔线、跳转按钮或两者。",
     "STMemoryBooks_MemoryBoundaryModeOff": "关闭",

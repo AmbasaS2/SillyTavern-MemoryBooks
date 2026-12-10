@@ -775,6 +775,8 @@
     "STMemoryBooks_ShowMemoryPreviewsTooltip": "Muestra vistas previas de las memorias y side prompts devueltos por la IA.",
     "STMemoryBooks_ShowNotifications": "Mostrar notificaciones",
     "STMemoryBooks_ShowFloatingClipButton": "Mostrar el botón flotante Clip cuando se resalte texto",
+    "STMemoryBooks_ShowBoundaryDivider": "Mostrar límite de memoria",
+    "STMemoryBooks_ShowBoundaryJumpButton": "Mostrar botón de salto",
     "STMemoryBooks_MemoryBoundaryMode": "Indicador de límite de Libros de Memoria",
     "STMemoryBooks_MemoryBoundaryModeDesc": "Muestra un divisor de chat, un botón de salto o ambos en el límite procesado de Libros de Memoria.",
     "STMemoryBooks_MemoryBoundaryModeOff": "Desactivado",

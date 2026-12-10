@@ -1,0 +1,72 @@
+name: Build floating defaults
+on:
+  push:
+    branches: [fix/floating-default-migration-20261210]
+    paths:
+      - index.js
+      - templates.js
+      - locales.js
+      - .github/workflows/build-floating-defaults-temp.yml
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/floating-default-migration-20261210
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --ignore-scripts
+      - name: Check boundary modes and one-time migration
+        run: |
+          bun -e '
+            import { readFileSync } from "node:fs";
+            import assert from "node:assert/strict";
+            const s=readFileSync("index.js","utf8");
+            const defs=s.slice(s.indexOf("const MEMORY_BOUNDARY_MODES ="),s.indexOf("const MEMORY_BOUNDARY_BUTTON_SIZE"));
+            const funcs=s.slice(s.indexOf("function normalizeMemoryBoundaryMode("),s.indexOf("function getMemoryBoundaryModeOptions("));
+            const f=new Function(defs+funcs+";return {getMemoryBoundaryModeFromVisibility,isMemoryBoundaryDividerEnabled,isMemoryBoundaryButtonEnabled};")();
+            for(const [d,j,m] of [[false,false,""],[true,false,"divider"],[false,true,"button"],[true,true,"both"]]){
+              assert.equal(f.getMemoryBoundaryModeFromVisibility(d,j),m);
+              assert.equal(f.isMemoryBoundaryDividerEnabled(m),d);
+              assert.equal(f.isMemoryBoundaryButtonEnabled(m),j);
+            }
+            const migration=s.match(/if \(settings\.migrationVersion < 5\) \{[\s\S]*?\n  \}/)[0];
+            const migrate=new Function("settings","saveSettingsDebounced",defs+migration);
+            let saves=0; const settings={migrationVersion:4,moduleSettings:{showFloatingClipButton:true,memoryBoundaryMode:"both",other:7}};
+            migrate(settings,()=>saves++);
+            assert.deepEqual(settings,{migrationVersion:5,moduleSettings:{showFloatingClipButton:false,memoryBoundaryMode:"divider",other:7}});
+            settings.moduleSettings.showFloatingClipButton=true;
+            settings.moduleSettings.memoryBoundaryMode="both";
+            migrate(settings,()=>saves++);
+            assert.equal(saves,1);
+            assert.equal(settings.moduleSettings.showFloatingClipButton,true);
+            assert.equal(settings.moduleSettings.memoryBoundaryMode,"both");
+            const start=s.indexOf("    if (e.target.matches(\"#stmb-memory-boundary-mode, #stmb-sloth-show-boundary-divider, #stmb-sloth-show-boundary-jump\")) {");
+            const end=s.indexOf("    if (e.target.matches(\"#stmb-refresh-editor\")) {",start);
+            assert.ok(start>=0 && end>start);
+            const handler=new Function("e","settings","popupElement","saveSettingsDebounced","refreshMemoryBoundaryUi",defs+funcs+s.slice(start,end));
+            const controls={"#stmb-memory-boundary-mode":{value:"divider"},"#stmb-sloth-show-boundary-divider":{checked:true},"#stmb-sloth-show-boundary-jump":{checked:false}};
+            const popup={querySelector:id=>controls[id]};
+            const change=(id,props)=>handler({target:{id,matches:()=>true,...props}},settings,popup,()=>{},()=>{});
+            settings.moduleSettings.memoryBoundaryMode="divider";
+            change("stmb-sloth-show-boundary-jump",{checked:true});
+            assert.equal(controls["#stmb-memory-boundary-mode"].value,"both");
+            change("stmb-sloth-show-boundary-divider",{checked:false});
+            assert.equal(controls["#stmb-memory-boundary-mode"].value,"button");
+            change("stmb-memory-boundary-mode",{value:"divider"});
+            assert.equal(controls["#stmb-sloth-show-boundary-divider"].checked,true);
+            assert.equal(controls["#stmb-sloth-show-boundary-jump"].checked,false);
+            change("stmb-memory-boundary-mode",{value:""});
+            assert.equal(controls["#stmb-sloth-show-boundary-divider"].checked,false);
+            assert.equal(controls["#stmb-sloth-show-boundary-jump"].checked,false);
+            console.log("Four visibility modes, one-time migration, bidirectional synchronization passed.");
+          '
+      - run: bun run build
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.build.js index.build.js.map style.build.css
+          git diff --cached --quiet || git commit -m 'Rebuild floating defaults and synchronized controls'
+          git push origin HEAD:fix/floating-default-migration-20261210

@@ -795,7 +795,7 @@ const defaultSettings = {
   titleFormat: DEFAULT_TITLE_FORMAT,
   profiles: [], // Will be populated dynamically with current ST settings
   defaultProfile: 0,
-  migrationVersion: 4,
+  migrationVersion: 5,
 };
 
 function getBranchLorebookController() {
@@ -899,6 +899,12 @@ function isMemoryBoundaryDividerEnabled(mode = null) {
 function isMemoryBoundaryButtonEnabled(mode = null) {
   const normalized = normalizeMemoryBoundaryMode(mode ?? extension_settings?.STMemoryBooks?.moduleSettings?.memoryBoundaryMode);
   return normalized === MEMORY_BOUNDARY_MODES.BUTTON || normalized === MEMORY_BOUNDARY_MODES.BOTH;
+}
+
+function getMemoryBoundaryModeFromVisibility(divider, jump) {
+  return divider
+    ? (jump ? MEMORY_BOUNDARY_MODES.BOTH : MEMORY_BOUNDARY_MODES.DIVIDER)
+    : (jump ? MEMORY_BOUNDARY_MODES.BUTTON : MEMORY_BOUNDARY_MODES.OFF);
 }
 
 function getMemoryBoundaryModeOptions(selectedMode) {
@@ -2935,6 +2941,14 @@ function validateSettings(settings) {
 
   if (!settings.moduleSettings) {
     settings.moduleSettings = deepClone(defaultSettings.moduleSettings);
+  }
+
+  // Apply the new floating-control defaults to existing installations once.
+  if (settings.migrationVersion < 5) {
+    settings.moduleSettings.showFloatingClipButton = false;
+    settings.moduleSettings.memoryBoundaryMode = DEFAULT_MEMORY_BOUNDARY_MODE;
+    settings.migrationVersion = 5;
+    saveSettingsDebounced();
   }
 
   if (settings.moduleSettings.slothHideAfter === undefined) {
@@ -11554,6 +11568,7 @@ function buildSlothTemplateData(settings) {
     slothTopBarAvailable: Boolean(document.getElementById('extensionTopBar')),
     slothTopBarIconEnabled: settings.moduleSettings.slothTopBarIconEnabled !== false,
     slothFloatingClipEnabled: settings.moduleSettings.showFloatingClipButton === true,
+    slothBoundaryDividerEnabled: isMemoryBoundaryDividerEnabled(settings.moduleSettings.memoryBoundaryMode),
     slothBoundaryJumpEnabled: isMemoryBoundaryButtonEnabled(settings.moduleSettings.memoryBoundaryMode),
     slothComposerEnabled: settings.moduleSettings.slothComposerEnabled !== false,
     slothComposerOnRight: settings.moduleSettings.slothComposerPosition === 'right',
@@ -13777,19 +13792,24 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       return;
     }
 
-    if (e.target.matches("#stmb-memory-boundary-mode, #stmb-sloth-show-boundary-jump")) {
-      if (e.target.id === "stmb-sloth-show-boundary-jump") {
-        const divider = isMemoryBoundaryDividerEnabled(settings.moduleSettings.memoryBoundaryMode);
-        settings.moduleSettings.memoryBoundaryMode = e.target.checked
-          ? (divider ? MEMORY_BOUNDARY_MODES.BOTH : MEMORY_BOUNDARY_MODES.BUTTON)
-          : (divider ? MEMORY_BOUNDARY_MODES.DIVIDER : MEMORY_BOUNDARY_MODES.OFF);
-      } else {
+    if (e.target.matches("#stmb-memory-boundary-mode, #stmb-sloth-show-boundary-divider, #stmb-sloth-show-boundary-jump")) {
+      const currentMode = settings.moduleSettings.memoryBoundaryMode;
+      if (e.target.id === "stmb-memory-boundary-mode") {
         settings.moduleSettings.memoryBoundaryMode = normalizeMemoryBoundaryMode(e.target.value);
+      } else {
+        const divider = e.target.id === "stmb-sloth-show-boundary-divider"
+          ? e.target.checked : isMemoryBoundaryDividerEnabled(currentMode);
+        const jump = e.target.id === "stmb-sloth-show-boundary-jump"
+          ? e.target.checked : isMemoryBoundaryButtonEnabled(currentMode);
+        settings.moduleSettings.memoryBoundaryMode = getMemoryBoundaryModeFromVisibility(divider, jump);
       }
+      const mode = settings.moduleSettings.memoryBoundaryMode;
       const modeSelect = popupElement.querySelector("#stmb-memory-boundary-mode");
-      if (modeSelect) modeSelect.value = settings.moduleSettings.memoryBoundaryMode;
+      if (modeSelect) modeSelect.value = mode;
+      const dividerToggle = popupElement.querySelector("#stmb-sloth-show-boundary-divider");
+      if (dividerToggle) dividerToggle.checked = isMemoryBoundaryDividerEnabled(mode);
       const jumpToggle = popupElement.querySelector("#stmb-sloth-show-boundary-jump");
-      if (jumpToggle) jumpToggle.checked = isMemoryBoundaryButtonEnabled(settings.moduleSettings.memoryBoundaryMode);
+      if (jumpToggle) jumpToggle.checked = isMemoryBoundaryButtonEnabled(mode);
       saveSettingsDebounced();
       refreshMemoryBoundaryUi();
       return;

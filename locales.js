@@ -522,6 +522,8 @@ export const localeData_en = {
     'STMemoryBooks_ShowMemoryPreviewsTooltip': 'Shows previews for memories and side prompts returned from the AI.',
     'STMemoryBooks_ShowNotifications': 'Show notifications',
     'STMemoryBooks_ShowFloatingClipButton': 'Show floating Clip button when text is highlighted',
+    'STMemoryBooks_ShowBoundaryDivider': 'Show memory boundary',
+    'STMemoryBooks_ShowBoundaryJumpButton': 'Show jump button',
     'STMemoryBooks_MemoryBoundaryMode': 'Memory boundary indicator',
     'STMemoryBooks_MemoryBoundaryModeDesc': 'Show a chat divider, a jump button, or both at the Memory Books processed boundary.',
     'STMemoryBooks_MemoryBoundaryModeOff': 'Off',
