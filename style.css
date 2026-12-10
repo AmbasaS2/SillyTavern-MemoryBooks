@@ -3344,3 +3344,99 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
     white-space: normal;
     overflow-wrap: anywhere;
 }
+
+/* Compact Sloth workspace vertically, preserving native dialog widths,
+   horizontal spacing, text size, and all expanded content. */
+.popup.stmb-popup.stmb-memorybooks-workspace:has(#stmb-sloth-panel:not([hidden])) .stmb-workspace {
+    row-gap: 5px;
+}
+.popup.stmb-popup.stmb-memorybooks-workspace:has(#stmb-sloth-panel:not([hidden])) .stmb-workspace-header {
+    padding-block: 2px 5px;
+}
+.popup.stmb-popup #stmb-sloth-panel:not([hidden]) {
+    row-gap: 5px;
+    padding-block-end: 5px;
+}
+.popup.stmb-popup #stmb-sloth-panel > :is(section, details) {
+    padding-block: 5px;
+}
+.popup.stmb-popup #stmb-sloth-panel > .stmb-sloth-home {
+    row-gap: 7px;
+    padding-block: 1px 3px;
+}
+.popup.stmb-popup #stmb-sloth-panel .stmb-sloth-home-card {
+    row-gap: 5px;
+    padding-block: 7px;
+}
+.popup.stmb-popup #stmb-sloth-panel .stmb-sloth-home-notice {
+    row-gap: 4px;
+    padding-block: 6px;
+}
+.popup.stmb-popup #stmb-sloth-panel .stmb-sloth-home-facts { row-gap: 3px; }
+.popup.stmb-popup #stmb-sloth-panel .stmb-sloth-home-history { padding-block-start: 3px; }
+.popup.stmb-popup #stmb-sloth-panel .stmb-sloth-home-actions { row-gap: 4px; }
+.popup.stmb-popup #stmb-sloth-panel > .stmb-workspace-drawer:not(.stmb-sloth-maintenance) {
+    padding-block: 3px;
+}
+.popup.stmb-popup #stmb-sloth-panel > .stmb-sloth-maintenance { padding-block: 5px; }
+.popup.stmb-popup #stmb-sloth-panel :is(.stmb-workspace-drawer, .stmb-sloth-advanced-group)[open] > summary {
+    margin-block-end: 5px;
+}
+.popup.stmb-popup #stmb-sloth-panel :is(.stmb-sloth-settings-fields, .stmb-sloth-auto-fields) {
+    row-gap: 5px;
+    margin-block: 2px 5px;
+}
+.popup.stmb-popup #stmb-sloth-panel :is(.stmb-sloth-advanced-fields, .stmb-sloth-advanced-group-fields) {
+    row-gap: 5px;
+}
+.popup.stmb-popup #stmb-sloth-panel .stmb-sloth-advanced-group-fields { padding-block: 3px; }
+.popup.stmb-popup #stmb-sloth-panel .stmb-sloth-injection-settings { margin-block: 4px 2px; }
+.popup.stmb-popup #stmb-sloth-panel .stmb-side-row.stmb-prompt-library { padding-block: 5px; }
+.popup.stmb-popup #stmb-sloth-panel .stmb-side-card-body { row-gap: 5px; padding-block: 5px; }
+.popup.stmb-popup #stmb-sloth-panel .stmb-side-card-settings { row-gap: 5px; }
+.popup.stmb-popup #stmb-sloth-panel .stmb-side-controls { margin-block-start: 4px; }
+/* Workshop menu and repeated selection cards: keep text and editors readable. */
+.popup.stmb-popup[data-stmb-workshop-view] .stmb-workshop-page-header { padding-block-end: 5px; }
+.popup.stmb-popup .stmb-workshop-menu { row-gap: 7px; padding-block-start: 3px; }
+.popup.stmb-popup .stmb-workshop-grid { row-gap: 6px; }
+.popup.stmb-popup .stmb-workshop-overview { min-height: 62px; padding-block: 7px; }
+.popup.stmb-popup .stmb-sloth-maintenance .stmb-workshop-tools > h4 { padding-block: 7px 3px; }
+.popup.stmb-popup .stmb-workshop-action-list { padding-block-end: 4px; }
+.popup.stmb-popup .stmb-workshop-dialog { row-gap: 6px; }
+.popup.stmb-popup .stmb-workshop-dialog > :is(.stmb-workshop-heading,.stmb-health-heading,h3:first-child) {
+    padding-block-end: 5px;
+}
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-selection-list { row-gap: 5px; }
+.popup.stmb-popup .stmb-workshop-dialog :is(.stmb-workshop-selection,.stmb-workshop-before,.stmb-health-section,.stmb-stats-card,.stmb-retcon-card,.stmb-sloth-detail) {
+    padding-block: 6px;
+    row-gap: 5px;
+}
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-selection > details { padding-block-start: 4px; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-selection > details[open] > :is(pre,.stmb-workshop-markdown,div) {
+    margin-block-start: 5px;
+    padding-block: 6px;
+}
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-mode-choice { padding-block: 7px; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-footer { padding-block-start: 5px; }
+.popup.stmb-popup .stmb-collection-result > section { row-gap: 5px; }
+/* Fine-pointer controls can be denser; retain existing touch target heights. */
+@media (pointer: fine) {
+    .popup.stmb-popup.stmb-memorybooks-workspace:has(#stmb-sloth-panel:not([hidden])) .stmb-workspace-tabs button { min-height: 30px; }
+    .popup.stmb-popup #stmb-sloth-panel > .stmb-workspace-drawer:not(.stmb-sloth-maintenance) > summary,
+    .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-advanced-group > summary {
+        min-block-size: 28px;
+        padding-block: 2px;
+    }
+    .popup.stmb-popup #stmb-sloth-panel :is(.stmb-sloth-injection-settings,.stmb-sloth-chat-books) > summary {
+        min-block-size: 30px;
+        padding-block: 2px;
+    }
+    .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-home-link { min-height: 27px; }
+    .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-home .menu_button { min-height: 32px; }
+    .popup.stmb-popup #stmb-sloth-panel .stmb-sloth-home button[data-stmb-sloth-action="collect"] { min-height: 38px; }
+    .popup.stmb-popup #stmb-sloth-panel .stmb-side-card-options > summary {
+        min-height: 29px;
+        padding-block: 4px;
+    }
+    .popup.stmb-popup .stmb-workshop-menu .stmb-workshop-action { min-height: 36px; padding-block: 5px; }
+}
