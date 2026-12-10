@@ -1,0 +1,27 @@
+name: Temporary optional-topbar bundle build
+on:
+  pull_request:
+    branches: [main]
+    types: [opened]
+permissions:
+  contents: write
+jobs:
+  build:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/no-topbar-install-nag-20261210'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - run: node --check index.build.js
+      - name: Commit built extension files
+        run: |
+          git add -- index.build.js index.build.js.map style.build.css
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Rebuild without optional Chat Top Bar install notice'
+          git push origin HEAD:refs/heads/fix/no-topbar-install-nag-20261210
