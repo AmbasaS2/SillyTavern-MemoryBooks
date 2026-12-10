@@ -10,10 +10,16 @@ export function getSelectedConnectionProfile(context, translate = (_key, fallbac
         throw new Error(translate('STMemoryBooks_ConnectionManagerUnavailable', 'SillyTavern connection profile requests are unavailable. Update SillyTavern or deselect the connection profile.'));
     }
 
-    const profile = service.getProfile(profileId);
+    let profile;
+    try { profile = service.getProfile(profileId); }
+    catch (error) {
+        // getProfile is a local lookup, not a provider request.
+        throw Object.assign(new Error(error?.message || String(error), { cause: error }), { code: 'STMB_AI_CONNECTION_REQUIRED' });
+    }
+    if (!profile) throw Object.assign(new Error(translate('STMemoryBooks_MissingConnectionProfile', 'Missing connection profile')), { code: 'STMB_AI_CONNECTION_REQUIRED' });
     const mapping = service.validateProfile(profile);
     if (mapping.selected !== 'openai' || !mapping.source) {
-        throw new Error(translate('STMemoryBooks_ConnectionProfileRequiresChatCompletion', 'The selected SillyTavern connection profile must use Chat Completion.'));
+        throw Object.assign(new Error(translate('STMemoryBooks_ConnectionProfileRequiresChatCompletion', 'The selected SillyTavern connection profile must use Chat Completion.')), { code: 'STMB_AI_CONNECTION_REQUIRED' });
     }
     return { service, profileId, profile, source: mapping.source };
 }

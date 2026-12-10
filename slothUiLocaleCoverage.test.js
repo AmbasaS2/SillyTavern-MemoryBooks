@@ -6,6 +6,8 @@ const readLocale = locale => JSON.parse(readFileSync(new URL(`./locales/${locale
 const reference = readLocale('ko-kr');
 const locales = ["ja-jp","zh-cn","zh-tw","es-es","fr-fr","pt-br","de-de","ru-ru","ms-my","id-id"];
 const addedKeys = [
+  "STMemoryBooks_SlothChooseCollectionModel",
+  "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection",
   "STMemoryBooks_SlothSideRenamePending",
   "STMemoryBooks_SlothPaidDraftNoSource",
   "STMemoryBooks_SlothPaidDraftDismiss",

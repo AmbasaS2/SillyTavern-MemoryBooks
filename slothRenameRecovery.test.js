@@ -96,5 +96,5 @@ test('pending rename can resume from its notification without starting collectio
     assert.deepEqual(calls,['retry']);
     await assert.rejects(entryPoint({batch:true}),/Resolve the pending lorebook rename/);
     assert.deepEqual(calls,['retry']);
-    assert.ok(entry.indexOf('await retrySlothSideRenames()')<entry.indexOf('runNexusCollector('));
+    assert.ok(entry.indexOf('await retrySlothSideRenames()')<entry.indexOf('await collector('));
 });

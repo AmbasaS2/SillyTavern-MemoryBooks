@@ -2564,5 +2564,7 @@
     "STMemoryBooks_Workshop_BatchReviewHelp": "下書きを確認・編集し、保存しない結果の選択を解除してください。",
     "STMemoryBooks_Workshop_BatchInvalidDraft": "タイトルと本文を確認するか、この結果の選択を解除してください。",
     "STMemoryBooks_Workshop_BatchSave": "選択項目を保存",
-    "STMemoryBooks_Workshop_BatchReview": "選択項目を確認"
+    "STMemoryBooks_Workshop_BatchReview": "選択項目を確認",
+    "STMemoryBooks_SlothChooseCollectionModel": "AIモデルを指定するか、別の記憶収集用AIを選択してください。",
+    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "先に記憶収集用のAIプロファイルを選択してください。"
 }

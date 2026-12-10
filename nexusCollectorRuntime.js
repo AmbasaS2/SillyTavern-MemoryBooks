@@ -3140,7 +3140,7 @@ async function settleSlothAutoAttempt(ref,attempt,status) {
 }
 
 function collectionProfile(settings, profileIndex, stConnectionProfileId) {
-    if(!stConnectionProfileId&&profileIndex===-1)throw new Error(t('Missing connection profile','STMemoryBooks_MissingConnectionProfile'));
+    if(!stConnectionProfileId&&profileIndex===-1)throw Object.assign(new Error(t('Missing connection profile','STMemoryBooks_MissingConnectionProfile')),{code:'STMB_AI_CONNECTION_REQUIRED'});
     return stConnectionProfileId ? {stConnectionProfileId} :
         settings.profiles?.[profileIndex ?? settings.defaultProfile] || settings.profiles?.[settings.defaultProfile];
 }
@@ -3217,7 +3217,7 @@ function formatWholeSlothFailure(error,phase=''){
 }
 
 export async function runNexusCollector({profileIndex, stConnectionProfileId, automaticChatKey='', signal, onSaveStart, onCancel, onBackground,
-    range=null, batch=false, interactiveRange=false, presentResult=false, retry=null}={}) {
+    range=null, batch=false, interactiveRange=false, presentResult=false, retry=null, guideConnection=false}={}) {
     typeof slothDebug !== "undefined" && slothDebug.record('collection.request', { automatic: Boolean(automaticChatKey), count: Array.isArray(range) ? range[1]-range[0]+1 : undefined, retry: Boolean(retry) });
     if(collectorBusy || isSlothRoleSyncPending()) {
         if (automaticChatKey) return {saved:false,reason:'busy'};
@@ -3346,7 +3346,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         if(interactiveRange){
             if(automatic||!chat.length) return {saved:false,reason:'no-source'};
             const profile=collectionProfile(settings,profileIndex,stConnectionProfileId);
-            if(!profile)throw new Error(t('Choose an AI profile before starting Sloth collection.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection'));
+            if(!profile)throw Object.assign(new Error(t('Choose an AI profile before starting Sloth collection.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection')),{code:'STMB_AI_CONNECTION_REQUIRED'});
             const {sceneStart,sceneEnd}=getSceneMarkers()||{};
             const markedRange = Number.isSafeInteger(sceneStart) && Number.isSafeInteger(sceneEnd) &&
                 sceneStart>=0 && sceneStart<=sceneEnd && sceneEnd<chat.length ? [sceneStart,sceneEnd] : null;
@@ -3397,7 +3397,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const fingerprintOptions=undefined;
         const fingerprint=fingerprintSlothChat(chat,sourceIds,fingerprintOptions);
         const profile=collectionProfile(settings, profileIndex, stConnectionProfileId);
-        if(!profile)throw new Error(t('Choose an AI profile before starting Sloth collection.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection'));
+        if(!profile)throw Object.assign(new Error(t('Choose an AI profile before starting Sloth collection.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection')),{code:'STMB_AI_CONNECTION_REQUIRED'});
         const reviewProfile=reviewSummaries?resolveSlothReviewProfile(settings,profile,reviewChoice):profile;
         const characterContext=initialCharacterContext(character);
         const nexusOptions={detailRecallMode:settings.moduleSettings?.nexusDetailRecallMode==='keyword'?'keyword':'vector',recallModes:structuredClone(settings.moduleSettings?.nexusRecallModes)};
@@ -3785,6 +3785,13 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             completion=null;
             throw error;
         }
+        // Interactive callers can open the exact AI setting after the progress dialog closes.
+        // Do not redirect background runs, provider failures, review/side requests or saved work.
+        if(guideConnection&&!automaticChatKey&&!signal?.aborted&&!commitStarted&&!committed&&!error?.partialRecovery&&
+            ['prepare','request'].includes(failurePhase)&&['STMB_AI_CONNECTION_REQUIRED','STMB_AI_MODEL_REQUIRED'].includes(error?.code)){
+            completion=null;
+            return {saved:false,reason:'ai-configuration',configurationCode:error.code};
+        }
         if(presentResult&&runMetric&&progressChatKey===getStmbChatKey()){
             completion={...completion,status:runMetric.status,canRetry:runMetric.status==='failed'&&!committed&&!error?.partialRecovery&&!!retryInputs,
                 message:committed?t('Memories were saved, but collection history could not be verified. Check the lorebooks before retrying.','STMemoryBooks_SlothSavedReceiptFailed'):
@@ -3817,7 +3824,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         if(resultAction&&progressChatKey===getStmbChatKey()){
             if(resultAction==='stats')await showSlothCollectionStats();
             if(resultAction==='undo')await runSlothUndoLatest({expectedId:completion.undoId});
-            if(resultAction==='retry'&&!signal?.aborted)return await runNexusCollector({profileIndex,stConnectionProfileId,signal,onSaveStart,onCancel,onBackground,range,presentResult,retry:retryInputs});
+            if(resultAction==='retry'&&!signal?.aborted)return await runNexusCollector({profileIndex,stConnectionProfileId,signal,onSaveStart,onCancel,onBackground,range,presentResult,retry:retryInputs,guideConnection});
         }
     }
 }

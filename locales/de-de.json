@@ -2564,5 +2564,7 @@
     "STMemoryBooks_Workshop_BatchReviewHelp": "Prüfe oder bearbeite die Entwürfe. Deaktiviere Ergebnisse, die du nicht speichern möchtest.",
     "STMemoryBooks_Workshop_BatchInvalidDraft": "Prüfe Titel und Text oder schließe dieses Ergebnis aus.",
     "STMemoryBooks_Workshop_BatchSave": "Auswahl speichern",
-    "STMemoryBooks_Workshop_BatchReview": "Auswahl prüfen"
+    "STMemoryBooks_Workshop_BatchReview": "Auswahl prüfen",
+    "STMemoryBooks_SlothChooseCollectionModel": "Lege das KI-Modell fest oder wähle eine andere KI für die Sammlung.",
+    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "Wähle zuerst ein KI-Profil für die Erinnerungssammlung."
 }

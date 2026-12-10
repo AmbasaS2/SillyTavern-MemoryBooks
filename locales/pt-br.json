@@ -2563,5 +2563,7 @@
     "STMemoryBooks_Workshop_BatchReviewHelp": "Revise ou edite os rascunhos. Desmarque os resultados que não deseja salvar.",
     "STMemoryBooks_Workshop_BatchInvalidDraft": "Verifique o título e o texto ou exclua este resultado.",
     "STMemoryBooks_Workshop_BatchSave": "Salvar seleção",
-    "STMemoryBooks_Workshop_BatchReview": "Revisar seleção"
+    "STMemoryBooks_Workshop_BatchReview": "Revisar seleção",
+    "STMemoryBooks_SlothChooseCollectionModel": "Defina o modelo de IA ou escolha outra IA para a coleta.",
+    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "Escolha primeiro um perfil de IA para a coleta de memórias."
 }

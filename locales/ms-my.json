@@ -2564,5 +2564,7 @@
     "STMemoryBooks_Workshop_BatchReviewHelp": "Semak atau sunting draf. Nyahpilih hasil yang tidak mahu disimpan.",
     "STMemoryBooks_Workshop_BatchInvalidDraft": "Semak tajuk dan isi atau kecualikan hasil ini.",
     "STMemoryBooks_Workshop_BatchSave": "Simpan pilihan",
-    "STMemoryBooks_Workshop_BatchReview": "Semak pilihan"
+    "STMemoryBooks_Workshop_BatchReview": "Semak pilihan",
+    "STMemoryBooks_SlothChooseCollectionModel": "Tetapkan model AI atau pilih AI lain untuk pengumpulan.",
+    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "Pilih profil AI untuk pengumpulan ingatan terlebih dahulu."
 }

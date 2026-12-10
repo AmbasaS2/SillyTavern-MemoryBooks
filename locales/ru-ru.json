@@ -2564,5 +2564,7 @@
     "STMemoryBooks_Workshop_BatchReviewHelp": "Проверьте или отредактируйте черновики. Снимите выбор с результатов, которые не хотите сохранять.",
     "STMemoryBooks_Workshop_BatchInvalidDraft": "Проверьте заголовок и текст или исключите этот результат.",
     "STMemoryBooks_Workshop_BatchSave": "Сохранить выбранное",
-    "STMemoryBooks_Workshop_BatchReview": "Проверить выбранное"
+    "STMemoryBooks_Workshop_BatchReview": "Проверить выбранное",
+    "STMemoryBooks_SlothChooseCollectionModel": "Укажите модель ИИ или выберите другой ИИ для сбора.",
+    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "Сначала выберите профиль ИИ для сбора воспоминаний."
 }

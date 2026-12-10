@@ -90,7 +90,7 @@ test('Sloth collection generates once without a plan approval and validates befo
     assert.match(template,/id="stmb-original-panel"[^>]*role="tabpanel"[^>]*hidden/);
     assert.match(source,/getSceneData\(\{[^}]*warnOnHiddenMessages: false/);
     assert.match(source,/const \{profileIndex,stConnectionProfileId\}=getSlothProfileConfiguration\(settings\)/);
-    assert.match(source,/collect: \(\) => runCancellableSlothButton\(button, controls =>\s*runNexusCollector\(\{ profileIndex, stConnectionProfileId, \.\.\.controls, presentResult:true \}\)/);
+    assert.match(source,/collect: \(\) => runCancellableSlothButton\(button, controls =>\s*runSlothCollectorWithConnectionGuidance\(\{ profileIndex, stConnectionProfileId, \.\.\.controls, presentResult:true \}\)/);
 });
 
 test('manual normal collection confirms its exact source before any generation; automatic and explicit partial ranges do not prompt twice',()=>{
@@ -109,7 +109,7 @@ test('manual normal collection confirms its exact source before any generation; 
     assert.match(source,/else await runSlothCollectionEntryPoint\(\{\.\.\.controls,interactiveRange:true,presentResult:!direct\}\)/);
     assert.match(source,/name: "nextmemory",\s*callback: handleNextMemoryCommand/);
     assert.match(source,/async function handleNextMemoryCommand\([^)]*\) \{\s*if \(!isOriginalMemoryBooksChat\(\)\) return runSlothMiniAction\('collect', '', \{ direct: true \}\);/);
-    assert.match(source,/collect: \(\) => runCancellableSlothButton\(button, controls =>\s*runNexusCollector\(/);
+    assert.match(source,/collect: \(\) => runCancellableSlothButton\(button, controls =>\s*runSlothCollectorWithConnectionGuidance\(/);
     assert.match(source,/popup.dlg.classList.add\('stmb-mini-collection-popup'\)/);
     assert.match(confirmation,/popup.dlg.classList.add\('stmb-mini-collection-popup'\)/);
 });

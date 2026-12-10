@@ -11856,10 +11856,20 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false } = {})
  */
 async function showSettingsPopup(event) {
   const hasLiveSettingsPopup=()=>currentPopupInstance?.dlg.open&&currentPopupInstance.dlg.isConnected;
-  if (hasLiveSettingsPopup()) return;
+  const focusCollectionAI=event?.focusSlothCollectionAI===true;
+  const originChanged=()=>focusCollectionAI&&event.originChatKey!==getStmbChatKey();
+  if(originChanged())return;
+  if (hasLiveSettingsPopup()) {
+    if(focusCollectionAI)focusSlothCollectionAI(currentPopupInstance.dlg);
+    return;
+  }
   const settings = initializeSettings();
   if(hasSlothDeletionWork())await refreshSlothDeletionState({refresh:false});
-  if (hasLiveSettingsPopup()) return;
+  if(originChanged())return;
+  if (hasLiveSettingsPopup()) {
+    if(focusCollectionAI)focusSlothCollectionAI(currentPopupInstance.dlg);
+    return;
+  }
   const slothData = buildSlothTemplateData(settings);
   const markup = settingsTemplate(slothData);
   const content = DOMPurify.sanitize(markup);
@@ -11960,6 +11970,7 @@ async function showSettingsPopup(event) {
     syncMemoryBooksModeUi(popup.dlg, settings);
     if (!slothData.slothModeActive) popup.dlg.querySelector('#stmb-original-tab')?.click();
     syncSlothAutomaticStatus();
+    if(focusCollectionAI&&slothData.slothModeActive)focusSlothCollectionAI(popup.dlg);
     await showing;
   } catch (error) {
     console.error('🦥 STMemoryBooks', "STMemoryBooks: Error showing settings popup:", error);
@@ -12184,6 +12195,31 @@ function syncSlothProfileSelectors(popup,settings) {
   if (popup === currentPopupInstance) syncSlothAutomaticStatus();
 }
 
+function focusSlothCollectionAI(root) {
+  const panel=root.querySelector('#stmb-sloth-panel');
+  if(panel?.dataset.modeActive!=='true')return;
+  if(panel.hidden)selectMemoryBooksWorkspaceTab(root,'sloth');
+  if(root.hasAttribute('data-stmb-workshop-view'))setSlothWorkshopView(root,false,false);
+  const id=getSceneMarkers()?.slothChatProfile?'stmb-sloth-chat-profile-select':'stmb-sloth-profile-select';
+  const destination=root.querySelector('#'+id);
+  if(!destination)return;
+  for(let drawer=destination.closest('details');drawer;drawer=drawer.parentElement.closest('details'))drawer.open=true;
+  destination.focus({preventScroll:true});
+  destination.scrollIntoView({block:'center'});
+}
+
+async function runSlothCollectorWithConnectionGuidance(options) {
+  const origin=getStmbChatKey();
+  const result=await runNexusCollector({...options,guideConnection:true});
+  if(result?.reason!=='ai-configuration'||options.signal?.aborted||origin!==getStmbChatKey())return result;
+  void showSettingsPopup({focusSlothCollectionAI:true,originChatKey:origin});
+  const message=result.configurationCode==='STMB_AI_MODEL_REQUIRED'
+    ? translate('Specify the AI model or choose a different collection AI.','STMemoryBooks_SlothChooseCollectionModel')
+    : translate('Choose an AI profile before starting Sloth collection.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection');
+  toastr.info(message,'STMemoryBooks',{timeOut:4500});
+  return result;
+}
+
 async function runSlothCollectionEntryPoint({ signal, onSaveStart, onCancel, range=null, batch=false,
   interactiveRange=false, presentResult=false } = {}) {
   const settings = initializeSettings();
@@ -12209,7 +12245,8 @@ async function runSlothCollectionEntryPoint({ signal, onSaveStart, onCancel, ran
     return '';
   }
   try {
-    const result = await runNexusCollector({ ...getSlothProfileConfiguration(settings), signal, onSaveStart, onCancel, range, batch,
+    const collector=presentResult&&!batch?runSlothCollectorWithConnectionGuidance:runNexusCollector;
+    const result = await collector({ ...getSlothProfileConfiguration(settings), signal, onSaveStart, onCancel, range, batch,
       interactiveRange, presentResult });
     if (result?.receiptVerified && getStmbChatKey(ref) === getStmbChatKey()) refreshMemoryBoundaryDivider();
     if (result?.saved) await refreshSlothRoleControls();
@@ -12554,9 +12591,9 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   }});
   const actions = {
     collect: () => runCancellableSlothButton(button, controls =>
-      runNexusCollector({ profileIndex, stConnectionProfileId, ...controls, presentResult:true })),
+      runSlothCollectorWithConnectionGuidance({ profileIndex, stConnectionProfileId, ...controls, presentResult:true })),
     'home-partial': () => runCancellableSlothButton(button, controls =>
-      runNexusCollector({ profileIndex, stConnectionProfileId, ...controls, interactiveRange:true, presentResult:true })),
+      runSlothCollectorWithConnectionGuidance({ profileIndex, stConnectionProfileId, ...controls, interactiveRange:true, presentResult:true })),
     companion: () => createSlothCompanion(),
     'recall-apply': () => applySlothNexusRecallSettings(),
     'nexus-health': async () => {

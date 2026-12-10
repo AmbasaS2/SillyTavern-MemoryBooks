@@ -130,9 +130,10 @@ class AIResponseError extends Error {
 }
 
 class InvalidProfileError extends Error {
-    constructor(message) {
+    constructor(message, code) {
         super(message);
         this.name = 'InvalidProfileError';
+        if (code) this.code = code;
     }
 }
 
@@ -500,7 +501,7 @@ export async function sendRawCompletionRequest({
         api = connection.source;
         if (stConnectionProfileId) {
             model = connection.profile['custom-connection']?.settings?.custom_model || connection.profile.model;
-            if (!model) throw new InvalidProfileError(tr('STMemoryBooks_MissingConnectionProfile', 'Missing connection profile or model.'));
+            if (!String(model || '').trim()) throw new InvalidProfileError(tr('STMemoryBooks_MissingConnectionProfile', 'Missing connection profile or model.'), 'STMB_AI_MODEL_REQUIRED');
             connection.explicit = true;
         } else {
             model ||= connection.profile.model;
@@ -518,13 +519,13 @@ export async function sendRawCompletionRequest({
         throw new InvalidProfileError(translate(
             'The selected SillyTavern Custom connection profile is missing or is no longer a Custom Chat Completion profile.',
             'STMemoryBooks_SelectedCustomConnectionMissing',
-        ));
+        ), 'STMB_AI_CONNECTION_REQUIRED');
     }
     if (selectedCustomConnection && !selectedCustomConnection.customUrl) {
         throw new InvalidProfileError(translate(
             'The selected SillyTavern Custom connection profile "{{name}}" has no API URL.',
             'STMemoryBooks_SelectedCustomConnectionNoUrl',
-        ).replace('{{name}}', selectedCustomConnection.name));
+        ).replace('{{name}}', selectedCustomConnection.name), 'STMB_AI_CONNECTION_REQUIRED');
     }
     const effectiveModel = api === 'custom'
         ? String(model || selectedCustomConnection?.model || '').trim()
@@ -601,7 +602,7 @@ export async function sendRawCompletionRequest({
     if (api === 'full-manual') {
         const endpointUrl = String(endpoint || '').trim();
         if (!endpointUrl) {
-            throw new InvalidProfileError('Full Manual Configuration requires an API Endpoint URL.');
+            throw new InvalidProfileError('Full Manual Configuration requires an API Endpoint URL.', 'STMB_AI_CONNECTION_REQUIRED');
         }
 
         url = endpointUrl;
@@ -627,7 +628,7 @@ export async function sendRawCompletionRequest({
             throw new InvalidProfileError(translate(
                 'Custom API requires a model ID in either the STMB profile or the selected SillyTavern connection profile.',
                 'STMemoryBooks_CustomConnectionModelRequired',
-            ));
+            ), 'STMB_AI_MODEL_REQUIRED');
         }
         body.custom_model_id = effectiveModel;
         body.custom_url = selectedCustomConnection?.customUrl || oai_settings.custom_url || '';

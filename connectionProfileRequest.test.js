@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { getSelectedConnectionProfile, listChatCompletionProfiles, prepareConnectionProfileRequest } from './connectionProfileRequest.js';
 import { applyOpenRouterRoutingSettings } from './openRouterRouting.js';
+import { resolveCustomConnectionProfile } from './customConnectionProfiles.js';
 import { attachChatCompletionServiceError } from './chatCompletionServiceError.js';
 import { withAiRequestTimeout } from './slothAiTimeout.js';
 
@@ -106,7 +107,8 @@ function senderHarness(context, overrides = {}) {
     };
     const scope = {
         Error, console, MODULE_NAME: 'test',
-        getSelectedConnectionProfile, prepareConnectionProfileRequest,
+        getSelectedConnectionProfile, prepareConnectionProfileRequest, resolveCustomConnectionProfile,
+        translate: source => source,
         applyOpenRouterRoutingSettings, attachChatCompletionServiceError, withAiRequestTimeout,
         getContext: () => context,
         getChatCompletionServiceOrNull: () => service,
@@ -127,7 +129,8 @@ function senderHarness(context, overrides = {}) {
             assert.notEqual(start, -1);
             return source.slice(start, source.indexOf(marker.startsWith('function getStreamingFinishReason')?'\nfunction makeStreamingParseError':'\n/**', start)).replace(/^export /, '');
         }).join('\n');
-    vm.runInNewContext(functions, scope);
+    const profileError=source.slice(source.indexOf('class InvalidProfileError'),source.indexOf('function getCurrentCompletionEndpoint'));
+    vm.runInNewContext(profileError+'\n'+functions, scope);
     return { send: scope.sendRawCompletionRequest, calls, service };
 }
 
@@ -279,4 +282,15 @@ test('Sloth stream preserves real finish reason and usage without changing Origi
     assert.equal(original.text,'partial text');
     assert.equal(original.full.choices[0].finish_reason,null);
     assert.equal(original.full.usage,undefined);
+});
+
+test('incomplete collection routing reports configuration errors without sending a request', async () => {
+    const {context,calls:connectionCalls}=fixture('custom');
+    context.ConnectionManagerRequestService.getProfile=id=>id==='missing'?undefined:{id,model:' '};
+    const {send,calls}=senderHarness(context);
+    await assert.rejects(send({stConnectionProfileId:'missing',prompt:'scene'}),{code:'STMB_AI_CONNECTION_REQUIRED'});
+    await assert.rejects(send({stConnectionProfileId:'empty',prompt:'scene'}),{code:'STMB_AI_MODEL_REQUIRED'});
+    await assert.rejects(send({api:'custom',model:'',prompt:'scene'}),{code:'STMB_AI_MODEL_REQUIRED'});
+    await assert.rejects(send({api:'full-manual',endpoint:'',prompt:'scene'}),{code:'STMB_AI_CONNECTION_REQUIRED'});
+    assert.equal(connectionCalls.length+calls.length,0);
 });

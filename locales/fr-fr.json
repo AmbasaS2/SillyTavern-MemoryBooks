@@ -2564,5 +2564,7 @@
     "STMemoryBooks_Workshop_BatchReviewHelp": "Vérifiez ou modifiez les brouillons. Décochez les résultats à ne pas enregistrer.",
     "STMemoryBooks_Workshop_BatchInvalidDraft": "Vérifiez le titre et le texte ou excluez ce résultat.",
     "STMemoryBooks_Workshop_BatchSave": "Enregistrer la sélection",
-    "STMemoryBooks_Workshop_BatchReview": "Vérifier la sélection"
+    "STMemoryBooks_Workshop_BatchReview": "Vérifier la sélection",
+    "STMemoryBooks_SlothChooseCollectionModel": "Définissez le modèle d’IA ou choisissez une autre IA pour la collecte.",
+    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "Choisissez d’abord un profil d’IA pour la collecte de souvenirs."
 }

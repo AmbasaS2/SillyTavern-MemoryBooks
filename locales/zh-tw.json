@@ -2564,5 +2564,7 @@
     "STMemoryBooks_Workshop_BatchReviewHelp": "請檢查或編輯草稿，取消選取不想儲存的結果。",
     "STMemoryBooks_Workshop_BatchInvalidDraft": "請檢查標題和內文，或取消選取此結果。",
     "STMemoryBooks_Workshop_BatchSave": "儲存所選",
-    "STMemoryBooks_Workshop_BatchReview": "檢查所選"
+    "STMemoryBooks_Workshop_BatchReview": "檢查所選",
+    "STMemoryBooks_SlothChooseCollectionModel": "請指定 AI 模型，或選擇其他用於記憶收集的 AI。",
+    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "請先選擇用於記憶收集的 AI 設定。"
 }
