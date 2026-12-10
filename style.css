@@ -12,19 +12,23 @@
     background-color: var(--SmartThemeBlurTintColor);
     border: 1px solid var(--SmartThemeBorderColor);
     border-radius: 5px;
-    padding: 3px 5px;
+    box-sizing: border-box;
+    height: 18px !important;
+    min-height: 18px !important;
+    padding: 0 3px !important;
     margin: 0 3px;
-    filter: grayscale(0.5);
+    position: relative !important;
+    top: -1px !important;
+    line-height: 1;
+    flex: 0 0 auto;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
     transition: var(--animation-duration-2x);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-}
-
-.mes_stmb_start:hover,
-.mes_stmb_end:hover {
-    filter: grayscale(0) brightness(1.1);
 }
 
 /* --- ACTIVE STATE (ON) --- */
@@ -33,13 +37,7 @@
     background-color: var(--SmartThemeQuoteColor) !important;
     color: var(--SmartThemeBlurTintColor) !important;
     border-color: var(--SmartThemeQuoteColor) !important;
-    filter: grayscale(0) !important;
     font-weight: bold;
-}
-
-.mes .mes_stmb_start.on:hover,
-.mes .mes_stmb_end.on:hover {
-    filter: grayscale(0) brightness(1.2) !important;
 }
 
 /* --- VALID SELECTION POINTS --- */
@@ -48,13 +46,11 @@
     background-color: #4CAF50;
     color: var(--SmartThemeBlurTintColor);
     border-color: #4CAF50;
-    filter: grayscale(0);
     animation: stmb-pulse 2s infinite;
 }
 
 .mes_stmb_start.valid-start-point:hover,
 .mes_stmb_end.valid-end-point:hover {
-    filter: grayscale(0) brightness(1.2);
     animation: none;
 }
 
@@ -64,11 +60,8 @@
     background-color: var(--SmartThemeQuoteColor);
     color: var(--SmartThemeBlurTintColor);
     border-color: var(--SmartThemeQuoteColor);
-    filter: grayscale(0.3);
 }
 
-.mes_stmb_start.in-scene:hover,
-.mes_stmb_end.in-scene:hover,
 .stmb_floating_clip_button:hover {
     filter: grayscale(0) brightness(1.1);
     opacity: 1;
@@ -3346,3 +3339,21 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .stmb-workshop-list-title { flex:1; min-width:0; overflow-wrap:anywhere; }
 .stmb-workshop-batch-review .stmb-workshop-after textarea { min-height:100px; resize:vertical; }
 .stmb-workshop-batch-review:has([data-batch-approve]:not(:checked)) .stmb-workshop-after { opacity:.65; }
+
+/* Keep compaction controls compact and allow the action row to wrap. */
+.buttons_block:has(> #stmb-copy-compacted),
+.buttons_block:has(> #stmb-compaction-save-prompt) {
+    flex-wrap: wrap;
+}
+
+#stmb-copy-compacted,
+#stmb-compaction-save-prompt,
+#stmb-compaction-reset-prompt,
+#stmb-compaction-cancel-prompt {
+    width: fit-content;
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 1 auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
