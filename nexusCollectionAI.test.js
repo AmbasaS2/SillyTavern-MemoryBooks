@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { getSlothMaxResponseTokens, slothOutputLimitSuspected } from './slothOutputBudget.js';
 import {readFileSync} from 'node:fs';
-import { stageNexusEdits } from './nexusCollectionPolicy.js';
+import { stageNexusEdits, getSlothInsertionPositions } from './nexusCollectionPolicy.js';
 import { validateSlothEventWindowEvidence } from './nexusEditEvidence.js';
 import { validateSlothSceneResponse } from './nexusSlothScenePrompt.js';
 import { splitSlothCollectionSource } from './nexusCollectionBudget.js';
@@ -37,7 +37,7 @@ test('new collection uses the three-role contract and legacy saved NPC responses
         find('function canonicalizeNewNexusTitles(','function parseStrictJSON('),
         find('function readSlothNexusEdits(','async function reviewSlothSceneDrafts('),
         'readSlothNexusEdits',
-    ].join('\n'),{stageNexusEdits,assertSlothNexusEvidence,slothEditSignature});
+    ].join('\n'),{stageNexusEdits,getSlothInsertionPositions,assertSlothNexusEvidence,slothEditSignature});
     const nexus={entries:{74:{uid:74,comment:'NPC - Mira',content:'Mira waits at the shed.'}}};
     const row={kind:'npc',action:'append',uid:74,text:'Mira closed the blue cabinet.'};
     const input={nexus,messages:[],settings:{}};
@@ -355,7 +355,7 @@ test('Nexus edits without citations are accepted; structural conflicts are skipp
     const start=source.indexOf('function readSlothNexusEdits(');
     const end=source.indexOf('async function reviewSlothSceneDrafts(',start);
     const filter=vm.runInNewContext(source.slice(normalizerStart,normalizerEnd)+'\n'+source.slice(start,end)+'\nreadSlothNexusEdits',{
-        stageNexusEdits, slothEditSignature, console:{warn:()=>{}},
+        stageNexusEdits, getSlothInsertionPositions, slothEditSignature, console:{warn:()=>{}},
     });
     const nexus={entries:{1:{uid:1,comment:'LT 01 | The letter',content:'The letter arrived.'},
         2:{uid:2,comment:'LT 02 | The gate',content:'The gate had been open.'}}};
