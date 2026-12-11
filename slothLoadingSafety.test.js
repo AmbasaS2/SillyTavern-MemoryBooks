@@ -198,3 +198,23 @@ test('settings refresh: data from a previous chat is discarded after an awaited 
     const h=popupRefresh({original:true,changeChat:true});
     assert.equal(await h.fn(),undefined);assert.equal(h.builds(),1);
 });
+
+test('legacy context prompt does not read settings in Sloth; Original still runs and stale requests do not open prompts',async()=>{
+    let mode='sloth', key='a', reads=0, prompts=0, resolve;
+    const source=read('index.js');
+    const api=vm.runInNewContext(slice(source,'let lastContextPromptChatKey = null;','function clearLegacySlothResponseForCurrentChat()')+
+        '\nmaybePromptContextSettingForChatOpen',{
+        isOriginalMemoryBooksChat:()=>mode==='original',getStmbChatKeySafe:()=>key,
+        hasValidChatContextSettingSelection:()=>{reads++;return new Promise(r=>{resolve=r;});},
+        initializeSettings:()=>({profiles:[{}]}),getChatProfileIndex:()=>0,
+        maybePromptForMigratedContextSetting:async()=>{prompts++;},console:quiet,
+    });
+    await api();assert.equal(reads,0);assert.equal(prompts,0);
+    mode='original';const stale=api();assert.equal(reads,1);
+    mode='sloth';resolve(false);await stale;assert.equal(prompts,0);
+    mode='original';const active=api();resolve(false);await active;
+    assert.equal(reads,2);assert.equal(prompts,1);
+    await api();assert.equal(reads,2);
+    key='b';const next=api();key='c';resolve(false);await next;
+    assert.equal(reads,3);assert.equal(prompts,1);
+});

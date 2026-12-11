@@ -306,8 +306,7 @@ export function handleMessageDeletion(deletion, settings) {
  * Create message action buttons with consistent styling
  */
 export function createSceneButtons(messageElement, markers = getSceneMarkers()) {
-    const getCurrentMessageId = () => parseInt(messageElement.getAttribute('mesid'));
-    const id = getCurrentMessageId();
+    const id = parseInt(messageElement.getAttribute('mesid'));
     const existingStart = messageElement.querySelector('.mes_stmb_start');
     const existingEnd = messageElement.querySelector('.mes_stmb_end');
     syncSceneEndpointButton(existingStart, id === markers.sceneStart);
@@ -341,10 +340,6 @@ export function createSceneButtons(messageElement, markers = getSceneMarkers()) 
         startButton.setAttribute('role', 'button');
         syncSceneEndpointButton(startButton, id === markers.sceneStart);
         startButton.setAttribute('data-i18n', '[title]STMemoryBooks_MarkSceneStart');
-        startButton.addEventListener('click', (e) => {
-            e.stopPropagation();
-            setSceneMarker(getCurrentMessageId(), 'start');
-        });
         extraButtonsContainer.appendChild(startButton);
         addedButton = true;
     }
@@ -357,15 +352,30 @@ export function createSceneButtons(messageElement, markers = getSceneMarkers()) 
         endButton.setAttribute('role', 'button');
         syncSceneEndpointButton(endButton, id === markers.sceneEnd);
         endButton.setAttribute('data-i18n', '[title]STMemoryBooks_MarkSceneEnd');
-        endButton.addEventListener('click', (e) => {
-            e.stopPropagation();
-            setSceneMarker(getCurrentMessageId(), 'end');
-        });
         extraButtonsContainer.appendChild(endButton);
         addedButton = true;
     }
 
     return addedButton;
+}
+
+// One delegated listener for all rendered and subsequently loaded messages.
+// Capture preserves the marker button's existing stop-propagation behavior.
+export function bindSceneEndpointActions(root) {
+    const handle = event => {
+        const button = event.target?.closest?.('.mes_stmb_start, .mes_stmb_end');
+        if (!button || !root.contains(button)) return;
+        const message = button.closest('.mes[mesid]');
+        if (!message || !root.contains(message)) return;
+        const rawId = message.getAttribute('mesid');
+        if (!/^\d+$/.test(rawId ?? '')) return;
+        const id = Number(rawId);
+        if (!Number.isSafeInteger(id) || id < 0) return;
+        event.stopPropagation();
+        setSceneMarker(id, button.classList.contains('mes_stmb_start') ? 'start' : 'end');
+    };
+    root.addEventListener('click', handle, true);
+    return () => root.removeEventListener('click', handle, true);
 }
 
 /**

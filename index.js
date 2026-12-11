@@ -128,6 +128,7 @@ import {
   validateSceneMarkers,
   handleMessageDeletion,
   createSceneButtons,
+  bindSceneEndpointActions,
   getSceneData,
   updateSceneStateCache,
   getCurrentSceneState,
@@ -1524,6 +1525,7 @@ let cachedSettings = null;
 
 // MutationObserver for chat message monitoring
 let chatObserver = null;
+let disposeSceneEndpointActions = null;
 let updateTimeout = null;
 let refreshAllSceneButtons = false;
 let refreshSceneBoundary = false;
@@ -1590,11 +1592,7 @@ function scheduleSceneButtonRefresh(full = false, boundary = false) {
  * Chat observer with partial updates
  */
 function initializeChatObserver() {
-  // Clean up existing observer if any
-  if (chatObserver) {
-    chatObserver.disconnect();
-    chatObserver = null;
-  }
+  cleanupChatObserver();
 
   const chatContainer = document.getElementById("chat");
   if (!chatContainer) {
@@ -1627,12 +1625,15 @@ function initializeChatObserver() {
   chatObserver.observe(chatContainer, {
     childList: true,
   });
+  disposeSceneEndpointActions = bindSceneEndpointActions(chatContainer);
 }
 
 /**
  * Clean up chat observer
  */
 function cleanupChatObserver() {
+  disposeSceneEndpointActions?.();
+  disposeSceneEndpointActions = null;
   if (chatObserver) {
     chatObserver.disconnect();
     chatObserver = null;
@@ -1651,6 +1652,8 @@ let lastContextPromptChatKey = null;
 let contextPromptInFlightChatKey = null;
 
 async function maybePromptContextSettingForChatOpen() {
+  // Additional Context migration belongs to the Original collector only.
+  if (!isOriginalMemoryBooksChat()) return;
   let chatKey = null;
   try {
     chatKey = getStmbChatKeySafe();
@@ -1665,6 +1668,7 @@ async function maybePromptContextSettingForChatOpen() {
       lastContextPromptChatKey = chatKey;
       return;
     }
+    if (getStmbChatKeySafe() !== chatKey || !isOriginalMemoryBooksChat()) return;
     const settings = initializeSettings();
     const profile = settings.profiles?.[getChatProfileIndex(settings)] || null;
     if (!profile) return;

@@ -324,6 +324,21 @@ test('Hide failure warns without retrying or marking verified memories failed',a
     assert.match(h.results[0].message,/memories are saved/i);assert.equal(h.calls,1);assert.equal(h.bookWrites,2);
     assert.ok(h.chat.every(m=>!m.is_system));
 });
+test('receipt/Hide warning uses the result dialog or one fallback toast, never both',async()=>{
+    for(const scenario of [{failHide:true},{editAfterBookCommit:true}]){
+        const warning=scenario.failHide?/Check which messages were hidden/:/collection history could not be verified/;
+        const shown=harness(scenario);
+        assert.equal((await shown.run({presentResult:true})).saved,true);
+        assert.match(shown.results[0].message,warning);
+        assert.equal(shown.logs.filter(message=>warning.test(message)).length,0);
+        const direct=harness(scenario);
+        assert.equal((await direct.run()).saved,true);
+        assert.equal(direct.logs.filter(message=>warning.test(message)).length,1);
+        const failedDialog=harness({...scenario,failResultDialog:true});
+        assert.equal((await failedDialog.run({presentResult:true})).saved,true);
+        assert.equal(failedDialog.logs.filter(message=>warning.test(message)).length,1);
+    }
+});
 test('repeat collections in the same session do not reread the retired AI response file',async()=>{
     const h=harness({noComplete:true});await h.runSameSession();await h.runSameSession();
     assert.equal(h.calls,2);assert.equal(h.legacyReads,1);assert.equal(h.fileWrites,0);

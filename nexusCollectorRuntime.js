@@ -3227,6 +3227,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
     let progressChatKey = '';
     let attemptedAuto=null,attemptedRef=null;
     let completion=null, reportedFailure=null, progressDialog=null, retryInputs=null;
+    let fallbackSaveWarning=null;
     const closeProgress = async () => {
         const dialog = progressDialog;
         progressDialog = null;
@@ -3726,8 +3727,6 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 hiddenMessages=null; // no claim about an unverified partial Hide
                 typeof slothDebug !== "undefined" && slothDebug.record('collection.hide.failed', null, 'warning');
                 console.warn('🦥 STMemoryBooks', 'Memory saved; Sloth Hide stopped.',error);
-                if(receiptVerified)toastr.warning(t('The memories are saved. Check which messages were hidden before trying again.',
-                    'STMemoryBooks_SlothHideInterrupted'),'STMemoryBooks');
             }
         }
         for(const {name} of states){
@@ -3757,7 +3756,12 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const postSaveWarning=!receiptVerified
             ?t('Memories were saved, but collection history could not be verified. Check the lorebooks before retrying.','STMemoryBooks_SlothSavedReceiptFailed')
             :hiddenMessages===null?t('The memories are saved. Check which messages were hidden before trying again.','STMemoryBooks_SlothHideInterrupted'):null;
-        if(!receiptVerified)toastr.warning(postSaveWarning,'STMemoryBooks');
+        if(postSaveWarning){
+            // A result dialog already carries this warning; show a toast only
+            // for direct/background runs or if the dialog cannot be displayed.
+            if(completion)fallbackSaveWarning=postSaveWarning;
+            else toastr.warning(postSaveWarning,'STMemoryBooks');
+        }
         if(!automatic&&!postSaveWarning)toastr.success(t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks'),'STMemoryBooks');
         if(completion)Object.assign(completion,{status:runMetric.status,hiddenMessages,
             hiddenRanges:hiddenMessages?hideRanges:[],message:postSaveWarning,canRetry:false});
@@ -3820,6 +3824,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         } finally {
             collectorBusy=false;
         }
+        if(fallbackSaveWarning&&!resultWasShown)toastr.warning(fallbackSaveWarning,'STMemoryBooks');
         if(reportedFailure&&!resultWasShown)throw reportedFailure.error;
         if(resultAction&&progressChatKey===getStmbChatKey()){
             if(resultAction==='stats')await showSlothCollectionStats();
