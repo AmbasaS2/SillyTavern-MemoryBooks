@@ -329,6 +329,13 @@ function detailIdentities(title, kind, content = '') {
     }
     return new Set(names.map(detailIdentity).filter(Boolean));
 }
+// Sloth's own new-entry defaults. Preserve old 0/Before for upgrades;
+// accept only native before/after (no implicit depth, outlet or AN routing).
+export const normalizeSlothInsertionPosition=value=>value===1||value==='1'?1:0;
+export function getSlothInsertionPositions(moduleSettings={}){
+    const stored=moduleSettings?.slothInsertionPositions;
+    return {nexus:normalizeSlothInsertionPosition(stored?.nexus),memory:normalizeSlothInsertionPosition(stored?.memory)};
+}
 export function getNexusRecallModes(moduleSettings={}) {
     const modes=moduleSettings.nexusRecallModes||{};
     const detail=moduleSettings.nexusDetailRecallMode==='keyword'?'keyword':'vector';
@@ -372,7 +379,7 @@ function getUidEntry(book,uid){
     requireThat(matches.length===1,'Nexus UID '+uid+' is ambiguous/missing.');
     return matches[0];
 }
-export function stageNexusEdits(original, edits, createEntry, {detailRecallMode='vector',recallModes}={}) {
+export function stageNexusEdits(original, edits, createEntry, {detailRecallMode='vector',recallModes,position=0}={}) {
     requireThat(plain(original?.entries) && Array.isArray(edits) && typeof createEntry==='function',
         'Invalid Nexus staging input.');
     requireThat(['vector','keyword'].includes(detailRecallMode),'Unsupported Nexus detail recall mode.');
@@ -411,7 +418,7 @@ export function stageNexusEdits(original, edits, createEntry, {detailRecallMode=
             const entry=createEntry(staged);
             requireThat(entry && intUid(entry.uid)!==null,'World Info entry constructor failed.');
             const mode=kind==='npc-index'?'constant':modes[kind];
-            entry.comment=title;entry.content=content;entry.disable=mode==='disabled';entry.position=0;
+            entry.comment=title;entry.content=content;entry.disable=mode==='disabled';entry.position=normalizeSlothInsertionPosition(position);
             entry.constant=mode==='constant';
             const detail=['lt','npc'].includes(kind);
             if (detail) entry.STMB_slothNexusKind=kind;
@@ -480,7 +487,7 @@ export function stageNexusEdits(original, edits, createEntry, {detailRecallMode=
 /** Stage the whole live AI response; content decisions belong to the model.
  * Existing UID is the sole update address. No role, title or exact-span gate.
  */
-export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMode='vector',recallModes}={}){
+export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMode='vector',recallModes,position=0}={}){
     requireThat(plain(original?.entries)&&Array.isArray(edits)&&typeof createEntry==='function','Invalid Nexus staging input.');
     const staged=structuredClone(original),changes=[],updated=new Map(),newSingletons=new Map();
     const modes=getNexusRecallModes({nexusDetailRecallMode:detailRecallMode,nexusRecallModes:recallModes});
@@ -551,7 +558,7 @@ export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMod
             const mode=modes[role],entry=createEntry(staged),uid=intUid(entry?.uid);
             if(uid===null||used.has(uid))reject('STMB_SLOTH_ENTRY_ALLOCATION','World Info entry constructor failed.');
             used.add(uid);
-            Object.assign(entry,{comment:title,content:body,key,disable:mode==='disabled',position:0,constant:mode==='constant',
+            Object.assign(entry,{comment:title,content:body,key,disable:mode==='disabled',position:normalizeSlothInsertionPosition(position),constant:mode==='constant',
                 vectorized:mode==='vector',selective:mode==='vector'||mode==='keyword'||role==='lt'});
             if(role==='lt')entry.STMB_slothNexusKind='lt';
             if(mode==='disabled')entry.STMB_slothRecallMode='disabled';
@@ -603,7 +610,7 @@ export function slothUnnumberedSceneTitle(value) {
     return title;
 }
 
-export function stageMemoryScenes(original,scenes,createEntry,{chatId='',olderMode='vector'}={}) {
+export function stageMemoryScenes(original,scenes,createEntry,{chatId='',olderMode='vector',position=0}={}) {
     requireThat(plain(original?.entries) && Array.isArray(scenes) && scenes.length &&
         typeof createEntry==='function','Invalid Memory staging input.');
     const staged=structuredClone(original);
@@ -659,7 +666,7 @@ export function stageMemoryScenes(original,scenes,createEntry,{chatId='',olderMo
         if(Array.isArray(item.collectedRanges)) entry.STMB_collectedRanges=structuredClone(item.collectedRanges);
         if(chatId)entry.STMB_chatId=chatId;
         entry.key=Array.isArray(item.keywords)?[...new Set(item.keywords.map(str).filter(Boolean))].slice(0,16):[];
-        entry.disable=false;entry.position=0;entry.outletName='';
+        entry.disable=false;entry.position=normalizeSlothInsertionPosition(position);entry.outletName='';
         entry.constant=false;entry.vectorized=true;entry.selective=true;
         writes.push({uid:entry.uid,title:entry.comment,segments:item.segments});
     }

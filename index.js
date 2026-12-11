@@ -98,7 +98,7 @@ import { getSlothSidePresets, getConfiguredSlothSidePresets, getRunnableSlothSid
 import { mountSlothCollectionPrompts, mountSlothSidePromptSettings } from './slothSettingsDialogs.js';
 import { getSlothTrackerInterval, normalizeSlothTrackerInterval } from './slothSharedSideLibrary.js';
 import { showSlothCollectionStats } from './slothCollectionStatsDialog.js';
-import { DEFAULT_SLOTH_VISIBLE_TAIL, normalizeSlothVisibleTail, getNexusRecallModes, fingerprintSlothReviewedRanges } from './nexusCollectionPolicy.js';
+import { DEFAULT_SLOTH_VISIBLE_TAIL, normalizeSlothVisibleTail, getNexusRecallModes, getSlothInsertionPositions, fingerprintSlothReviewedRanges } from './nexusCollectionPolicy.js';
 import { createSlothBoundaryResolver, countSlothUncollectedMessages, summarizeSlothUncollectedMessages } from './slothMemoryBoundary.js';
 import { getSlothSourceConflict, inspectSlothSourceMutation, makeSlothDeletionRebase } from './slothSourceIntegrity.js';
 import { SLOTH_AUTOMATIC_DEFAULTS, getSlothAutomaticSettings } from './slothAutomaticCollection.js';
@@ -725,6 +725,7 @@ const defaultSettings = {
     nexusOlderSceneMode: "vector",
     nexusDetailRecallMode: "vector",
     nexusRecallModes: {},
+    slothInsertionPositions: {},
     slothHideAfter: true,
     slothConnectionProfileId: "",
     slothProfileName: "",
@@ -11450,6 +11451,9 @@ function initializeSettingsPopupSelect2(popupInstance = currentPopupInstance) {
 
 function buildSlothRecallSections(moduleSettings) {
   const modes = getNexusRecallModes(moduleSettings);
+  const positions = getSlothInsertionPositions(moduleSettings);
+  const positionField = role => ({positionRole:role,positionId:'stmb-sloth-position-'+role,
+    positionOptions:[{value:0,label:'Before (↑Char)'},{value:1,label:'After (↓Char)'}].map(o=>({...o,selected:o.value===positions[role]}))});
   const choices = SLOTH_RECALL_CHOICES;
   const field = (kind,title,labelKey,mode,allowed,id,locked=false,isNexus=false) => {
     const options = choices.filter(([value])=>allowed.includes(value)).map(([value,label,key,icon])=>
@@ -11458,14 +11462,14 @@ function buildSlothRecallSections(moduleSettings) {
   };
   const all = choices.map(([value])=>value);
   return [
-    {title:'Nexus injection',key:'STMemoryBooks_SlothNexusInjection',fields:[
+    {title:'Nexus injection',key:'STMemoryBooks_SlothNexusInjection',...positionField('nexus'),fields:[
       ...[
         ['core','Core Memory','STMemoryBooks_SlothCoreRecall'],
         ['continuity','Current Continuity','STMemoryBooks_SlothContinuityRecall'],
         ['lt','Anchor','STMemoryBooks_SlothLTRecall'],
       ].map(([kind,title,key])=>field(kind,title,key,modes[kind],all,'stmb-nexus-recall-'+kind,false,true)),
     ]},
-    {title:'Memory injection',key:'STMemoryBooks_SlothMemoryInjection',fields:[
+    {title:'Memory injection',key:'STMemoryBooks_SlothMemoryInjection',...positionField('memory'),fields:[
       field('recent','Latest 3 Scenes','STMemoryBooks_SlothRecentScenes','constant',['constant'],'stmb-sloth-recent-recall',true),
       field('older','Older Scenes','STMemoryBooks_SlothOlderScenes',moduleSettings.nexusOlderSceneMode==='keyword'?'keyword':'vector',['vector','keyword'],'stmb-sloth-memory-recall'),
     ]},
@@ -13730,6 +13734,14 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
         invalidateSlothAutomaticProgress();
       }
       syncSlothAutomaticStatus();
+      await saveSettings();
+      return;
+    }
+    if (e.target.matches('[data-stmb-sloth-insertion-position]')) {
+      const role=e.target.dataset.stmbSlothInsertionPosition;
+      const value=e.target.value;
+      if (!['nexus','memory'].includes(role) || !['0','1'].includes(value)) return;
+      settings.moduleSettings.slothInsertionPositions={...getSlothInsertionPositions(settings.moduleSettings),[role]:Number(value)};
       await saveSettings();
       return;
     }

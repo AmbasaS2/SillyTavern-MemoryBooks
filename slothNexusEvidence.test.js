@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {requiresSlothNexusEvidence,assertSlothNexusEvidence} from './slothNexusEvidence.js';
-import {stageNexusEdits} from './nexusCollectionPolicy.js';
+import {stageNexusEdits,getSlothInsertionPositions} from './nexusCollectionPolicy.js';
 import {slothEditSignature} from './slothSingleRecovery.js';
 
 const nexus={entries:{
@@ -46,7 +46,7 @@ test('new sensitive failures remain pending independently and legacy drafts reta
     const section=(a,b)=>text.slice(text.indexOf(a),text.indexOf(b,text.indexOf(a)));
     const filter=vm.runInNewContext(section('function canonicalizeNewNexusTitles(','function parseStrictJSON(')+'\n'+
         section('function readSlothNexusEdits(','async function reviewSlothSceneDrafts(')+'\nreadSlothNexusEdits',{
-        stageNexusEdits,slothEditSignature,assertSlothNexusEvidence,console:{warn(){}},
+        stageNexusEdits,getSlothInsertionPositions,slothEditSignature,assertSlothNexusEvidence,console:{warn(){}},
     });
     const before=JSON.stringify(nexus),validKnowledge={...knowledge,evidence:[{messageId:5,quote:'gave him the password'}]};
     const raw={edits:[core,ordinary,validKnowledge]};
@@ -86,7 +86,7 @@ test('v2 stages valid rows independently, keeps structural failure reasons and p
     const section=(a,b)=>text.slice(text.indexOf(a),text.indexOf(b,text.indexOf(a)));
     const filter=vm.runInNewContext(section('function canonicalizeNewNexusTitles(','function parseStrictJSON(')+'\n'+
         section('function readSlothNexusEdits(','async function reviewSlothSceneDrafts(')+'\nreadSlothNexusEdits',{
-        stageNexusEdits,slothEditSignature,assertSlothNexusEvidence,console:{warn(){}},
+        stageNexusEdits,getSlothInsertionPositions,slothEditSignature,assertSlothNexusEvidence,console:{warn(){}},
     });
     const marked={...ordinary,risk:'sensitive'},bad={...ordinary,uid:99};
     const validKnowledge={...knowledge,evidence:[{messageId:5,quote:'gave him the password'}]};
@@ -142,7 +142,7 @@ test('v3 holds an unsupported LT replacement alone and accepts a corrected repla
     const section=(a,b)=>text.slice(text.indexOf(a),text.indexOf(b,text.indexOf(a)));
     const filter=vm.runInNewContext(section('function canonicalizeNewNexusTitles(','function parseStrictJSON(')+'\n'+
         section('function readSlothNexusEdits(','async function reviewSlothSceneDrafts(')+'\nreadSlothNexusEdits',{
-        stageNexusEdits,slothEditSignature,assertSlothNexusEvidence,console:{warn(){}},
+        stageNexusEdits,getSlothInsertionPositions,slothEditSignature,assertSlothNexusEvidence,console:{warn(){}},
     });
     const book={entries:{...nexus.entries,4:{uid:4,comment:'LT - Studio agreement',content:'Jo rings the bell twice.'}}};
     const original=JSON.stringify(book),sourceMessages=[...messages,{id:7,mes:'Jo agreed to ring the bell three times.'}];
@@ -193,7 +193,7 @@ test('v4 catches direct contradictory knowledge evidence without pretending to i
 test('v4 mixed response holds direct contradiction and indirect unsupported obligation independently; v2 and v3 replay remain distinct',()=>{
     const text=readFileSync(new URL('./nexusCollectionAI.js',import.meta.url),'utf8');
     const section=(a,b)=>text.slice(text.indexOf(a),text.indexOf(b,text.indexOf(a)));
-    const filter=vm.runInNewContext(section('function canonicalizeNewNexusTitles(','function parseStrictJSON(')+'\n'+section('function readSlothNexusEdits(','async function reviewSlothSceneDrafts(')+'\nreadSlothNexusEdits',{stageNexusEdits,slothEditSignature,assertSlothNexusEvidence,console:{warn(){}}});
+    const filter=vm.runInNewContext(section('function canonicalizeNewNexusTitles(','function parseStrictJSON(')+'\n'+section('function readSlothNexusEdits(','async function reviewSlothSceneDrafts(')+'\nreadSlothNexusEdits',{stageNexusEdits,getSlothInsertionPositions,slothEditSignature,assertSlothNexusEvidence,console:{warn(){}}});
     const book={entries:{...nexus.entries,4:{uid:4,comment:'LT - Travel Agreement',content:'They agreed to ask before booking.'},5:{uid:5,comment:'LT - Code',content:'A code exists.'}}};
     const ordinaryAppend={kind:'lt',action:'append',uid:4,text:'She put the notebook away.'};
     const obligation={kind:'lt',action:'append',uid:2,text:'He would check with her before booking.'};
@@ -239,7 +239,7 @@ test('v6 normal collection accepts valid Core, Anchor and Knowledge replacements
     const section=(a,b)=>text.slice(text.indexOf(a),text.indexOf(b,text.indexOf(a)));
     const filter=vm.runInNewContext(section('function canonicalizeNewNexusTitles(','function parseStrictJSON(')+'\n'+
         section('function readSlothNexusEdits(','async function reviewSlothSceneDrafts(')+'\nreadSlothNexusEdits',{
-        stageNexusEdits,slothEditSignature,assertSlothNexusEvidence,console:{warn(){}},
+        stageNexusEdits,getSlothInsertionPositions,slothEditSignature,assertSlothNexusEvidence,console:{warn(){}},
     });
     const anchor={kind:'lt',action:'replace_exact',uid:2,find:'She likes tea.',text:'She prefers coffee.',evidence:[{messageId:999,quote:'not a real quote'}]};
     const bad={...ordinary,uid:99};

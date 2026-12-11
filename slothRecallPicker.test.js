@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import Handlebars from 'handlebars';
-import {getNexusRecallModes} from './nexusCollectionPolicy.js';
+import {getNexusRecallModes,getSlothInsertionPositions} from './nexusCollectionPolicy.js';
 import {SLOTH_RECALL_CHOICES} from './slothWorkshopUi.js';
 
 const read=name=>readFileSync(new URL('./'+name,import.meta.url),'utf8');
@@ -16,7 +16,7 @@ const slice=(start,end)=>{
 const host=Handlebars.create();
 host.registerHelper('eq',(a,b)=>a===b);
 const template=runInNewContext(read('templates.js').replace(/^import .*;$/m,'').replace(/^export /gm,'')+'\nsettingsTemplate;', {Handlebars:host});
-const buildSections=runInNewContext(slice('function buildSlothRecallSections(', 'function buildSlothTemplateData(')+'\nbuildSlothRecallSections;', {getNexusRecallModes,SLOTH_RECALL_CHOICES});
+const buildSections=runInNewContext(slice('function buildSlothRecallSections(', 'function buildSlothTemplateData(')+'\nbuildSlothRecallSections;', {getNexusRecallModes,getSlothInsertionPositions,SLOTH_RECALL_CHOICES});
 const sync=runInNewContext(slice('function syncSlothRecallPicker(', 'function closeSlothRecallPickers(')+'\nsyncSlothRecallPicker;');
 const ko=JSON.parse(read('locales/ko-kr.json'));
 const allModes=['constant','keyword','vector','disabled'];
@@ -42,7 +42,7 @@ function field(settings,id,missingLabel=false){
 }
 function handler(settings,body,popupElement){
     let saved=null,calls=0;
-    const fn=runInNewContext('(async(e)=>{'+body+'})',{settings,popupElement,getNexusRecallModes,syncSlothRecallPicker:sync,saveSettings:async()=>{calls++;saved=JSON.parse(JSON.stringify(settings.moduleSettings));}});
+    const fn=runInNewContext('(async(e)=>{'+body+'})',{settings,popupElement,getNexusRecallModes,getSlothInsertionPositions,syncSlothRecallPicker:sync,saveSettings:async()=>{calls++;saved=JSON.parse(JSON.stringify(settings.moduleSettings));}});
     return {run:select=>fn({target:select}),saved:()=>saved,calls:()=>calls};
 }
 test('changing Nexus injection updates visible localized label, icon, selected state and saved choice',async()=>{
@@ -81,4 +81,26 @@ test('older Scenes mode updates both panels and persists even if the optional la
     assert.equal(h.saved().nexusOlderSceneMode,'keyword');
     assert.equal(h.calls(),1);
     assert.equal(field({moduleSettings:h.saved()},'stmb-sloth-memory-recall').label.textContent,'키워드');
+});
+
+test('Sloth position selects are independent, default Before, persist After and restore on reopening',async()=>{
+ const settings={moduleSettings:{},profiles:[{position:1}]};
+ const render=()=>template({slothModeActive:true,slothCharacterAvailable:true,slothLinkedBooksAvailable:true,slothRoleActive:true,slothRecallSections:buildSections(settings.moduleSettings)});
+ const getSelected=(html,role)=>{
+  const select=html.match(new RegExp('<select[^>]*id="stmb-sloth-position-'+role+'"[^>]*>([\\s\\S]*?)</select>'));
+  assert.ok(select,'rendered '+role+' select');
+  return select[1].match(/<option value="([01])" selected>/)?.[1];
+ };
+ assert.equal(getSelected(render(),'nexus'),'0');assert.equal(getSelected(render(),'memory'),'0');
+ const h=handler(settings,slice("    if (e.target.matches('[data-stmb-sloth-insertion-position]'))","    if (e.target.matches('[data-stmb-nexus-recall-kind]'))"));
+ const select={value:'1',dataset:{stmbSlothInsertionPosition:'memory'},matches:s=>s==='[data-stmb-sloth-insertion-position]'};
+ await h.run(select);
+ assert.deepEqual(h.saved().slothInsertionPositions,{nexus:0,memory:1});
+ assert.equal(getSelected(render(),'nexus'),'0');assert.equal(getSelected(render(),'memory'),'1');
+ select.dataset.stmbSlothInsertionPosition='nexus';await h.run(select);
+ assert.deepEqual(h.saved().slothInsertionPositions,{nexus:1,memory:1});
+ select.value='7';await h.run(select);
+ assert.equal(h.calls(),2);
+ assert.equal(settings.profiles[0].position,1);
+ assert.deepEqual(getSlothInsertionPositions({slothInsertionPositions:{nexus:7,memory:'1'}}),{nexus:0,memory:1});
 });

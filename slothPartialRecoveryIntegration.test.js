@@ -9,7 +9,7 @@ import {collectWithAdaptiveSource,reviewSlothDraftGroups} from './slothAdaptiveC
 import { isSlothRoleSyncPending } from './nexusAuxLinks.js';
 import { getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers } from './slothUndoJournal.js';
 import {stageMemoryScenes,stageNexusEdits,stageWholeSlothNexus,describeNexusCollectionEntry,getSlothHideRanges,normalizeSlothVisibleTail,
-    fingerprintSlothChat,fingerprintSlothReviewedRanges,slothSourceRanges} from './nexusCollectionPolicy.js';
+    fingerprintSlothChat,fingerprintSlothReviewedRanges,slothSourceRanges,getSlothInsertionPositions} from './nexusCollectionPolicy.js';
 import {isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene} from './nexusSceneRotation.js';
 import {readSlothBookCoverage,mergeSlothCoverageRanges} from './slothMemoryBoundary.js';
 import {getSlothSourceConflict,verifiedSlothDeletionRebase} from './slothSourceIntegrity.js';
@@ -37,7 +37,7 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
 function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
     failUpload=false,failRead=false,legacyDraft=false,invalidUid=false,cancelRange=false,hideAfter=true,keepRecent=0,
     oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,truncated=false,noComplete=false,
-    failBook='',sideFailure=false,sideEnabled=false,failHide=false,signalController=null,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,sideTargetFailure=false,summaryReviewResponse=null,missingReviewProfile=false,olderMode="vector",recallModes=null,initialScenes=null,realSide=false,legacySwipeDefaults=false,externalSwipeEdit=false,cancelReview=false,editDuringReview=false,undoEnabled=false,nexusOnly=false}={}) {
+    failBook='',sideFailure=false,sideEnabled=false,failHide=false,signalController=null,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,sideTargetFailure=false,summaryReviewResponse=null,missingReviewProfile=false,olderMode="vector",recallModes=null,insertionPositions=null,initialScenes=null,realSide=false,legacySwipeDefaults=false,externalSwipeEdit=false,cancelReview=false,editDuringReview=false,undoEnabled=false,nexusOnly=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
     const chat=Array.from({length:initial?15:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
@@ -121,7 +121,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         getActiveSlothSummaryPreset:()=>({text:'Summary'}), recentSlothCollectionResult:null,
         createSlothCollectionRun,addSlothRequestMetric,recordSlothCollectionRun:run=>stats.push(clone(run)),
         getSceneMarkers:()=>markers,getStmbChatKey:()=>key,getCurrentStmbChatRef:()=>ref,
-        extension_settings:{STMemoryBooks:{moduleSettings:{slothHideAfter:hideAfter,slothHideRecent:keepRecent,nexusOlderSceneMode:olderMode,nexusRecallModes:recallModes,slothSummaryReview:summaryReviewResponse!==null||missingReviewProfile,slothAutoEnabled:true,slothAutoMode:'messages',slothAutoMessages:1}}},
+        extension_settings:{STMemoryBooks:{moduleSettings:{slothHideAfter:hideAfter,slothHideRecent:keepRecent,nexusOlderSceneMode:olderMode,nexusRecallModes:recallModes,slothInsertionPositions:insertionPositions,slothSummaryReview:summaryReviewResponse!==null||missingReviewProfile,slothAutoEnabled:true,slothAutoMode:'messages',slothAutoMessages:1}}},
         getNexusRoleResolutionForChatRef:role=>({state:linked?'ready':'mode-pending',name:linked?(role==='nexus'?'N':'M'):''}),
         canStartNexusSetup:()=>!linked,proposeNexusBookNames:async()=>({nexus:'N',memory:'M'}),
         listNexusSetupBooks:async()=>Object.keys(books),listSlothSideBooks:async()=>Object.keys(books).map(file_id=>({file_id})),
@@ -175,7 +175,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
             if(failResultDialog)throw new Error('Synthetic result dialog failure');
             results.push(clone(result));
         },
-        composeWholeSlothCollection:compose,collectWithAdaptiveSource,stageMemoryScenes,stageWholeSlothNexus,isCompletedSceneEntry,
+        composeWholeSlothCollection:compose,collectWithAdaptiveSource,stageMemoryScenes,stageWholeSlothNexus,getSlothInsertionPositions,isCompletedSceneEntry,
         ...(!realSide?{prepareSlothSideTargets:()=>({storyKey:'fixture-story',allowLegacyInheritance:false}),prepareSlothSideDestinations:async()=>{if(sideDestinationMissing)throw Error('The selected Side Prompt lorebook no longer exists.');return new Map();},
         runReviewedSlothSidePrompts:async({baseStates})=>{
             assert.equal(bookWrites,0,'side generation finishes before any book is written');
@@ -646,4 +646,17 @@ test('Core and Current detail can be relocated to existing and new Anchors in on
         assert.equal((await h.undo()).saved,true);
         assert.deepEqual(h.books,original);assert.equal(h.calls,1);
     }
+});
+
+test('actual collection runtime commits separately chosen new Nexus/Memory positions without extra model requests',async()=>{
+ const h=harness({initial:true,insertionPositions:{nexus:1,memory:0}});
+ assert.equal((await h.run({presentResult:true})).saved,true);
+ assert.equal(h.calls,1);
+ assert.ok(Object.values(h.books.N.entries).every(entry=>entry.position===1));
+ assert.ok(Object.values(h.books.M.entries).every(entry=>entry.position===0));
+ const other=harness({initial:true,insertionPositions:{nexus:0,memory:1}});
+ assert.equal((await other.run({presentResult:true})).saved,true);
+ assert.equal(other.calls,1);
+ assert.ok(Object.values(other.books.N.entries).every(entry=>entry.position===0));
+ assert.ok(Object.values(other.books.M.entries).every(entry=>entry.position===1));
 });
