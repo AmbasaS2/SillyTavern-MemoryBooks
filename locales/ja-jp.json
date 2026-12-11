@@ -2566,5 +2566,22 @@
     "STMemoryBooks_Workshop_BatchSave": "選択項目を保存",
     "STMemoryBooks_Workshop_BatchReview": "選択項目を確認",
     "STMemoryBooks_SlothChooseCollectionModel": "AIモデルを指定するか、別の記憶収集用AIを選択してください。",
-    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "先に記憶収集用のAIプロファイルを選択してください。"
+    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "先に記憶収集用のAIプロファイルを選択してください。",
+    "STMemoryBooks_PromptOrder_Title": "プロンプトブロックの順序",
+    "STMemoryBooks_PromptOrder_SharedHelp": "Sloth と Original で共通です。生成時に使わないブロックは省略されます。",
+    "STMemoryBooks_PromptOrder_Type": "プロンプトの種類",
+    "STMemoryBooks_PromptOrder_Collection": "記憶の収集",
+    "STMemoryBooks_PromptOrder_Side": "サイドプロンプト",
+    "STMemoryBooks_PromptOrder_Consolidation": "記憶の統合・結合",
+    "STMemoryBooks_PromptOrder_Instructions": "指示",
+    "STMemoryBooks_PromptOrder_PreviousMemories": "以前の記憶",
+    "STMemoryBooks_PromptOrder_SourceChat": "対象チャット",
+    "STMemoryBooks_PromptOrder_PriorEntry": "既存エントリ",
+    "STMemoryBooks_PromptOrder_SourceText": "対象テキスト",
+    "STMemoryBooks_PromptOrder_ResponseFormat": "応答形式",
+    "STMemoryBooks_PromptOrder_AcceptedSummaries": "承認済みの要約",
+    "STMemoryBooks_PromptOrder_PreviousSummary": "以前の要約",
+    "STMemoryBooks_PromptOrder_SourceEntries": "対象エントリ",
+    "STMemoryBooks_PromptOrder_MoveUp": "上へ移動",
+    "STMemoryBooks_PromptOrder_MoveDown": "下へ移動"
 }

@@ -2566,5 +2566,22 @@
     "STMemoryBooks_Workshop_BatchSave": "Сохранить выбранное",
     "STMemoryBooks_Workshop_BatchReview": "Проверить выбранное",
     "STMemoryBooks_SlothChooseCollectionModel": "Укажите модель ИИ или выберите другой ИИ для сбора.",
-    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "Сначала выберите профиль ИИ для сбора воспоминаний."
+    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "Сначала выберите профиль ИИ для сбора воспоминаний.",
+    "STMemoryBooks_PromptOrder_Title": "Порядок блоков промпта",
+    "STMemoryBooks_PromptOrder_SharedHelp": "Общий для Sloth и Original. Неиспользуемые блоки пропускаются при создании промпта.",
+    "STMemoryBooks_PromptOrder_Type": "Тип промпта",
+    "STMemoryBooks_PromptOrder_Collection": "Сбор воспоминаний",
+    "STMemoryBooks_PromptOrder_Side": "Дополнительные промпты",
+    "STMemoryBooks_PromptOrder_Consolidation": "Объединение воспоминаний",
+    "STMemoryBooks_PromptOrder_Instructions": "Инструкции",
+    "STMemoryBooks_PromptOrder_PreviousMemories": "Предыдущие воспоминания",
+    "STMemoryBooks_PromptOrder_SourceChat": "Исходный чат",
+    "STMemoryBooks_PromptOrder_PriorEntry": "Существующая запись",
+    "STMemoryBooks_PromptOrder_SourceText": "Исходный текст",
+    "STMemoryBooks_PromptOrder_ResponseFormat": "Формат ответа",
+    "STMemoryBooks_PromptOrder_AcceptedSummaries": "Принятые сводки",
+    "STMemoryBooks_PromptOrder_PreviousSummary": "Предыдущая сводка",
+    "STMemoryBooks_PromptOrder_SourceEntries": "Исходные записи",
+    "STMemoryBooks_PromptOrder_MoveUp": "Переместить вверх",
+    "STMemoryBooks_PromptOrder_MoveDown": "Переместить вниз"
 }

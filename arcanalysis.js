@@ -1,6 +1,7 @@
 // Copyright (C) 2024–2026 Aiko Hanasaki
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { renderPromptBlocks } from './promptBlockOrder.js';
 import {
   estimateTokens,
   getCurrentApiInfo,
@@ -482,10 +483,10 @@ export function buildSummaryAnalysisPrompt({
   const childPlural =
     /y$/i.test(childTierLabel) ? `${childTierLabel.slice(0, -1)}ies` : `${childTierLabel}s`;
   const childPluralLabel = childPlural.toUpperCase();
-  const lines = [];
+  const accepted = [], previous = [], sources = [];
   const locked = Array.isArray(lockedSummaries) ? lockedSummaries : [];
   if (locked.length > 0) {
-    lines.push(
+    accepted.push(
       tr(
         "STMemoryBooks_Consolidation_AcceptedSummariesStart",
         "=== ACCEPTED {{tier}} SUMMARIES (CANON — DO NOT REWRITE, DO NOT DUPLICATE) ===",
@@ -496,21 +497,21 @@ export function buildSummaryAnalysisPrompt({
       const title = String(item?.title || `${getSummaryTierLabel(targetTier)} ${idx + 1}`).trim();
       const summary = String(item?.summary || item?.content || "").trim();
       if (!summary) return;
-      lines.push(`--- ${title} ---`);
-      lines.push(summary);
-      lines.push("");
+      accepted.push(`--- ${title} ---`);
+      accepted.push(summary);
+      accepted.push("");
     });
-    lines.push(
+    accepted.push(
       tr(
         "STMemoryBooks_Consolidation_AcceptedSummariesEnd",
         "=== END ACCEPTED {{tier}} SUMMARIES ===",
         { tier: targetLabel },
       ),
     );
-    lines.push("");
+    accepted.push("");
   }
   if (previousSummary) {
-    lines.push(
+    previous.push(
       tr(
         "STMemoryBooks_Consolidation_PreviousSummaryStart",
         "=== PREVIOUS {{tier}} (CANON — DO NOT REWRITE, DO NOT INCLUDE IN YOUR NEW SUMMARY) ===",
@@ -518,20 +519,20 @@ export function buildSummaryAnalysisPrompt({
       ),
     );
     if (typeof previousOrder !== "undefined" && previousOrder !== null) {
-      lines.push(`${getSummaryTierLabel(targetTier)} ${previousOrder}`);
+      previous.push(`${getSummaryTierLabel(targetTier)} ${previousOrder}`);
     }
-    lines.push(previousSummary.trim());
-    lines.push(
+    previous.push(previousSummary.trim());
+    previous.push(
       tr(
         "STMemoryBooks_Consolidation_PreviousSummaryEnd",
         "=== END PREVIOUS {{tier}} ===",
         { tier: targetLabel },
       ),
     );
-    lines.push("");
+    previous.push("");
   }
 
-  lines.push(
+  sources.push(
     tr(
       "STMemoryBooks_Consolidation_SourceEntriesStart",
       "=== {{tier}} ===",
@@ -543,34 +544,36 @@ export function buildSummaryAnalysisPrompt({
     const title = (b.title || "").toString().trim();
     const content = (b.content || "").toString().trim();
 
-    lines.push(`=== ${childTierLabel} ${memNo} ===`);
-    lines.push(
+    sources.push(`=== ${childTierLabel} ${memNo} ===`);
+    sources.push(
       `${translate("Title", "STMemoryBooks_Consolidation_TitleLabel")}: ${title}`,
     );
-    lines.push(
+    sources.push(
       b.gapMarker
         ? `${translate("Note", "STMemoryBooks_Consolidation_NoteLabel")}: ${content}`
         : `${translate("Contents", "STMemoryBooks_Consolidation_ContentsLabel")}: ${content}`,
     );
-    lines.push(
+    sources.push(
       tr(
         "STMemoryBooks_Consolidation_SourceEntryEnd",
         "=== end {{tier}} {{number}} ===",
         { tier: childTierLabel, number: memNo },
       ),
     );
-    lines.push("");
+    sources.push("");
   });
-  lines.push(
+  sources.push(
     tr(
       "STMemoryBooks_Consolidation_SourceEntriesEnd",
       "=== END {{tier}} ===",
       { tier: childPluralLabel },
     ),
   );
-  lines.push("");
+  sources.push("");
 
-  return `${header}\n\n${lines.join("\n")}`;
+  return renderPromptBlocks("consolidation", extension_settings?.STMemoryBooks?.moduleSettings?.promptBlockOrders?.consolidation, [
+    ["instructions", header, ""], ["acceptedSummaries", ...accepted], ["previousSummary", ...previous], ["sourceEntries", ...sources],
+  ], "\n");
 }
 
 export function buildArcAnalysisPrompt({

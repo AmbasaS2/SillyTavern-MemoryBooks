@@ -305,6 +305,7 @@ The selection applies only to that run and character.</small>
             <details id="stmb-sloth-advanced-ai" class="stmb-workspace-drawer stmb-sloth-advanced-group">
             <summary data-i18n="STMemoryBooks_SlothAdvancedAI">AI settings</summary>
             <div class="stmb-sloth-advanced-group-fields">
+            <button type="button" class="menu_button" data-stmb-prompt-order data-i18n="STMemoryBooks_PromptOrder_Title">Prompt block order</button>
             <div class="stmb-sloth-help-row">
               <label class="checkbox_label">
                 <input id="stmb-sloth-remember-profile" type="checkbox" aria-controls="stmb-sloth-chat-profile-row" aria-describedby="stmb-sloth-remember-profile-help" {{#if slothRememberProfile}}checked{{/if}}>
@@ -1047,6 +1048,9 @@ export const generalSettingsTemplate = Handlebars.compile(`
 
     <hr class="marginTop10 marginBot10">
 
+    <div class="world_entry_form_control">
+        <button type="button" class="menu_button" data-stmb-prompt-order data-i18n="STMemoryBooks_PromptOrder_Title">Prompt block order</button>
+    </div>
     <div class="world_entry_form_control flex-container">
         <div class="flex flexFlowRow alignItemsBaseline">
             <label class="checkbox_label">

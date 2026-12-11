@@ -1,6 +1,7 @@
 // Copyright (C) 2024–2026 Aiko Hanasaki
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { renderPromptBlocks, hasCustomPromptBlockOrder } from './promptBlockOrder.js';
 import { explicitMemoryBooksMode, getMemoryBooksMode } from './memoryBooksMode.js';
 import { getSlothMaxResponseTokens } from './slothOutputBudget.js';
 import { isManagedNexusWorld } from './nexusWorldInfoScope.js';
@@ -284,27 +285,28 @@ async function resolveSidePromptAdditionalContextEntries(tpl) {
     return { ...resolved, source: mode === 'fixed' ? 'fixed' : 'chat' };
 }
 
-function buildPrompt(templatePrompt, priorContent, compiledScene, responseFormat, previousSummaries = [], runtimeMacros = {}, additionalContextEntries = [], savedSceneText = null) {
-    const parts = [];
-    parts.push(applySidePromptMacros(templatePrompt, runtimeMacros));
+function buildPrompt(templatePrompt, priorContent, compiledScene, responseFormat, previousSummaries = [], runtimeMacros = {}, additionalContextEntries = [], savedSceneText = null, additionalReference = "") {
+    const instructions = [applySidePromptMacros(templatePrompt, runtimeMacros)];
+    const reference = additionalReference ? [applySidePromptMacros(additionalReference, runtimeMacros)] : [];
+    const prior = [], previous = [], additional = [], scene = [], format = [];
     if (priorContent && String(priorContent).trim()) {
-        parts.push(`\n${translate(
+        prior.push(`\n${translate(
             '=== PRIOR ENTRY ===',
             'STMemoryBooks_PromptFrame_SidePriorEntryStart',
         )}\n`);
-        parts.push(String(priorContent));
+        prior.push(String(priorContent));
     }
     if (Array.isArray(previousSummaries) && previousSummaries.length > 0) {
-        parts.push(`\n${translate(
+        previous.push(`\n${translate(
             '=== PREVIOUS SCENE CONTEXT (DO NOT PROCESS) ===',
             'STMemoryBooks_PromptFrame_SidePreviousContextStart',
         )}\n`);
-        parts.push(`${translate(
+        previous.push(`${translate(
             'These are previous memories for context only. Do NOT include them in your new output.',
             'STMemoryBooks_PromptFrame_SidePreviousContextInstruction',
         )}\n\n`);
         previousSummaries.forEach((m, i) => {
-            parts.push(`${tr(
+            previous.push(`${tr(
                 'STMemoryBooks_PromptFrame_ContextLabel',
                 'Context {{number}} - {{title}}:',
                 {
@@ -312,35 +314,38 @@ function buildPrompt(templatePrompt, priorContent, compiledScene, responseFormat
                     title: m.title || translate('Memory', 'STMemoryBooks_Compaction_TypeMemory'),
                 },
             )}\n`);
-            parts.push(`${m.content || ''}\n`);
+            previous.push(`${m.content || ''}\n`);
             if (Array.isArray(m.keywords) && m.keywords.length) {
-                parts.push(
+                previous.push(
                     `${translate('Keywords', 'STMemoryBooks_PromptFrame_KeywordsLabel')}: ${m.keywords.join(', ')}\n`,
                 );
             }
-            parts.push('\n');
+            previous.push('\n');
         });
-        parts.push(`${translate(
+        previous.push(`${translate(
             '=== END PREVIOUS SCENE CONTEXT ===',
             'STMemoryBooks_PromptFrame_SidePreviousContextEnd',
         )}\n`);
     }
-    appendSidePromptAdditionalContext(parts, additionalContextEntries);
+    appendSidePromptAdditionalContext(additional, additionalContextEntries);
     // Derive scene text from the compiled scene here to keep a single source of truth
     const sceneText = compiledScene ? toReadableText(compiledScene) : (savedSceneText ?? '');
-    parts.push(`\n${translate(
+    scene.push(`\n${translate(
         '=== SCENE TEXT ===', 'STMemoryBooks_PromptFrame_SideSceneTextStart',
     )}\n`);
-    if (savedSceneText !== null) parts.push('Source is an existing saved event summary. Do not infer any missing dialogue or facts.\n');
-    parts.push(sceneText);
+    if (savedSceneText !== null) scene.push('Source is an existing saved event summary. Do not infer any missing dialogue or facts.\n');
+    scene.push(sceneText);
     if (responseFormat && String(responseFormat).trim()) {
-        parts.push(`\n${translate(
+        format.push(`\n${translate(
             '=== RESPONSE FORMAT ===',
             'STMemoryBooks_PromptFrame_SideResponseFormatStart',
         )}\n`);
-        parts.push(applySidePromptMacros(responseFormat, runtimeMacros).trim());
+        format.push(applySidePromptMacros(responseFormat, runtimeMacros).trim());
     }
-    const finalPrompt = parts.join('');
+    const finalPrompt = renderPromptBlocks('sidePrompt', extension_settings?.STMemoryBooks?.moduleSettings?.promptBlockOrders?.sidePrompt, [
+        ['instructions', ...instructions], ['additionalContext', ...reference], ['priorEntry', ...prior],
+        ['previousMemories', ...previous], ['additionalContext', ...additional], ['sceneText', ...scene], ['responseFormat', ...format],
+    ], '');
 
     // Apply the same explicit outgoing regex selection flow used by memories.
     try {
@@ -1717,7 +1722,7 @@ export async function proposeReviewedNpcRecords(preset,destination,source,profil
     const records=listSlothNpcRecords(destination.original,storyKey);
     const task=createStmbInFlightTask('SidePrompts:npcRecords');
     try{
-        const raw=await runSidePromptAttempt({taskLabel:'SidePrompts:npcRecords',finalPrompt:buildSlothNpcPrompt({records,source,fromLorebook}),
+        const raw=await runSidePromptAttempt({taskLabel:'SidePrompts:npcRecords',finalPrompt:buildSlothNpcPrompt({records,source,fromLorebook,blockOrder:fromLorebook ? undefined : extension_settings?.STMemoryBooks?.moduleSettings?.promptBlockOrders?.sidePrompt}),
             conn:resolveSidePromptConnection(profile),runEpoch:task.epoch,signal,onRequestMetric,singleAttempt:true,timeoutSeconds:extension_settings?.STMemoryBooks?.moduleSettings?.slothAiTimeoutSeconds,maxResponseTokens:getSlothMaxResponseTokens(extension_settings?.STMemoryBooks)});
         return readSlothNpcChanges(raw,{records,source}).map(change=>({
             label:change.name,text:change.text,keywords:normalizeSlothSideKeywords(change.keywords.length?change.keywords:(change.uid!==null?destination.original.entries[change.uid]?.key??[]:[])),
@@ -1782,10 +1787,12 @@ export async function proposeReviewedSidePrompt(preset, lorebookName, original, 
         const {tpl,sidePromptHistory,target,adopted,preserveTitle,title}=prepareReviewedSidePrompt(preset,original,{chatRef,storyKey,allowLegacyInheritance});
         const prior = target?.content ?? '';
         const reference = buildSlothSideReference(savedScene, nexus);
-        const prompt = [preset.text, '\n=== EXISTING MEMORY FOR REFERENCE (NOT NEW EVIDENCE) ===', reference,
+        const referenceBlock = ['\n\n=== EXISTING MEMORY FOR REFERENCE (NOT NEW EVIDENCE) ===', reference,
             '=== END REFERENCE ==='].join('\n');
-        const contentPrompt = buildPrompt(prompt, prior, compiledScene, preset.responseFormat, [], {}, [],
-            compiledScene ? null : savedScene.content);
+        const blockOrder = extension_settings?.STMemoryBooks?.moduleSettings?.promptBlockOrders?.sidePrompt;
+        const customized = Array.isArray(blockOrder) && hasCustomPromptBlockOrder('sidePrompt', blockOrder);
+        const contentPrompt = buildPrompt(customized ? preset.text : preset.text + referenceBlock, prior, compiledScene, preset.responseFormat, [], {}, [],
+            compiledScene ? null : savedScene.content, customized ? referenceBlock : '');
         const finalPrompt = recallMode === 'keyword' ? contentPrompt + '\n\nReturn only JSON {"content":"the full requested note, in the requested format","keywords":["specific searchable phrase"]}. Suggest 2–5 distinct recall phrases based on the note. For no new details put [[NO_NEW_DETAILS]] in content.' : contentPrompt;
         const conn = resolveSidePromptConnection(profile);
         let text = await runSidePromptAttempt({taskLabel:'SidePrompts:reviewedSloth:'+tpl.key,

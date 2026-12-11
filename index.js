@@ -1,3 +1,4 @@
+import { DEFAULT_PROMPT_BLOCK_ORDERS, resolvePromptBlockOrder } from './promptBlockOrder.js';
 import { slothDebug, mountSlothDebugPanel, copySlothDebugText } from './slothDebug.mjs';
 // Copyright (C) 2024–2026 Aiko Hanasaki
 // SPDX-License-Identifier: AGPL-3.0-only
@@ -11982,6 +11983,71 @@ async function showSettingsPopup(event) {
   }
 }
 
+async function showPromptBlockOrderPopup() {
+  const settings = initializeSettings().moduleSettings;
+  const types = Object.keys(DEFAULT_PROMPT_BLOCK_ORDERS);
+  const drafts = Object.fromEntries(types.map(type => [type, resolvePromptBlockOrder(type, settings.promptBlockOrders?.[type])]));
+  const t = (fallback, key) => escapeHtml(translate(fallback, key));
+  const labels = {
+    summary: t('Memory collection','STMemoryBooks_PromptOrder_Collection'),
+    sidePrompt: t('Side prompts','STMemoryBooks_PromptOrder_Side'),
+    consolidation: t('Memory consolidation / merge','STMemoryBooks_PromptOrder_Consolidation'),
+    instructions: t('Instructions','STMemoryBooks_PromptOrder_Instructions'),
+    additionalContext: t('Additional context','STMemoryBooks_ContextSettings_AdditionalContext'),
+    previousMemories: t('Previous memories','STMemoryBooks_PromptOrder_PreviousMemories'),
+    sceneTranscript: t('Source chat','STMemoryBooks_PromptOrder_SourceChat'),
+    priorEntry: t('Existing entry','STMemoryBooks_PromptOrder_PriorEntry'),
+    sceneText: t('Source text','STMemoryBooks_PromptOrder_SourceText'),
+    responseFormat: t('Response format','STMemoryBooks_PromptOrder_ResponseFormat'),
+    acceptedSummaries: t('Accepted summaries','STMemoryBooks_PromptOrder_AcceptedSummaries'),
+    previousSummary: t('Previous summary','STMemoryBooks_PromptOrder_PreviousSummary'),
+    sourceEntries: t('Source entries','STMemoryBooks_PromptOrder_SourceEntries'),
+  };
+  const markup = '<h3>'+t('Prompt block order','STMemoryBooks_PromptOrder_Title')+'</h3>'+
+    '<p class="opacity70p">'+t('Shared by Sloth and Original. Applies when generating a prompt; unused blocks are omitted.','STMemoryBooks_PromptOrder_SharedHelp')+'</p>'+
+    '<select class="text_pole" data-stmb-order-type aria-label="'+t('Prompt type','STMemoryBooks_PromptOrder_Type')+'">'+types.map(type=>'<option value="'+type+'">'+labels[type]+'</option>').join('')+'</select>'+
+    '<div data-stmb-order-list class="flex-container flexFlowColumn gap5px marginTop5"></div>'+
+    '<button type="button" class="menu_button whitespacenowrap" data-stmb-order-reset>'+t('Reset to default','STMemoryBooks_Compaction_ResetPrompt')+'</button>';
+  const popup = markStmbPopup(new Popup(markup, POPUP_TYPE.CONFIRM, '', {
+    okButton: translate('Save','STMemoryBooks_Save'), cancelButton: translate('Cancel','STMemoryBooks_Cancel'), allowVerticalScrolling:true,
+  }));
+  const root = popup.dlg, select = root.querySelector('[data-stmb-order-type]'), list = root.querySelector('[data-stmb-order-list]');
+  let sortable = null;
+  const refreshButtons = () => Array.from(list.children).forEach((row,i,rows) => {
+    row.querySelector('[data-move="-1"]').disabled = i===0;
+    row.querySelector('[data-move="1"]').disabled = i===rows.length-1;
+  });
+  const render = () => {
+    list.innerHTML = drafts[select.value].map(key => '<div class="flex-container alignitemscenter gap5px" data-block="'+key+'">'+
+      '<span class="fa-solid fa-grip-lines drag-handle" aria-hidden="true"></span><span class="flex1">'+labels[key]+'</span>'+
+      '<button type="button" class="menu_button" data-move="-1" aria-label="'+t('Move up','STMemoryBooks_PromptOrder_MoveUp')+'">↑</button>'+
+      '<button type="button" class="menu_button" data-move="1" aria-label="'+t('Move down','STMemoryBooks_PromptOrder_MoveDown')+'">↓</button></div>').join('');
+    refreshButtons();
+    if (sortable) sortable.sortable('refresh');
+  };
+  root.addEventListener('change', e=>{if(e.target===select) render();});
+  root.addEventListener('click', e=>{
+    if(e.target.closest('[data-stmb-order-reset]')) {drafts[select.value]=[...DEFAULT_PROMPT_BLOCK_ORDERS[select.value]];render();return;}
+    const move=e.target.closest('[data-move]'); if(!move)return;
+    const order=drafts[select.value], i=order.indexOf(move.closest('[data-block]').dataset.block), j=i+Number(move.dataset.move);
+    if(i<0||j<0||j>=order.length)return;
+    [order[i],order[j]]=[order[j],order[i]];render();
+  });
+  render();
+  const showing=popup.show();
+  try {
+    if(typeof $!=='undefined' && typeof $.fn?.sortable==='function') {
+      sortable=$(list).sortable({handle:'.drag-handle',update:()=>{drafts[select.value]=Array.from(list.children,row=>row.dataset.block);refreshButtons();}});
+    }
+    if(await showing!==POPUP_RESULT.AFFIRMATIVE)return;
+    const overrides=Object.fromEntries(types.filter(type=>drafts[type].some((key,i)=>key!==DEFAULT_PROMPT_BLOCK_ORDERS[type][i])).map(type=>[type,drafts[type]]));
+    const current=initializeSettings().moduleSettings;
+    if(Object.keys(overrides).length)current.promptBlockOrders=overrides;
+    else delete current.promptBlockOrders;
+    saveSettingsDebounced();
+  } finally { if(sortable)sortable.sortable('destroy'); }
+}
+
 async function showGeneralSettingsPopup(options = {}) {
   try {
     const templateData = await buildSettingsTemplateData({ includeSidePromptSets: true });
@@ -13394,6 +13460,12 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
     const slothButton = e.target.closest?.('button[data-stmb-sloth-action]');
     if (slothButton) {
       await runSlothSettingsAction(slothButton, popupElement, settings);
+      return;
+    }
+
+    if (e.target.closest?.("[data-stmb-prompt-order]")) {
+      e.preventDefault();
+      await showPromptBlockOrderPopup();
       return;
     }
 

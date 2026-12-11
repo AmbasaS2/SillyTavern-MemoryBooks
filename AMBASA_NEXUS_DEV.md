@@ -1,5 +1,9 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-12-11 — Shared prompt block order
+
+One optional module-level order per prompt type is shared across Sloth and Original. Sloth Advanced AI settings and Original General Settings open the same editor. Default layouts and all original guidance are preserved; customized order is applied only at prompt assembly. Collection, Side Prompts and consolidation/Scene merge use the same renderer, with unavailable blocks omitted. No additional API requests, observers, timers, storage or recall changes.
+
 ## 2026-12-10 — Dedicated built-in summary presets (V16)
 
 Approved targets are 520 / 320 / 170 English words per completed memory, including Timeline, Scene and Result and headings; default and authored custom copies retain their previous behavior and text. Evaluation permits 10% tolerance (572 / 352 / 187), but no runtime truncation, rejection or automatic retry is introduced. Adopted V9 writing style with only updated numeric targets. In isolated SillyTavern, DeepSeek V4.1 Flash returned all three complete events in each of three requests: Essential 153/143/157; Compact 243/265/280; Dense 370/341/352 words (9/9 at nominal targets, 9/9 source ranges, HTTP 200 x3). Important commitments, amounts, treatment and unresolved adoption were preserved; some secondary details and Nexus overgeneralization remain model-dependent. No additional calls or changes to Nexus rules, default, existing data or Original mode. Synthetic single-fixture experiment is not a universal quality guarantee. Prior experiments below are historical.

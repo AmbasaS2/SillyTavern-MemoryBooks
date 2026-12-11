@@ -2781,5 +2781,22 @@
     "STMemoryBooks_Workshop_BatchInvalidDraft": "제목과 본문을 확인하거나 이 결과를 선택 해제하세요.",
     "STMemoryBooks_Workshop_BatchSave": "선택 저장",
     "STMemoryBooks_Workshop_BatchReview": "선택 항목 검토",
-    "STMemoryBooks_SlothChooseCollectionModel": "AI 모델을 지정하거나 다른 수집용 AI를 선택해 주세요."
+    "STMemoryBooks_SlothChooseCollectionModel": "AI 모델을 지정하거나 다른 수집용 AI를 선택해 주세요.",
+    "STMemoryBooks_PromptOrder_Title": "프롬프트 블록 순서",
+    "STMemoryBooks_PromptOrder_SharedHelp": "게모리북과 원모리북에 공통 적용됩니다. 기본값은 기존 배치를 유지하며, 변경하면 사용하지 않는 블록은 제외하고 재정렬합니다.",
+    "STMemoryBooks_PromptOrder_Type": "프롬프트 유형",
+    "STMemoryBooks_PromptOrder_Collection": "기억 수집",
+    "STMemoryBooks_PromptOrder_Side": "사이드 프롬프트",
+    "STMemoryBooks_PromptOrder_Consolidation": "기억 통합 · 병합",
+    "STMemoryBooks_PromptOrder_Instructions": "지시문",
+    "STMemoryBooks_PromptOrder_PreviousMemories": "이전 기억",
+    "STMemoryBooks_PromptOrder_SourceChat": "수집 대상 채팅",
+    "STMemoryBooks_PromptOrder_PriorEntry": "기존 엔트리",
+    "STMemoryBooks_PromptOrder_SourceText": "대상 본문",
+    "STMemoryBooks_PromptOrder_ResponseFormat": "응답 형식",
+    "STMemoryBooks_PromptOrder_AcceptedSummaries": "승인된 요약",
+    "STMemoryBooks_PromptOrder_PreviousSummary": "이전 통합 기억",
+    "STMemoryBooks_PromptOrder_SourceEntries": "통합 대상 기억",
+    "STMemoryBooks_PromptOrder_MoveUp": "위로 이동",
+    "STMemoryBooks_PromptOrder_MoveDown": "아래로 이동"
 }

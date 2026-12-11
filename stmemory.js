@@ -1,6 +1,7 @@
 // Copyright (C) 2024–2026 Aiko Hanasaki
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { renderPromptBlocks, hasCustomPromptBlockOrder } from './promptBlockOrder.js';
 import { getEffectivePrompt, getCurrentApiInfo, normalizeCompletionSource, estimateTokens, isStmbStopError, StmbCancelledError, normalizeAdditionalContextEntries } from './utils.js';
 import { characters, this_chid, substituteParams, getRequestHeaders } from '../../../../script.js';
 import { getStreamingReply, oai_settings, ZAI_ENDPOINT } from '../../../openai.js';
@@ -1617,7 +1618,7 @@ export function appendAdditionalContextSection(sceneHeader, additionalContextEnt
  * @param {Array<Object>} additionalContextEntries - Explicit profile-selected lorebook entries.
  * @returns {string} A formatted string representing the chat scene.
  */
-function formatSceneForAI(messages, metadata, previousSummariesContext = [], additionalContextEntries = []) {
+function formatSceneForAI(messages, metadata, previousSummariesContext = [], additionalContextEntries = [], instructions = null, blockOrder = null) {
     const messageLines = messages.map(message => {
         const speaker = message.name || translate(
             'Unknown',
@@ -1627,58 +1628,60 @@ function formatSceneForAI(messages, metadata, previousSummariesContext = [], add
         return content ? `${speaker}: ${content}` : null;
     }).filter(Boolean); // Filter out any empty/null messages
         
-    const sceneHeader = [
-        ""
-    ];
+    const additionalContext = [], previousMemories = [], sceneTranscript = [];
     
-    appendAdditionalContextSection(sceneHeader, additionalContextEntries);
+    appendAdditionalContextSection(additionalContext, additionalContextEntries);
 
     // Add previous memories context if available
     if (previousSummariesContext && previousSummariesContext.length > 0) {
-        sceneHeader.push(translate(
+        previousMemories.push(translate(
             "=== PREVIOUS SCENE CONTEXT (DO NOT PROCESS) ===",
             "STMemoryBooks_PromptFrame_PreviousMemoryContextStart",
         ));
-        sceneHeader.push(translate(
+        previousMemories.push(translate(
             "These are previous memories for context only. Do NOT include them in your new memory:",
             "STMemoryBooks_PromptFrame_PreviousMemoryContextInstruction",
         ));
-        sceneHeader.push("");
+        previousMemories.push("");
         
         previousSummariesContext.forEach((memory, index) => {
-            sceneHeader.push(tr(
+            previousMemories.push(tr(
                 "STMemoryBooks_PromptFrame_ContextLabel",
                 "Context {{number}} - {{title}}:",
                 { number: index + 1, title: memory.title },
             ));
-            sceneHeader.push(memory.content);
+            previousMemories.push(memory.content);
             if (memory.keywords && memory.keywords.length > 0) {
-                sceneHeader.push(
+                previousMemories.push(
                     `${translate("Keywords", "STMemoryBooks_PromptFrame_KeywordsLabel")}: ${memory.keywords.join(', ')}`,
                 );
             }
-            sceneHeader.push("");
+            previousMemories.push("");
         });
         
-        sceneHeader.push(translate(
+        previousMemories.push(instructions === null ? translate(
             "=== END PREVIOUS SCENE CONTEXT - PROCESS ONLY THE SCENE BELOW ===",
             "STMemoryBooks_PromptFrame_PreviousMemoryContextEnd",
-        ));
-        sceneHeader.push("");
+        ) : translate("=== END PREVIOUS SCENE CONTEXT ===", "STMemoryBooks_PromptFrame_SidePreviousContextEnd"));
+        previousMemories.push("");
     }
 
-    sceneHeader.push(translate(
+    sceneTranscript.push(translate(
         "=== SCENE TRANSCRIPT ===",
         "STMemoryBooks_PromptFrame_SceneTranscriptStart",
     ));
-    sceneHeader.push(...messageLines);
-    sceneHeader.push("");
-    sceneHeader.push(translate(
+    sceneTranscript.push(...messageLines);
+    sceneTranscript.push("");
+    sceneTranscript.push(translate(
         "=== END SCENE ===",
         "STMemoryBooks_PromptFrame_SceneTranscriptEnd",
     ));
     
-    return sceneHeader.join('\n');
+    if (instructions === null) return ['', ...additionalContext, ...previousMemories, ...sceneTranscript].join('\n');
+    return renderPromptBlocks('summary', blockOrder, [
+        ['instructions', instructions, '', ''], ['additionalContext', ...additionalContext],
+        ['previousMemories', ...previousMemories], ['sceneTranscript', ...sceneTranscript],
+    ], '\n');
 }
 
 /**
@@ -1715,10 +1718,13 @@ async function buildPrompt(compiledScene, profile) {
     
     // Build scene text for user prompt
     const additionalContext = await resolveAdditionalContextEntries(profile, compiledScene);
-    const sceneText = formatSceneForAI(messages, metadata, previousSummariesContext, additionalContext.entries);
+    const blockOrder = extension_settings?.STMemoryBooks?.moduleSettings?.promptBlockOrders?.summary;
+    const customized = Array.isArray(blockOrder) && hasCustomPromptBlockOrder('summary', blockOrder);
+    const sceneText = formatSceneForAI(messages, metadata, previousSummariesContext, additionalContext.entries,
+        customized ? processedSystemPrompt : null, blockOrder);
     
     // Combine system prompt and scene
-    const finalPrompt = `${processedSystemPrompt}\n\n${sceneText}`;
+    const finalPrompt = customized ? sceneText : `${processedSystemPrompt}\n\n${sceneText}`;
 
     // Apply user-selected outgoing regex scripts (bypass engine gating)
     try {

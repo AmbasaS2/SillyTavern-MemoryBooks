@@ -2566,5 +2566,22 @@
     "STMemoryBooks_Workshop_BatchSave": "Simpan pilihan",
     "STMemoryBooks_Workshop_BatchReview": "Tinjau pilihan",
     "STMemoryBooks_SlothChooseCollectionModel": "Tentukan model AI atau pilih AI lain untuk pengumpulan.",
-    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "Pilih profil AI untuk pengumpulan ingatan terlebih dahulu."
+    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "Pilih profil AI untuk pengumpulan ingatan terlebih dahulu.",
+    "STMemoryBooks_PromptOrder_Title": "Urutan blok prompt",
+    "STMemoryBooks_PromptOrder_SharedHelp": "Digunakan bersama oleh Sloth dan Original. Blok yang tidak digunakan dihilangkan saat membuat prompt.",
+    "STMemoryBooks_PromptOrder_Type": "Jenis prompt",
+    "STMemoryBooks_PromptOrder_Collection": "Pengumpulan memori",
+    "STMemoryBooks_PromptOrder_Side": "Prompt sampingan",
+    "STMemoryBooks_PromptOrder_Consolidation": "Konsolidasi / penggabungan memori",
+    "STMemoryBooks_PromptOrder_Instructions": "Instruksi",
+    "STMemoryBooks_PromptOrder_PreviousMemories": "Memori sebelumnya",
+    "STMemoryBooks_PromptOrder_SourceChat": "Chat sumber",
+    "STMemoryBooks_PromptOrder_PriorEntry": "Entri yang ada",
+    "STMemoryBooks_PromptOrder_SourceText": "Teks sumber",
+    "STMemoryBooks_PromptOrder_ResponseFormat": "Format respons",
+    "STMemoryBooks_PromptOrder_AcceptedSummaries": "Ringkasan yang diterima",
+    "STMemoryBooks_PromptOrder_PreviousSummary": "Ringkasan sebelumnya",
+    "STMemoryBooks_PromptOrder_SourceEntries": "Entri sumber",
+    "STMemoryBooks_PromptOrder_MoveUp": "Pindah ke atas",
+    "STMemoryBooks_PromptOrder_MoveDown": "Pindah ke bawah"
 }
