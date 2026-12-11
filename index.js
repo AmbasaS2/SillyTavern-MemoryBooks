@@ -13294,9 +13294,11 @@ function syncSlothRecallPicker(select) {
   trigger.querySelector('i').className = option.dataset.recallIcon;
   trigger.title = option.textContent.trim();
   trigger.dataset.i18n = '[title]'+option.dataset.i18n;
-  const label = trigger.querySelector('.stmb-sloth-recall-sr');
-  label.textContent = option.textContent.trim();
-  label.dataset.i18n = option.dataset.i18n;
+  const label = trigger.querySelector('span[id$="-mode"]');
+  if (label) {
+    label.textContent = option.textContent.trim();
+    label.dataset.i18n = option.dataset.i18n;
+  }
   for (const choice of control.querySelectorAll('[data-stmb-recall-choice]'))
     choice.setAttribute('aria-pressed', String(choice.dataset.stmbRecallChoice===option.value));
 }
