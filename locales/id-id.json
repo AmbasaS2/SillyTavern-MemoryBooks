@@ -2583,5 +2583,21 @@
     "STMemoryBooks_PromptOrder_PreviousSummary": "Ringkasan sebelumnya",
     "STMemoryBooks_PromptOrder_SourceEntries": "Entri sumber",
     "STMemoryBooks_PromptOrder_MoveUp": "Pindah ke atas",
-    "STMemoryBooks_PromptOrder_MoveDown": "Pindah ke bawah"
+    "STMemoryBooks_PromptOrder_MoveDown": "Pindah ke bawah",
+  "STMemoryBooks_SlothTutorialAiTitle": "AI dan panjang ringkasan",
+  "STMemoryBooks_SlothTutorialAiBody": "Pilih AI penulis ingatan serta prompt ringkasan sesuai panjang yang diinginkan.",
+  "STMemoryBooks_SlothTutorialBooksTitle": "Pengaturan lorebook",
+  "STMemoryBooks_SlothTutorialBooksBody": "Saat penyimpanan pertama, Nexus dan Memory dibuat dan ditautkan jika belum ditetapkan. Anda juga dapat memilih buku yang ada.",
+  "STMemoryBooks_SlothTutorialRecallTitle": "Pemanggilan ingatan",
+  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current, dan tiga Scene terbaru aktif terus secara default; Scene lama, Anchor, dan NPC memakai vektor. Atur Vector Storage. Dengan tinjauan semua entri Jev, pertahankan tipe default. Jangan aktifkan semua ingatan terus-menerus.",
+  "STMemoryBooks_SlothTutorialSideTitle": "Prompt sampingan",
+  "STMemoryBooks_SlothTutorialSideBody": "Pengumpulan utama mencakup hubungan, janji, tokoh, dan kejadian. Tambahkan prompt sampingan jika ingin detail tambahan atau bacaan.",
+  "STMemoryBooks_SlothTutorialAutoTitle": "Pengumpulan otomatis dan rentang",
+  "STMemoryBooks_SlothTutorialAutoBody": "Otomatisasi opsional; pilih interval token atau pesan. Pengumpulan manual panjang dapat dibagi. Tinjau hasil sebelum menyimpan.",
+  "STMemoryBooks_SlothTutorialWorkshopTitle": "Bengkel ingatan",
+  "STMemoryBooks_SlothTutorialWorkshopBody": "Ringkas, gabung, atau pisah Scene, bersihkan duplikat dan konflik Nexus, revisi kejadian dan batalkan perubahan yang didukung.",
+  "STMemoryBooks_SlothTutorialLabel": "Panduan singkat Sloth",
+  "STMemoryBooks_SlothTutorialPrevious": "Sebelumnya",
+  "STMemoryBooks_SlothTutorialNext": "Berikutnya",
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Ringkas, gabung, dan pisah Scene, bersihkan Nexus, revisi kejadian, periksa ukuran ingatan dan batalkan perubahan yang didukung. Menggantikan alur kompresi dan konsolidasi awal."
 }

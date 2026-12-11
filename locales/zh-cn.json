@@ -2583,5 +2583,21 @@
     "STMemoryBooks_PromptOrder_PreviousSummary": "先前摘要",
     "STMemoryBooks_PromptOrder_SourceEntries": "来源条目",
     "STMemoryBooks_PromptOrder_MoveUp": "上移",
-    "STMemoryBooks_PromptOrder_MoveDown": "下移"
+    "STMemoryBooks_PromptOrder_MoveDown": "下移",
+  "STMemoryBooks_SlothTutorialAiTitle": "收集 AI 与摘要长度",
+  "STMemoryBooks_SlothTutorialAiBody": "选择编写记忆的 AI，并根据希望的篇幅选择摘要提示词。",
+  "STMemoryBooks_SlothTutorialBooksTitle": "世界书设置",
+  "STMemoryBooks_SlothTutorialBooksBody": "如果尚未指定两本书，首次保存收集结果时会创建并关联 Nexus 和 Memory。也可以选择已有世界书。",
+  "STMemoryBooks_SlothTutorialRecallTitle": "记忆召回",
+  "STMemoryBooks_SlothTutorialRecallBody": "默认 Core、Current 和最近三个 Scene 常驻；较早的 Scene、Anchor 和 NPC 使用向量召回。请设置向量存储。使用 Jev 全条目审查时保留默认召回方式。不要将所有记忆设为常驻。",
+  "STMemoryBooks_SlothTutorialSideTitle": "辅助提示词",
+  "STMemoryBooks_SlothTutorialSideBody": "主要收集已涵盖重要关系、承诺、人物和事件。需要更多细节或阅读乐趣时再添加辅助提示词。",
+  "STMemoryBooks_SlothTutorialAutoTitle": "自动与区间收集",
+  "STMemoryBooks_SlothTutorialAutoBody": "自动收集可选，可设置 token 或消息间隔。较长的手动收集可按安全输入范围拆分。手动保存前请审阅结果。",
+  "STMemoryBooks_SlothTutorialWorkshopTitle": "记忆工坊",
+  "STMemoryBooks_SlothTutorialWorkshopBody": "缩短、合并或拆分 Scene，清理 Nexus 重复和冲突记忆，修订事件并撤销支持的变更。",
+  "STMemoryBooks_SlothTutorialLabel": "Sloth 快速指南",
+  "STMemoryBooks_SlothTutorialPrevious": "上一步",
+  "STMemoryBooks_SlothTutorialNext": "下一步",
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "缩短、合并和拆分 Scene，清理 Nexus，修订事件，检查记忆大小并撤销支持的变更。替代原有压缩与整合流程。"
 }

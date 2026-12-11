@@ -2583,5 +2583,21 @@
     "STMemoryBooks_PromptOrder_PreviousSummary": "Resumen anterior",
     "STMemoryBooks_PromptOrder_SourceEntries": "Entradas de origen",
     "STMemoryBooks_PromptOrder_MoveUp": "Subir",
-    "STMemoryBooks_PromptOrder_MoveDown": "Bajar"
+    "STMemoryBooks_PromptOrder_MoveDown": "Bajar",
+  "STMemoryBooks_SlothTutorialAiTitle": "IA y longitud del resumen",
+  "STMemoryBooks_SlothTutorialAiBody": "Elige la IA que escribe recuerdos y un prompt de resumen de la longitud deseada.",
+  "STMemoryBooks_SlothTutorialBooksTitle": "Configurar libros de conocimiento",
+  "STMemoryBooks_SlothTutorialBooksBody": "Al guardar la primera recopilación se crean y vinculan Nexus y Memory si no están asignados. También puedes elegir libros existentes.",
+  "STMemoryBooks_SlothTutorialRecallTitle": "Recuperación de recuerdos",
+  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current y las tres últimas Scenes están siempre activos por defecto; las Scenes antiguas, Anchor y NPC usan vectores. Configura Vector Storage. Con la revisión de todas las entradas de Jev, conserva los tipos predeterminados. No actives todos los recuerdos permanentemente.",
+  "STMemoryBooks_SlothTutorialSideTitle": "Prompts secundarios",
+  "STMemoryBooks_SlothTutorialSideBody": "La recopilación principal cubre relaciones, promesas, personas y eventos. Añade prompts secundarios si deseas más detalle o lectura.",
+  "STMemoryBooks_SlothTutorialAutoTitle": "Recopilación automática y por rangos",
+  "STMemoryBooks_SlothTutorialAutoBody": "La automatización es opcional; elige intervalos de tokens o mensajes. Las recopilaciones largas pueden dividirse. Revisa el resultado manual antes de guardar.",
+  "STMemoryBooks_SlothTutorialWorkshopTitle": "Taller de recuerdos",
+  "STMemoryBooks_SlothTutorialWorkshopBody": "Acorta, combina o divide Scenes, limpia duplicados y conflictos de Nexus, revisa eventos y deshaz cambios compatibles.",
+  "STMemoryBooks_SlothTutorialLabel": "Guía rápida de Sloth",
+  "STMemoryBooks_SlothTutorialPrevious": "Anterior",
+  "STMemoryBooks_SlothTutorialNext": "Siguiente",
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Acorta, combina y divide Scenes, limpia Nexus, revisa eventos y tamaño, y deshaz cambios compatibles. Sustituye el flujo original de compresión y consolidación."
 }

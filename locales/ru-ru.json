@@ -2583,5 +2583,21 @@
     "STMemoryBooks_PromptOrder_PreviousSummary": "Предыдущая сводка",
     "STMemoryBooks_PromptOrder_SourceEntries": "Исходные записи",
     "STMemoryBooks_PromptOrder_MoveUp": "Переместить вверх",
-    "STMemoryBooks_PromptOrder_MoveDown": "Переместить вниз"
+    "STMemoryBooks_PromptOrder_MoveDown": "Переместить вниз",
+  "STMemoryBooks_SlothTutorialAiTitle": "ИИ и длина сводки",
+  "STMemoryBooks_SlothTutorialAiBody": "Выберите ИИ для записи воспоминаний и промпт сводки нужной длины.",
+  "STMemoryBooks_SlothTutorialBooksTitle": "Настройка лорбуков",
+  "STMemoryBooks_SlothTutorialBooksBody": "При первом сохранении Nexus и Memory создаются и связываются, если оба ещё не назначены. Можно выбрать существующие книги.",
+  "STMemoryBooks_SlothTutorialRecallTitle": "Вызов воспоминаний",
+  "STMemoryBooks_SlothTutorialRecallBody": "По умолчанию Core, Current и три последних Scene активны всегда; старые Scene, Anchor и NPC используют векторы. Настройте векторное хранилище. При полной проверке Jev сохраните типы по умолчанию. Не включайте все воспоминания постоянно.",
+  "STMemoryBooks_SlothTutorialSideTitle": "Дополнительные промпты",
+  "STMemoryBooks_SlothTutorialSideBody": "Основной сбор охватывает отношения, обещания, людей и события. Добавляйте промпты для дополнительных подробностей или чтения.",
+  "STMemoryBooks_SlothTutorialAutoTitle": "Автоматический сбор и диапазоны",
+  "STMemoryBooks_SlothTutorialAutoBody": "Автосбор необязателен; выберите интервал токенов или сообщений. Длинный ручной сбор можно разделить. Проверьте результат перед сохранением.",
+  "STMemoryBooks_SlothTutorialWorkshopTitle": "Мастерская воспоминаний",
+  "STMemoryBooks_SlothTutorialWorkshopBody": "Сокращайте, объединяйте и разделяйте Scene, устраняйте дубли и конфликты Nexus, исправляйте события и отменяйте поддерживаемые изменения.",
+  "STMemoryBooks_SlothTutorialLabel": "Краткое руководство Sloth",
+  "STMemoryBooks_SlothTutorialPrevious": "Назад",
+  "STMemoryBooks_SlothTutorialNext": "Далее",
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Сокращайте, объединяйте и разделяйте Scene, очищайте Nexus, исправляйте события, проверяйте объём и отменяйте поддерживаемые изменения. Заменяет исходное сжатие и консолидацию."
 }

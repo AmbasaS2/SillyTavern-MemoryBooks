@@ -1051,7 +1051,7 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 }
 .popup.stmb-popup .stmb-workspace-header {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(7.125rem, 34%);
+    grid-template-columns: minmax(0, 1fr) minmax(7.125rem, 34%) auto;
     align-items: center;
     gap: 12px;
     padding: 5px 2px 12px;
@@ -3440,3 +3440,10 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
     }
     .popup.stmb-popup .stmb-workshop-menu .stmb-workshop-action { min-height: 36px; padding-block: 5px; }
 }
+
+/* On-demand onboarding; no layout or runtime work outside the open popup. */
+.popup.stmb-popup .stmb-workspace-header .stmb-tutorial-trigger { margin:0; width:32px; min-width:32px; min-height:32px; padding:3px; color:var(--SmartThemeBodyColor); }
+.popup.stmb-popup .stmb-tutorial { text-align:left; max-width:420px; margin-inline:auto; }
+.popup.stmb-popup .stmb-tutorial h3,.popup.stmb-popup .stmb-tutorial h4 { margin-block:5px; }
+.popup.stmb-popup .stmb-tutorial p { line-height:1.5; min-height:5em; }
+.popup.stmb-popup .stmb-tutorial .menu_button { width:auto; padding-inline:12px; }

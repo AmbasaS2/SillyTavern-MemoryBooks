@@ -54,6 +54,7 @@ export const settingsTemplate = Handlebars.compile(`
             <option value="original" {{#unless slothModeActive}}selected{{/unless}} data-i18n="STMemoryBooks_OriginalTab">Original Memory Books</option>
             <option value="sloth" {{#if slothModeActive}}selected{{/if}} {{#unless slothCharacterAvailable}}disabled{{/unless}}>For 게으름뱅이</option>
           </select>
+          <button type="button" id="stmb-sloth-tutorial" class="menu_button stmb-tutorial-trigger" title="Sloth quick guide" aria-label="Sloth quick guide" data-i18n="[title]STMemoryBooks_SlothTutorialLabel;[aria-label]STMemoryBooks_SlothTutorialLabel"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></button>
         </header>
         <div class="stmb-workspace-tabs" role="tablist" aria-label="Memory Books (Sloth)" data-i18n="[aria-label]STMemoryBooks_Settings">
           <button type="button" id="stmb-sloth-tab" role="tab" aria-selected="true" aria-controls="stmb-sloth-panel" data-stmb-workspace-tab="sloth">For 게으름뱅이</button>
@@ -595,9 +596,10 @@ Does not call AI.</small>
             <summary><i class="fa-solid fa-wrench" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothManageBooks">Memory Workshop</span></summary>
             <div class="stmb-workshop-menu">
               <div class="stmb-workshop-page-header">
-                <h2><i class="fa-solid fa-wrench" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_SlothManageBooks">Memory Workshop</span></h2>
+                <h2><i class="fa-solid fa-wrench" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_SlothManageBooks">Memory Workshop</span> <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-sloth-workshop-help" aria-label="Memory Workshop" data-i18n="[aria-label]STMemoryBooks_SlothManageBooks"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h2>
                 <button type="button" class="stmb-sloth-home-link" data-stmb-workshop-back><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_GoBack">Back</span></button>
               </div>
+              <small id="stmb-sloth-workshop-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothTutorialWorkshopHelp" hidden>Shorten, merge and split Scenes; resolve duplicate or conflicting Nexus memories, revise events, check memory size and undo supported changes. This is Sloth mode’s alternative to the original compression and consolidation workflow.</small>
               <button type="button" class="stmb-workshop-overview" data-stmb-sloth-action="nexus-health">
                 <span class="stmb-workshop-overview-icon"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i></span>
                 <span class="stmb-workshop-overview-copy">

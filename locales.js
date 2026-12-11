@@ -126,6 +126,22 @@ export async function loadLocaleJson(lang) {
  * English (default) locale data
  */
 export const localeData_en = {
+    "STMemoryBooks_SlothTutorialAiTitle": "Collection AI and summary length",
+    "STMemoryBooks_SlothTutorialAiBody": "Choose the AI that writes memories. Select a summary prompt according to the length you prefer.",
+    "STMemoryBooks_SlothTutorialBooksTitle": "Lorebook setup",
+    "STMemoryBooks_SlothTutorialBooksBody": "On the first collection, saving creates and links Nexus and Memory if neither has been assigned. You may also choose existing books.",
+    "STMemoryBooks_SlothTutorialRecallTitle": "Memory recall",
+    "STMemoryBooks_SlothTutorialRecallBody": "Memory Books manages recall: Core, Current and the three latest Scenes are always on by default; older Scenes, Anchor and NPC use vector recall. For vector recall, configure SillyTavern Vector Storage. With Jev all-entry review, keep the default recall types. Do not make every memory always on.",
+    "STMemoryBooks_SlothTutorialSideTitle": "Side Prompts",
+    "STMemoryBooks_SlothTutorialSideBody": "The main collection already covers major relationships, promises, people and events. Use Side Prompts for additional detail or reading enjoyment, if you wish.",
+    "STMemoryBooks_SlothTutorialAutoTitle": "Automatic and range collection",
+    "STMemoryBooks_SlothTutorialAutoBody": "Automatic collection is optional. Choose a token or message interval; long manual collections can be split into safe input ranges. Review the result before saving when collecting manually.",
+    "STMemoryBooks_SlothTutorialWorkshopTitle": "Memory Workshop",
+    "STMemoryBooks_SlothTutorialWorkshopBody": "Shorten, merge or split Scenes; clean up duplicate or conflicting Nexus memories; revise events and undo supported changes in Memory Workshop.",
+    "STMemoryBooks_SlothTutorialLabel": "Sloth quick guide",
+    "STMemoryBooks_SlothTutorialPrevious": "Previous",
+    "STMemoryBooks_SlothTutorialNext": "Next",
+    "STMemoryBooks_SlothTutorialWorkshopHelp": "Shorten, merge and split Scenes; resolve duplicate or conflicting Nexus memories, revise events, check memory size and undo supported changes. This is Sloth mode’s alternative to the original compression and consolidation workflow.",
     'STMemoryBooks_SlothRetconUndoConfirm': "Undo the latest memory revision?",
     'STMemoryBooks_SlothRetconLegacyBackup': "Restore a backup from an earlier version",
     'STMemoryBooks_SlothRetconNoneToUndo': "There is no recent memory revision to undo.",
