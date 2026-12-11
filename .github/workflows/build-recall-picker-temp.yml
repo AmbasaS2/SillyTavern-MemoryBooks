@@ -1,0 +1,32 @@
+name: Build recall picker fix
+on:
+  push:
+    branches: [fix/recall-picker-label-20261212]
+    paths:
+      - index.js
+      - slothRecallPicker.test.js
+      - .github/workflows/build-recall-picker-temp.yml
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v5.0.0
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: node --test slothRecallPicker.test.js
+      - run: bun run build
+      - run: node --check index.build.js
+      - name: Commit only the generated JavaScript bundle and source map
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.build.js index.build.js.map
+          git diff --cached --quiet || git commit -m 'Rebuild recall picker fix'
+          git push origin HEAD:fix/recall-picker-label-20261212
