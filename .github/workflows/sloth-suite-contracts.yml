@@ -18,19 +18,19 @@ jobs:
       - uses: actions/checkout@v5.0.0
         with:
           repository: AmbasaS2/SillyTavern-WorldInfoInfo
-          ref: master
+          ref: 0802d24578cf77adea877c91e3f7b37a9fbc1bb8
           path: info
           persist-credentials: false
       - uses: actions/checkout@v5.0.0
         with:
           repository: AmbasaS2/SillyTavern-LorebookOrdering
-          ref: main
+          ref: 48122d7488cb5dd6b6409e7114faebc7a2ff9035
           path: ordering
           persist-credentials: false
       - uses: actions/checkout@v5.0.0
         with:
           repository: AmbasaS2/lore-manager
-          ref: main
+          ref: 412c862b6172e8e2a1b56580d2df4038ca6efb7a
           path: manager
           persist-credentials: false
       - uses: actions/checkout@v5.0.0
@@ -67,3 +67,76 @@ jobs:
           fs.writeFileSync('tests/sloth-suite-reader.test.cjs',s);
           NODE
           node --test tests/sloth-suite-reader.test.cjs
+
+  four-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: editing
+            cases: 'desktop mobile'
+          - suite: isolation
+            cases: 'group au'
+          - suite: lifecycle
+            cases: 'lifecycle vector'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: memory
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          repository: SillyTavern/SillyTavern
+          ref: 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
+          path: host
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: AmbasaS2/SillyTavern-WorldInfoInfo
+          ref: 0802d24578cf77adea877c91e3f7b37a9fbc1bb8
+          path: info
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: AmbasaS2/SillyTavern-LorebookOrdering
+          ref: 48122d7488cb5dd6b6409e7114faebc7a2ff9035
+          path: ordering
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: AmbasaS2/lore-manager
+          ref: 412c862b6172e8e2a1b56580d2df4038ca6efb7a
+          path: manager
+          persist-credentials: false
+      - name: Prepare isolated host and browser
+        run: |
+          cd host
+          npm ci --omit=dev --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/stlo-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/stlo-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Install and exercise all four exact bundles in the disposable host
+        env:
+          MEMORY_REPO_DIR: ${{ github.workspace }}/memory
+          MANAGER_REPO_DIR: ${{ github.workspace }}/manager
+          STLO_HOST_DIR: ${{ github.workspace }}/host
+          STLO_REPO_DIR: ${{ github.workspace }}/ordering
+          WII_REPO_DIR: ${{ github.workspace }}/info
+          STLO_PLAYWRIGHT_MODULE: ${{ runner.temp }}/stlo-browser/node_modules/playwright/index.mjs
+          STLO_HOST_EVIDENCE: ${{ runner.temp }}/sloth-memory-evidence
+        run: |
+          for repo in memory info ordering manager host; do
+            echo "$repo $(git -C "$repo" rev-parse HEAD)"
+          done
+          node memory/ci/four-audit-host-adapter.mjs
+          node manager/ci/sloth-four-audit-host.mjs ${{ matrix.cases }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: four-sloth-host-evidence-${{ matrix.suite }}
+          path: ${{ runner.temp }}/sloth-memory-evidence
+          retention-days: 7
