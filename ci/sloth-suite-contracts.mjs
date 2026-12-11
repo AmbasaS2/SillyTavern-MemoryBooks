@@ -46,13 +46,15 @@ test('Memory Books AU scope excludes other chats before actual Jev candidate pre
     const settings={nexusCharacterRoles:{[avatar]:{nexus:'A Nexus',memory:'A Memory'},'B.png':{nexus:'B Nexus',memory:'B Memory'}},nexusChatRoleOverrides:{},nexusChatScopedWorlds:{}};
     setNexusChatRoleOverride(settings.nexusChatRoleOverrides,ref,chatKey,{nexus:'AU Nexus',memory:'AU Memory'});
     const entry=(world,uid,props={})=>({world,uid,position:0,content:world+' '+uid,vectorized:true,...props});
-    const correct=entry('AU Memory',3),recent=entry('AU Memory',4,{constant:true}),outlet=entry('AU Nexus',5,{position:7,outletName:'PanelAssets'});
-    const lists={globalLore:[entry('B Memory',1)],characterLore:[entry('A Memory',1),correct,recent,outlet],chatLore:[entry('AU Memory',6,{disable:true})],personaLore:[]};
+    const correct=entry('AU Memory',3),recent=entry('AU Memory',4,{constant:true}),outlet=entry('AU Nexus',5,{position:7,outletName:'PanelAssets'}),unnamed=entry('AU Nexus',7,{position:7,outletName:''});
+    const lists={globalLore:[entry('B Memory',1)],characterLore:[entry('A Memory',1),correct,recent,outlet,unnamed],chatLore:[entry('AU Memory',6,{disable:true})],personaLore:[]};
     scopeNexusWorldInfo(lists,{settings,ref,avatar,chatKey});
     const all=Object.values(lists).flat();
-    assert.deepEqual(all.map(jevEntryKey),[correct,recent,outlet,entry('AU Memory',6)].map(jevEntryKey));
+    assert.deepEqual(all.map(jevEntryKey),[correct,recent,outlet,unnamed,entry('AU Memory',6)].map(jevEntryKey));
     const prepared=prepareJevRecall(all,new Set(['AU Nexus','AU Memory','A Memory','B Memory']),[{name:'A',mes:'Remember our last meeting?'}]);
-    assert.deepEqual([...prepared.candidates.values()],[jevEntryKey(correct)]);
+    // Ordering supports explicitly named outlets; unnamed outlets, constant entries,
+    // disabled entries and the other chat's books must still be excluded.
+    assert.deepEqual([...prepared.candidates.values()],[jevEntryKey(correct),jevEntryKey(outlet)]);
 });
 test('actual Ordering ledger and WorldInfo Info consumer share exact count and invalidate stale generation',async()=>{
     const ledger=createTokenLedger(),generation={},tokenizer='test-tokenizer';
