@@ -259,3 +259,13 @@ test('20 Scenes: split 002 into four, shift every subsequent Scene, and append 0
     const next=stageMemoryScenes(out,[{title:'Next',content:body('next'),segments:[[200,201]],messageIds:[200,201],keywords:['next']}],maker,{chatId:'chat-1'});
     assert.equal(next.writes[0].title,'024 - Next');
 });
+
+test('splitting an After Scene preserves its placement for both replacement entries',()=>{
+ const b=book();b.entries[9].position=1;
+ const result=stageNexusSceneSplit(b,{sourceUid:9,parts:drafts(),messages,createEntry:maker});
+ assert.equal(result.proposedMemory.entries[9].position,1);
+ assert.equal(result.proposedMemory.entries[10].position,1);
+ assert.equal(result.proposedMemory.entries[11].position,1);
+ assert.equal(result.proposedMemory.entries[7].position,0);
+ assert.equal(b.entries[9].disable,false);
+});

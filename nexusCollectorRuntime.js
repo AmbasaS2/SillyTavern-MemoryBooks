@@ -40,7 +40,7 @@ import { waitForProgressChatSave } from './stmbProgress.js';
 import { getActiveNexusRoleContext, getNexusRoleResolutionForChatRef } from './nexusCharacterRolesRuntime.js';
 import { parseReviewedSegments, fingerprintSlothChat, fingerprintSlothReviewedRanges, stageNexusEdits, stageMemoryScenes, stageWholeSlothNexus,
     listSlothUntrackedScenes, findSlothLegacyEvidence,
-    getSlothHideRanges, normalizeSlothVisibleTail, slothSourceRanges, stageNexusRecallSettings, getNexusRecallModes, slothDisplayAnchorTitle } from './nexusCollectionPolicy.js';
+    getSlothHideRanges, normalizeSlothVisibleTail, slothSourceRanges, stageNexusRecallSettings, getNexusRecallModes, getSlothInsertionPositions, slothDisplayAnchorTitle } from './nexusCollectionPolicy.js';
 import { composeWholeSlothCollection, composeSlothScene,
     suggestSlothSceneMerges, composeSlothMergedScene, suggestStoredSlothSceneSplit, suggestSlothSplitCandidates, compressSlothScene, suggestSlothNexusHealthReview, translateSlothSideDraft, translateSlothWorkshopDrafts, translateSlothWorkshopEdits, suggestSlothRetcon } from './nexusCollectionAI.js';
 import { workshopSceneBatches, workshopRecallMode, workshopRecallRows, workshopBulkRecallModes, stageWorkshopBulkSceneRecall, stageWorkshopRecallEntries, workshopHistoryKey, makeWorkshopRecord, readWorkshopHistory, appendWorkshopHistory, inspectWorkshopRecord } from './slothWorkshopMaintenance.js';
@@ -2904,7 +2904,7 @@ export async function runSlothRetcon(options={}){
                         staged=stageSlothRetcon(states,catalog,edited,ids,{createEntry:(name,book)=>createWorldInfoEntry(name,book),
                             olderMode:settings.moduleSettings?.nexusOlderSceneMode==='keyword'?'keyword':'vector',
                             detailRecallMode:settings.moduleSettings?.nexusDetailRecallMode==='keyword'?'keyword':'vector',
-                            recallModes:settings.moduleSettings?.nexusRecallModes});
+                            recallModes:settings.moduleSettings?.nexusRecallModes,positions:getSlothInsertionPositions(settings.moduleSettings)});
                         return true;
                     }catch(error){
                         console.warn('Workshop draft edit could not be staged',error);
@@ -3401,7 +3401,8 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         if(!profile)throw Object.assign(new Error(t('Choose an AI profile before starting Sloth collection.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection')),{code:'STMB_AI_CONNECTION_REQUIRED'});
         const reviewProfile=reviewSummaries?resolveSlothReviewProfile(settings,profile,reviewChoice):profile;
         const characterContext=initialCharacterContext(character);
-        const nexusOptions={detailRecallMode:settings.moduleSettings?.nexusDetailRecallMode==='keyword'?'keyword':'vector',recallModes:structuredClone(settings.moduleSettings?.nexusRecallModes)};
+        const insertionPositions=getSlothInsertionPositions(settings.moduleSettings);
+        const nexusOptions={detailRecallMode:settings.moduleSettings?.nexusDetailRecallMode==='keyword'?'keyword':'vector',recallModes:structuredClone(settings.moduleSettings?.nexusRecallModes),position:insertionPositions.nexus};
         const checkOrigin=()=>{
             assertSideRenameReady(ref);
             assertSlothLegacyCoverage(reviewed);
@@ -3515,7 +3516,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                     book=>createWorldInfoEntry(roleNames.nexus,book),nexusOptions):{staged:books.nexus,changes:[]};
                 const memory=result.scenes.length?stageMemoryScenes(books.memory,result.scenes,
                     book=>createWorldInfoEntry(roleNames.memory,book),{chatId:String(ref.fileName||''),
-                        olderMode:settings.moduleSettings?.nexusOlderSceneMode==='keyword'?'keyword':'vector'}).staged:books.memory;
+                        olderMode:settings.moduleSettings?.nexusOlderSceneMode==='keyword'?'keyword':'vector',position:insertionPositions.memory}).staged:books.memory;
                 return {state:{nexus:nexus.staged,memory},changes:nexus.changes};
             }
         });
@@ -3556,7 +3557,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             const memoryStage=scenes.length?stageMemoryScenes(originalBooks.memory,scenes,
                 book=>createWorldInfoEntry(roleNames.memory,book),{
                     chatId:String(ref.fileName||''),
-                    olderMode:settings.moduleSettings?.nexusOlderSceneMode==='keyword'?'keyword':'vector',
+                    olderMode:settings.moduleSettings?.nexusOlderSceneMode==='keyword'?'keyword':'vector',position:insertionPositions.memory,
                 }):null;
             const staged=memoryStage?.staged??structuredClone(originalBooks.memory);
             if(memoryStage){

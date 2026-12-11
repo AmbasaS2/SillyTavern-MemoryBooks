@@ -170,6 +170,12 @@ export const settingsTemplate = Handlebars.compile(`
                     {{/if}}
                   </div>
                   {{/each}}
+                  <div class="stmb-sloth-recall-row">
+                    <label for="{{positionId}}" class="stmb-sloth-recall-label" data-i18n="STMemoryBooks_InsertionPosition">Insertion position</label>
+                    <select id="{{positionId}}" class="text_pole" data-stmb-sloth-insertion-position="{{positionRole}}">
+                      {{#each positionOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                    </select>
+                  </div>
                 </section>
                 {{/each}}
               </div>

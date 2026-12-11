@@ -22,7 +22,7 @@ import { normalizeSlothCollectionDraft, recoverSlothCollectionDraft } from './ne
 import { parseSingleSlothCollectionDraft, normalizeSingleSlothPlan, finalizeSingleSlothScenes, parseWholeSlothCollection, parseCompleteSlothObject, prepareWholeSlothScenes, normalizeSlothCollectionFormat,
     joinSlothRecoveryScenes, buildSlothPendingDraft, slothEditSignature, filterSlothLockedRetryRows } from './slothSingleRecovery.js';
 import { groupSlothSourceWindows, slothSourceRanges, validateNexusEventPlan, includeDeepSeekTailEvent, fitDeepSeekSceneBatch, stageNexusEdits,
-    describeNexusCollectionEntry } from './nexusCollectionPolicy.js';
+    describeNexusCollectionEntry, getSlothInsertionPositions } from './nexusCollectionPolicy.js';
 import { validateSlothEventWindowEvidence, validateSlothNexusWindowEvidence } from './nexusEditEvidence.js';
 import { assertSlothNexusEvidence } from './slothNexusEvidence.js';
 import { buildSlothHealthReviewPrompt, validateSlothHealthReview, buildWholeSlothHealthReviewPrompt, validateWholeSlothHealthReview } from './slothNexusHealthReview.js';
@@ -565,7 +565,7 @@ function readSlothNexusEdits(response, {messages,nexus,settings,initial,partialS
             }
             // Check structural staging before proof, and advance the baseline
             // only after both checks succeed. No write occurs in this stage.
-            const next=stageNexusEdits(staged, [edit], createPreviewEntry, { detailRecallMode, recallModes:settings?.moduleSettings?.nexusRecallModes }).staged;
+            const next=stageNexusEdits(staged, [edit], createPreviewEntry, { detailRecallMode, recallModes:settings?.moduleSettings?.nexusRecallModes, position:getSlothInsertionPositions(settings?.moduleSettings).nexus }).staged;
             if(evidenceSource)assertSlothNexusEvidence(edit,staged,evidenceSource,evidencePolicyVersion);
             staged=next;
             edits.push(edit);acceptedRawEdits.push(edit);

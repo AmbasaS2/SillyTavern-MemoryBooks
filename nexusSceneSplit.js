@@ -5,7 +5,7 @@
 
 import {isCompletedSceneEntry,planNexusSceneRotation,readSlothRecallOrder,renumberWorkshopScenes,sceneNumberFromTitle,normalizeWorkshopSceneBody,workshopSceneTitle,isProtectedWorkshopScene,hasWorkshopSceneReference}
     from './nexusSceneRotation.js';
-import {slothSourceRanges} from './nexusCollectionPolicy.js';
+import {slothSourceRanges,normalizeSlothInsertionPosition} from './nexusCollectionPolicy.js';
 import {SPLIT_ARCHIVE,SPLIT_FROM,sourceRangesForSplit,
     expandSplitRanges} from './nexusSceneSplitArchives.js';
 import { verifiedOwnedRanges } from './nexusSceneMerge.js';
@@ -200,7 +200,9 @@ export function stageNexusSceneSplit(memory,{
             ' - '+event.title;
         newEntry.content=content;newEntry.stmemorybooks=true;
         newEntry.key=[...new Set(keywords.map(x=>x.trim()).filter(Boolean))].slice(0,16);
-        newEntry.disable=false;newEntry.position=0;newEntry.outletName='';
+        // A replacement of a before/after Scene keeps that source's placement,
+        // not the default for independently collected new Scenes.
+        newEntry.disable=false;newEntry.position=normalizeSlothInsertionPosition(plan.sourceSnapshot.position);newEntry.outletName='';
         newEntry.constant=false;newEntry.vectorized=true;newEntry.selective=true;
         newEntry.STMB_chatId=plan.sourceChatId;
         newEntry.STMB_sourceRanges=structuredClone(event.segments);

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 // Explicit, user-authorized story revision. Pure planning; no chat or I/O.
-import {describeNexusCollectionEntry,stageWholeSlothNexus} from './nexusCollectionPolicy.js';
+import {describeNexusCollectionEntry,stageWholeSlothNexus,normalizeSlothInsertionPosition} from './nexusCollectionPolicy.js';
 import {isCompletedSceneEntry,sceneNumberFromTitle,normalizeWorkshopSceneBody,workshopSceneTitle,isSlothRecallScene,readSlothRecallOrder,planNexusSceneRotation} from './nexusSceneRotation.js';
 
 const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -201,14 +201,14 @@ function defaultRetconCreate(_name,book){
     let uid=0;while(Object.hasOwn(book.entries,uid))uid++;
     return book.entries[uid]={uid};
 }
-function allocateRetconScene(state,change,createEntry,used){
+function allocateRetconScene(state,change,createEntry,used,position){
     const book=state.staged;
     const entry=createEntry(state.name,book);
     need(record(entry)&&Number.isSafeInteger(entry.uid)&&entry.uid>=0&&!used.has(entry.uid)&&book.entries[entry.uid]===entry,'Scene entry allocation failed.');
     used.add(entry.uid);
     for(const key of ['STMB_chatId','STMB_start','STMB_end','STMB_sourceRanges','STMB_collectedRanges','STMB_discontiguous'])delete entry[key];
     Object.assign(entry,{comment:change.title,content:normalizeWorkshopSceneBody(change.after),
-        stmemorybooks:true,STMB_slothRetconGenerated:true,key:[...change.keywords],disable:false,constant:false,vectorized:true,selective:true,position:0,outletName:''});
+        stmemorybooks:true,STMB_slothRetconGenerated:true,key:[...change.keywords],disable:false,constant:false,vectorized:true,selective:true,position:normalizeSlothInsertionPosition(position),outletName:''});
     return entry;
 }
 function orderRetconScenes(state,created,olderMode){
@@ -256,7 +256,7 @@ function orderRetconScenes(state,created,olderMode){
     state.staged=planNexusSceneRotation(book,{olderMode,collection:true,previousMemory:original}).proposedMemory;
     for(const uid of uids)if(original.entries[uid]?.decorators?.length)state.staged.entries[uid]=structuredClone(original.entries[uid]);
 }
-export function stageSlothRetcon(states,catalog,changes,selectedIds,{createEntry=defaultRetconCreate,olderMode='vector',detailRecallMode='vector',recallModes}={}){
+export function stageSlothRetcon(states,catalog,changes,selectedIds,{createEntry=defaultRetconCreate,olderMode='vector',detailRecallMode='vector',recallModes,positions={}}={}){
     const selected=new Set(selectedIds);
     need(selected.size>0&&selected.size===selectedIds.length&&selectedIds.every(id=>changes.some(c=>c.id===id)),'Invalid selection.');
     for(const [a,b] of catalog.pairs){
@@ -282,7 +282,7 @@ export function stageSlothRetcon(states,catalog,changes,selectedIds,{createEntry
                 need(placement!==undefined,'Unknown Scene insertion position.');
                 const memory=draft(state);
                 usedSceneUids??=new Set(Object.values(memory.staged.entries).map(e=>e.uid));
-                createdScenes.push({entry:allocateRetconScene(memory,change,createEntry,usedSceneUids),placement});
+                createdScenes.push({entry:allocateRetconScene(memory,change,createEntry,usedSceneUids,positions.memory),placement});
                 rotateMemory=true;
             }else newNexus.push({action:'create',kind:change.kind,title:change.title,content:change.after,keywords:change.keywords});
             continue;
@@ -313,7 +313,7 @@ export function stageSlothRetcon(states,catalog,changes,selectedIds,{createEntry
     }
     if(newNexus.length){
         const state=draft(states.find(s=>s.role==='nexus'));
-        state.staged=stageWholeSlothNexus(state.staged,newNexus,book=>createEntry(state.name,book),{detailRecallMode,recallModes}).staged;
+        state.staged=stageWholeSlothNexus(state.staged,newNexus,book=>createEntry(state.name,book),{detailRecallMode,recallModes,position:positions.nexus}).staged;
     }
     for(const {bookName,uid} of removedAnchors)delete staged.get(bookName).staged.entries[uid];
     if(rotateMemory){

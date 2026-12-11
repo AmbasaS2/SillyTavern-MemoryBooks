@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validateNexusEventPlan,includeDeepSeekTailEvent,fitDeepSeekSceneBatch,parseReviewedSegments,groupSlothSourceWindows,
   fingerprintSlothChat,describeNexusCollectionEntry,slothDisplayAnchorTitle,
-  stageNexusEdits,stageMemoryScenes,getSlothHideRanges} from './nexusCollectionPolicy.js';
+  stageNexusEdits,stageWholeSlothNexus,stageMemoryScenes,getSlothHideRanges,getSlothInsertionPositions} from './nexusCollectionPolicy.js';
 
 test('a collection keeps proposed events while forwarding only verified ending quotes', () => {
   const originalMessages=[
@@ -418,4 +418,28 @@ test('ordinary Nexus writes update a previously revised fact and lazily remove i
     assert.equal(staged.entries[0].content,'The ledger is in the tower.\n\nThe gate is open.');
     assert.equal(staged.entries[0].STMB_slothRetcon,undefined);
     assert.equal(book.entries[0].STMB_slothRetcon.canonFact,fact);
+});
+
+test('Sloth position settings affect newly allocated entries only, across both Nexus staging paths',()=>{
+ const old={entries:{0:{uid:0,comment:'Core Memory',content:'Prior fact.',constant:true,position:0,key:['prior']}}};
+ const original=structuredClone(old),pos=getSlothInsertionPositions({slothInsertionPositions:{nexus:1,memory:0}});
+ const patch=stageNexusEdits(old,[{kind:'core',action:'replace_exact',uid:0,find:'Prior fact.',text:'Updated fact.'},{kind:'lt',action:'create',title:'Anchor - Gate',content:'The gate is locked.',keywords:['gate']}],maker,{position:pos.nexus}).staged;
+ assert.equal(patch.entries[0].position,0);assert.equal(patch.entries[1].position,1);
+ const whole=stageWholeSlothNexus(old,[{uid:0,content:'Updated fact.'},{kind:'lt',title:'Anchor - Gate',content:'The gate is locked.',keywords:['gate']}],maker,{position:pos.nexus}).staged;
+ assert.equal(whole.entries[0].position,0);assert.equal(whole.entries[1].position,1);
+ assert.deepEqual(old,original);
+ assert.deepEqual(getSlothInsertionPositions(),{nexus:0,memory:0});
+});
+test('new Scene placement survives rotation and replay without moving existing entries',()=>{
+ const first={title:'First',content:'**Timeline**: Day 1\n\n**Scene**\nThe letter arrived.\n\n**Result**\nDelivered.',messageIds:[0,1],segments:[[0,1]],collectedRanges:[[0,1]],keywords:['letter']};
+ const old=stageMemoryScenes({entries:{}},[first],maker,{chatId:'chat',position:1}).staged;
+ const existing=Object.values(old.entries)[0],uid=existing.uid;
+ assert.equal(existing.position,1);
+ const second={...first,title:'Second',messageIds:[2,3],segments:[[2,3]],collectedRanges:[[2,3]]};
+ const created=stageMemoryScenes(old,[second],maker,{chatId:'chat',position:0});
+ assert.equal(created.staged.entries[uid].position,1);
+ assert.equal(created.staged.entries[created.writes[0].uid].position,0);
+ const replay=stageMemoryScenes(created.staged,[first],maker,{chatId:'chat',position:0});
+ assert.equal(replay.writes[0].reused,true);assert.equal(replay.staged.entries[uid].position,1);
+ assert.equal(old.entries[uid].position,1);
 });

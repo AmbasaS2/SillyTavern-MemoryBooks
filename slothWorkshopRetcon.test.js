@@ -209,8 +209,10 @@ test('time skip appends multiple scenes, updates Core and Current, creates an An
     ],creates:[2027,2028,2031].map((year,i)=>({kind:'scene',after:'end',title:'Year '+year,content:actualBody('Milestone '+i,String(year)+'/01/01'),keywords:['milestone '+i]})).concat([
         {kind:'anchor',title:'First apartment',content:'They chose their first apartment together.',keywords:['apartment']}
     ])});
-    const staged=stageSlothRetcon(states,c,changes,changes.map(x=>x.id));
+    const staged=stageSlothRetcon(states,c,changes,changes.map(x=>x.id),{positions:{nexus:1,memory:1}});
     const memory=getState(staged,'memory').staged,nexus=getState(staged,'nexus').staged;
+    assert.equal(memory.entries[0].position,0);assert.equal(memory.entries[4].position,1);assert.equal(memory.entries[6].position,1);
+    assert.equal(nexus.entries[3].position,1);assert.equal(nexus.entries[0].position,states[0].original.entries[0].position);
     assert.deepEqual(order(memory),[0,1,2,3,4,5,6]);assert.deepEqual(readSlothRecallOrder(memory).recentUids,[4,5,6]);
     assert.equal(memory.entries[0].comment,'001 - Original 0');
     assert.equal(memory.entries[6].comment,'007 - Year 2031');
