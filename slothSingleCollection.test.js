@@ -1,3 +1,4 @@
+import { renderPromptBlocks, hasCustomPromptBlockOrder } from './promptBlockOrder.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -26,7 +27,7 @@ test('single collection sends the source once, reads active Nexus and only recen
             .replace('export async','async')+'\ncomposeSingleSlothCollection',{
         DEFAULT_SLOTH_COLLECTION_PROMPTS:{plan:'Plan'},getActiveSlothSummaryPreset:()=>preset,
         SLOTH_R07_OPENING,SLOTH_R07_CLOSING,
-        SCENE_KEYWORD_GUIDANCE:'Recall',compact:JSON.stringify,slothNexusGuidance:({nexus})=>JSON.stringify(nexus),
+        renderPromptBlocks,hasCustomPromptBlockOrder,SCENE_KEYWORD_GUIDANCE:'Recall',compact:JSON.stringify,slothNexusGuidance:({nexus})=>JSON.stringify(nexus),
         isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene,validateNexusEventPlan,validateSlothSceneResponse,
         parseSingleSlothCollectionDraft,normalizeSingleSlothPlan,finalizeSingleSlothScenes,joinSlothRecoveryScenes,buildSlothPendingDraft,filterSlothLockedRetryRows,
         readSlothNexusEdits:raw=>({edits:raw.edits,skippedNexusEdits:0,pendingEdits:[],acceptedRawEdits:raw.edits}),
@@ -39,6 +40,12 @@ test('single collection sends the source once, reads active Nexus and only recen
     memory.entries[4].disable=true;
     memory.entries[5]={...memory.entries[4],uid:5,comment:'005 - Archive',STMB_slothLegacyArchive:true,content:memory.entries[4].content.replace('Outcome4','ArchivedOutcome')};
     const opt={memory,nexus:{entries:{1:{content:'Core reference'}}},messages,settings:{}};
+    const custom=await run({...opt,settings:{moduleSettings:{promptBlockOrders:{summary:['sceneTranscript','previousMemories','additionalContext','instructions']}}}});
+    assert.equal(custom.scenes.length,1);
+    assert.ok(calls[0].startsWith('Original source messages'));
+    assert.ok(calls[0].indexOf('Outcome4')<calls[0].indexOf('Summary'));
+    assert.equal(calls[0].split(messages[0].mes).length,2);
+    calls.length=0;routes.length=0;
     const result=await run(opt);
     assert.equal(calls.length,1);
     assert.equal(calls[0].split(messages[0].mes).length,2);

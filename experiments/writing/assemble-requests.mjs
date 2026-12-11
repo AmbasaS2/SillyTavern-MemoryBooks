@@ -1,3 +1,4 @@
+import { renderPromptBlocks, hasCustomPromptBlockOrder } from '../../promptBlockOrder.js';
 // Offline benchmark helper: run the exact prompt-assembly portion of the
 // production collector. No model, host, network, settings or lorebook writes.
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -23,7 +24,7 @@ const assembly=[
     extract('export async function composeSingleSlothCollection(','    let inputTokens=null,inputTokensExact=false;').replace('export async function composeSingleSlothCollection','function assemble')+'\nreturn prompt;\n}',
     'assemble',
 ].join('\n');
-const assemble=vm.runInNewContext(assembly,{SLOTH_R07_OPENING,SLOTH_R07_CLOSING,getActiveSlothSummaryPreset,
+const assemble=vm.runInNewContext(assembly,{renderPromptBlocks,hasCustomPromptBlockOrder,SLOTH_R07_OPENING,SLOTH_R07_CLOSING,getActiveSlothSummaryPreset,
     describeNexusCollectionEntry,isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene});
 export const CANDIDATES=Object.freeze(['R07','B','B2','B3']);
 export function assembleWritingRequest(fixture,candidate){

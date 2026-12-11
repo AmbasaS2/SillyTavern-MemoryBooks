@@ -1,3 +1,4 @@
+import { renderPromptBlocks } from './promptBlockOrder.js';
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 import test from 'node:test';
@@ -87,7 +88,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
     ].join('\n'),{
         ...recovery,describeNexusCollectionEntry,isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene,reviewSlothDraftGroups,
         DEFAULT_SLOTH_COLLECTION_PROMPTS:{plan:'Plan'},getActiveSlothSummaryPreset:()=>({text:'Summary'}),
-        SCENE_KEYWORD_GUIDANCE:'Keywords',compact:JSON.stringify,
+        SCENE_KEYWORD_GUIDANCE:'Keywords',compact:JSON.stringify,renderPromptBlocks,
         requester:(_p,_s,_sig,_single,_usage,_verify,onRequestMetric)=>async(prompt,phase,parse)=>{
             prompts.push(prompt);
             onRequestMetric?.(makeSlothRequestMetric({phase:'collection',model:'mock-model',full:{usage:{prompt_tokens:123,completion_tokens:20}},durationMs:50}));

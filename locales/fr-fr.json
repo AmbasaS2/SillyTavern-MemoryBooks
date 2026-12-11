@@ -2566,5 +2566,22 @@
     "STMemoryBooks_Workshop_BatchSave": "Enregistrer la sélection",
     "STMemoryBooks_Workshop_BatchReview": "Vérifier la sélection",
     "STMemoryBooks_SlothChooseCollectionModel": "Définissez le modèle d’IA ou choisissez une autre IA pour la collecte.",
-    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "Choisissez d’abord un profil d’IA pour la collecte de souvenirs."
+    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "Choisissez d’abord un profil d’IA pour la collecte de souvenirs.",
+    "STMemoryBooks_PromptOrder_Title": "Ordre des blocs du prompt",
+    "STMemoryBooks_PromptOrder_SharedHelp": "Commun à Sloth et Original. Les blocs inutilisés sont omis lors de la génération du prompt.",
+    "STMemoryBooks_PromptOrder_Type": "Type de prompt",
+    "STMemoryBooks_PromptOrder_Collection": "Collecte des souvenirs",
+    "STMemoryBooks_PromptOrder_Side": "Prompts secondaires",
+    "STMemoryBooks_PromptOrder_Consolidation": "Consolidation / fusion des souvenirs",
+    "STMemoryBooks_PromptOrder_Instructions": "Instructions",
+    "STMemoryBooks_PromptOrder_PreviousMemories": "Souvenirs précédents",
+    "STMemoryBooks_PromptOrder_SourceChat": "Chat source",
+    "STMemoryBooks_PromptOrder_PriorEntry": "Entrée existante",
+    "STMemoryBooks_PromptOrder_SourceText": "Texte source",
+    "STMemoryBooks_PromptOrder_ResponseFormat": "Format de réponse",
+    "STMemoryBooks_PromptOrder_AcceptedSummaries": "Résumés acceptés",
+    "STMemoryBooks_PromptOrder_PreviousSummary": "Résumé précédent",
+    "STMemoryBooks_PromptOrder_SourceEntries": "Entrées sources",
+    "STMemoryBooks_PromptOrder_MoveUp": "Monter",
+    "STMemoryBooks_PromptOrder_MoveDown": "Descendre"
 }

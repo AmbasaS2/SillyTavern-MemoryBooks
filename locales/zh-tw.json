@@ -2566,5 +2566,22 @@
     "STMemoryBooks_Workshop_BatchSave": "儲存所選",
     "STMemoryBooks_Workshop_BatchReview": "檢查所選",
     "STMemoryBooks_SlothChooseCollectionModel": "請指定 AI 模型，或選擇其他用於記憶收集的 AI。",
-    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "請先選擇用於記憶收集的 AI 設定。"
+    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "請先選擇用於記憶收集的 AI 設定。",
+    "STMemoryBooks_PromptOrder_Title": "提示詞區塊順序",
+    "STMemoryBooks_PromptOrder_SharedHelp": "Sloth 與 Original 共用此設定。產生提示詞時會略過未使用的區塊。",
+    "STMemoryBooks_PromptOrder_Type": "提示詞類型",
+    "STMemoryBooks_PromptOrder_Collection": "記憶收集",
+    "STMemoryBooks_PromptOrder_Side": "輔助提示詞",
+    "STMemoryBooks_PromptOrder_Consolidation": "記憶整合與合併",
+    "STMemoryBooks_PromptOrder_Instructions": "指令",
+    "STMemoryBooks_PromptOrder_PreviousMemories": "先前記憶",
+    "STMemoryBooks_PromptOrder_SourceChat": "目標聊天",
+    "STMemoryBooks_PromptOrder_PriorEntry": "既有條目",
+    "STMemoryBooks_PromptOrder_SourceText": "目標文字",
+    "STMemoryBooks_PromptOrder_ResponseFormat": "回應格式",
+    "STMemoryBooks_PromptOrder_AcceptedSummaries": "已接受的摘要",
+    "STMemoryBooks_PromptOrder_PreviousSummary": "先前摘要",
+    "STMemoryBooks_PromptOrder_SourceEntries": "來源條目",
+    "STMemoryBooks_PromptOrder_MoveUp": "上移",
+    "STMemoryBooks_PromptOrder_MoveDown": "下移"
 }

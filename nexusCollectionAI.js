@@ -1,3 +1,4 @@
+import { renderPromptBlocks, hasCustomPromptBlockOrder } from './promptBlockOrder.js';
 import {storedSceneCatalog,validateStoredMergeCandidates,validateStoredSplitDraft} from './nexusWorkshopSceneEdit.js';
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
@@ -639,18 +640,20 @@ function deepSeekFlashSceneSources(messages,events) {
 function approvedSlothCollectionPrompt({nexus,messages,plan,settings,initial,characterContext,partialSource,deepSeekFlash}) {
     const events = plan?.events ?? [];
     const schema = SCENE_LIST_SCHEMA.slice(0, -1) + ',"edits":[...]}';
-    return [
+    return renderPromptBlocks("summary",settings?.moduleSettings?.promptBlockOrders?.summary,[
+        ["instructions",
         'Complete approved Memory Scenes and Nexus edits in one response. Return just one JSON object with scenes and edits arrays.',
         'Response structure: '+schema,
         slothSceneBatchGuidance(events,settings,characterContext),
         ...(deepSeekFlash ? [deepSeekFlashWriteGuidance(settings),
-            'The source is grouped by approved Scene ID below. For a Scene, use only the messages array in its matching MemorySources object. All arrays are available for grounded Nexus edits. nexusOnly is context for Nexus, never source for a Scene.'] : []),
+            'The source is grouped by approved Scene ID'+(hasCustomPromptBlockOrder('summary',settings?.moduleSettings?.promptBlockOrders?.summary)?'':' below')+'. For a Scene, use only the messages array in its matching MemorySources object. All arrays are available for grounded Nexus edits. nexusOnly is context for Nexus, never source for a Scene.'] : []),
         ...(events.length ? [] : ['No Memory Scenes were approved. Return an empty scenes array.']),
-        slothNexusGuidance({nexus,plan,settings,initial,characterContext,partialSource}),
+        ], ["additionalContext",slothNexusGuidance({nexus,plan,settings,initial,characterContext,partialSource})],
+        ["instructions",
         'Keep Nexus changes to the minimal grounded updates. Use the original chat; an already drafted Scene is a summary, not a substitute for it.',
-        'Original source messages (all current IDs, including deferred):',
-        deepSeekFlash ? deepSeekFlashSceneSources(messages,events) : compact(messages),
-    ].join('\n\n');
+        ], ['sceneTranscript','Original source messages (all current IDs, including deferred):',
+        deepSeekFlash ? deepSeekFlashSceneSources(messages,events) : compact(messages)],
+    ]);
 }
 
 function slothCollectionModel(profile) {
@@ -777,7 +780,8 @@ export async function composeWholeSlothCollection(options) {
         source=compact(messages);
     }
     const focus=typeof oneTimeRequest==='string'?oneTimeRequest.trim():'';
-    const prompt=[
+    const prompt=renderPromptBlocks("summary",settings?.moduleSettings?.promptBlockOrders?.summary,[
+        ["instructions",
         ...(useBuiltInWriting ? r07Opening.map(line=>line.replace('Use a short continuous source quotation about the actual outcome and its message ID in closure, with the original language and punctuation. ','') ) : [
             DEFAULT_SLOTH_COLLECTION_PROMPTS.plan.replace(
                 /For each complete event, select the original message[^\n]*?defer the incident from its beginning\./u,
@@ -794,17 +798,18 @@ export async function composeWholeSlothCollection(options) {
         preset.boundedWriting ? 'Use assigned original messages as Scene evidence, preserve source-supported facts under the selected style. Character cards and earlier memories are reference only. Keep significant quantities with their original units and actors. Validate new Nexus claims against the source directly; do not infer them from a summarized Scene. Nexus may preserve its existing inventory independently.' : 'Use only the assigned original messages as evidence for each Scene. Existing memories and the character card are disambiguation and continuity context, not source material. Prioritize consequential actions, responses and choices over incidental detail: preserve prior notice, consent or refusal, each person’s decision and responsibility, and the specific act acknowledged in an apology with its actual response. Retain distinctive dialogue and source-grounded emotional texture. For every number or frequency that matters, keep its original unit, counted action or object and speaker; use the same source-supported wording in Scene, Result and Nexus. A thousand occasions is not a thousand objects. Check new or changed Nexus claims directly against the source, rather than deriving them from a paraphrased Scene. Unchanged facts may be faithfully relocated from the supplied Nexus inventory without treating old memories as new source events.',
         preset.boundedWriting ? 'Write Scene in the selected archival style and word budget. Record changes, not the source’s narrative sequence of minor actions. Preserve each independent incident and its actual ending. Result is brief; do not repeat it in Scene.' : 'Write Scene in connected past-tense prose. Use blank lines between meaningful local arcs or changes of time, purpose or viewpoint. Unless the selected writing instructions give a different length, aim for roughly 80–150 English words for a simple incident, 150–300 for a substantial one, and up to about 400 for a complex one. These are flexible targets, not minimums or hard limits. Use less when sufficient and more when indispensable facts require it. Never split or omit an incident merely to fit a target. Cut repeated exchanges, decoration and routine movement first. Result is one concise sentence.',
         SCENE_KEYWORD_GUIDANCE,
-        'Character context (reference only): '+characterContext,
-        (useBuiltInWriting
+        ], ['additionalContext','Character context (reference only): '+characterContext],
+        ['previousMemories',(useBuiltInWriting
             ? "Earlier Scene titles and outcomes (background reference; titles do not establish source coverage. Collect consequential episodes shown in the eligible original turns even if a recap overlaps): "
-            : 'Recent saved Scene titles and outcomes (reference only; do not collect them again): ') + JSON.stringify(recent),
-        wholeSlothNexusGuidance({nexus,settings,initial,partialSource}),
+            : 'Recent saved Scene titles and outcomes (reference only; do not collect them again): ') + JSON.stringify(recent)],
+        ['additionalContext',wholeSlothNexusGuidance({nexus,settings,initial,partialSource})],
+        ['instructions',
         preset.boundedWriting ? 'Ground new memory claims and state changes in the actual story; ground relocation of existing information in the supplied memory bodies. Review every selected source ID and account for it with its true causal incident range. Return all completed events and genuinely open incidents. A full range is evidence coverage, not an instruction to retell every source turn. Keep materially consequential decisions, replies, and changes; summarize them together. Do not confuse an omitted incidental detail with an uncollected message, skip an independent incident, or invent closure. No separate proof quotations or patch instructions.' : 'Ground new memory claims and state changes in the actual story; ground relocation of existing information in the supplied memory bodies. Return all completed events and explicit open incidents in this response. No separate proof quotations or patch instructions. Consider every selected source message before answering; use real incident ranges and explicitly classify unfinished incidents. Do not stop after the first part of the supplied source. Before returning, check every original message ID against the event ranges. Do not skip isolated turns or bridge a missing consequential action with a broad range. Include its actual contribution in the Scene, or leave its incident explicitly open if unresolved. Preserve meaningful decisions and reactions even in a short exchange.',
         ...(splitContinuation?['This source window may include carried messages from explicitly unfinished incidents in an earlier window. Complete those incidents only when the supplied original messages establish their outcome. Earlier Scene titles and outcomes describe completed draft memories, not events to collect again. Preserve real source IDs; leave unresolved incidents open.']:[]),
         ...(focus ? ['One-time collection focus (a writing preference, not source evidence). Use it to select and emphasize source-backed details while following the same source, coverage, and JSON rules: '+JSON.stringify(focus)] : []),
-        'Original source messages (use each record’s id as its original message number):',source,
-        ...(useBuiltInWriting && r07Closing ? [r07Closing] : []),
-    ].join('\n\n');
+        ], ['sceneTranscript','Original source messages (use each record’s id as its original message number):',source],
+        ['instructions',...(useBuiltInWriting && r07Closing ? [r07Closing] : [])],
+    ]);
     let inputTokens=null,inputTokensExact=false;
     const ask=requester(profile,settings,signal,true,(usage,phase,estimate)=>{
         if(phase!=='Single collection')return;
@@ -889,7 +894,8 @@ export async function composeSingleSlothCollection(options) {
         source=compact(messages);
     }
     const focus=typeof rawDraft!=='string'&&typeof oneTimeRequest==='string'?oneTimeRequest.trim():'';
-    const prompt=[
+    const prompt=renderPromptBlocks("summary",settings?.moduleSettings?.promptBlockOrders?.summary,[
+        ["instructions",
         ...(useBuiltInWriting ? r07Opening : [
             DEFAULT_SLOTH_COLLECTION_PROMPTS.plan.replace(
                 /For each complete event, select the original message[^\n]*?defer the incident from its beginning\./u,
@@ -906,22 +912,23 @@ export async function composeSingleSlothCollection(options) {
         preset.boundedWriting ? 'Use assigned original messages as Scene evidence, preserve source-supported facts under the selected style. Character cards and earlier memories are reference only. Keep significant quantities with their original units and actors. Validate new Nexus claims against the source directly; do not infer them from a summarized Scene. Nexus may preserve its existing inventory independently.' : 'Use only the assigned original messages as evidence for each Scene. Existing memories and the character card are disambiguation and continuity context, not source material. Prioritize consequential actions, responses and choices over incidental detail: preserve prior notice, consent or refusal, each person’s decision and responsibility, and the specific act acknowledged in an apology with its actual response. Retain distinctive dialogue and source-grounded emotional texture. For every number or frequency that matters, keep its original unit, counted action or object and speaker; use the same source-supported wording in Scene, Result and Nexus. A thousand occasions is not a thousand objects. Check proposed Nexus claims directly against the source, rather than deriving them from a paraphrased Scene.',
         preset.boundedWriting ? 'Write Scene in the selected archival style and word budget. Record changes, not the source’s narrative sequence of minor actions. Preserve each independent incident and its actual ending. Result is brief; do not repeat it in Scene.' : 'Write Scene in connected past-tense prose. Use blank lines between meaningful local arcs or changes of time, purpose or viewpoint. Unless the selected writing instructions give a different length, aim for roughly 80–150 English words for a simple incident, 150–300 for a substantial one, and up to about 400 for a complex one. These are flexible targets, not minimums or hard limits. Use less when sufficient and more when indispensable facts require it. Never split or omit an incident merely to fit a target. Cut repeated exchanges, decoration and routine movement first. Result is one concise sentence.',
         SCENE_KEYWORD_GUIDANCE,
-        'Character context (reference only): '+characterContext,
-        (useBuiltInWriting
+        ], ['additionalContext','Character context (reference only): '+characterContext],
+        ['previousMemories',(useBuiltInWriting
             ? "Earlier Scene titles and outcomes (background reference; titles do not establish source coverage. Collect consequential episodes shown in the eligible original turns even if a recap overlaps): "
-            : 'Recent saved Scene titles and outcomes (reference only; do not collect them again): ') + JSON.stringify(recent),
-        slothNexusGuidance({nexus,settings,initial,characterContext,partialSource,characterContextIncluded:true}),
+            : 'Recent saved Scene titles and outcomes (reference only; do not collect them again): ') + JSON.stringify(recent)],
+        ['additionalContext',slothNexusGuidance({nexus,settings,initial,characterContext,partialSource,characterContextIncluded:true})],
+        ['instructions',
         'Ground all memory changes in the actual story. Do not output separate evidence quotations or proof fields. For replace_exact, find identifies the existing stored text to change, not a quote from the chat.',
         ...(typeof recoveryRetry==='string' ? [
-            'This is an explicitly approved retry of a partially saved collection. Use the original input below to regenerate ONLY unresolved items. Preserve already saved Scene content and Nexus changes. Do not repeat completed records; return events only for unresolved incidents and edits only for unresolved Nexus changes. The previous failed draft is a hint, not evidence.',
+            'This is an explicitly approved retry of a partially saved collection. Use the original input '+(hasCustomPromptBlockOrder('summary',settings?.moduleSettings?.promptBlockOrders?.summary)?'provided in this request':'below')+' to regenerate ONLY unresolved items. Preserve already saved Scene content and Nexus changes. Do not repeat completed records; return events only for unresolved incidents and edits only for unresolved Nexus changes. The previous failed draft is a hint, not evidence.',
             'Saved Scenes (reference only): '+JSON.stringify(lockedScenes.map(({title,segments,result})=>({title,segments,result}))),
             'Previously committed Nexus changes (reference only): '+JSON.stringify(committedEdits),
             'Unresolved previous draft (reference only): '+recoveryRetry,
         ] : []),
         ...(focus ? ['One-time collection focus (a writing preference, not source evidence). Use it to select and emphasize source-backed details while following the same source, coverage, and JSON rules: '+JSON.stringify(focus)] : []),
-        'Original source messages (use each record’s id as its original message number):',source,
-        ...(useBuiltInWriting && r07Closing ? [r07Closing] : []),
-    ].join('\n\n');
+        ], ['sceneTranscript','Original source messages (use each record’s id as its original message number):',source],
+        ['instructions',...(useBuiltInWriting && r07Closing ? [r07Closing] : [])],
+    ]);
     let inputTokens=null,inputTokensExact=false;
     const ask=requester(profile,settings,signal,true,(usage,phase,estimate)=>{
         if(phase!=='Single collection')return;
@@ -1051,7 +1058,8 @@ export async function composeSlothMergedScene({candidate,profile,settings,signal
         throw new Error('Selected Scene texts exceed the safe merge draft context. No data saved.');
     }
     const ask=requester(profile,settings,signal,true);
-    const prompt=[
+    const prompt=renderPromptBlocks("consolidation",settings?.moduleSettings?.promptBlockOrders?.consolidation,[
+        ["instructions",
         'Draft ONE coherent, independently recallable completed causal Scene based ONLY on the',
         'selected already-saved Scene texts. Their original full snapshots will be preserved separately.',
         'Preserve the actual sequence, characters, voice, specific dialogue, emotional intensity,',
@@ -1066,8 +1074,8 @@ export async function composeSlothMergedScene({candidate,profile,settings,signal
         'Use the saved memories as the sole factual evidence.',
         'Proposed causal reason:',candidate.reason,
         'Evidence citations (saved Scene text, not raw chat):',JSON.stringify(candidate.evidence),
-        'Complete original Scene texts:',JSON.stringify(originals),
-    ].join('\n\n');
+        ], ['sourceEntries','Complete original Scene texts:',JSON.stringify(originals)],
+    ]);
     const result=await ask(prompt,'Combined Scene draft');
     if(result.possible===false)return null;
     const content=normalizeWorkshopSceneBody(result.content??result.scene,{timeline:result.timeline,result:result.result});

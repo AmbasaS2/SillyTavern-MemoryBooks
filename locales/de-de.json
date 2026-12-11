@@ -2566,5 +2566,22 @@
     "STMemoryBooks_Workshop_BatchSave": "Auswahl speichern",
     "STMemoryBooks_Workshop_BatchReview": "Auswahl prüfen",
     "STMemoryBooks_SlothChooseCollectionModel": "Lege das KI-Modell fest oder wähle eine andere KI für die Sammlung.",
-    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "Wähle zuerst ein KI-Profil für die Erinnerungssammlung."
+    "STMemoryBooks_Runtime_ChooseAnAIProfileBeforeStartingSlothCollection": "Wähle zuerst ein KI-Profil für die Erinnerungssammlung.",
+    "STMemoryBooks_PromptOrder_Title": "Reihenfolge der Prompt-Blöcke",
+    "STMemoryBooks_PromptOrder_SharedHelp": "Gilt für Sloth und Original. Nicht verwendete Blöcke werden beim Erstellen des Prompts ausgelassen.",
+    "STMemoryBooks_PromptOrder_Type": "Prompt-Typ",
+    "STMemoryBooks_PromptOrder_Collection": "Erinnerungen sammeln",
+    "STMemoryBooks_PromptOrder_Side": "Nebenprompts",
+    "STMemoryBooks_PromptOrder_Consolidation": "Erinnerungen zusammenfassen / verbinden",
+    "STMemoryBooks_PromptOrder_Instructions": "Anweisungen",
+    "STMemoryBooks_PromptOrder_PreviousMemories": "Frühere Erinnerungen",
+    "STMemoryBooks_PromptOrder_SourceChat": "Quellchat",
+    "STMemoryBooks_PromptOrder_PriorEntry": "Vorhandener Eintrag",
+    "STMemoryBooks_PromptOrder_SourceText": "Quelltext",
+    "STMemoryBooks_PromptOrder_ResponseFormat": "Antwortformat",
+    "STMemoryBooks_PromptOrder_AcceptedSummaries": "Akzeptierte Zusammenfassungen",
+    "STMemoryBooks_PromptOrder_PreviousSummary": "Vorherige Zusammenfassung",
+    "STMemoryBooks_PromptOrder_SourceEntries": "Quelleinträge",
+    "STMemoryBooks_PromptOrder_MoveUp": "Nach oben",
+    "STMemoryBooks_PromptOrder_MoveDown": "Nach unten"
 }

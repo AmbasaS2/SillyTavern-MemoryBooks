@@ -1,3 +1,4 @@
+import { renderPromptBlocks, hasCustomPromptBlockOrder } from './promptBlockOrder.js';
 import {normalizeWorkshopSceneBody} from './nexusSceneRotation.js';
 import test from 'node:test';
 import {slothEditSignature,parseCompleteSlothObject} from './slothSingleRecovery.js';
@@ -247,7 +248,7 @@ test('approved collection uses one request and retains the valid scenes even ove
     let draft={scenes:[first,second],edits};
     let repairResponse={repairs:[]};
     const run=vm.runInNewContext(source.slice(helpersStart,helpersEnd)+'\n'+source.slice(begin,end).replaceAll('export async','async')+'\ncomposeApprovedSlothCollection',{
-        getSlothMaxResponseTokens,SCENE_KEYWORD_GUIDANCE:'Recall guidance',getActiveSlothSummaryPreset:()=>({text:'Summary guidance'}),
+        renderPromptBlocks,hasCustomPromptBlockOrder,getSlothMaxResponseTokens,SCENE_KEYWORD_GUIDANCE:'Recall guidance',getActiveSlothSummaryPreset:()=>({text:'Summary guidance'}),
         parseStrictJSON:parse,normalizeSlothCollectionDraft,recoverSlothCollectionDraft,
         oai_settings:{},compact:JSON.stringify,originalMessages:messages=>messages,validateSlothSceneResponse,
         resolveConnection:profile=>profile || {model:'z-ai/glm-5.3'},

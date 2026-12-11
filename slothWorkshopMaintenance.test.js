@@ -1,3 +1,4 @@
+import { renderPromptBlocks } from './promptBlockOrder.js';
 import {normalizeWorkshopSceneBody,workshopSceneTitle} from './nexusSceneRotation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -69,7 +70,7 @@ test('excerpt discovery submits bounded text but selects and drafts from full au
     const start=source.indexOf('export async function suggestSlothSceneMerges('),end=source.indexOf('/**',source.indexOf('export async function composeSlothMergedScene(',start));
     const requests=[];
     const api=vm.runInNewContext(source.slice(start,end).replace(/^export /gm,'')+'\n({suggestSlothSceneMerges,composeSlothMergedScene})',{
-        buildNexusSceneMergeCatalog,validateNexusSceneMergeCandidates,workshopDiscoveryRow,WORKSHOP_DISCOVERY_CHARS,
+        renderPromptBlocks,buildNexusSceneMergeCatalog,validateNexusSceneMergeCandidates,workshopDiscoveryRow,WORKSHOP_DISCOVERY_CHARS,
         requester:(_profile,_settings,_signal,singleAttempt)=>async(prompt,phase)=>{
             requests.push({prompt,phase,singleAttempt});
             return phase==='Existing Scene merge candidates'?{candidates:[{
@@ -174,7 +175,7 @@ test('combined Scene draft accepts readable text without a separate title or cau
     const code=readFileSync(new URL('./nexusCollectionAI.js',import.meta.url),'utf8');
     const a=code.indexOf('export async function composeSlothMergedScene('),b=code.indexOf('/**',a+1);let calls=0;
     const compose=vm.runInNewContext(code.slice(a,b).replace('export async','async')+'\ncomposeSlothMergedScene',{
-        normalizeWorkshopSceneBody,workshopSceneTitle,requester:(_p,_s,_signal,singleAttempt)=>async()=>{
+        renderPromptBlocks,normalizeWorkshopSceneBody,workshopSceneTitle,requester:(_p,_s,_signal,singleAttempt)=>async()=>{
             assert.equal(singleAttempt,true);calls++;return {scene:'The dispute ended.'};
         }
     });
