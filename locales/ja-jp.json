@@ -2583,5 +2583,21 @@
     "STMemoryBooks_PromptOrder_PreviousSummary": "以前の要約",
     "STMemoryBooks_PromptOrder_SourceEntries": "対象エントリ",
     "STMemoryBooks_PromptOrder_MoveUp": "上へ移動",
-    "STMemoryBooks_PromptOrder_MoveDown": "下へ移動"
+    "STMemoryBooks_PromptOrder_MoveDown": "下へ移動",
+  "STMemoryBooks_SlothTutorialAiTitle": "収集AIと要約の長さ",
+  "STMemoryBooks_SlothTutorialAiBody": "記憶を書くAIを選択し、希望する分量に合わせて要約プロンプトを選んでください。",
+  "STMemoryBooks_SlothTutorialBooksTitle": "ロアブックの準備",
+  "STMemoryBooks_SlothTutorialBooksBody": "どちらも未指定なら初回の収集結果を保存する際にNexusとMemoryが作成・連携されます。既存のブックも選べます。",
+  "STMemoryBooks_SlothTutorialRecallTitle": "記憶の呼び出し",
+  "STMemoryBooks_SlothTutorialRecallBody": "標準ではCore、Current、直近3件のSceneは常時、古いScene・Anchor・NPCはベクトルで呼び出します。ベクトルストレージを設定してください。Jevの全項目レビューでは標準の呼び出し方式を維持してください。全記憶を常時にしないでください。",
+  "STMemoryBooks_SlothTutorialSideTitle": "サイドプロンプト",
+  "STMemoryBooks_SlothTutorialSideBody": "通常収集には主要な関係、約束、人物、事件が含まれます。さらに詳しい記録や読み物が必要な場合に追加してください。",
+  "STMemoryBooks_SlothTutorialAutoTitle": "自動・範囲収集",
+  "STMemoryBooks_SlothTutorialAutoBody": "自動収集は任意です。トークンまたはメッセージ間隔を選んでください。長い手動収集は安全な範囲に分割できます。手動保存前に結果を確認してください。",
+  "STMemoryBooks_SlothTutorialWorkshopTitle": "記憶工房",
+  "STMemoryBooks_SlothTutorialWorkshopBody": "Sceneの短縮・結合・分割、Nexusの重複や矛盾の整理、事件の修正、対応する変更の取り消しができます。",
+  "STMemoryBooks_SlothTutorialLabel": "Slothクイックガイド",
+  "STMemoryBooks_SlothTutorialPrevious": "前へ",
+  "STMemoryBooks_SlothTutorialNext": "次へ",
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Sceneの短縮・結合・分割、Nexusの整理、事件の修正、記憶容量の確認、対応する変更の取り消しができます。従来の圧縮・統合に代わるSlothモードの機能です。"
 }

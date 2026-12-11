@@ -2583,5 +2583,21 @@
     "STMemoryBooks_PromptOrder_PreviousSummary": "Ringkasan terdahulu",
     "STMemoryBooks_PromptOrder_SourceEntries": "Entri sumber",
     "STMemoryBooks_PromptOrder_MoveUp": "Alih ke atas",
-    "STMemoryBooks_PromptOrder_MoveDown": "Alih ke bawah"
+    "STMemoryBooks_PromptOrder_MoveDown": "Alih ke bawah",
+  "STMemoryBooks_SlothTutorialAiTitle": "AI dan panjang ringkasan",
+  "STMemoryBooks_SlothTutorialAiBody": "Pilih AI penulis ingatan dan prom ringkasan mengikut panjang yang diingini.",
+  "STMemoryBooks_SlothTutorialBooksTitle": "Persediaan lorebook",
+  "STMemoryBooks_SlothTutorialBooksBody": "Pada simpanan pertama, Nexus dan Memory dicipta dan dipautkan jika kedua-duanya belum ditetapkan. Buku sedia ada juga boleh dipilih.",
+  "STMemoryBooks_SlothTutorialRecallTitle": "Panggilan ingatan",
+  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current dan tiga Scene terkini sentiasa aktif secara lalai; Scene lama, Anchor dan NPC menggunakan vektor. Sediakan Vector Storage. Dengan semakan semua entri Jev, kekalkan jenis lalai. Jangan aktifkan semua ingatan sepanjang masa.",
+  "STMemoryBooks_SlothTutorialSideTitle": "Prom sampingan",
+  "STMemoryBooks_SlothTutorialSideBody": "Pengumpulan utama merangkumi hubungan, janji, watak dan peristiwa. Tambah prom sampingan jika mahukan butiran tambahan.",
+  "STMemoryBooks_SlothTutorialAutoTitle": "Pengumpulan automatik dan julat",
+  "STMemoryBooks_SlothTutorialAutoBody": "Automatik adalah pilihan; pilih sela token atau mesej. Pengumpulan manual yang panjang boleh dibahagikan. Semak hasil sebelum menyimpan.",
+  "STMemoryBooks_SlothTutorialWorkshopTitle": "Bengkel ingatan",
+  "STMemoryBooks_SlothTutorialWorkshopBody": "Pendekkan, gabung atau pisah Scene, bersihkan pendua dan konflik Nexus, semak peristiwa dan undur perubahan yang disokong.",
+  "STMemoryBooks_SlothTutorialLabel": "Panduan ringkas Sloth",
+  "STMemoryBooks_SlothTutorialPrevious": "Sebelumnya",
+  "STMemoryBooks_SlothTutorialNext": "Seterusnya",
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Pendekkan, gabung dan pisah Scene, bersihkan Nexus, semak peristiwa dan saiz serta undur perubahan yang disokong. Menggantikan aliran pemampatan dan penyatuan asal."
 }

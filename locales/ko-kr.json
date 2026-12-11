@@ -2798,5 +2798,21 @@
     "STMemoryBooks_PromptOrder_PreviousSummary": "이전 통합 기억",
     "STMemoryBooks_PromptOrder_SourceEntries": "통합 대상 기억",
     "STMemoryBooks_PromptOrder_MoveUp": "위로 이동",
-    "STMemoryBooks_PromptOrder_MoveDown": "아래로 이동"
+    "STMemoryBooks_PromptOrder_MoveDown": "아래로 이동",
+  "STMemoryBooks_SlothTutorialAiTitle": "수집 AI와 요약 분량",
+  "STMemoryBooks_SlothTutorialAiBody": "기억을 작성할 AI를 선택하세요. 요약 프롬프트는 원하는 분량에 따라 선택해 주세요.",
+  "STMemoryBooks_SlothTutorialBooksTitle": "로어북 준비",
+  "STMemoryBooks_SlothTutorialBooksBody": "아직 두 로어북을 지정하지 않았다면 첫 수집 결과를 저장할 때 Nexus와 Memory가 생성되고 연결됩니다. 기존 로어북을 선택해도 됩니다.",
+  "STMemoryBooks_SlothTutorialRecallTitle": "기억 호출",
+  "STMemoryBooks_SlothTutorialRecallBody": "메모리북이 호출을 관리합니다. 기본적으로 Core, Current와 최근 Scene 3개는 상시 주입, 이전 Scene·Anchor·NPC는 벡터 호출입니다. 벡터 호출에는 실리태번 벡터 저장소 설정이 필요합니다. Jev 전체 항목 검토를 쓰면 기본 호출 방식을 유지하세요. 모든 기억을 상시로 설정하지 마세요.",
+  "STMemoryBooks_SlothTutorialSideTitle": "사이드 프롬프트",
+  "STMemoryBooks_SlothTutorialSideBody": "기본 수집에 주요 관계, 약속, 인물과 사건이 포함됩니다. 더 자세한 기록이나 읽는 재미를 원할 때 사이드 프롬프트를 추가하세요.",
+  "STMemoryBooks_SlothTutorialAutoTitle": "자동 수집과 구간 수집",
+  "STMemoryBooks_SlothTutorialAutoBody": "자동 수집은 선택 사항입니다. 토큰 또는 메시지 간격을 선택하세요. 긴 수동 수집은 안전한 입력 구간으로 나눌 수 있습니다. 수동 수집은 저장 전에 결과를 확인하세요.",
+  "STMemoryBooks_SlothTutorialWorkshopTitle": "기억 정비소",
+  "STMemoryBooks_SlothTutorialWorkshopBody": "Scene을 줄이거나 병합·분할하고, Nexus의 중복·충돌 기억을 정리하며, 사건을 수정하거나 지원되는 변경을 되돌릴 수 있습니다.",
+  "STMemoryBooks_SlothTutorialLabel": "게으름뱅이 빠른 안내",
+  "STMemoryBooks_SlothTutorialPrevious": "이전",
+  "STMemoryBooks_SlothTutorialNext": "다음",
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Scene 압축·병합·분할, Nexus 중복·충돌 정리, 사건 수정, 기억 용량 확인, 지원되는 변경 되돌리기를 할 수 있습니다. 기존 압축·통합 기능을 대신하는 게으름뱅이 모드의 정비 기능입니다."
 }

@@ -2583,5 +2583,21 @@
     "STMemoryBooks_PromptOrder_PreviousSummary": "Vorherige Zusammenfassung",
     "STMemoryBooks_PromptOrder_SourceEntries": "Quelleinträge",
     "STMemoryBooks_PromptOrder_MoveUp": "Nach oben",
-    "STMemoryBooks_PromptOrder_MoveDown": "Nach unten"
+    "STMemoryBooks_PromptOrder_MoveDown": "Nach unten",
+  "STMemoryBooks_SlothTutorialAiTitle": "KI und Zusammenfassungslänge",
+  "STMemoryBooks_SlothTutorialAiBody": "Wähle die KI für Erinnerungen und einen Zusammenfassungsprompt mit der gewünschten Länge.",
+  "STMemoryBooks_SlothTutorialBooksTitle": "Lorebooks einrichten",
+  "STMemoryBooks_SlothTutorialBooksBody": "Beim ersten Speichern werden Nexus und Memory erstellt und verknüpft, wenn beide noch fehlen. Vorhandene Bücher sind ebenfalls wählbar.",
+  "STMemoryBooks_SlothTutorialRecallTitle": "Erinnerungsabruf",
+  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current und die letzten drei Scenes sind standardmäßig ständig aktiv; ältere Scenes, Anchor und NPC nutzen Vektoren. Richte dafür den Vektorspeicher ein. Bei Jev-Gesamtprüfung bleiben die Standards sinnvoll. Aktiviere nicht alle Erinnerungen dauerhaft.",
+  "STMemoryBooks_SlothTutorialSideTitle": "Nebenprompts",
+  "STMemoryBooks_SlothTutorialSideBody": "Die Hauptsammlung erfasst Beziehungen, Versprechen, Personen und Ereignisse. Nebenprompts liefern auf Wunsch zusätzliche Details.",
+  "STMemoryBooks_SlothTutorialAutoTitle": "Automatische und abschnittsweise Sammlung",
+  "STMemoryBooks_SlothTutorialAutoBody": "Automatik ist optional; wähle Token- oder Nachrichtenintervalle. Lange manuelle Sammlungen können aufgeteilt werden. Prüfe das Ergebnis vor dem Speichern.",
+  "STMemoryBooks_SlothTutorialWorkshopTitle": "Erinnerungswerkstatt",
+  "STMemoryBooks_SlothTutorialWorkshopBody": "Scenes kürzen, zusammenführen oder teilen, Nexus-Duplikate und Konflikte bereinigen, Ereignisse ändern und unterstützte Änderungen rückgängig machen.",
+  "STMemoryBooks_SlothTutorialLabel": "Sloth-Kurzanleitung",
+  "STMemoryBooks_SlothTutorialPrevious": "Zurück",
+  "STMemoryBooks_SlothTutorialNext": "Weiter",
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Scenes kürzen, zusammenführen und teilen, Nexus bereinigen, Ereignisse und Größe prüfen sowie unterstützte Änderungen rückgängig machen. Ersatz für die ursprüngliche Komprimierung und Konsolidierung."
 }

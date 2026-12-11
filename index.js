@@ -76,6 +76,7 @@ import {
   setCharacterNexusRole, moveCharacterNexusRoles, removeCharacterNexusRoles,
 } from './nexusCharacterRoles.js';
 import { getActiveNexusRoleContext, getCurrentNexusRoleResolution, getNexusRoleResolutionForChatRef } from './nexusCharacterRolesRuntime.js';
+import { shouldShowSlothTutorial, slothBudgetRoleSnapshot } from "./slothOnboarding.js";
 import { getSlothBranchSelection,isSlothBranchRef,slothBranchForbiddenBooks,isReservedSlothBranchBook,makeSlothBranchBookGuard } from './slothBranchPolicy.js';
 import { hasLocalSlothUndoPending } from './slothUndoJournal.js';
 import { isAssignedToAnotherNexusCharacter, isManagedNexusWorld, rememberNexusChatWorlds, scopeNexusWorldInfo } from './nexusWorldInfoScope.js';
@@ -696,6 +697,7 @@ const MEMORY_BOUNDARY_BUTTON_DEFAULT_BOTTOM = 112;
 const MEMORY_BOUNDARY_BUTTON_DEFAULT_RIGHT = 18;
 
 const defaultSettings = {
+  slothTutorialPending: true, // fresh installs only; never backfill existing settings
   moduleSettings: {
     alwaysUseDefault: true,
     showMemoryPreviews: false,
@@ -11859,6 +11861,44 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false } = {})
 /**
  * Show main settings popup
  */
+// Build only when opened. No lorebook reads, runtime listeners or AI work.
+async function showSlothTutorial(settings) {
+  const t=(fallback,key)=>translate(fallback,"STMemoryBooks_SlothTutorial"+key);
+  const pages = [
+    [t("Collection AI and summary length","AiTitle"),t("Choose the AI that writes memories. Select a summary prompt according to the length you prefer.","AiBody")],
+    [t("Lorebook setup","BooksTitle"),t("On the first collection, saving creates and links Nexus and Memory if neither has been assigned. You may also choose existing books.","BooksBody")],
+    [t("Memory recall","RecallTitle"),t("Memory Books manages recall: Core, Current and the three latest Scenes are always on by default; older Scenes, Anchor and NPC use vector recall. For vector recall, configure SillyTavern Vector Storage. With Jev all-entry review, keep the default recall types. Do not make every memory always on.","RecallBody")],
+    [t("Side Prompts","SideTitle"),t("The main collection already covers major relationships, promises, people and events. Use Side Prompts for additional detail or reading enjoyment, if you wish.","SideBody")],
+    [t("Automatic and range collection","AutoTitle"),t("Automatic collection is optional. Choose a token or message interval; long manual collections can be split into safe input ranges. Review the result before saving when collecting manually.","AutoBody")],
+    [t("Memory Workshop","WorkshopTitle"),t("Shorten, merge or split Scenes; clean up duplicate or conflicting Nexus memories; revise events and undo supported changes in Memory Workshop.","WorkshopBody")],
+  ];
+  const panel=document.createElement("section"); panel.className="stmb-tutorial";
+  const heading=document.createElement("h3"), count=document.createElement("small"), title=document.createElement("h4"), body=document.createElement("p"), nav=document.createElement("div");
+  heading.textContent=t("Sloth quick guide","Label"); count.setAttribute("role","status");
+  nav.className="flex-container justifySpaceBetween";
+  const previous=document.createElement("button"), next=document.createElement("button");
+  for(const button of [previous,next]) { button.type="button"; button.className="menu_button"; }
+  previous.textContent=t("Previous","Previous"); nav.append(previous,next); panel.append(heading,count,title,body,nav);
+  let page=0;
+  const popup=markStmbPopup(new Popup(panel,POPUP_TYPE.TEXT,"",{allowVerticalScrolling:true,okButton:false,cancelButton:translate("Close","STMemoryBooks_Close")}));
+  const render=()=>{ count.textContent=(page+1)+" / "+pages.length; title.textContent=pages[page][0]; body.textContent=pages[page][1]; previous.disabled=page===0; next.textContent=page===pages.length-1?translate("Close","STMemoryBooks_Close"):t("Next","Next"); };
+  previous.onclick=()=>{if(page>0){page--;render();}};
+  next.onclick=()=>{if(page+1===pages.length)void popup.completeCancelled();else{page++;render();}};
+  render();
+  const shown=popup.show();
+  if(settings?.slothTutorialPending===true){settings.slothTutorialPending=false;saveSettingsDebounced();}
+  return shown;
+}
+
+function getSlothBudgetRoleRecommendation() {
+  const settings=extension_settings.STMemoryBooks, ref=getCurrentStmbChatRef();
+  if(!settings) return null;
+  const ownKey=normalizeExtensionKey(new URL(".",import.meta.url).pathname);
+  const disabled=collectDisabledExtensionKeys(extension_settings).has(ownKey);
+  return slothBudgetRoleSnapshot({ref,mode:getMemoryBooksMode(settings,ref),chatKey:getStmbChatKey(ref),disabled,
+    resolveRole:role=>getNexusRoleResolutionForChatRef(role,ref,settings)});
+}
+
 async function showSettingsPopup(event) {
   const hasLiveSettingsPopup=()=>currentPopupInstance?.dlg.open&&currentPopupInstance.dlg.isConnected;
   const focusCollectionAI=event?.focusSlothCollectionAI===true;
@@ -11976,6 +12016,8 @@ async function showSettingsPopup(event) {
     if (!slothData.slothModeActive) popup.dlg.querySelector('#stmb-original-tab')?.click();
     syncSlothAutomaticStatus();
     if(focusCollectionAI&&slothData.slothModeActive)focusSlothCollectionAI(popup.dlg);
+    const tutorialRef=getCurrentStmbChatRef();
+    if(shouldShowSlothTutorial(settings,tutorialRef,getMemoryBooksMode(settings,tutorialRef))) await showSlothTutorial(settings);
     await showing;
   } catch (error) {
     console.error('🦥 STMemoryBooks', "STMemoryBooks: Error showing settings popup:", error);
@@ -13362,6 +13404,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
 
   // Use full event delegation for all interactions
   popupElement.addEventListener("click", async (e) => {
+    if(e.target.closest?.("#stmb-sloth-tutorial")) { e.preventDefault(); await showSlothTutorial(extension_settings.STMemoryBooks); return; }
     const recallTrigger=e.target.closest?.('[data-stmb-recall-trigger]');
     if (recallTrigger) {
       e.preventDefault();
@@ -17230,6 +17273,8 @@ async function init() {
 
   // Initialize settings with validation
   const settings = initializeSettings();
+  // Optional companion is queried only when STLO explicitly requests recommendations.
+  globalThis.STMBSlothBudget=Object.freeze({apiVersion:1,getRoles:getSlothBudgetRoleRecommendation});
   // Start the single autocomplete build while independent initialization runs.
   const sidePromptCacheReady = refreshSidePromptCache();
   syncSlothComposerButton(settings);
