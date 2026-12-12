@@ -1,5 +1,6 @@
 import {storedSceneCatalog,inspectStoredSceneSelection,stageStoredSceneEdit} from './nexusWorkshopSceneEdit.js';
 import {parseWorkshopSelection,workshopSelectionOverlaps,selectAllWorkshopRows,collectWorkshopDrafts,stageWorkshopBatch} from './slothWorkshopBatch.js';
+import { notifyCollected } from './collectionCompanions.js';
 import { slothDebug } from './slothDebug.mjs';
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
@@ -46,7 +47,7 @@ import { composeWholeSlothCollection, composeSlothScene,
 import { workshopSceneBatches, workshopRecallMode, workshopRecallRows, workshopBulkRecallModes, stageWorkshopBulkSceneRecall, stageWorkshopRecallEntries, workshopHistoryKey, makeWorkshopRecord, readWorkshopHistory, appendWorkshopHistory, inspectWorkshopRecord } from './slothWorkshopMaintenance.js';
 import { getCompressibleScene, SLOTH_COMPRESSION_AMOUNTS, stageSlothCompressionReview } from './nexusSceneCompression.js';
 import { commitSlothBooks, commitVerifiedWorldInfoBooks, commitPreparedSlothBooks } from './nexusCollectionCommit.js';
-import { createSlothUndoJournal, appendSlothUndoBook, readySlothUndoJournal, validateSlothUndoOrigin, stageSlothUndoBooks, restoreSlothUndoMarkers, getInheritedSlothUndoOrigin, hasLocalSlothUndoPending } from './slothUndoJournal.js';
+import { bookInverse, createSlothUndoJournal, appendSlothUndoBook, readySlothUndoJournal, validateSlothUndoOrigin, stageSlothUndoBooks, restoreSlothUndoMarkers, getInheritedSlothUndoOrigin, hasLocalSlothUndoPending } from './slothUndoJournal.js';
 import { commitSlothNexusMigration } from './nexusLegacyMigrationCommit.js';
 import { markStmbPopup } from './utils.js';
 import { getLinkedCharacterWorlds, getCharacterNexusRoles, setCharacterNexusRole } from './nexusCharacterRoles.js';
@@ -3888,11 +3889,30 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         }
         await settleSlothAutoAttempt(attemptedRef,attemptedAuto,receiptVerified?'saved':'failed');
         runMetric.counts.sideSaved=sidePromptsSaved;
+        let budgetChanges;
+        if(receiptVerified && (savedEntries.length||nexusChanges.length) &&
+            (settings.moduleSettings?.applyStloBudget===true || settings.moduleSettings?.translateCollected===true)){
+            try {
+                budgetChanges=await notifyCollected({options:settings.moduleSettings,roles:roleNames,states,scenes:savedEntries,edits:nexusChanges});
+            }catch(error){slothDebug.error('companion.notify.failed',error);}
+        }
         if(undoHistory?.journal.phase==='prepared'&&receiptVerified&&!reviewFailed&&hiddenMessages!==null){
             try{
                 assertSlothBookRoles(ref,roleNames);
                 const stored=await readCurrentSlothChatForWrite(ref);
-                const ready=readySlothUndoJournal(undoHistory.journal,stored[0].chat_metadata.STMemoryBooks?.slothCollection,sha256);
+                // Budget metadata belongs to the book, not to the collected
+                // entries. Bind both undo hashes to the verified header delta.
+                const journal=undoHistory.journal;
+                for(const {name,patch} of budgetChanges??[]){
+                    const role=name===roleNames.memory?'memory':name===roleNames.nexus?'nexus':null;
+                    if(!role)continue;
+                    const state=states.find(s=>s.name===name);
+                    const staged=state?.staged??originalBooks[role];
+                    const original=state?.isNew?{...staged,entries:{}}:state?.original??originalBooks[role];
+                    const index=journal.books.findIndex(b=>b.name===name);
+                    if(index>=0)journal.books[index]=bookInverse({name,original:{...original,...patch},staged:{...staged,...patch}},sha256);
+                }
+                const ready=readySlothUndoJournal(journal,stored[0].chat_metadata.STMemoryBooks?.slothCollection,sha256);
                 validateSlothUndoOrigin(ready,{chatKey:key,roles:ready.roles,markers:getSceneMarkers(),chat},sha256);
                 await writeUndoHistory(undoHistory,ready);
                 if(completion)completion.undoId=ready.id;

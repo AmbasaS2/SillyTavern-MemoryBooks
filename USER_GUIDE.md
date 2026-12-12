@@ -5,6 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # 📕 ST Memory Books - Your AI Chat Memory Assistant
 
+With compatible companions installed, you can enable one-time recommended budgets for unconfigured Memory and Nexus books and translation of new or changed entries after saving. Both options start off. Translation uses Lorebook Manager settings and may incur AI charges.
+
 **Turn your endless chat conversations into organized, searchable memories!** 
 
 Need the bot to remember things, but the chat is too long for context? Want to automatically track important plot points without manually taking notes? ST Memory Books does exactly that - it watches your chats and creates smart summaries so you never lose track of your story again.

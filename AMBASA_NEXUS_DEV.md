@@ -1,5 +1,11 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-12-12 — Optional post-save notifications (development)
+
+After the verified Sloth transaction, notify versioned companion callbacks once. Pass only the Memory and Nexus book names to STLO and changed UIDs, field names and source fingerprints to the manager. Original mode checks new UID/title ownership before translation. No subscriber polling or prefetch. Both options default off. Only the verified STLO metadata patch participates in the Undo comparison. Translation runs independently and cannot cancel a save.
+
+In isolated ST, confirmed range 0–5 with synthetic responses wrote a receipt with both toggles off and on. Only the latter wrote role budgets and issued two mock translations. Duplicate replay sent no POST. Test failure and cancellation with slothPartialRecoveryIntegration.test.js. Revert this feature commit independently with its generated bundle.
+
 ## 2026-12-12 — Sloth collection diagnostics and debug copy
 
 - Compared the initial manual range 0–45 with one trailing synthetic message at b7eccee, 7a72638, 3b51713, 6930101 (#120) and 4afe42a. All five saved the valid fixture. Malformed JSON, invalid Scene range and missing body all produced the same single request log, usage, unset result counts and zero book, receipt or Hide writes. A bad Nexus body failed later with proposal counts populated. This reproduces the lost diagnostics. The incident's device revision, provider result and persisted state are unknown. No paid calls or live chat writes.

@@ -439,6 +439,26 @@ NPC books still used by another chat or Side Prompt stay linked.</small>
             </div>
             <small id="stmb-sloth-undo-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_SlothUndoHelp" hidden>Undo the latest verified collection and its Hide changes in Memory Workshop.
 This switch adds automatic rollback after verified deletion at the end of the chat.</small>
+            {{#if hasStloBudget}}
+            <div class="stmb-sloth-help-row">
+              <label class="checkbox_label">
+                <input id="stmb-budget-auto" type="checkbox" aria-describedby="stmb-budget-auto-help" {{#if applyStloBudget}}checked{{/if}}>
+                <span data-i18n="STMemoryBooks_BudgetAuto">Apply recommended STLO settings automatically</span>
+              </label>
+              <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-budget-auto-help" aria-label="Apply recommended STLO settings automatically" data-i18n="[aria-label]STMemoryBooks_BudgetAuto"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+            </div>
+            <small id="stmb-budget-auto-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_BudgetAutoHelp" hidden>After the first collection, apply recommended STLO settings to dedicated Memory Books lorebooks. Your own settings are preserved.</small>
+            {{/if}}
+            {{#if hasLoreTranslation}}
+            <div class="stmb-sloth-help-row">
+              <label class="checkbox_label">
+                <input id="stmb-translate-collected" type="checkbox" aria-describedby="stmb-translate-collected-help" {{#if translateCollected}}checked{{/if}}>
+                <span data-i18n="STMemoryBooks_TranslateCollected">Automatically translate collected memories</span>
+              </label>
+              <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-translate-collected-help" aria-label="Automatically translate collected memories" data-i18n="[aria-label]STMemoryBooks_TranslateCollected"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+            </div>
+            <small id="stmb-translate-collected-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_TranslateCollectedHelp" hidden>Use Lorebook Manager translation settings for new or changed memories. Originals are preserved. Additional AI usage may apply.</small>
+            {{/if}}
             <div class="stmb-sloth-hide-setting">
               <div class="stmb-sloth-help-row">
                 <label class="checkbox_label">
