@@ -218,7 +218,7 @@ test('typed range is retained during loading, and cancellation aborts confirmati
         loadRange:async()=>({messages:Array.from({length:10},(_,id)=>({id}))}),
         prepareRange:(_range,_preview,signal)=>{prepares++;prepareSignal=signal;return new Promise(r=>{finishPrepare=r;});},show:p=>p.show()});
     input.value='3-7';callbacks.input();dialog.options.onOpen();
-    await Promise.resolve();await Promise.resolve();
+    await new Promise(resolve=>setImmediate(resolve));
     assert.equal(input.value,'3-7');assert.equal(ok.disabled,false);
     await dialog.complete(1);
     await new Promise(r=>setTimeout(r,0));

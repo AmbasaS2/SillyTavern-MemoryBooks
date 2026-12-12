@@ -86,6 +86,7 @@ export async function showSlothCollectionPreflight(messages, {
                 return true;
             }
             if (!rangeInput) return true;
+            if (hydration?.signal.aborted) return false;
             const range = parseSlothMiniRange(rangeInput.value, chatLength);
             if (!range || !rangeReady || !selection?.length) {
                 display(rangeReady ? selection : null, rangeError || (!rangeReady ? tr('SlothMiniPreparing', 'Preparing') :
@@ -119,9 +120,9 @@ export async function showSlothCollectionPreflight(messages, {
     // leave its closing callback pending while a tokenizer request is in flight.
     async function prepareSelection(range, preview, originalInput) {
         try {
-            if (!isOpen() || rangeInput.value !== originalInput) return;
+            if (!isOpen() || hydration?.signal.aborted || rangeInput.value !== originalInput) return;
             const prepared = await prepareRange(range, preview, hydration?.signal);
-            if (!isOpen() || rangeInput.value !== originalInput) return;
+            if (!isOpen() || hydration?.signal.aborted || rangeInput.value !== originalInput) return;
             confirmed = prepared;
             confirmedRange = range.join('-');
             await popup.completeAffirmative();
