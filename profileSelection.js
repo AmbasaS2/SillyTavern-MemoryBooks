@@ -32,11 +32,13 @@ export function getChatProfileSelection(settings, markers = {}) {
 export function setChatProfileSelection(settings, markers, value) {
     if (value === 'inherit') {
         delete markers[CHAT_PROFILE_KEY];
+        delete markers.slothChatProfile;
         return true;
     }
     if (!/^\d+$/.test(String(value))) return false;
     const key = settings?.profiles?.[Number(value)]?.profileKey;
     if (!key) return false;
     markers[CHAT_PROFILE_KEY] = key;
+    markers.slothChatProfile = {kind:'profile',key};
     return true;
 }
