@@ -2733,7 +2733,7 @@
     "STMemoryBooks_SlothSideGenerateDrafts": "초안 생성",
   "STMemoryBooks_SlothRunSource": "수집할 메시지",
   "STMemoryBooks_SlothRunSourceCount": "{{count}}개",
-  "STMemoryBooks_SlothRunRangeHelp": "이미 수집한 메시지는 제외되며, 미완결 사건은 원문에 남습니다.",
+  "STMemoryBooks_SlothRunRangeHelp": "이미 수집한 메시지는 제외되며, 미완결 사건이 포함된 메시지는 숨기지 않습니다.",
   "STMemoryBooks_SlothRunPrepare": "원문 준비",
   "STMemoryBooks_SlothRunWrite": "기억 작성",
   "STMemoryBooks_SlothRunVerify": "저장 및 결과 확인",
