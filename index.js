@@ -5703,7 +5703,7 @@ async function handleLorebookEntryRegeneration(button) {
   } catch (error) {
     if (!isStmbStopError(error)) {
       toastr.clear();
-      typeof slothDebug !== "undefined" && slothDebug.record('regeneration.failed', null, 'error');
+      typeof slothDebug !== "undefined" && slothDebug.error('regeneration.failed', error, 'error');
       console.error('🦥 STMemoryBooks', "STMemoryBooks: entry regeneration failed:", error);
       const sidePromptError = error?.code === "STMB_SIDE_PROMPT_TEMPLATE_MISSING"
         ? translate(
@@ -6254,7 +6254,7 @@ async function executeMemoryGeneration(
     if (isStmbStopError(error)) {
       return false;
     }
-    typeof slothDebug !== "undefined" && slothDebug.record('memory.create.failed', null, 'error');
+    typeof slothDebug !== "undefined" && slothDebug.error('memory.create.failed', error, 'error');
     console.error('🦥 STMemoryBooks', "STMemoryBooks: Error creating memory:", error);
 
     // Determine if we should retry
@@ -6745,7 +6745,7 @@ async function completeQueuedMemoryPostSave({
         retryJobSnapshots,
       });
     } catch (error) {
-      typeof slothDebug !== "undefined" && slothDebug.record('side.queued.failed', null, 'warning');
+      typeof slothDebug !== "undefined" && slothDebug.error('side.queued.failed', error, 'warning');
       console.warn('🦥 STMemoryBooks', "STMemoryBooks: queued after-memory side prompts failed:", error);
     }
   }
@@ -7989,7 +7989,7 @@ function renderManualGroupLorebookBindings(container, stmbData) {
           saveMetadataForCurrentContext();
           assignedLorebook = selectedLorebook;
         } catch (error) {
-          typeof slothDebug !== "undefined" && slothDebug.record('lorebook.assign.failed', null, 'error');
+          typeof slothDebug !== "undefined" && slothDebug.error('lorebook.assign.failed', error, 'error');
           console.error('🦥 STMemoryBooks', "STMemoryBooks: Failed to assign character lorebook:", error);
           select.value = currentLorebook;
           toastr.error(formatSlothException(error), "STMemoryBooks");
@@ -12463,7 +12463,7 @@ async function runCancellableSlothButton(button, start, labels={}) {
       toastr.info(labels.cancelled??translate('Memory collection canceled.','STMemoryBooks_SlothCollectionCanceled'),
         'STMemoryBooks',{timeOut:2500});
     } else {
-      console.error('🦥 STMemoryBooks', 'Sloth operation stopped:',error);
+      if(typeof slothDebug!=='undefined')slothDebug.error('workshop.failed',error,{operation:action});
       toastr.error(formatSlothException(error),'STMemoryBooks',{timeOut:8500});
     }
   } finally {
@@ -12664,7 +12664,10 @@ async function runSlothMiniAction(action,raw='',{direct=false,presetIds=null,onB
     }
   }catch(error){
     if(controller.signal.aborted)toastr.info(translate('Memory collection canceled.','STMemoryBooks_SlothCollectionCanceled'),'STMemoryBooks');
-    else toastr.error(formatSlothException(error),'STMemoryBooks',{timeOut:8500});
+    else {
+      if(typeof slothDebug!=='undefined'&&action!=='catchup')slothDebug.error('mini.failed',error,{operation:action});
+      toastr.error(formatSlothException(error),'STMemoryBooks',{timeOut:8500});
+    }
   }finally{
     activeSlothMiniOperation=null;
     slothMiniMenu?.refresh();
@@ -12797,7 +12800,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
       if (currentPopupInstance?.dlg === popupElement) await refreshSlothRoleControls();
     }
   } catch (error) {
-    console.error('🦥 STMemoryBooks', 'Sloth operation stopped:', error);
+    if(typeof slothDebug!=='undefined')slothDebug.error('settings.failed',error,{operation:action});
     toastr.error(formatSlothException(error), 'STMemoryBooks', { timeOut: 10000 });
   } finally {
     button.disabled=false;

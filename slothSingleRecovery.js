@@ -199,12 +199,12 @@ export function prepareWholeSlothScenes(raw,sourceIds) {
     const add=(row,index,open)=>{
         if(!record(row))throw new Error('The AI response was incomplete or unreadable.');
         const range=sourceFor(row,sourceIds,allowed);
-        if(range.invalid)throw new Error('Scene source range is invalid.');
+        if(range.invalid)throw Object.assign(new Error('Scene source range is invalid.'),{code:'STMB_SLOTH_SOURCE_RANGE'});
         const item={id:'event-'+(index+1),title:text(row.title)||text(row.result),reason:text(row.reason),
             result:text(row.result),segments:collectionRanges(range.ids),messageIds:range.ids,start:range.ids[0],end:range.ids.at(-1)};
         if(open||row.complete===false){deferred.push({...item,explicitOpen:true});return;}
         const body=text(row.scene)||text(row.result);
-        if(!body)throw new Error('Scene body or outcome is missing or invalid.');
+        if(!body)throw Object.assign(new Error('Scene body or outcome is missing or invalid.'),{code:'STMB_SLOTH_SCENE_BODY'});
         // The AI has already declared this a completed memory. Preserve its
         // supplied prose even if it did not split out a separate Result.
         const result=text(row.result)||'No separate result supplied.';

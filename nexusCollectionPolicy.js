@@ -10,7 +10,12 @@ import { stableHashString } from './clipReviewPolicy.js';
 
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const str = v => typeof v === 'string' ? v.trim() : '';
-const requireThat = (ok, msg) => { if (!ok) throw new Error(msg); };
+const requireThat = (ok, msg, code) => {
+    if (ok) return;
+    const error = new Error(msg);
+    if (code) error.code = code;
+    throw error;
+};
 const intUid = x => (typeof x === 'number' || (typeof x === 'string' && /^\d+$/u.test(x)))
     && Number.isSafeInteger(Number(x)) && Number(x) >= 0 ? Number(x) : null;
 
@@ -376,7 +381,7 @@ export function describeNexusCollectionEntry(entry,{ignoreManagedInjection=false
 
 function getUidEntry(book,uid){
     const matches=Object.values(book.entries||{}).filter(e=>intUid(e?.uid)===uid);
-    requireThat(matches.length===1,'Nexus UID '+uid+' is ambiguous/missing.');
+    requireThat(matches.length===1,'Nexus UID '+uid+' is ambiguous/missing.','STMB_SLOTH_NEXUS_TARGET');
     return matches[0];
 }
 export function stageNexusEdits(original, edits, createEntry, {detailRecallMode='vector',recallModes,position=0}={}) {
@@ -514,15 +519,15 @@ export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMod
         const creating=['create','new','add'].includes(action)||!originalEntries.length||(!action&&row.uid==null);
         // A legacy partial text must never replace an existing full body.
         // For a new record there is nothing to overwrite: keep its prose.
-        if(!creating)requireThat(!row.find&&!row.section&&(!action||action==='update'),'A complete updated memory body is required.');
+        if(!creating)requireThat(!row.find&&!row.section&&(!action||action==='update'),'A complete updated memory body is required.','STMB_SLOTH_NEXUS_BODY');
         const body=str(row.content??(creating||action==='update'&&!row.find&&!row.section?row.text:undefined));
-        requireThat(body,'Nexus edit has empty text.');
+        requireThat(body,'Nexus edit has empty text.','STMB_SLOTH_NEXUS_BODY');
         if(!creating){
             const uid=intUid(row.uid);
-            requireThat(uid!==null,'Nexus edit needs an existing unique UID.');
+            requireThat(uid!==null,'Nexus edit needs an existing unique UID.','STMB_SLOTH_NEXUS_TARGET');
             const prior=getUidEntry(original,uid),info=describeNexusCollectionEntry(prior,{ignoreManagedInjection:true});
             requireThat(!info.protected&&(!info.roles.length||info.roles.some(k=>['core','continuity','lt'].includes(k))),
-                'Special/disabled Nexus entry cannot be edited.');
+                'Special/disabled Nexus entry cannot be edited.','STMB_SLOTH_NEXUS_TARGET');
             if(updated.has(uid)){
                 if(updated.get(uid)===body)continue;
                 reject('STMB_SLOTH_NEXUS_DUPLICATE_UPDATE','Conflicting complete bodies for the same existing UID.');
@@ -622,12 +627,12 @@ export function stageMemoryScenes(original,scenes,createEntry,{chatId='',olderMo
             /(?:\*\*Scene\*\*|#{1,6}\s+Scene)/i.test(content) &&
             /(?:\*\*Result\*\*|#{1,6}\s+Result)/i.test(content) &&
             Array.isArray(item.messageIds) && item.messageIds.length,
-            'Scene is missing Timeline / Scene / Result or source IDs.');
+            'Scene is missing Timeline / Scene / Result or source IDs.','STMB_SLOTH_SCENE_FORMAT');
         if (Array.isArray(item.collectedRanges)) {
             requireThat(item.collectedRanges.every(pair=>Array.isArray(pair)&&pair.length===2&&
                 pair.every(Number.isSafeInteger)&&pair[0]<=pair[1]&&
                 item.segments.some(([a,b])=>a<=pair[0]&&pair[1]<=b)),
-                'Collected coverage must be inside verified Scene references.');
+                'Collected coverage must be inside verified Scene references.','STMB_SLOTH_SOURCE_RANGE');
             // A paid response can be replayed after a partial commit. Reuse only
             // an exact, non-archived same-chat Scene, independent of injection.
             const existing=chatId&&Object.values(staged.entries).find(e=>e.STMB_chatId===chatId&&
@@ -648,7 +653,7 @@ export function stageMemoryScenes(original,scenes,createEntry,{chatId='',olderMo
             }
         }
         const entry=createEntry(staged);
-        requireThat(entry && intUid(entry.uid)!==null,'Memory entry constructor failed.');
+        requireThat(entry && intUid(entry.uid)!==null,'Memory entry constructor failed.','STMB_SLOTH_ENTRY_ALLOCATION');
         entry.comment=String(next++).padStart(3,'0')+' - '+title;
         entry.displayIndex=entry.order=next-1;
         entry.content=content;entry.stmemorybooks=true;

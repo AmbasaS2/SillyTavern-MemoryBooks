@@ -1,6 +1,7 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 // Optional, bounded browser-local collection metrics. Never a recovery receipt.
+import {cleanSlothFailure} from './slothDebug.mjs';
 export const SLOTH_COLLECTION_HISTORY_LIMIT=30;
 export const SLOTH_STATS_PHASES=['collection','review','side'];
 export const SLOTH_STATS_FIELDS=['input','output','cacheRead','cacheWrite','usd'];
@@ -36,7 +37,8 @@ export function makeSlothRequestMetric({phase,model,estimate,full,status='respon
     // Cost aliases are accepted only with an explicit USD denomination.
     // Explicit *_usd fields keep precedence, including a reported zero.
     if(reported.usd===null)reported.usd=explicitUsd(full)??labeledUsd(usage)??labeledUsd(full);
-    return {phase:phaseKey(phase),model:modelId(model),status:['response','failed','cancelled','blocked'].includes(status)?status:'failed',
+    const finishReason=full?.choices?.[0]?.finish_reason??full?.choices?.[0]?.finishReason??full?.finish_reason??full?.stop_reason??full?.stmb_streaming?.last_chunk?.choices?.[0]?.finish_reason;
+    return {...(finishReason?cleanSlothFailure({finishReason:typeof finishReason==='string'?finishReason.toLowerCase():undefined}):{}),phase:phaseKey(phase),model:modelId(model),status:['response','failed','cancelled','blocked'].includes(status)?status:'failed',
         durationMs:count(Math.max(0,Math.round(durationMs)))??0,reported,
         estimate:count(estimate?.input),estimateKind:estimate?.estimated==='bytes'?'bytes':'tokens'};
 }
@@ -93,6 +95,11 @@ function cleanRun(run){
     const c=createSlothCollectionRun({startedAt:run.startedAt});
     c.finishedAt=run.finishedAt;c.elapsedMs=count(run.elapsedMs);
     c.trigger=['manual','automatic','recovery'].includes(run.trigger)?run.trigger:'manual';
+    if(run.failure?.phase){
+        const failure=cleanSlothFailure(run.failure);
+        if(failure.phase)c.failure=failure;
+    }
+    if(count(run.stagedBatches)!==null)c.stagedBatches=run.stagedBatches;
     c.status=STATES.includes(run.status)?run.status:'failed';
     for(const k of ['initial','partialSource','reviewSummaries'])c[k]=run[k]===true;
     for(const k of ['receiptVerified','recoveryVerified'])c[k]=typeof run[k]==='boolean'?run[k]:null;

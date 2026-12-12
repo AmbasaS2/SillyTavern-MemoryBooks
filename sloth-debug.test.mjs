@@ -39,7 +39,7 @@ test('debug popup is compact when empty, grows on refresh, and returns to empty 
         closest(){return null;}
         focus(){}
         select(){}
-        setSelectionRange(){}
+        setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end;}
         get isConnected(){return true;}
     }
     const doc={createElement:tag=>new Element(tag),createTextNode:text=>text,documentElement:{lang:'ko'},defaultView:{navigator:{language:'ko',clipboard:{writeText:async()=>{}}}}};
@@ -66,6 +66,22 @@ test('debug popup is compact when empty, grows on refresh, and returns to empty 
     assert.equal(empty.style.display,'none');
     assert.equal(output.style.display,'block');
     assert.match(output.value,/work\.done/);
+    const copy=button('로그 복사').handlers.click;
+    let written,legacyCalls=0;
+    doc.defaultView.navigator.clipboard.writeText=async text=>{written=text;};
+    await copy();
+    assert.equal(JSON.parse(written).logs[0].type,'work.done');
+    doc.defaultView.navigator.clipboard.writeText=async()=>{throw Error('denied');};
+    doc.execCommand=()=>{legacyCalls++;return false;};
+    await copy();
+    assert.equal(legacyCalls,1);
+    assert.equal(output.selectionEnd,output.value.length);
+    assert.equal(JSON.parse(output.value).logs[0].type,'work.done');
+    const retry=button('다시 복사').handlers.click;
+    retry();assert.equal(legacyCalls,2);
+    assert.ok(all.some(e=>e.textContent?.includes('길게')));
+    doc.execCommand=cmd=>cmd==='copy';
+    retry();assert.ok(all.some(e=>e.textContent==='로그를 복사했습니다.'));
     filter('error').handlers.click();
     isEmpty();
     filter('all').handlers.click();
@@ -73,4 +89,14 @@ test('debug popup is compact when empty, grows on refresh, and returns to empty 
     button('로그 비우기').handlers.click();
     isEmpty();
     assert.equal(log.get().length,0);
+});
+
+test('only known nested failure codes, phases and status values survive',()=>{
+    const log=createSlothDebugLog('test','1');
+    const error=Object.assign(new Error('secret'),{name:'secret',code:'STMB_SECRET',cause:{status:429,code:'STMB_PROVIDER_REQUEST_FAILED'}});
+    for(let i=0;i<2;i++)log.error('collection.failed',error,{phase:'response',requestStatus:'response',finishReason:'secret',rawResponse:'secret'});
+    assert.equal(log.get()[0].count,2);
+    assert.equal(log.get()[0].data.errorCode,'STMB_PROVIDER_REQUEST_FAILED');
+    assert.equal(log.get()[0].data.statusCode,429);
+    assert.doesNotMatch(log.dump(),/secret/i);
 });

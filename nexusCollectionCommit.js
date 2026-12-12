@@ -98,7 +98,9 @@ export async function commitVerifiedWorldInfoBooks(states,{loadFresh,save,withLo
                 issue.partialRecovery=true;issue.cause=error;
                 throw issue;
             }
-            throw new Error(label+' failed; prior changes were rolled back or no writes occurred. '+(error?.message||String(error)));
+            const restored=new Error(label+' failed; prior changes were rolled back or no writes occurred. '+(error?.message||String(error)),{cause:error});
+            restored.partialRecovery=false;
+            throw restored;
         }
     });
 }
