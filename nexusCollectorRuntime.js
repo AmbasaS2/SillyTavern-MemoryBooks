@@ -3287,7 +3287,9 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             throw new Error(t('Assign two existing, linked, different Nexus and Memory lorebooks first.','STMemoryBooks_Runtime_AssignTwoExistingLinkedDifferentNexusAndMemoryLorebooksFirst'));
         }
         const character=getActiveNexusRoleContext(settings).character;
-        const roleNames=initial?await proposeNexusBookNames(character,ref.avatarUrl):
+        // A fresh range picker does not need destination names until the
+        // user confirms; it displays the existing "created on first save" note.
+        let roleNames=initial?(interactiveRange?{memory:'',nexus:''}:await proposeNexusBookNames(character,ref.avatarUrl)):
             {memory:roles.memory.name,nexus:roles.nexus.name};
         if(initial){
             signal?.throwIfAborted();
@@ -3322,7 +3324,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const pending = automatic ? activeSource(ref,null,roleNames,through).source : null;
         if (automatic && !await thresholdMet(pending)) return {saved:false,reason:'below-threshold'};
         const key=getStmbChatKey(ref);
-        const readCollectionOrigin=async readSignal=>{
+        const readCollectionOrigin=async (readSignal,previewMemory)=>{
             readSignal?.throwIfAborted();
             if(interactiveRange)await assertInheritedSlothUndoClear(ref,getSceneMarkers());
             readSignal?.throwIfAborted();
@@ -3332,8 +3334,9 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             if(getStmbChatKey()!==key)throw slothWriteConflict();
             const originalBooks=initial?{nexus:{entries:{}},memory:{entries:{}}}:{
                 nexus:await loadServerWorld(roleNames.nexus,readSignal),
-                memory:await loadServerWorld(roleNames.memory,readSignal),
+                memory:previewMemory??await loadServerWorld(roleNames.memory,readSignal),
             };
+            readSignal?.throwIfAborted();
             if(getStmbChatKey()!==key)
                 throw new Error(t('The chat changed while its lorebooks were loading. Start collection from the original chat.','STMemoryBooks_Runtime_TheChatChangedWhileItsLorebooksWereLoadingStartCollectionFromTheOriginalChat'));
             return {originalBooks};
@@ -3343,7 +3346,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             keepRecent: normalizeSlothVisibleTail(settings.moduleSettings?.slothHideRecent),
         });
         const confirmedHide = !automatic && (!range || interactiveRange) ? collectionHide() : null;
-        let selectedSource=null, oneTimeRequest='', origin;
+        let selectedSource=null, oneTimeRequest='', origin, previewMemory;
         if(interactiveRange){
             if(automatic||!chat.length) return {saved:false,reason:'no-source'};
             const profile=collectionProfile(settings,profileIndex,stConnectionProfileId);
@@ -3355,12 +3358,19 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 profile,settings,roleNames,reviewSummaries,createOnSave:initial,...confirmedHide,interactiveRange:true,chatLength:chat.length,
                 markedRange,loadRange:async readSignal=>{
                     signal?.throwIfAborted();
-                    origin=await readCollectionOrigin(readSignal);
-                    const messages=activeSource(ref,origin.originalBooks.memory,roleNames,-1,[0,chat.length-1],initial).source;
-                    return {messages};
-                },prepareRange:async (selected,preview)=>{
+                    readSignal?.throwIfAborted();
+                    // Coverage needs only the Memory book, not Nexus or a
+                    // retired response-file cleanup. No book writes here.
+                    previewMemory=initial?{entries:{}}:await loadServerWorld(roleNames.memory,readSignal);
+                    readSignal?.throwIfAborted();
                     if(getStmbChatKey()!==key)throw slothWriteConflict();
-                    const selection=activeSource(ref,origin.originalBooks.memory,roleNames,-1,selected,initial);
+                    const messages=activeSource(ref,previewMemory,roleNames,-1,[0,chat.length-1],initial).source;
+                    return {messages};
+                },prepareRange:async (selected,preview,readSignal=signal)=>{
+                    signal?.throwIfAborted();
+                    readSignal?.throwIfAborted();
+                    if(getStmbChatKey()!==key)throw slothWriteConflict();
+                    const selection=activeSource(ref,previewMemory,roleNames,-1,selected,initial);
                     if(selection.source.length!==preview.length||selection.source.some((message,index)=>{
                         const shown=preview[index];
                         return message.id!==shown.id||message.mes!==shown.mes||message.name!==shown.name||
@@ -3369,6 +3379,15 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                     const ids=selection.source.map(message=>message.id);
                     const fingerprint=fingerprintSlothChat(chat,ids);
                     const chunks=[selection.source];
+                    if(initial&&!roleNames.nexus){
+                        roleNames=await proposeNexusBookNames(character,ref.avatarUrl);
+                        readSignal?.throwIfAborted();
+                        if(getStmbChatKey()!==key||!canStartNexusSetup(ref,settings))throw slothWriteConflict();
+                    }
+                    // Keep all original safety checks, but run them only on
+                    // affirmative selection. Reuse the verified preview book.
+                    origin??=await readCollectionOrigin(readSignal,previewMemory);
+                    readSignal?.throwIfAborted();
                     signal?.throwIfAborted();
                     if(getStmbChatKey()!==key||fingerprintSlothChat(chat,ids)!==fingerprint)throw slothWriteConflict();
                     return { range:selected,selection,chunks,fingerprint };

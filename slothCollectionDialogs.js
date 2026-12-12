@@ -40,7 +40,7 @@ export async function showSlothCollectionPreflight(messages, {
         '<div class="stmb-collection-range-line" data-stmb-run-source aria-live="polite"></div>' + (interactiveRange
         ? '<div data-stmb-run-remaining class="stmb-collection-range-line" aria-live="polite"></div>' +
             '<label class="stmb-sloth-edit">' + html(tr('SlothStatsRange', 'Message ranges')) +
-            '<input class="text_pole" data-stmb-run-range placeholder="' +
+            '<input class="text_pole" autofocus data-stmb-run-range placeholder="' +
             html(tr('ExampleRange', 'Example) 120-145')) + '"></label>' +
             (markedRange ? '<button type="button" class="menu_button stmb-mini-marked" data-stmb-run-marked>' +
                 html(tr('SlothMiniMarked', 'Use marked scene') + ' ' + ranges([markedRange])) + '</button>' : '')
@@ -67,6 +67,7 @@ export async function showSlothCollectionPreflight(messages, {
     const focus = root.querySelector('[data-stmb-run-focus]');
     let selection = null, confirmed = null, confirmedRange = null, checking = false;
     let available = messages, rangeReady = !loadRange, rangeError = '';
+    const hydration = loadRange ? new AbortController() : null;
     const display = (rows, note = '') => {
         rangeSummary.innerHTML = '<div><small>' + html(label('Source', 'Messages to collect')) +
             '</small><strong>' + html(rows ? sourceRange(rows) : '—') + '</strong></div>' +
@@ -78,8 +79,14 @@ export async function showSlothCollectionPreflight(messages, {
         wide: false, allowVerticalScrolling: true,
         okButton: tr('SlothCollectionTitle', 'Collect memories'),
         cancelButton: tr('Cancel', 'Cancel'),
+        onOpen: () => { if (hydration) void hydrateRange(); },
         onClosing: ({ result }) => {
-            if (result !== POPUP_RESULT.AFFIRMATIVE || !rangeInput) return true;
+            if (result !== POPUP_RESULT.AFFIRMATIVE) {
+                hydration?.abort();
+                return true;
+            }
+            if (!rangeInput) return true;
+            if (hydration?.signal.aborted) return false;
             const range = parseSlothMiniRange(rangeInput.value, chatLength);
             if (!range || !rangeReady || !selection?.length) {
                 display(rangeReady ? selection : null, rangeError || (!rangeReady ? tr('SlothMiniPreparing', 'Preparing') :
@@ -113,9 +120,9 @@ export async function showSlothCollectionPreflight(messages, {
     // leave its closing callback pending while a tokenizer request is in flight.
     async function prepareSelection(range, preview, originalInput) {
         try {
-            if (!isOpen() || rangeInput.value !== originalInput) return;
-            const prepared = await prepareRange(range, preview);
-            if (!isOpen() || rangeInput.value !== originalInput) return;
+            if (!isOpen() || hydration?.signal.aborted || rangeInput.value !== originalInput) return;
+            const prepared = await prepareRange(range, preview, hydration?.signal);
+            if (!isOpen() || hydration?.signal.aborted || rangeInput.value !== originalInput) return;
             confirmed = prepared;
             confirmedRange = range.join('-');
             await popup.completeAffirmative();
@@ -128,8 +135,10 @@ export async function showSlothCollectionPreflight(messages, {
             if (isOpen()) syncRangeButton();
         }
     }
-    const updateRange = () => {
+    const updateRemaining = () => {
         if (remainingSummary) remainingSummary.innerHTML = '<div><small>' + html(label('Remaining', 'Messages left ({{count}})').replace('{{count}}', rangeReady ? number(available.length) : '—')) + '</small><strong>' + html(rangeReady ? sourceRange(available) : '—') + '</strong></div>';
+    };
+    const updateRange = () => {
         confirmed = null;
         confirmedRange = null;
         const range = parseSlothMiniRange(rangeInput.value, chatLength);
@@ -146,16 +155,19 @@ export async function showSlothCollectionPreflight(messages, {
             rangeInput.value = markedRange.join('-');
             updateRange();
         });
+        updateRemaining();
         updateRange();
     } else {
         display(messages);
     }
     const shown = show(popup);
-    const hydration = loadRange ? new AbortController() : null;
-    if (hydration) void (async () => {
+    // The native popup opens and focuses the range field before any source
+    // reads. Only the affirmative action waits for authoritative coverage.
+    async function hydrateRange() {
+        if (!isOpen() || hydration.signal.aborted) return;
         try {
             const loaded = await loadRange(hydration.signal);
-            if (!isOpen()) return;
+            if (!isOpen() || hydration.signal.aborted) return;
             available = loaded.messages;
             rangeReady = true;
             // Suggest the earliest remaining contiguous interval, but never overwrite typed input.
@@ -166,11 +178,12 @@ export async function showSlothCollectionPreflight(messages, {
                 rangeInput.value = first + '-' + last;
             }
         } catch (error) {
-            if (!isOpen()) return;
+            if (!isOpen() || hydration.signal.aborted) return;
             rangeError = error.message;
         }
+        updateRemaining();
         updateRange();
-    })();
+    }
     try {
         if (await shown !== POPUP_RESULT.AFFIRMATIVE) return null;
         if (rangeInput && !confirmed) throw new Error(tr('Toast_InvalidRangeFormat', 'Invalid range format. Use X-Y'));
