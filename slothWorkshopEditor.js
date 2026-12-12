@@ -139,6 +139,8 @@ export function mountWorkshopInlineEditor(field,{labels,renderMarkdown,getShowin
     const refresh=()=>{
         const showing=getShowing(),translated=showing&&!!field.translation;
         const input=translated?field.translation:source;
+        edit.hidden=translated&&field.translation.readOnly===true;
+        if(edit.hidden)editing=false;
         source.hidden=!editing||translated;
         if(field.translation)field.translation.hidden=!editing||!translated;
         preview.hidden=editing;

@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_Workshop_TranslateProposals": "Terjemahkan usulan",
+    "STMemoryBooks_Workshop_AwaitReview": "Menunggu pilihan atau persetujuan.",
+    "STMemoryBooks_Workshop_ProtectedScope": "Periksa pengurutan dan ID adegan ganda. Tidak ada perubahan.",
+    "STMemoryBooks_Workshop_ReadFailed": "Memori gagal dibaca. Periksa buku dan koneksi lalu coba lagi.",
+    "STMemoryBooks_Workshop_DraftRetry": "Respons AI tidak valid. Periksa koneksi dan format lalu ulangi dengan pilihan yang sama.",
+    "STMemoryBooks_Workshop_RetryHint": "Periksa pilihan dan koneksi lalu coba lagi.",
+    "STMemoryBooks_Workshop_MissingKeys": "{{count}} adegan lama tanpa kata kunci. Tambahkan di Info Dunia untuk pemanggilan dengan kata kunci.",
     "STMemoryBooks_Workshop_MergeCandidates": "Kandidat penggabungan",
     "STMemoryBooks_Workshop_SplitCandidates": "Kandidat pemisahan",
     "STMemoryBooks_Workshop_Selected": "{{count}} dipilih",

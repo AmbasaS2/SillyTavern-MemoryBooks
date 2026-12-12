@@ -48,13 +48,13 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
         const title=change?.type==='dedupe'?tr('DedupeAction','Remove duplicate'):kindLabel(finding.kind);
         const direction=change?.type==='move'?'<div class="stmb-workshop-route"><span>'+html(titleOf(change.sourceUid))+'</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i><span>'+html(change.targetUid!==undefined?titleOf(change.targetUid):displayTitle(change.newTitle))+'</span></div>':
             change?.type==='dedupe'?'<div class="stmb-workshop-muted">'+html(titleOf(change.uid))+' · '+html(tr('DedupeOne','Remove one identical paragraph'))+'</div>':'';
-        const details='<details class="stmb-workshop-evidence"><summary>'+html(tr('Reason','Details'))+'</summary><p>'+html(finding.reason)+'</p>'+
+        const details='<details class="stmb-workshop-evidence"><summary>'+html(tr('Reason','Details'))+'</summary><p data-stmb-workshop-translate>'+html(finding.reason)+'</p>'+
             finding.refs.map(ref=>'<div class="stmb-workshop-reference"><small>'+html(titleOf(ref.uid))+'</small><div class="stmb-workshop-quote" data-stmb-workshop-translate>'+html(ref.quote)+'</div></div>').join('')+'</details>';
         return '<article class="stmb-workshop-item'+(change?'':' stmb-workshop-advice')+'" data-stmb-workshop-translation-group>'+
             '<div class="stmb-workshop-item-header">'+(change?'<input type="checkbox" data-health-review-include="'+i+'" aria-label="'+html(title)+'">':'<i class="fa-solid fa-circle-info" aria-hidden="true"></i>')+
             '<strong>'+html(title)+'</strong>'+(!change?'<small class="stmb-workshop-muted">'+html(tr('Advice','Review only'))+'</small>':'')+'</div>'+
-            (change?'<div class="stmb-workshop-quote"'+(change.paragraph?' data-stmb-workshop-translate':'')+'>'+html(change.paragraph??finding.reason)+'</div>'+direction:
-                '<p class="stmb-workshop-muted">'+html(finding.changeUnavailable?tr('Unavailable','Manual review required.'):tr('AdviceDetail','Review the content manually.'))+'</p>')+
+            (change?'<div class="stmb-workshop-quote" data-stmb-workshop-translate>'+html(change.paragraph??finding.reason)+'</div>'+direction:
+                '<p class="stmb-workshop-muted">'+html(finding.changeUnavailable||finding.change?tr('Unavailable','Manual review required.'):tr('AdviceDetail','Review the content manually.'))+'</p>')+
             details+'</article>';
     }
     const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-health-review">'+
@@ -62,7 +62,7 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
         '</header><p>'+html(summary)+'</p>'+
         '<details class="stmb-workshop-more"><summary>'+html(tr('Reason','Details'))+'</summary><p>'+html(tr('Help','Review suggested changes to Nexus memories. Only selected changes are saved. Memories moved from Core to Anchor may not appear in every conversation turn. Other chats sharing the book may be affected. AI suggestions can be wrong.'))+'</p></details>'+
         '<div class="stmb-workshop-metrics"><div><span>'+html(tr('Available','Changes'))+'</span><strong>'+count+'</strong></div><div><span>'+html(tr('ReviewOnly','Review only'))+'</span><strong>'+(rows.length-count)+'</strong></div></div>'+
-        (rows.length?'<div class="stmb-workshop-list">'+rows.map(rowHtml).join('')+'</div><div data-health-review-plan></div>':
+        (rows.length?'<div class="stmb-workshop-list">'+rows.map(rowHtml).join('')+'</div><p role="alert" class="stmb-sloth-warning" data-health-error hidden></p><div data-health-review-plan></div>':
         '<section class="stmb-workshop-empty-result"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><strong>'+html(tr('NoFindings','No suggested changes.'))+'</strong><p>'+html(translate('No changes were saved.','STMemoryBooks_Workshop_NoChanges'))+'</p></section>')+'</div>',
         rows.length?POPUP_TYPE.CONFIRM:POPUP_TYPE.TEXT,'',{wide:false,large:false,allowVerticalScrolling:true,
             okButton:tr('Apply','Apply selected changes'),cancelButton:tr('Close','Close'),
@@ -78,7 +78,9 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
                     return true;
                 }catch(error){
                     console.warn('Workshop health body edit could not be staged',error);
-                    toastr.warning(translate('Check the edited memory text and linked records. Nothing was saved.','STMemoryBooks_Workshop_EditInvalid'),'STMemoryBooks');
+                    const warning=root.querySelector('[data-health-error]');
+                    warning.textContent=translate('Check the edited memory text and linked records. Nothing was saved.','STMemoryBooks_Workshop_EditInvalid');
+                    warning.hidden=false;warning.scrollIntoView({block:'nearest'});
                     return false;
                 }
             }}));
@@ -134,11 +136,14 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
         if(!check.matches?.('input[data-health-review-include]'))return;
         const i=Number(check.dataset.healthReviewInclude);
         if(!Number.isSafeInteger(i)||!eligible[i]){check.checked=false;return;}
+        root.querySelector('[data-health-error]').hidden=true;
         if(check.checked){
             selected.add(i);
             if(!updatePlan()){
                 selected.delete(i);check.checked=false;updatePlan();
-                toastr.warning(tr('PlanConflict','The selected changes conflict. Remove a conflicting selection.'),'STMemoryBooks');
+                const warning=root.querySelector('[data-health-error]');
+                warning.textContent=tr('PlanConflict','The selected changes conflict. Remove a conflicting selection.');
+                warning.hidden=false;warning.scrollIntoView({block:'nearest'});
             }
         }else{selected.delete(i);updatePlan();}
     });

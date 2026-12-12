@@ -42,7 +42,7 @@ export async function collectWorkshopDrafts(rows,{generate,verify=()=>{},signal,
     for(let i=0;i<rows.length;i++){
         signal?.throwIfAborted();verify();onProgress(i,rows.length);
         let draft,error;
-        try{draft=await generate(rows[i]);}catch(cause){error=cause;}
+        try{draft=await generate(rows[i]);}catch(cause){if(cause?.code==='STMB_WORKSHOP_CANCELLED')throw cause;error=cause;}
         signal?.throwIfAborted();verify();
         results.push({row:rows[i],draft,error,skipped:!error&&(!draft||Array.isArray(draft)&&!draft.length)});
     }

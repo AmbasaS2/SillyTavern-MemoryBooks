@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_Workshop_TranslateProposals": "翻译提案",
+    "STMemoryBooks_Workshop_AwaitReview": "正在等待选择或确认。",
+    "STMemoryBooks_Workshop_ProtectedScope": "请检查排序设置和重复的场景标识。未做更改。",
+    "STMemoryBooks_Workshop_ReadFailed": "无法读取记忆。请检查世界书和连接后重试。",
+    "STMemoryBooks_Workshop_DraftRetry": "无法验证 AI 回复。请检查连接和格式，保留当前选择重试。",
+    "STMemoryBooks_Workshop_RetryHint": "请检查选择和连接后重试。",
+    "STMemoryBooks_Workshop_MissingKeys": "有 {{count}} 个旧场景没有关键词。请在世界信息中添加关键词以便召回。",
     "STMemoryBooks_Workshop_MergeCandidates": "合并候选",
     "STMemoryBooks_Workshop_SplitCandidates": "拆分候选",
     "STMemoryBooks_Workshop_Selected": "已选 {{count}} 组",

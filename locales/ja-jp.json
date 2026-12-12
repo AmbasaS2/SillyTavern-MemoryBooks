@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_Workshop_TranslateProposals": "提案を翻訳",
+    "STMemoryBooks_Workshop_AwaitReview": "選択または承認をお待ちしています。",
+    "STMemoryBooks_Workshop_ProtectedScope": "メモリーの並び順設定とScene IDの重複をご確認ください。変更はありません。",
+    "STMemoryBooks_Workshop_ReadFailed": "メモリーを読み込めませんでした。ロアブックと接続を確認して再試行してください。",
+    "STMemoryBooks_Workshop_DraftRetry": "AIの応答を確認できませんでした。接続と応答形式を確認して同じ選択で再試行してください。",
+    "STMemoryBooks_Workshop_RetryHint": "選択と接続を確認して再試行してください。",
+    "STMemoryBooks_Workshop_MissingKeys": "過去のScene {{count}}件にキーワードがありません。キーワードで呼び出すにはワールド情報で追加してください。",
     "STMemoryBooks_Workshop_MergeCandidates": "統合候補",
     "STMemoryBooks_Workshop_SplitCandidates": "分割候補",
     "STMemoryBooks_Workshop_Selected": "{{count}} 件選択",
