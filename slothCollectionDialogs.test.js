@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {slothSourceRanges} from './nexusCollectionPolicy.js';
 
 const source=readFileSync(new URL('./slothCollectionDialogs.js',import.meta.url),'utf8');
 const snippet=source.slice(source.indexOf('export async function confirmSlothCollectionDiscard(')).replaceAll('export async','async').replaceAll('export function','function');
@@ -140,7 +141,7 @@ test('range picker is immediately editable and confirms local selection in one n
         Popup:NativePopup,POPUP_TYPE:{CONFIRM:1},POPUP_RESULT:{AFFIRMATIVE:1},markStmbPopup:x=>x,
         document:{createElement:()=>({querySelector:s=>s.includes('run-range')?input:s.includes('run-source')?summary:s.includes('run-focus')?focus:null})},
         tr:(_k,v)=>v,label:(_k,v)=>v,html:String,heading:x=>x,summary:x=>x,pair:()=>'',number:String,
-        sourceRange:rows=>rows.map(x=>x.id).join(','),ranges:()=>'',setTimeout,
+        slothSourceRanges,sourceRange:rows=>rows.map(x=>x.id).join(','),ranges:()=>'',setTimeout,
         parseSlothMiniRange:(value)=>value==='0-200'?[0,200]:null,
     });
     const messages=Array.from({length:201},(_,id)=>({id}));let calls=0;

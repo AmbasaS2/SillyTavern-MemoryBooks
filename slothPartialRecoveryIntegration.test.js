@@ -35,7 +35,7 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
     timeline:'Unknown',scene:'The letter was delivered.',result:'The letter arrived.',keywords:['letter']});
 
 function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
-    failUpload=false,failRead=false,legacyDraft=false,invalidUid=false,cancelRange=false,hideAfter=true,keepRecent=0,
+    failUpload=false,failRead=false,legacyDraft=false,invalidUid=false,cancelRange=false,deletionCheck=null,hideAfter=true,keepRecent=0,
     oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,truncated=false,noComplete=false,
     failBook='',sideFailure=false,sideEnabled=false,failHide=false,signalController=null,cancelDuringBookRead=false,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,sideTargetFailure=false,summaryReviewResponse=null,missingReviewProfile=false,olderMode="vector",recallModes=null,insertionPositions=null,initialScenes=null,realSide=false,legacySwipeDefaults=false,externalSwipeEdit=false,cancelReview=false,editDuringReview=false,undoEnabled=false,nexusOnly=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
@@ -118,6 +118,8 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         '({run:runNexusCollector,undo:typeof runSlothUndoLatest==="function"?runSlothUndoLatest:null,getRecent:()=>recentSlothCollectionResult,isBusy:()=>collectorBusy})',
     ].join('\n'),{
         ...recovery,createSlothRecoveryStore,selectSlothRecoveryRecord,sha256,structuredClone:clone,chat,stableHashString,stringify:JSON.stringify,collectorBusy:false,isSlothRoleSyncPending,confirmedSlothDeletions:new Set(),
+        hasSlothDeletionWork:()=>Boolean(deletionCheck),
+        reconcileSlothDeletionQueue:async(nativeOnly,verify)=>{verify();return deletionCheck({nativeOnly,bookReads,legacyReads,calls});},
         getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers,verifiedSlothDeletionRebase,
         getActiveSlothSummaryPreset:()=>({text:'Summary'}), recentSlothCollectionResult:null,
         createSlothCollectionRun,addSlothRequestMetric,recordSlothCollectionRun:run=>stats.push(clone(run)),
@@ -719,4 +721,21 @@ test('ordinary collection filters authoritative coverage only after approval',as
     assert.deepEqual(h.rangePreviewChecks,[{bookReads:[],legacyReads:0,nameProposals:0,calls:0}]);
     assert.deepEqual(h.bookReads,['N','M']);assert.equal(outcome.reason,'no-source');
     assert.equal(h.calls,0);assert.equal(h.bookWrites,0);assert.equal(h.metadataWrites,0);
+});
+
+test('range collection defers pending deletion inventory until confirmed and stops on failed recovery',async()=>{
+    const checks=[];
+    const deletionCheck=({nativeOnly,bookReads,legacyReads,calls})=>{
+        checks.push({nativeOnly,books:bookReads.length,legacyReads,calls});
+        throw Error('inventory unavailable');
+    };
+    const cancelled=harness({cancelRange:true,deletionCheck});
+    await cancelled.run({interactiveRange:true});
+    assert.deepEqual(checks,[]);
+    const h=harness({selectedRange:[0,1],deletionCheck});
+    await assert.rejects(h.run({interactiveRange:true}),/inventory unavailable/);
+    assert.deepEqual(checks,[{nativeOnly:false,books:0,legacyReads:0,calls:0}]);
+    assert.equal(h.calls,0);
+    assert.equal(h.bookWrites,0);
+    assert.equal(h.metadataWrites,0);
 });

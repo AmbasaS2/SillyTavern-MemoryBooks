@@ -371,7 +371,7 @@ function activeSource(ref, memoryBook, roleNames, afterId = -1, selectedRange = 
     assertSlothLegacyCoverage(reviewed);
     const merged=mergeSlothCoverageRanges({chatLength:chat.length,chatKey:currentKey,roles:roleNames,
         receipt:prior,reviewedRanges:reviewed?.ranges||[],
-        bookRanges:readSlothBookCoverage(memoryBook,[ref.fileName,ref.chatId])});
+        bookRanges:memoryBook?readSlothBookCoverage(memoryBook,[ref.fileName,ref.chatId]):[]});
     const boundary=selectedRange?null:manualSlothBoundary(markers,ref);
     if(boundary&&!boundary.valid)throw new Error(t('The collection start changed. Set or clear it again.','STMemoryBooks_SlothMiniBoundaryStale'));
     const source=[];
@@ -805,7 +805,7 @@ async function applySlothDeletionReset(settings){
     invalidateSlothAutomaticProgress();
     return true;
 }
-async function runSlothDeletionReconcile(nativeOnly){
+async function runSlothDeletionReconcile(nativeOnly,verifyPicker){
     const settings=extension_settings.STMemoryBooks;
     if(!settings||menu_type==='create')return false;
     const candidates=pendingDeletedSlothBooks(settings,nativeOnly);
@@ -821,11 +821,19 @@ async function runSlothDeletionReconcile(nativeOnly){
             }
         }
     }
-    if(collectorBusy||isSlothRoleSyncPending())return false;
+    // Only the locked collector itself can request this after confirmation.
+    // Ordinary editor callbacks must still wait until collection is over.
+    verifyPicker?.();
+    if(collectorBusy&&!verifyPicker)return false;
+    if(isSlothRoleSyncPending()){
+        if(verifyPicker)throw slothWriteConflict();
+        return false;
+    }
     const missing=[...confirmedSlothDeletions].filter(name=>!deletionRenameProtected(settings,name));
     if(!missing.length&&!activeSlothDeletionReset(settings))return false;
     return withSlothRoleSync(async()=>{
-        if(collectorBusy||extension_settings.STMemoryBooks!==settings)return false;
+        verifyPicker?.();
+        if((collectorBusy&&!verifyPicker)||extension_settings.STMemoryBooks!==settings)return false;
         const plan=planSlothBookDeletion(settings,missing);
         let changed=false;
         if(plan){
@@ -872,6 +880,7 @@ async function runSlothDeletionReconcile(nativeOnly){
         for(const name of missing)if(!managed.has(name))confirmedSlothDeletions.delete(name);
         // A deferred chat metadata reset remains detectable via its epoch,
         // including after a restart or a same-name book recreation.
+        verifyPicker?.();
         return await applySlothDeletionReset(settings)||changed;
     });
 }
@@ -882,13 +891,17 @@ export function hasSlothDeletionWork({nativeOnly=false}={}){
         pendingDeletedSlothBooks(settings,nativeOnly).length>0||!!activeSlothDeletionReset(settings);
 }
 export async function reconcileSlothDeletedBooks({nativeOnly=false}={}){
+    return reconcileSlothDeletionQueue(nativeOnly);
+}
+async function reconcileSlothDeletionQueue(nativeOnly,verifyPicker){
     // Coalesce overlapping native/editor/chat-entry calls. A new chat must
     // still be checked after the previous origin finishes.
     while(slothDeletionTask){
         await slothDeletionTask;
         if(nativeOnly&&!nativeSlothDeleteIntents.size&&!confirmedSlothDeletions.size)return false;
     }
-    const task=runSlothDeletionReconcile(nativeOnly);
+    verifyPicker?.();
+    const task=runSlothDeletionReconcile(nativeOnly,verifyPicker);
     slothDeletionTask=task;
     try{return await task;}
     finally{if(slothDeletionTask===task)slothDeletionTask=null;}
@@ -3295,7 +3308,7 @@ function formatWholeSlothFailure(error,phase=''){
 }
 
 export async function runNexusCollector({profileIndex, stConnectionProfileId, automaticChatKey='', signal, onSaveStart, onCancel, onBackground,
-    range=null, batch=false, interactiveRange=false, presentResult=false, retry=null, guideConnection=false}={}) {
+    range=null, batch=false, interactiveRange=false, presentResult=false, retry=null, guideConnection=false, onRangeOpen, onDeletionReset}={}) {
     typeof slothDebug !== "undefined" && slothDebug.record('collection.request', { automatic: Boolean(automaticChatKey), count: Array.isArray(range) ? range[1]-range[0]+1 : undefined, retry: Boolean(retry) });
     if(collectorBusy || isSlothRoleSyncPending()) {
         if (automaticChatKey) return {saved:false,reason:'busy'};
@@ -3324,7 +3337,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         if(range!==null&&(!Array.isArray(range)||range.length!==2||!range.every(Number.isSafeInteger)||
             range[0]<0||range[0]>range[1]||range[1]>=chat.length||automatic))throw new Error(t('Invalid collection range.','STMemoryBooks_Runtime_InvalidCollectionRange'));
         const kind=automatic?'automatic':range||interactiveRange?'partial':'collect';
-        const originalBoundary=structuredClone(getSceneMarkers()?.slothManualBoundary??null);
+        const originalBoundary=interactiveRange?null:structuredClone(getSceneMarkers()?.slothManualBoundary??null);
         const reportProgress=(text,extra={})=>{
             setSlothCollectionProgress(progressChatKey,text,{kind,startedAt:collectionStartedAt,...extra});
             progressDialog?.update(extra.phase??1,text,extra.saving);
@@ -3368,7 +3381,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const character=getActiveNexusRoleContext(settings).character;
         let roleNames=initial?(localPreflight?{memory:'',nexus:''}:await proposeNexusBookNames(character,ref.avatarUrl)):
             {memory:roles.memory.name,nexus:roles.nexus.name};
-        if(initial){
+        if(initial&&!localPreflight){
             signal?.throwIfAborted();
             if(getStmbChatKey()!==getStmbChatKey(ref)||!canStartNexusSetup(ref,settings))throw slothWriteConflict();
         }
@@ -3376,7 +3389,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const previousAuto = automatic ? structuredClone(getSceneMarkers().slothAutomatic) : null;
         const checkpoint = previousAuto?.chatKey === automaticChatKey && previousAuto?.through < chat.length ?
             previousAuto : null;
-        const countAutomaticTokens = createAutomaticTokenCounter(getTokenCountAsync);
+        const countAutomaticTokens = automatic ? createAutomaticTokenCounter(getTokenCountAsync) : null;
         // Only use the byte bound for a known host tiktoken path. Remote and
         // other tokenizers always get the original exact check.
         const knownTiktoken = automatic?.mode === 'tokens' && main_api === 'openai' &&
@@ -3442,6 +3455,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             }
             const localIds=interactiveRange?null:local.map(message=>message.id);
             const localFingerprint=localIds?fingerprintSlothChat(chat,localIds):null;
+            if(interactiveRange)onRangeOpen?.();
             const confirmed=await confirmSlothSourceRange(local,signal,{
                 profile,settings,roleNames,reviewSummaries,createOnSave:initial,...confirmedHide,interactiveRange,localPreview:true,chatLength:chat.length,
                 markedRange,prepareRange:(selected,preview)=>{
@@ -3476,6 +3490,20 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             collectionStartedAt=Date.now();
             if(presentResult&&onCancel)progressDialog=openSlothCollectionProgress(onCancel,collectionStartedAt);
             reportProgress(t('Preparing','STMemoryBooks_SlothMiniPreparing'),{phase:0});
+            if(interactiveRange&&hasSlothDeletionWork()){
+                const verifyPicker=()=>{
+                    signal?.throwIfAborted();
+                    if(getStmbChatKey()!==key)throw slothWriteConflict();
+                    if(!collectorBusy||extension_settings.STMemoryBooks!==settings||
+                        getMemoryBooksMode(settings,ref,key)!=='sloth'||hasLocalSlothUndoPending(getSceneMarkers(),ref)||
+                        getSlothSourceConflict(getSceneMarkers(),key))throw slothWriteConflict();
+                    assertSideRenameReady(ref);
+                };
+                if(await reconcileSlothDeletionQueue(false,verifyPicker))await onDeletionReset?.();
+                verifyPicker();
+                if(isSlothRoleSyncPending())throw slothWriteConflict();
+                verifyPreview();
+            }
             if(initial){
                 if(!canStartNexusSetup(ref,settings))throw slothWriteConflict();
                 roleNames=await proposeNexusBookNames(character,ref.avatarUrl);

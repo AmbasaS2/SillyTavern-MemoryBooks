@@ -95,7 +95,7 @@ function actionFixture(){
         setSlothCollectionBoundary:async value=>calls.push({start:value}),refreshSlothRoleControls:async()=>{},
         toastr:{...toast,error:v=>notices.push(v),success:v=>notices.push(v)},translate:s=>s,formatSlothException:e=>e?.message||String(e),__st_t_tag:tag};
     const run=vm.runInNewContext(slice('async function runSlothMiniAction','function ensureSlothMiniMenu')+'\nrunSlothMiniAction',env);
-    return {run,calls,results,notices,popupCount:()=>popupCount};
+    return {run,calls,results,notices,env,popupCount:()=>popupCount};
 }
 test('menu and canonical explicit range share one collection entry; no extra popup or call for explicit arguments',async()=>{
     const f=actionFixture();await f.run('partial');await f.run('partial','20-25',{direct:true});
@@ -158,4 +158,18 @@ test('only canonical public commands remain; mini menu still calls internal acti
     assert.doesNotMatch(source.slice(start), /['"]sloth-(?:collect|collect-range|side-refresh|set-start|clear-start)['"]/);
     for(const name of ['nextmemory','scenememory','creatememory','stmb-highest','stmb-set-highest','stmb-catchup','stmb-stop','memory-assist','sideprompt','sideprompt-set','sideprompt-macroset','sideprompt-on','sideprompt-off']) assert.ok(source.slice(start).includes('name: "'+name+'"') || source.slice(start).includes("name: '"+name+"'"),name);
     assert.match(source,/onAction:runSlothMiniAction/);
+});
+
+test('opening and cancelling a range reuses live settings and only drains editor deletes on close',async()=>{
+    const f=actionFixture(),events=[];
+    f.env.initializeSettings=()=>assert.fail('settings already loaded');
+    f.env.hasSlothDeletionWork=options=>{events.push(options?.nativeOnly);return false;};
+    f.env.runSlothCollectionEntryPoint=async options=>{
+        assert.equal(options.settings,f.env.extension_settings.STMemoryBooks);
+        options.onRangeOpen();
+        events.push('picker');
+        return {reason:'range-cancelled'};
+    };
+    await f.run('partial');
+    assert.deepEqual(events,['picker',true]);
 });
