@@ -402,7 +402,7 @@ test('default collection AI stays in Collection and chat AI is disclosed only wh
 });
 
 test('actual profile change handler keeps global and chat-only settings independent and toggles enabled state',async()=>{
-    const {parseSlothProfileChoice,getSlothProfileChoice,getSlothProfileOptionValue,setGlobalSlothProfileChoice}=await import('./slothProfileSelection.js');
+    const {parseSlothProfileChoice,getSlothProfileChoice,getSlothProfileOptionValue,setGlobalSlothProfileChoice,setSlothChatProfileChoice}=await import('./slothProfileSelection.js');
     const source=file('./index.js');
     const sync=source.slice(source.indexOf('function syncSlothProfileSelectors('),source.indexOf('async function runSlothCollectionEntryPoint('));
     const start=source.indexOf("    if(e.target.matches('#stmb-sloth-profile-select,");
@@ -416,7 +416,7 @@ test('actual profile change handler keeps global and chat-only settings independ
     let saves=0,metadataSaves=0;
     const api=vm.runInNewContext(sync+'\n(async function change(e){'+handler+'})',{
         settings,currentPopupInstance,popupElement:dlg,getSceneMarkers:()=>markers,getStmbChatKey:()=>'test',getCurrentStmbChatRef:()=>({}),getMemoryBooksMode:()=>'sloth',
-        parseSlothProfileChoice,getSlothProfileChoice,getSlothProfileOptionValue,setGlobalSlothProfileChoice,
+        parseSlothProfileChoice,getSlothProfileChoice,getSlothProfileOptionValue,setGlobalSlothProfileChoice,setSlothChatProfileChoice,
         structuredClone,saveSettings:async()=>{saves++;},saveMetadataForCurrentContext:()=>{metadataSaves++;},translate:s=>s,
         syncSlothAutomaticStatus:()=>{},
     });
@@ -430,17 +430,20 @@ test('actual profile change handler keeps global and chat-only settings independ
     assert.equal(visible(),true);
     assert.equal(nodes.get('stmb-sloth-chat-profile-select').disabled,false);
     assert.equal(value('stmb-sloth-chat-profile-select'),'0');
+    assert.equal(markers.memoryProfileKey,'a');
     await apply('stmb-sloth-chat-profile-select','st:chat');
     assert.equal(settings.moduleSettings.slothProfileKey,'a');
     assert.equal(getSlothProfileChoice(settings,markers).id,'chat');
     assert.equal(value('stmb-sloth-profile-select'),'0');
     await apply('stmb-sloth-profile-select','1');
     assert.equal(settings.moduleSettings.slothProfileKey,'b');
+    assert.equal(settings.defaultProfile,1);
     assert.equal(getSlothProfileChoice(settings,markers).id,'chat');
     assert.equal(value('stmb-sloth-chat-profile-select'),'st:chat');
     await apply('stmb-sloth-remember-profile','',false);
     assert.equal(visible(),false);
     assert.equal(getSlothProfileChoice(settings,markers).key,'b');
+    assert.equal(markers.memoryProfileKey,undefined);
     assert.equal(nodes.get('stmb-sloth-chat-profile-select').disabled,true);
     const before=metadataSaves;
     await apply('stmb-sloth-chat-profile-select','0');

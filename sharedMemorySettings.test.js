@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {setSharedMemorySetting} from './sharedMemorySettings.js';
+import {setSharedMemorySetting,isSharedAutomaticSetting} from './sharedMemorySettings.js';
+import vm from 'node:vm';
+import {getSlothAutomaticSettings} from './slothAutomaticCollection.js';
+import {normalizeReminderInterval} from './memoryReminders.js';
+import {getSlothMaxResponseTokens} from './slothOutputBudget.js';
+import {normalizeSlothVisibleTail} from './nexusCollectionPolicy.js';
 import {setChatProfileSelection} from './profileSelection.js';
 import {setGlobalSlothProfileChoice,setSlothChatProfileChoice} from './slothProfileSelection.js';
 const original=()=>({autoSummaryEnabled:false,autoSummaryTriggerMode:'messages',autoSummaryInterval:50,autoSummaryTokenThreshold:4000,slothAutoEnabled:false,slothAutoMode:'tokens',slothAutoMessages:50,slothAutoTokens:50000,autoHideMode:'last',slothHideAfter:true,manualMemoryReminders:false,automaticMemoryReminders:true,slothMemoryReminders:true,maxTokens:10000,slothMaxResponseTokens:20000,slothInsertionPositions:{nexus:1,memory:0},slothReviewProfile:{kind:'connection',id:'review'}});
@@ -61,4 +66,43 @@ test('UI changes and close-time writes use the same sharing path, not new observ
     }
     const start=src.indexOf('function syncSharedMemorySettingControls('),end=src.indexOf('/** Setup event listeners',start);
     assert.ok(start>=0&&end>start);assert.doesNotMatch(src.slice(start,end),/addEventListener|MutationObserver|setInterval|dispatchEvent/);
+});
+
+test('real shared edit path updates hidden workspace controls and child dialog in both directions',()=>{
+    const src=readFileSync(new URL('./index.js',import.meta.url),'utf8');
+    const start=src.indexOf('function syncSharedMemorySettingControls('),end=src.indexOf('/** Setup event listeners',start);
+    const makeRoot=ids=>{
+        const controls=new Map(ids.map(id=>[id,{value:'stale',checked:false,hidden:true}]));
+        return {controls,querySelector:id=>controls.get(id)};
+    };
+    const root=makeRoot(['#stmb-sloth-auto-enabled','#stmb-sloth-auto-mode','#stmb-sloth-auto-interval','#stmb-auto-summary-enabled','#stmb-auto-summary-trigger-mode','#stmb-auto-summary-interval','#stmb-auto-summary-token-threshold','#stmb-auto-hide-mode','#stmb-sloth-hide-after','#stmb-sloth-hide-recent','#stmb-unhidden-entries-count','#stmb-max-tokens','#stmb-sloth-max-response-tokens']);
+    const child=makeRoot(['#stmb-auto-summary-enabled','#stmb-auto-summary-trigger-mode','#stmb-auto-summary-interval','#stmb-auto-summary-token-threshold','#stmb-auto-hide-mode','#stmb-unhidden-entries-count','#stmb-max-tokens']);
+    const settings={moduleSettings:original()};
+    let cancelled=0;
+    const edit=vm.runInNewContext(src.slice(start,end)+'\nupdateSharedMemorySetting;',{
+        setSharedMemorySetting,isSharedAutomaticSetting,getSlothAutomaticSettings,normalizeReminderInterval,getSlothMaxResponseTokens,normalizeSlothVisibleTail,
+        getAutoHideMode:p=>p.autoHideMode,DEFAULT_MAX_TOKENS:10000,
+        currentPopupInstance:{dlg:root},cancelScheduledSlothAuto:()=>cancelled++,activeSlothAutomaticOperation:null,invalidateSlothAutomaticProgress:()=>{},syncSlothAutomaticStatus:()=>{},
+    });
+    edit(settings,'slothAutoEnabled',true,root);
+    assert.equal(root.controls.get('#stmb-auto-summary-enabled').checked,true);
+    assert.equal(root.controls.get('#stmb-auto-summary-token-threshold').value,'50000');
+    edit(settings,'autoSummaryEnabled',false,child);
+    assert.equal(root.controls.get('#stmb-sloth-auto-enabled').checked,false);
+    assert.equal(child.controls.get('#stmb-auto-summary-enabled').checked,false);
+    assert.equal(cancelled,1);
+    edit(settings,'autoSummaryTriggerMode','messages',child);
+    edit(settings,'autoSummaryInterval',345,child);
+    assert.equal(root.controls.get('#stmb-sloth-auto-interval').value,'345');
+    edit(settings,'slothHideAfter',false,root);
+    assert.equal(root.controls.get('#stmb-auto-hide-mode').value,'none');
+    edit(settings,'unhiddenEntriesCount',101,child);
+    assert.equal(root.controls.get('#stmb-sloth-hide-recent').value,'101');
+    edit(settings,'maxTokens',12345,child);
+    assert.equal(root.controls.get('#stmb-sloth-max-response-tokens').value,'12345');
+    assert.equal(child.controls.get('#stmb-max-tokens').value,'12345');
+    // An old hidden Original control must now match the store and cannot undo
+    // the change during its existing close-time persistence pass.
+    edit(settings,'slothMaxResponseTokens',22222,root);
+    assert.equal(Number(root.controls.get('#stmb-max-tokens').value),settings.moduleSettings.maxTokens);
 });
