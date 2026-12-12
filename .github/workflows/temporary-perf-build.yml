@@ -21,7 +21,7 @@ jobs:
       - name: Commit only generated runtime and source maps
         run: |
           git diff --stat
-          git add -- index.build.js index.build.js.map style.build.css style.build.css.map
+          git add -- index.build.js index.build.js.map
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
