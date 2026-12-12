@@ -96,3 +96,10 @@ test('health help stays beside its title and dividers use a scoped theme-aware c
     assert.match(css,/\.stmb-nexus-health\{[^}]*--stmb-health-border:color-mix/);
     assert.match(css,/\.stmb-health-row\{[^}]*border-bottom:1px solid var\(--stmb-health-border/);
 });
+
+test('closing health inspection stops all remaining token counts',async()=>{
+    const controller=new AbortController(),seen=[];
+    const book={entries:{1:{uid:1,comment:'Core',content:'One body'},2:{uid:2,comment:'LT - A',content:'Another body'}}};
+    await assert.rejects(inspectSlothNexusHealth(book,async body=>{seen.push(body);controller.abort();return 5;},{signal:controller.signal}),{name:'AbortError'});
+    assert.deepEqual(seen,['One body']);
+});

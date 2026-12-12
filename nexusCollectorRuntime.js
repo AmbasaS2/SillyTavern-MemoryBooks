@@ -2384,18 +2384,35 @@ export async function reviewSlothLegacyCoverage() {
 export async function showSlothNexusHealth(){
     if(collectorBusy)throw new Error(t('A Sloth operation is already in progress.','STMemoryBooks_Runtime_ASlothOperationIsAlreadyInProgress'));
     collectorBusy=true;
+    const controller=new AbortController();
+    const signal=controller.signal;
     try{
         const settings=extension_settings.STMemoryBooks,ref=structuredClone(getCurrentStmbChatRef());
         const roles={nexus:getNexusRoleResolutionForChatRef('nexus',ref,settings).name,
             memory:getNexusRoleResolutionForChatRef('memory',ref,settings).name};
-        const verify=()=>{assertSlothBookRoles(ref,roles);assertSideRenameReady(ref);};
-        verify();
-        const [book,memory]=await Promise.all([loadServerWorld(roles.nexus),loadServerWorld(roles.memory).catch(()=>null)]);
-        const report=await inspectSlothNexusHealth(book,getTokenCountAsync);
-        const scenes=readSlothWorkshopScenes(memory);
-        const memoryCounts=memory?await inspectSlothNexusHealth(memory,getTokenCountAsync):null;
+        const verify=()=>{signal.throwIfAborted();assertSlothBookRoles(ref,roles);assertSideRenameReady(ref);};
         verify();
         const tr=(key,fallback)=>t(fallback,'STMemoryBooks_SlothHealth'+key);
+        const workshopChatKey=getStmbChatKey();
+        const root=document.createElement('div');
+        root.className='stmb-sloth-review stmb-workshop-dialog stmb-nexus-health';
+        const heading='<header class="stmb-health-heading"><h3><i class="fa-solid fa-chart-pie" aria-hidden="true"></i> '+html(tr('Title','Memory overview'))+'</h3></header>';
+        root.innerHTML=heading+'<p role="status">'+html(t('Preparing','STMemoryBooks_SlothMiniPreparing'))+'</p>';
+        const popup=markStmbPopup(new Popup(root,POPUP_TYPE.TEXT,'',{wide:false,large:false,allowVerticalScrolling:true,
+            customButtons:[{text:t('Analyze and organize memories','STMemoryBooks_SlothHealthReviewTitle'),result:2}],
+            onOpen:()=>{if(!signal.aborted&&popup.dlg.open)void hydrate().catch(error=>{
+                if(!signal.aborted&&popup.dlg.open)root.innerHTML=heading+'<p role="alert">'+html(error.message)+'</p>';
+            });},
+            onClosing:()=>{controller.abort();return true;},
+        }));
+        popup.dlg.classList.add('stmb-nexus-health-popup');
+        async function hydrate(){
+        const [book,memory]=await Promise.all([loadServerWorld(roles.nexus,signal),loadServerWorld(roles.memory,signal).catch(()=>null)]);
+        verify();
+        const report=await inspectSlothNexusHealth(book,getTokenCountAsync,{signal});
+        const scenes=readSlothWorkshopScenes(memory);
+        const memoryCounts=memory?await inspectSlothNexusHealth(memory,getTokenCountAsync,{signal}):null;
+        verify();
         const labels={core:tr('Core','Core Memory'),continuity:tr('Continuity','Continuity'),lt:tr('LT','Anchor'),npc:'NPC',
             mixed:tr('Mixed','Mixed roles'),other:tr('Other','Other'),protected:tr('Protected','Protected')};
         const num=n=>Number(n).toLocaleString();
@@ -2421,10 +2438,8 @@ export async function showSlothNexusHealth(){
         }).join('');
         const chooser=(attribute,label,placeholder)=>'<select class="text_pole" '+attribute+' aria-label="'+html(label)+
             '"><option value="">'+html(placeholder)+'</option></select>';
-        const workshopChatKey=getStmbChatKey();
-        const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-nexus-health">'+
-            '<header class="stmb-health-heading"><h3><i class="fa-solid fa-chart-pie" aria-hidden="true"></i> '+html(tr('Title','Memory overview'))+
-            '</h3></header>'+
+        if(!popup.dlg.open)return;
+        root.innerHTML=heading+
             '<div class="stmb-health-stats stmb-health-breakdown">'+headerRow(units)+
                 tokenRow('Nexus',report)+tokenRow('Memory',memoryCounts)+'</div>'+
             (scenes?'<div class="stmb-health-scene-count"><span>'+html(tr('TotalScenes','Total Scenes'))+' <strong>'+num(scenes.total)+'</strong></span>'+
@@ -2444,10 +2459,7 @@ export async function showSlothNexusHealth(){
             ' <span>('+num(report.duplicates.length)+')</span></summary><p class="stmb-health-help">'+
             html(tr('RepeatHelp','Literal repeated paragraphs are review clues, not proof of redundant meaning.'))+'</p>'+
             (report.duplicates.length?chooser('data-health-repeat',tr('Duplicates','Identical paragraphs'),tr('Choose','Choose an entry'))+
-                '<div class="stmb-health-text stmb-health-markdown" data-health-repeat-body hidden></div>':'')+'</details></div></details></div>',
-            POPUP_TYPE.TEXT,'',{wide:false,large:false,allowVerticalScrolling:true,
-                customButtons:[{text:t('Analyze and organize memories','STMemoryBooks_SlothHealthReviewTitle'),result:2}]}));
-        popup.dlg.classList.add('stmb-nexus-health-popup');
+                '<div class="stmb-health-text stmb-health-markdown" data-health-repeat-body hidden></div>':'')+'</details></div></details>';
         // Reuse the exact WorldInfoInfo file lookup. Read one book only after
         // an entry is selected; render the original immediately, never wait
         // for translation before showing the popup or the selected body.
@@ -2556,9 +2568,10 @@ export async function showSlothNexusHealth(){
             (row,original=false)=>slothDisplayAnchorTitle((!original&&translations.title(row))||row.title||'UID '+row.uid,labels.lt)+' · '+labels[row.role]+' · '+(row.tokens===null?'—':amount(row.tokens)),row=>row.body,true);
         mountList('[data-health-repeats]','[data-health-repeat]','[data-health-repeat-body]',report.duplicates,
             item=>item.entries.map(e=>slothDisplayAnchorTitle(e.title||'UID '+e.uid,labels.lt)).join(' · '),item=>item.text);
+        }
         if(await popup.show()===2&&workshopChatKey===getStmbChatKey())return 'analyze';
         return {saved:false};
-    }finally{collectorBusy=false;}
+    }finally{controller.abort();collectorBusy=false;}
 }
 
 export async function applySlothNexusRecallSettings(){

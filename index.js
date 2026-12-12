@@ -11624,10 +11624,12 @@ function buildSlothTemplateData(settings) {
   };
 }
 
-async function buildSettingsTemplateData({ includeSidePromptSets = false } = {}) {
+async function buildSettingsTemplateData({ includeSidePromptSets = false, includeOriginalDetails = true } = {}) {
   const settings = initializeSettings();
-  await SummaryPromptManager.firstRunInitIfMissing(settings);
-  try{await listTemplates();}catch(error){console.warn('🦥 STMemoryBooks: Shared Side Prompt library unavailable',error);}
+  if(includeOriginalDetails){
+    await SummaryPromptManager.firstRunInitIfMissing(settings);
+    try{await listTemplates();}catch(error){console.warn('🦥 STMemoryBooks: Shared Side Prompt library unavailable',error);}
+  }
   const sceneMarkers = getSceneMarkers();
 
   // Build Regex script options (Global, Scoped, Preset), include disabled too.
@@ -11669,11 +11671,11 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false } = {})
     markers: sceneMarkers || {},
   }).lorebookName;
   const memoryBooksContext = getCurrentMemoryBooksContext();
-  const sceneData = await getSceneData({
+  const sceneData = includeOriginalDetails ? await getSceneData({
     includeHiddenMessages: !!settings.moduleSettings.unhideBeforeMemory,
     warnOnHiddenMessages: false,
-  });
-  const narratorConfig = !memoryBooksContext.isGroupChat ? getCurrentNarratorConfig() : null;
+  }) : null;
+  const narratorConfig = includeOriginalDetails && !memoryBooksContext.isGroupChat ? getCurrentNarratorConfig() : null;
   if (!isManualMode && narratorConfig?.enabled) {
     narratorConfig.enabled = false;
     saveMetadataForCurrentContext();
@@ -11717,13 +11719,14 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false } = {})
   };
 
   const aiReferenceManual = getAIReferenceManualData();
-  const effectivePrompt = selectedProfile.prompt && selectedProfile.prompt.trim()
+  const effectivePrompt = !includeOriginalDetails ? '' : selectedProfile.prompt && selectedProfile.prompt.trim()
     ? selectedProfile.prompt
     : selectedProfile.preset
       ? await SummaryPromptManager.getPrompt(selectedProfile.preset)
       : getDefaultPrompt();
-  // Compute the role options once, after the awaited settings reads.
-  const slothData = buildSlothTemplateData(settings);
+  // Standalone settings only need the current mode, not the full role editor.
+  const slothData = includeOriginalDetails ? buildSlothTemplateData(settings) :
+    {slothModeActive:getMemoryBooksWorkspaceMode(settings,getCurrentStmbChatRef())==='sloth'};
 
   return {
     aiReferenceManualUrl: aiReferenceManual.url,
@@ -12094,7 +12097,7 @@ async function showPromptBlockOrderPopup() {
 
 async function showGeneralSettingsPopup(options = {}) {
   try {
-    const templateData = await buildSettingsTemplateData({ includeSidePromptSets: true });
+    const templateData = await buildSettingsTemplateData({ includeOriginalDetails: false });
     const content = DOMPurify.sanitize(generalSettingsTemplate(templateData));
     const popup = new Popup(content, POPUP_TYPE.TEXT, "", {
       wide: true,
@@ -12103,7 +12106,32 @@ async function showGeneralSettingsPopup(options = {}) {
       cancelButton: translate("Close", "STMemoryBooks_Close"),
       okButton: false,
       onClose: handleSettingsFormPopupClose,
+      onOpen: () => { void loadSideSets(); },
     });
+    const sideSelectors=[['#stmb-default-solo-side-prompt-set','defaultSoloSidePromptSetKey'],
+      ['#stmb-default-group-side-prompt-set','defaultGroupSidePromptSetKey']].map(([selector,key])=>({select:popup.dlg.querySelector(selector),key})).filter(row=>row.select);
+    for(const {select} of sideSelectors)select.disabled=true;
+    async function loadSideSets(){
+      try{
+        if(!popup.dlg.open||popup.dlg.hasAttribute('closing'))return;
+        const sets=await listSets();
+        if(!popup.dlg.open||popup.dlg.hasAttribute('closing'))return;
+        const params=extension_settings.STMemoryBooks.moduleSettings;
+        for(const {select,key} of sideSelectors){
+          const selected=normalizeSidePromptSetKey(params[key]);
+          // Keep the configured choice, even when a saved set is missing.
+          const options=[...select.options].filter(option=>option.value===''||(option.value===selected&&!sets.some(set=>set.key===selected)));
+          for(const set of sets){const option=document.createElement('option');option.value=set.key;option.textContent=set.name;options.push(option);}
+          select.replaceChildren(...options);select.value=selected;
+          select.disabled=false;
+        }
+      }catch(error){
+        if(popup.dlg.open&&!popup.dlg.hasAttribute('closing')){
+          console.warn('🦥 STMemoryBooks: Shared Side Prompt library unavailable',error);
+          for(const {select} of sideSelectors)select.disabled=false;
+        }
+      }
+    }
     markStmbPopup(popup);
     setupSettingsEventListeners(popup);
     if (options.focusControlId) {
@@ -12126,7 +12154,7 @@ async function showGeneralSettingsPopup(options = {}) {
 
 async function showAutomaticMemoriesSettingsPopup() {
   try {
-    const templateData = await buildSettingsTemplateData();
+    const templateData = await buildSettingsTemplateData({ includeOriginalDetails: false });
     const content = DOMPurify.sanitize(automaticMemoriesSettingsTemplate(templateData));
     const popup = new Popup(content, POPUP_TYPE.TEXT, "", {
       wide: true,
