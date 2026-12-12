@@ -1093,7 +1093,7 @@ export const generalSettingsTemplate = Handlebars.compile(`
             <h4 data-i18n="STMemoryBooks_UnhiddenCount">Messages to leave unhidden:</h4>
             <small class="opacity50p" data-i18n="STMemoryBooks_UnhiddenCountDesc">Number of recent messages to leave visible when auto-hiding (0 = hide all up to scene end)</small>
             <input type="number" id="stmb-unhidden-entries-count" class="text_pole"
-                value="{{unhiddenEntriesCount}}" min="0" max="50" step="1"
+                value="{{unhiddenEntriesCount}}" min="0" max="9999" step="1"
                 placeholder="Example) 2" data-i18n="[placeholder]STMemoryBooks_Example2">
         </label>
     </div>
@@ -1150,7 +1150,7 @@ export const automaticMemoriesSettingsTemplate = Handlebars.compile(`
             <h4 data-i18n="STMemoryBooks_AutoSummaryInterval">Auto-Summary Interval:</h4>
             <small class="opacity50p" data-i18n="STMemoryBooks_AutoSummaryIntervalDesc">Number of messages after which to automatically create a memory summary.</small>
             <input type="number" id="stmb-auto-summary-interval" class="text_pole"
-                value="{{autoSummaryInterval}}" min="5" max="200" step="1"
+                value="{{autoSummaryInterval}}" min="1" max="9999" step="1"
                 placeholder="Example) 50" data-i18n="[placeholder]STMemoryBooks_Example50">
         </label>
     </div>

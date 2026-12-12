@@ -40,12 +40,30 @@ export function setGlobalSlothProfileChoice(settings,choice){
     if(choice?.kind==='connection'){
         params.slothConnectionProfileId=choice.id;
     }else if(choice?.kind==='profile'){
-        const profile=settings.profiles.find(p=>p.profileKey===choice.key);
-        if(!profile)return false;
+        const index=settings.profiles.findIndex(p=>p.profileKey===choice.key);
+        if(index<0)return false;
+        const profile=settings.profiles[index];
+        settings.defaultProfile=index;
         params.slothConnectionProfileId='';
         params.slothProfileName=profile.name;
         params.slothProfileKey=choice.key;
     }else return false;
+    return true;
+}
+
+// The two workspaces share Memory Books profile choices. Direct ST connection
+// IDs are still Sloth-only; do not substitute a different Original provider.
+export function setSlothChatProfileChoice(settings,markers,choice){
+    if(!choice){
+        delete markers.slothChatProfile;
+        delete markers.memoryProfileKey;
+        return true;
+    }
+    if(choice.kind==='profile'){
+        if(!settings.profiles?.some(p=>p.profileKey===choice.key))return false;
+        markers.memoryProfileKey=choice.key;
+    }else if(choice.kind!=='connection'||typeof choice.id!=='string'||!choice.id)return false;
+    markers.slothChatProfile=structuredClone(choice);
     return true;
 }
 

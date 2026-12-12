@@ -110,7 +110,7 @@ test('Sloth-specific setting, preflight cap, scoped bold weights and all 11 tran
     const html=read('./templates.js'),js=read('./index.js'),css=read('./style.css'),dialogs=read('./slothCollectionDialogs.js');
     const drawer=section(html,'id="stmb-sloth-advanced-ai"','id="stmb-sloth-advanced-chat"');
     assert.match(drawer,/id="stmb-sloth-max-response-tokens"[^>]+value="\{\{slothMaxResponseTokens\}\}"/);
-    assert.match(js,/settings\.moduleSettings\.slothMaxResponseTokens=tokens/);
+    assert.match(js,/updateSharedMemorySetting\(settings,'slothMaxResponseTokens',tokens,popupElement\)/);
     assert.match(js,/slothMaxResponseTokens:getSlothMaxResponseTokens\(settings\)/);
     assert.match(dialogs,/pair\(tr\('SlothMaxResponseTokens','Max response tokens'\),number\(maxResponseTokens\)\)/);
     assert.match(css,/\.stmb-collection-preflight \.stmb-mini-range-summary > dt \{ font-weight:600; \}/);

@@ -102,7 +102,8 @@ import { DEFAULT_SLOTH_VISIBLE_TAIL, normalizeSlothVisibleTail, getNexusRecallMo
 import { createSlothBoundaryResolver, countSlothUncollectedMessages, summarizeSlothUncollectedMessages } from './slothMemoryBoundary.js';
 import { getSlothSourceConflict, inspectSlothSourceMutation, makeSlothDeletionRebase } from './slothSourceIntegrity.js';
 import { SLOTH_AUTOMATIC_DEFAULTS, getSlothAutomaticSettings } from './slothAutomaticCollection.js';
-import { parseSlothProfileChoice, getSlothProfileChoice, getSlothProfileOptionValue, resolveSlothProfileChoice, setGlobalSlothProfileChoice } from './slothProfileSelection.js';
+import { setSharedMemorySetting, isSharedAutomaticSetting } from './sharedMemorySettings.js';
+import { parseSlothProfileChoice, getSlothProfileChoice, getSlothProfileOptionValue, resolveSlothProfileChoice, setGlobalSlothProfileChoice, setSlothChatProfileChoice } from './slothProfileSelection.js';
 import { normalizeSlothAiTimeout, MAX_SLOTH_AI_TIMEOUT_SECONDS } from './slothAiTimeout.js';
 import { DEFAULT_SLOTH_MAX_RESPONSE_TOKENS, normalizeSlothMaxResponseTokens, getSlothMaxResponseTokens } from './slothOutputBudget.js';
 import { createBranchLorebookController } from "./branchLorebooks.js";
@@ -3000,7 +3001,7 @@ function validateSettings(settings) {
   }
   if (
     settings.moduleSettings.autoSummaryInterval === undefined ||
-    settings.moduleSettings.autoSummaryInterval < 5
+    settings.moduleSettings.autoSummaryInterval < 1
   ) {
     settings.moduleSettings.autoSummaryInterval = 100;
   }
@@ -8231,11 +8232,8 @@ function populateInlineButtons() {
         if (!profileSelect) return;
 
         const selectedIndex = clampInt(readIntInput(profileSelect, getChatProfileIndex(settings)), 0, settings.profiles.length - 1);
-        if (selectedIndex === settings.defaultProfile) {
-          return;
-        }
-
-        settings.defaultProfile = selectedIndex;
+        const choice = parseSlothProfileChoice(settings, String(selectedIndex));
+        if (!choice || !setGlobalSlothProfileChoice(settings, choice)) return;
         saveSettingsDebounced();
         const displayName = settings.profiles[selectedIndex]?.isBuiltinCurrentST
           ? translate(
@@ -12256,7 +12254,7 @@ async function updateOriginalProfileSummary(popupElement, settings, selectedProf
     }
   }
 }
-function syncOriginalProfileSelector(popup, settings) {
+function syncOriginalProfileSelector(popup, settings, force = false) {
   if (!popup?.dlg?.open || !popup.dlg.dataset.stmbOriginalLoaded
       || popup.content.querySelector('[data-stmb-workspace-tab][aria-selected="true"]')?.dataset.stmbWorkspaceTab !== 'original') return;
   const select = popup.dlg.querySelector('#stmb-profile-select');
@@ -12271,7 +12269,7 @@ function syncOriginalProfileSelector(popup, settings) {
   } else if (value !== 'missing' && missing) {
     missing.remove();
   }
-  if (previousValue === value && select.value === value && !summaryPrompt?.stmbProfileRequest) return;
+  if (!force && previousValue === value && select.value === value && !summaryPrompt?.stmbProfileRequest) return;
   select.value = value;
   void updateOriginalProfileSummary(popup.dlg, settings, settings.profiles[resolveProfileIndex(settings, markers)]);
 }
@@ -13205,6 +13203,70 @@ function setSlothWorkshopView(root, open, focus = true) {
   }
 }
 
+// Update only the affected controls, including a hidden Original workspace
+// under a child dialog. Never dispatch another change or rebuild the workspace.
+function syncSharedMemorySettingControls(root, settings, keys) {
+  if (!root) return;
+  const p=settings.moduleSettings;
+  const checked=(selector,value)=>{const el=root.querySelector(selector);if(el)el.checked=value===true;};
+  const val=(selector,value)=>{const el=root.querySelector(selector);if(el)el.value=String(value);};
+  const hidden=(selector,value)=>{const el=root.querySelector(selector);if(el)el.hidden=!!value;};
+  if([...keys].some(isSharedAutomaticSetting)){
+    const auto=getSlothAutomaticSettings(settings);
+    checked('#stmb-sloth-auto-enabled',auto.enabled);
+    val('#stmb-sloth-auto-mode',auto.mode);
+    const interval=root.querySelector('#stmb-sloth-auto-interval');
+    if(interval){interval.max=String(auto.max);interval.value=String(auto.threshold);}
+    hidden('label[for="stmb-sloth-auto-mode"]',!auto.enabled);
+    hidden('label[for="stmb-sloth-auto-interval"]',!auto.enabled);
+    checked('#stmb-auto-summary-enabled',p.autoSummaryEnabled);
+    val('#stmb-auto-summary-trigger-mode',p.autoSummaryTriggerMode??'messages');
+    val('#stmb-auto-summary-interval',p.autoSummaryInterval??50);
+    val('#stmb-auto-summary-token-threshold',p.autoSummaryTokenThreshold??4000);
+  }
+  if(keys.has('autoRollbackEnabled')||keys.has('slothAutoRollbackEnabled')){
+    checked('#stmb-auto-rollback-enabled',p.autoRollbackEnabled);
+    checked('#stmb-sloth-auto-rollback',p.slothAutoRollbackEnabled);
+    const options=root.querySelector('#stmb-auto-rollback-options');
+    options?.classList.toggle('opacity50p',!p.autoRollbackEnabled);
+    for(const control of options?.querySelectorAll("input[type='checkbox']")??[])control.disabled=!p.autoRollbackEnabled;
+  }
+  if(keys.has('manualMemoryReminders')||keys.has('slothMemoryReminders')){
+    checked('[data-memory-reminder="manualMemoryReminders"]',p.manualMemoryReminders);
+    checked('#stmb-sloth-memory-reminders',p.slothMemoryReminders);
+    hidden('#stmb-sloth-reminder-interval-row',p.slothMemoryReminders!==true);
+  }
+  if(keys.has('manualMemoryReminderInterval')||keys.has('slothMemoryReminderInterval')){
+    val('[data-memory-reminder="manualMemoryReminderInterval"]',normalizeReminderInterval(p.manualMemoryReminderInterval,50));
+    val('#stmb-sloth-memory-reminder-interval',normalizeReminderInterval(p.slothMemoryReminderInterval,50));
+  }
+  if(keys.has('autoHideMode')||keys.has('slothHideAfter')){
+    val('#stmb-auto-hide-mode',getAutoHideMode(p));
+    checked('#stmb-sloth-hide-after',p.slothHideAfter);
+    hidden('#stmb-sloth-hide-recent-row',p.slothHideAfter!==true);
+  }
+  if(keys.has('unhiddenEntriesCount')||keys.has('slothHideRecent')){
+    val('#stmb-unhidden-entries-count',p.unhiddenEntriesCount??2);
+    val('#stmb-sloth-hide-recent',normalizeSlothVisibleTail(p.slothHideRecent));
+  }
+  if(keys.has('maxTokens')||keys.has('slothMaxResponseTokens')){
+    val('#stmb-max-tokens',p.maxTokens??DEFAULT_MAX_TOKENS);
+    val('#stmb-sloth-max-response-tokens',getSlothMaxResponseTokens(settings));
+  }
+}
+function updateSharedMemorySetting(settings,key,value,root){
+  const keys=setSharedMemorySetting(settings.moduleSettings,key,value);
+  for(const target of new Set([root,currentPopupInstance?.dlg]))
+    syncSharedMemorySettingControls(target,settings,keys);
+  if((key==='slothAutoEnabled'||key==='autoSummaryEnabled')&&value===false){
+    cancelScheduledSlothAuto();
+    const active=activeSlothAutomaticOperation;
+    if(active&&!active.saving)active.controller.abort();
+    invalidateSlothAutomaticProgress();
+  }
+  if([...keys].some(isSharedAutomaticSetting)&&currentPopupInstance?.dlg?.open)syncSlothAutomaticStatus();
+}
+
 /** Setup event listeners for settings popups using full event delegation. */
 function selectMemoryBooksWorkspaceTab(root, name, focus = false) {
   const tabs = [...root.querySelectorAll('[data-stmb-workspace-tab]')];
@@ -13347,7 +13409,8 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       }
     }
     selectMemoryBooksWorkspaceTab(popupElement,name,focus);
-    if (name === 'original') syncOriginalProfileSelector(popupInstance, initializeSettings());
+    if (name === 'original') syncOriginalProfileSelector(popupInstance, initializeSettings(), true);
+    else if (name === 'sloth') syncSlothProfileSelectors(popupInstance, initializeSettings());
     popupInstance.content.scrollTop = 0;
     if (name !== 'original' || originalSettingsPrepared) return;
     originalSettingsPrepared = true;
@@ -13629,7 +13692,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
     }
 
     if (e.target.matches("#stmb-auto-rollback-enabled")) {
-      settings.moduleSettings.autoRollbackEnabled = e.target.checked;
+      updateSharedMemorySetting(settings,'autoRollbackEnabled',e.target.checked,popupElement);
       const rollbackOptions = popupElement.querySelector("#stmb-auto-rollback-options");
       rollbackOptions?.classList.toggle("opacity50p", !e.target.checked);
       for (const control of rollbackOptions?.querySelectorAll("input[type='checkbox']") || []) {
@@ -13710,30 +13773,15 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       return;
     }
     if (e.target.matches('#stmb-sloth-auto-enabled, #stmb-sloth-auto-mode, #stmb-sloth-auto-interval')) {
-      const params = settings.moduleSettings;
-      const interval = popupElement.querySelector('#stmb-sloth-auto-interval');
-      if (e.target.id === 'stmb-sloth-auto-enabled') params.slothAutoEnabled = e.target.checked;
-      if (e.target.id === 'stmb-sloth-auto-enabled') {
-        for (const row of popupElement.querySelectorAll('label[for="stmb-sloth-auto-mode"], label[for="stmb-sloth-auto-interval"]')) {
-          row.hidden = !params.slothAutoEnabled;
-        }
+      const id=e.target.id;
+      if(id==='stmb-sloth-auto-enabled')updateSharedMemorySetting(settings,'slothAutoEnabled',e.target.checked,popupElement);
+      else if(id==='stmb-sloth-auto-mode')updateSharedMemorySetting(settings,'slothAutoMode',e.target.value==='messages'?'messages':'tokens',popupElement);
+      else {
+        const {field,max,threshold}=getSlothAutomaticSettings(settings);
+        const n=Number(e.target.value);
+        updateSharedMemorySetting(settings,field,Number.isSafeInteger(n)&&n>=1?Math.min(n,max):threshold,popupElement);
       }
-      if (e.target.id === 'stmb-sloth-auto-mode') params.slothAutoMode = e.target.value === 'messages' ? 'messages' : 'tokens';
-      const {field,max} = getSlothAutomaticSettings(settings);
-      if (e.target === interval) params[field] = Number(interval.value);
-      const {threshold} = getSlothAutomaticSettings(settings);
-      params[field] = threshold;
-      if (interval) {
-        interval.max = String(max);
-        interval.value = String(threshold);
-      }
-      if (e.target.id === 'stmb-sloth-auto-enabled' && !params.slothAutoEnabled) {
-        cancelScheduledSlothAuto();
-        const active=activeSlothAutomaticOperation;
-        if(active&&!active.saving)active.controller.abort();
-        invalidateSlothAutomaticProgress();
-      }
-      syncSlothAutomaticStatus();
+      checkMemoryReminders({refresh:true});
       await saveSettings();
       return;
     }
@@ -13756,24 +13804,24 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
       return;
     }
     if(e.target.matches('#stmb-sloth-auto-rollback')){
-      settings.moduleSettings.slothAutoRollbackEnabled=e.target.checked;
+      updateSharedMemorySetting(settings,'slothAutoRollbackEnabled',e.target.checked,popupElement);
       await saveSettings();return;
     }
     if(e.target.matches('#stmb-sloth-memory-reminders, #stmb-sloth-memory-reminder-interval')){
       if(e.target.id==='stmb-sloth-memory-reminders'){
-        settings.moduleSettings.slothMemoryReminders=e.target.checked;
+        updateSharedMemorySetting(settings,'slothMemoryReminders',e.target.checked,popupElement);
         const row=popupElement.querySelector('#stmb-sloth-reminder-interval-row');
         if(row)row.hidden=!e.target.checked;
       }else {
         const interval=normalizeReminderInterval(e.target.value,50);
-        settings.moduleSettings.slothMemoryReminderInterval=interval;e.target.value=String(interval);
+        updateSharedMemorySetting(settings,'slothMemoryReminderInterval',interval,popupElement);e.target.value=String(interval);
       }
       checkSlothMemoryReminders({refresh:true});
       await saveSettings();
       return;
     }
     if (e.target.matches('#stmb-sloth-hide-after')) {
-      settings.moduleSettings.slothHideAfter=e.target.checked;
+      updateSharedMemorySetting(settings,'slothHideAfter',e.target.checked,popupElement);
       const row = popupElement.querySelector('#stmb-sloth-hide-recent-row');
       if (row) row.hidden = !e.target.checked;
       await saveSettings();
@@ -13781,14 +13829,14 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
     }
     if (e.target.matches('#stmb-sloth-hide-recent')) {
       const count = normalizeSlothVisibleTail(e.target.value);
-      settings.moduleSettings.slothHideRecent = count;
+      updateSharedMemorySetting(settings,'slothHideRecent',count,popupElement);
       e.target.value = String(count);
       await saveSettings();
       return;
     }
     if (e.target.matches('#stmb-sloth-max-response-tokens')) {
       const tokens=normalizeSlothMaxResponseTokens(e.target.value);
-      settings.moduleSettings.slothMaxResponseTokens=tokens;
+      updateSharedMemorySetting(settings,'slothMaxResponseTokens',tokens,popupElement);
       e.target.value=String(tokens);
       await saveSettings();
       return;
@@ -14218,7 +14266,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
     }
 
     if (e.target.matches("#stmb-auto-hide-mode")) {
-      settings.moduleSettings.autoHideMode = e.target.value;
+      updateSharedMemorySetting(settings,'autoHideMode',e.target.value,popupElement);
       delete settings.moduleSettings.autoHideAllMessages;
       delete settings.moduleSettings.autoHideLastMemory;
       saveSettingsDebounced();
@@ -14234,8 +14282,8 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
         if(e.target.checked){
           const choice=getSlothProfileChoice(settings,markers);
           if(!choice){e.target.checked=false;return;}
-          markers.slothChatProfile=structuredClone(choice);
-        }else delete markers.slothChatProfile;
+          setSlothChatProfileChoice(settings,markers,choice);
+        }else setSlothChatProfileChoice(settings,markers,null);
         saveMetadataForCurrentContext();
       }else if(id==='stmb-sloth-maintenance-profile'||id==='stmb-sloth-review-profile'||id==='stmb-sloth-side-translation-profile'){
         const setting=id==='stmb-sloth-side-translation-profile'?'slothSideTranslationProfile':id==='stmb-sloth-review-profile'?'slothReviewProfile':'slothMaintenanceProfile';
@@ -14253,7 +14301,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
           if(!markers.slothChatProfile){
             syncSlothProfileSelectors(currentPopupInstance,settings);return;
           }
-          markers.slothChatProfile=choice;
+          setSlothChatProfileChoice(settings,markers,choice);
           saveMetadataForCurrentContext();
         }else if(setGlobalSlothProfileChoice(settings,choice))await saveSettings();
         const edit=popupElement.querySelector('[data-stmb-sloth-action="edit-profile"]');
@@ -14313,7 +14361,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
     }
 
     if (e.target.matches("#stmb-auto-summary-enabled")) {
-      settings.moduleSettings.autoSummaryEnabled = e.target.checked;
+      updateSharedMemorySetting(settings,'autoSummaryEnabled',e.target.checked,popupElement);
       checkMemoryReminders();
       saveSettingsDebounced();
       return;
@@ -14354,8 +14402,8 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
 
     if (e.target.matches("#stmb-auto-summary-interval")) {
       const value = parseInt(e.target.value);
-      if (!isNaN(value) && value >= 5 && value <= 200) {
-        settings.moduleSettings.autoSummaryInterval = value;
+      if (!isNaN(value) && value >= 1 && value <= 9999) {
+        updateSharedMemorySetting(settings,'autoSummaryInterval',value,popupElement);
         checkMemoryReminders();
         saveSettingsDebounced();
       }
@@ -14363,13 +14411,13 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
     }
 
     if (e.target.matches("#stmb-auto-summary-trigger-mode")) {
-      settings.moduleSettings.autoSummaryTriggerMode = e.target.value === 'tokens' ? 'tokens' : 'messages';
+      updateSharedMemorySetting(settings,'autoSummaryTriggerMode',e.target.value === 'tokens' ? 'tokens' : 'messages',popupElement);
       saveSettingsDebounced();
       return;
     }
 
     if (e.target.matches("#stmb-auto-summary-token-threshold")) {
-      settings.moduleSettings.autoSummaryTokenThreshold = clampInt(readIntInput(e.target) ?? 4000, 1, 1000000);
+      updateSharedMemorySetting(settings,'autoSummaryTokenThreshold',clampInt(readIntInput(e.target) ?? 4000, 1, 1000000),popupElement);
       saveSettingsDebounced();
       return;
     }
@@ -14400,8 +14448,7 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
 
     if (e.target.matches("#stmb-max-tokens")) {
       const value = readIntInput(e.target, DEFAULT_MAX_TOKENS);
-      settings.moduleSettings.maxTokens =
-        Number.isFinite(value) && value >= 0 ? value : DEFAULT_MAX_TOKENS;
+      updateSharedMemorySetting(settings,'maxTokens',Number.isFinite(value) && value >= 0 ? value : DEFAULT_MAX_TOKENS,popupElement);
       saveSettingsDebounced();
       return;
     }
@@ -14423,8 +14470,8 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
 
     if (e.target.matches("#stmb-unhidden-entries-count")) {
       const value = parseInt(e.target.value);
-      if (!isNaN(value) && value >= 0 && value <= 50) {
-        settings.moduleSettings.unhiddenEntriesCount = value;
+      if (!isNaN(value) && value >= 0 && value <= 9999) {
+        updateSharedMemorySetting(settings,'unhiddenEntriesCount',value,popupElement);
         saveSettingsDebounced();
       }
       return;
@@ -14480,7 +14527,12 @@ function persistMemoryReminderControls(popupElement, settings) {
     const value = typeof fallback === 'boolean' ? control.checked
       : normalizeReminderInterval(control.value, settings[key] ?? fallback);
     if (typeof fallback !== 'boolean') control.value = String(value);
-    if (settings[key] !== value) { settings[key] = value; changed = true; }
+    if (settings[key] !== value) {
+      if(key==='manualMemoryReminders'||key==='manualMemoryReminderInterval')
+        updateSharedMemorySetting({moduleSettings:settings},key,value,popupElement);
+      else settings[key]=value;
+      changed=true;
+    }
   }
   return changed;
 }
@@ -14657,7 +14709,8 @@ function persistMainPopupSettings(popupElement) {
   }
   for (const [key, value] of Object.entries(autoRollbackValues)) {
     if (value === settings.moduleSettings[key]) continue;
-    settings.moduleSettings[key] = value;
+    if(key==='autoRollbackEnabled')updateSharedMemorySetting(settings,key,value,popupElement);
+    else settings.moduleSettings[key] = value;
     hasChanges = true;
   }
   if (showMemoryPreviews !== settings.moduleSettings.showMemoryPreviews) {
@@ -14743,7 +14796,7 @@ function persistMainPopupSettings(popupElement) {
   }
 
   if (autoSummaryEnabled !== settings.moduleSettings.autoSummaryEnabled) {
-    settings.moduleSettings.autoSummaryEnabled = autoSummaryEnabled;
+    updateSharedMemorySetting(settings,'autoSummaryEnabled',autoSummaryEnabled,popupElement);
     hasChanges = true;
   }
 
@@ -14765,7 +14818,7 @@ function persistMainPopupSettings(popupElement) {
     "autoHideAllMessages" in settings.moduleSettings ||
     "autoHideLastMemory" in settings.moduleSettings
   ) {
-    settings.moduleSettings.autoHideMode = autoHideMode;
+    updateSharedMemorySetting(settings,'autoHideMode',autoHideMode,popupElement);
     delete settings.moduleSettings.autoHideAllMessages;
     delete settings.moduleSettings.autoHideLastMemory;
     hasChanges = true;
@@ -14789,20 +14842,20 @@ function persistMainPopupSettings(popupElement) {
   }
 
   if (unhiddenEntriesCount !== settings.moduleSettings.unhiddenEntriesCount) {
-    settings.moduleSettings.unhiddenEntriesCount = unhiddenEntriesCount;
+    updateSharedMemorySetting(settings,'unhiddenEntriesCount',unhiddenEntriesCount,popupElement);
     hasChanges = true;
   }
 
   if (autoSummaryInterval !== settings.moduleSettings.autoSummaryInterval) {
-    settings.moduleSettings.autoSummaryInterval = autoSummaryInterval;
+    updateSharedMemorySetting(settings,'autoSummaryInterval',autoSummaryInterval,popupElement);
     hasChanges = true;
   }
   if (autoSummaryTriggerMode !== settings.moduleSettings.autoSummaryTriggerMode) {
-    settings.moduleSettings.autoSummaryTriggerMode = autoSummaryTriggerMode;
+    updateSharedMemorySetting(settings,'autoSummaryTriggerMode',autoSummaryTriggerMode,popupElement);
     hasChanges = true;
   }
   if (autoSummaryTokenThreshold !== settings.moduleSettings.autoSummaryTokenThreshold) {
-    settings.moduleSettings.autoSummaryTokenThreshold = autoSummaryTokenThreshold;
+    updateSharedMemorySetting(settings,'autoSummaryTokenThreshold',autoSummaryTokenThreshold,popupElement);
     hasChanges = true;
   }
 
@@ -14838,7 +14891,7 @@ function persistMainPopupSettings(popupElement) {
     maxTokensNormalized !==
     (settings.moduleSettings.maxTokens ?? DEFAULT_MAX_TOKENS)
   ) {
-    settings.moduleSettings.maxTokens = maxTokensNormalized;
+    updateSharedMemorySetting(settings,'maxTokens',maxTokensNormalized,popupElement);
     hasChanges = true;
   }
 
