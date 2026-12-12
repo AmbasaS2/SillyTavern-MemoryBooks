@@ -12,27 +12,110 @@ function estimateSourceTokens(text) {
     for(const char of text)count+=char.codePointAt(0)<128?.35:1.2;
     return Math.ceil(count);
 }
-async function boundedSourceTake(messages,start,maxTake,carry,countSourceTokens,signal) {
-    if(!maxTake)return 0;
-    const count=async take=>{
-        const text=[...carry,...messages.slice(start,start+take)].map(m=>String(m.mes??'')).join('\n');
+// Plan only when collection starts or carried source/capacity changes the remainder.
+async function planSourceWindows(messages,start,carry,limit,countSourceTokens,signal) {
+    const rows=[...carry,...messages.slice(start)], length=rows.length;
+    if(length<=carry.length)return [];
+    const cap=Math.min(limit,SLOTH_SOURCE_WINDOW_MESSAGES);
+    const firstCap=Math.min(SLOTH_SOURCE_WINDOW_MESSAGES,cap+carry.length);
+    const firstMin=carry.length+1;
+    if(firstMin>firstCap)return [];
+    const cache=new Map();
+    const count=async (a,b)=>{
+        const key=a+':'+b;
+        if(cache.has(key))return cache.get(key);
+        const text=rows.slice(a,b).map(m=>String(m.mes??'')).join('\n');
         let measured;
         try{measured=await countSourceTokens?.(text);}catch{}
         signal?.throwIfAborted();
-        return Number.isFinite(measured)&&measured>0?measured:estimateSourceTokens(text);
+        const value=Number.isFinite(measured)&&measured>0?measured:estimateSourceTokens(text);
+        cache.set(key,value);
+        return value;
     };
-    // Count once for the normal window. Only search smaller message prefixes
-    // if the candidate exceeds the raw-source budget.
-    if(await count(maxTake)<=SLOTH_SOURCE_WINDOW_TOKENS)return maxTake;
-    let low=0,high=maxTake-1;
-    while(low<high){
-        const mid=Math.ceil((low+high)/2);
-        if(await count(mid)<=SLOTH_SOURCE_WINDOW_TOKENS)low=mid;
-        else high=mid-1;
+    const fits=async(a,b)=>b-a===1||await count(a,b)<=SLOTH_SOURCE_WINDOW_TOKENS;
+    // Find a largest intact prefix/suffix with the existing raw-source ceiling.
+    // Oversized single messages retain the existing indivisible-message behavior.
+    const fit=async(anchor,max,reverse=false)=>{
+        if(!max)return 0;
+        const valid=take=>reverse?fits(anchor-take,anchor):fits(anchor,anchor+take);
+        if(await valid(max))return max;
+        let low=1,high=max-1;
+        while(low<high){
+            const mid=Math.ceil((low+high)/2);
+            if(await valid(mid))low=mid;else high=mid-1;
+        }
+        return low;
+    };
+    const toTakes=windows=>windows.map(([a,b],i)=>b-a-(i===0?carry.length:0));
+    // Message-balanced fast path. This uses one count per normal window and
+    // never tokenizes the entire multi-window transcript in one request.
+    const minimum=1+Math.ceil(Math.max(0,length-firstCap)/cap);
+    let feasible=[],at=0,valid=true;
+    for(let left=minimum;left>0;left--){
+        const min=Math.max(at===0?firstMin:1,length-at-(left-1)*cap);
+        const max=Math.min(at===0?firstCap:cap,length-at-(left-1));
+        const take=Math.max(min,Math.min(max,Math.ceil((length-at)/left)));
+        const end=at+take;
+        if(take<min||take>max||!await fits(at,end)){valid=false;break;}
+        feasible.push([at,end]);at=end;
     }
-    // A single indivisible message can only go intact; the existing actual
-    // context preflight still applies. Never discard its tail or duplicate IDs.
-    return low||(carry.length?0:1);
+    // If tokens require more windows, largest feasible prefixes establish
+    // the request count and a safe fallback partition before balancing.
+    if(!valid){
+        feasible=[];at=0;
+        while(at<length){
+            const take=await fit(at,Math.min(at===0?firstCap:cap,length-at));
+            if(at===0&&take<firstMin)return [];
+            feasible.push([at,at+take]);at+=take;
+        }
+    }
+    if(feasible.length<=1)return toTakes(feasible);
+    const tokens=[];
+    for(const [a,b] of feasible)tokens.push(await count(a,b));
+    const loads=feasible.map(([a,b],i)=>Math.max((b-a)/SLOTH_SOURCE_WINDOW_MESSAGES,tokens[i]/SLOTH_SOURCE_WINDOW_TOKENS));
+    const average=loads.reduce((a,b)=>a+b,0)/loads.length;
+    if(Math.max(...loads)-Math.min(...loads)<=Math.max(1/SLOTH_SOURCE_WINDOW_MESSAGES,average*.1)+1e-9)
+        return toTakes(feasible);
+    // Reverse greedy bounds tell us how early a cut may be moved while still
+    // leaving enough capacity for the remaining number of windows.
+    const suffixStarts=[length];
+    for(let n=1;n<feasible.length;n++){
+        const end=suffixStarts[n-1];
+        suffixStarts.push(end-await fit(end,Math.min(cap,end),true));
+    }
+    let remainingTokens=tokens.reduce((a,b)=>a+b,0);
+    const balanced=[];at=0;
+    for(let left=feasible.length;left>0;left--){
+        if(left===1){
+            if(length-at>cap||!await fits(at,length))return toTakes(feasible);
+            balanced.push([at,length]);break;
+        }
+        const max=await fit(at,Math.min(at===0?firstCap:cap,length-at-left+1));
+        const low=Math.max(at+(at===0?firstMin:1),suffixStarts[left-1]),high=at+max;
+        if(low>high)return toTakes(feasible);
+        const pressure=async end=>{
+            const t=await count(at,end);
+            return {
+                here:Math.max((end-at)/SLOTH_SOURCE_WINDOW_MESSAGES,t/SLOTH_SOURCE_WINDOW_TOKENS),
+                later:Math.max((length-end)/(left-1)/SLOTH_SOURCE_WINDOW_MESSAGES,
+                    Math.max(0,remainingTokens-t)/(left-1)/SLOTH_SOURCE_WINDOW_TOKENS),
+                t,
+            };
+        };
+        let lo=low,hi=high;
+        while(lo<hi){
+            const mid=Math.floor((lo+hi)/2),p=await pressure(mid);
+            if(p.here<p.later)lo=mid+1;else hi=mid;
+        }
+        let cut=lo,p=await pressure(cut);
+        if(cut>low){
+            const prev=await pressure(cut-1);
+            if(Math.max(prev.here,prev.later)+1e-9<Math.max(p.here,p.later)){cut--;p=prev;}
+        }
+        if(!await fits(at,cut))return toTakes(feasible);
+        balanced.push([at,cut]);at=cut;remainingTokens=Math.max(0,remainingTokens-p.t);
+    }
+    return toTakes(balanced);
 }
 export function isSlothProviderContextRejection(error){
     // Only explicit rejection, never paid truncation, auth, rate limit or 5xx.
@@ -80,17 +163,15 @@ export async function collectWithAdaptiveSource({messages,initial,partialSource,
     const check=()=>{signal?.throwIfAborted();verifyOrigin();};
     check();
     let rejection;
-    let firstTake=messages.length<=SLOTH_SOURCE_WINDOW_MESSAGES
-        ? await boundedSourceTake(messages,0,messages.length,[],countSourceTokens,signal)
-        : null;
-    if(firstTake===messages.length){
+    let plan=await planSourceWindows(messages,0,[],SLOTH_SOURCE_WINDOW_MESSAGES,countSourceTokens,signal);
+    if(!messages.length||(plan.length===1&&plan[0]===messages.length)){
         try {
             check();
             return await run(messages,initialState,{initial,partialSource,splitContinuation:false});
         } catch (error) {
             if (!preflightBlocked(error)||messages.length<2||fitsNothing(error)) throw error;
             rejection=error;
-            firstTake=null;
+            plan=[];
         }
     }
     check();
@@ -105,15 +186,16 @@ export async function collectWithAdaptiveSource({messages,initial,partialSource,
         if(carry.length>=SLOTH_SOURCE_WINDOW_MESSAGES){
             for(const m of carry)parkedOpen.add(m.id);
             carry=[];
+            plan=[];
         }
-        const maxTake=Math.min(limit,messages.length-cursor,SLOTH_SOURCE_WINDOW_MESSAGES-carry.length);
-        const take=firstTake??await boundedSourceTake(messages,cursor,maxTake,carry,countSourceTokens,signal);
-        firstTake=null;
+        if(!plan.length)plan=await planSourceWindows(messages,cursor,carry,limit,countSourceTokens,signal);
+        const take=plan[0]??0;
         if(!take&&carry.length){
             // The carried incident does not fit with even one new message.
             // Leave it pending rather than forcing completion or losing source.
             for(const m of carry)parkedOpen.add(m.id);
             carry=[];
+            plan=[];
             limit=SLOTH_SOURCE_WINDOW_MESSAGES;
             continue;
         }
@@ -127,11 +209,12 @@ export async function collectWithAdaptiveSource({messages,initial,partialSource,
                 splitContinuation:rounds>0});
         } catch(error) {
             if (!preflightBlocked(error)||fitsNothing(error)) throw error;
-            if(take>1){limit=smaller(take,error);continue;}
+            if(take>1){limit=smaller(take,error);plan=[];continue;}
             if(carry.length){
                 // A long unresolved incident no longer fits; leave it pending.
                 for(const m of carry)parkedOpen.add(m.id);
                 carry=[];
+                plan=[];
                 limit=SLOTH_SOURCE_WINDOW_MESSAGES;
                 continue;
             }
@@ -165,6 +248,8 @@ export async function collectWithAdaptiveSource({messages,initial,partialSource,
         sceneProposed+=result.collectionProposals?.scenes??result.scenes.length;
         nexusProposed+=result.collectionProposals?.nexusEdits??result.edits.length;
         cursor+=take;rounds++;
+        plan.shift();
+        if(carry.length)plan=[];
     }
     check();
     // A carried open message is not consumed until a later completed incident covers it.

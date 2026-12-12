@@ -3,6 +3,8 @@ on:
   push:
     branches: [fix/sloth-auto-default-40k]
     paths:
+      - slothAdaptiveCollection.js
+      - slothAdaptiveCollection.test.js
       - slothAutomaticCollection.js
       - sharedMemorySettings.js
       - slothOptionalWorkflows.test.js
