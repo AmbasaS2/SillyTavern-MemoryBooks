@@ -125,9 +125,9 @@ test('range picker is immediately editable and confirms local selection in one n
     const snippet=source.slice(source.indexOf('function firstSourceIndexAtOrAfter('),source.indexOf('export function openSlothCollectionProgress(')).replace('export async','async');
     const callbacks={},input={value:'',addEventListener:(event,fn)=>callbacks[event]=fn};
     const summary={innerHTML:''},focus={value:'focus'},ok={disabled:null,toggleAttribute(_name,value){this.disabled=value;},setAttribute(){}};
-    let dialog;
+    let dialog,root;
     class NativePopup{
-        constructor(root,type,title,options){this.options=options;this.dlg={open:false,classList:{add(){}},querySelector:()=>ok,hasAttribute:()=>false};dialog=this;}
+        constructor(content,type,title,options){root=content;this.options=options;this.dlg={open:false,classList:{add(){}},querySelector:()=>ok,hasAttribute:()=>false};dialog=this;}
         show(){this.dlg.open=true;return new Promise(r=>{this.resolve=r;});}
         async complete(result){
             this.value=this.result=result;
@@ -146,7 +146,8 @@ test('range picker is immediately editable and confirms local selection in one n
     const messages=Array.from({length:201},(_,id)=>({id}));let calls=0;
     const pending=run(messages,{roleNames:{nexus:'N',memory:'M'},interactiveRange:true,chatLength:201,
         prepareRange:(range,preview)=>{calls++;assert.equal(preview.length,201);return {range,selection:preview};},show:p=>p.show()});
-    assert.ok(dialog.dlg.open);assert.equal(input.value,'0-200');assert.equal(ok.disabled,false);assert.equal(calls,0);
+    assert.ok(dialog.dlg.open);assert.match(root.innerHTML,/autofocus data-stmb-run-range/);
+    assert.equal(input.value,'0-200');assert.equal(ok.disabled,false);assert.equal(calls,0);
     input.value='invalid';callbacks.input();assert.equal(ok.disabled,true);
     input.value='0-200';callbacks.input();assert.equal(ok.disabled,false);
     await dialog.complete(1);

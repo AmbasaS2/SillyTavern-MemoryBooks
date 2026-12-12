@@ -40,7 +40,7 @@ export async function showSlothCollectionPreflight(messages, {
         '<div class="stmb-collection-range-line" data-stmb-run-source aria-live="polite"></div>' + (interactiveRange
         ? '<div data-stmb-run-remaining class="stmb-collection-range-line" aria-live="polite"></div>' +
             '<label class="stmb-sloth-edit">' + html(tr('SlothStatsRange', 'Message ranges')) +
-            '<input class="text_pole" data-stmb-run-range placeholder="' +
+            '<input class="text_pole" autofocus data-stmb-run-range placeholder="' +
             html(tr('ExampleRange', 'Example) 120-145')) + '"></label>' +
             (markedRange ? '<button type="button" class="menu_button stmb-mini-marked" data-stmb-run-marked>' +
                 html(tr('SlothMiniMarked', 'Use marked scene') + ' ' + ranges([markedRange])) + '</button>' : '')

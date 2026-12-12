@@ -3332,10 +3332,13 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             await discardLegacySlothResponse(ref);
             readSignal?.throwIfAborted();
             if(getStmbChatKey()!==key)throw slothWriteConflict();
-            const originalBooks=initial?{nexus:{entries:{}},memory:{entries:{}}}:{
-                nexus:await loadServerWorld(roleNames.nexus,readSignal),
-                memory:await loadServerWorld(roleNames.memory,readSignal),
-            };
+            let originalBooks={nexus:{entries:{}},memory:{entries:{}}};
+            if(!initial){
+                const nexus=await loadServerWorld(roleNames.nexus,readSignal);
+                readSignal?.throwIfAborted();
+                const memory=await loadServerWorld(roleNames.memory,readSignal);
+                originalBooks={nexus,memory};
+            }
             readSignal?.throwIfAborted();
             if(getStmbChatKey()!==key)
                 throw new Error(t('The chat changed while its lorebooks were loading. Start collection from the original chat.','STMemoryBooks_Runtime_TheChatChangedWhileItsLorebooksWereLoadingStartCollectionFromTheOriginalChat'));
