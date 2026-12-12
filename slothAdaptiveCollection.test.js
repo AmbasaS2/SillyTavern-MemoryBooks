@@ -230,3 +230,31 @@ test('context rejection replans balanced remaining source without replaying succ
  assert.equal(attempts[0],30);assert.deepEqual(paid.map(ids=>ids.length),[12,12,12,12,12]);
  assert.deepEqual(paid.flat(),rows.map(m=>m.id));assert.deepEqual(r.pendingRanges,[]);
 });
+
+test('exact unchanged source counts are reused across replans only for a stable tokenizer',async()=>{
+ for(const scenario of ['stable','model changed','source changed','failed count','no context']){
+  const rows=msg(100),counts=[],windows=[];
+  let model='model-a';
+  await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,
+   getSourceTokenContext:()=>scenario==='no context'?null:model,
+   countSourceTokens:async text=>{
+    counts.push(text);
+    if(scenario==='failed count'&&counts.length===2)throw Error('tokenizer unavailable');
+    return 1000;
+   },
+   run:async window=>{
+    const ids=window.map(m=>m.id);windows.push(ids);
+    if(windows.length===1){
+     if(scenario==='model changed')model='model-b';
+     if(scenario==='source changed')rows[50].mes+=' edited';
+     return result([],{plan:{deferred:[{messageIds:ids}]}});
+    }
+    return result(ids);
+   }
+  });
+  assert.deepEqual(windows.map(w=>w.length),[50,50],scenario);
+  assert.deepEqual(windows.flat(),rows.map(m=>m.id),scenario);
+  assert.equal(counts.length,scenario==='stable'?2:3,scenario);
+  if(scenario==='source changed')assert.match(counts.at(-1),/edited/);
+ }
+});
