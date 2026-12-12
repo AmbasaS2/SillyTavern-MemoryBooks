@@ -39,6 +39,18 @@ test('enabling uses the explicit source trigger and mode changes carry the chose
     setSharedMemorySetting(p,'autoSummaryInterval',12);
     setSharedMemorySetting(p,'autoSummaryEnabled',true);assert.equal(p.slothAutoMessages,12);assert.equal(p.slothAutoEnabled,true);
 });
+test('unset Sloth token threshold shares the new default without migrating existing choices',()=>{
+    const p=original();
+    delete p.slothAutoTokens;
+    setSharedMemorySetting(p,'slothAutoEnabled',true);
+    assert.equal(p.slothAutoTokens,40000);
+    assert.equal(p.autoSummaryTokenThreshold,40000);
+    const originalMode=original();
+    delete originalMode.autoSummaryTokenThreshold;
+    setSharedMemorySetting(originalMode,'autoSummaryTriggerMode','tokens');
+    assert.equal(originalMode.autoSummaryTokenThreshold,4000);
+    assert.equal(originalMode.slothAutoTokens,4000);
+});
 test('hide toggle shares enabled state but does not force last into all',()=>{
     const p=original();
     setSharedMemorySetting(p,'slothHideAfter',true);assert.equal(p.autoHideMode,'last');
