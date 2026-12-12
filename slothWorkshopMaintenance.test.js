@@ -75,7 +75,7 @@ test('excerpt discovery submits bounded text but selects and drafts from full au
         requester:(_profile,_settings,_signal,singleAttempt)=>async(prompt,phase)=>{
             if(phase==='Existing Scene merge candidates'){
                 assert.match(prompt,/displayTitle/);
-                assert.match(prompt,/natural 한국어/);
+                assert.match(prompt,/English for English memories/);assert.doesNotMatch(prompt,/한국어/);
                 assert.doesNotMatch(prompt,/reason in English/);
             }else assert.doesNotMatch(prompt,/displayTitle|natural 한국어/);
             requests.push({prompt,phase,singleAttempt});

@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_Workshop_TranslateProposals": "Traduzir propostas",
+    "STMemoryBooks_Workshop_AwaitReview": "Aguardando seleção ou aprovação.",
+    "STMemoryBooks_Workshop_ProtectedScope": "Verifique a ordenação e os IDs de cena duplicados. Nada foi alterado.",
+    "STMemoryBooks_Workshop_ReadFailed": "Falha ao ler as memórias. Confira o livro e a conexão e tente novamente.",
+    "STMemoryBooks_Workshop_DraftRetry": "Resposta de IA inválida. Confira a conexão e o formato e repita com a mesma seleção.",
+    "STMemoryBooks_Workshop_RetryHint": "Confira a seleção e a conexão antes de tentar novamente.",
+    "STMemoryBooks_Workshop_MissingKeys": "{{count}} cenas antigas sem palavras-chave. Adicione-as em Informações do Mundo para recuperar por palavras-chave.",
     "STMemoryBooks_Workshop_MergeCandidates": "Sugestões para unir",
     "STMemoryBooks_Workshop_SplitCandidates": "Sugestões para dividir",
     "STMemoryBooks_Workshop_Selected": "Seleção {{count}}",

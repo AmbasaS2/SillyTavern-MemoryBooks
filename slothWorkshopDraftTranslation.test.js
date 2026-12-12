@@ -211,3 +211,24 @@ test('stored preview is default, original checkbox restores exact original, no A
     assert.equal(nodes[2].value,'Draft body');
     session.dispose();
 });
+
+test('proposal page translates distinct fields together on demand, without modifying or reversing originals',async()=>{
+    const calls=[],groups=[fakeGroup(['Reason','Before'],true),fakeGroup(['Reason','After'],true)];
+    const session=createSlothWorkshopTranslationSession({proposal:true,labels:{translate:'Translate',original:'Original'},
+        locale:'ko',request:async values=>{calls.push(values);return values.map(x=>'번역 '+x);},
+        reverseRequest:async()=>{throw new Error('Read-only translations cannot be reversed.');}});
+    for(const {group,nodes} of groups){
+        for(const node of nodes){node.ownerDocument=group.ownerDocument;node.hasAttribute=()=>false;}
+        session.mount(group);
+    }
+    assert.equal(calls.length,0);
+    assert.equal(await session.togglePage(),true);
+    assert.deepEqual(calls,[['Reason','Before','After']]);
+    assert.ok(groups.every(({nodes})=>nodes.every(n=>n.preview.readOnly&&n.hidden)));
+    assert.equal(session.hasDirty(),false);
+    assert.equal(await session.togglePage(),false);
+    assert.equal(groups[1].nodes[1].value,'After');
+    assert.equal(await session.togglePage(),true);
+    assert.equal(calls.length,1);
+    session.abort();
+});

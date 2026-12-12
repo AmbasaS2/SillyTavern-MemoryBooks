@@ -3072,7 +3072,7 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
     white-space:normal; word-break:keep-all;
 }
 .popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-discard-edit { opacity:.85; }
-.popup.stmb-popup .stmb-workshop-dialog :is(.stmb-workshop-edit-input,.stmb-workshop-editor-preview,.stmb-workshop-discard-edit)[hidden] {
+.popup.stmb-popup .stmb-workshop-dialog :is(.stmb-workshop-edit-input,.stmb-workshop-editor-preview,.stmb-workshop-edit-button,.stmb-workshop-discard-edit)[hidden] {
     display:none!important;
 }
 .popup.stmb-popup .stmb-workshop-dialog textarea.stmb-workshop-edit-input {

@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_Workshop_TranslateProposals": "Traduire les propositions",
+    "STMemoryBooks_Workshop_AwaitReview": "En attente de sélection ou de validation.",
+    "STMemoryBooks_Workshop_ProtectedScope": "Vérifiez le tri et les identifiants de scène en double. Aucun changement.",
+    "STMemoryBooks_Workshop_ReadFailed": "Lecture impossible. Vérifiez le livre et la connexion puis réessayez.",
+    "STMemoryBooks_Workshop_DraftRetry": "Réponse IA non valide. Vérifiez la connexion et le format puis réessayez avec la même sélection.",
+    "STMemoryBooks_Workshop_RetryHint": "Vérifiez la sélection et la connexion puis réessayez.",
+    "STMemoryBooks_Workshop_MissingKeys": "{{count}} anciennes scènes sans mots-clés. Ajoutez-les dans les informations du monde pour le rappel par mots-clés.",
     "STMemoryBooks_Workshop_MergeCandidates": "Fusions proposées",
     "STMemoryBooks_Workshop_SplitCandidates": "Divisions proposées",
     "STMemoryBooks_Workshop_Selected": "Sélection {{count}}",

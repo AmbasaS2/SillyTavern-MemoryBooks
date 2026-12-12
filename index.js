@@ -12425,6 +12425,16 @@ function cancelSlothCollectionFrom(button) {
   return true;
 }
 
+function showWorkshopStatus(owner,message,error=false){
+  const field=owner?.open&&owner.querySelector('[data-stmb-workshop-status]');
+  if(!field||!owner.hasAttribute('data-stmb-workshop-view'))return false;
+  if(message&&field.textContent===message&&!field.hidden&&field.classList.contains('stmb-sloth-warning')===error)return true;
+  field.hidden=!message;
+  field.textContent=message;
+  field.classList.toggle('stmb-sloth-warning',error);
+  if(message)field.scrollIntoView({block:'nearest'});
+  return true;
+}
 async function runCancellableSlothButton(button, start, labels={}) {
   if (cancelSlothCollectionFrom(button) || activeSlothCollectionButton) return;
   const controller = new AbortController();
@@ -12440,6 +12450,9 @@ async function runCancellableSlothButton(button, start, labels={}) {
     status.textContent=progress?.text??'';
   };
   const unsubscribe=run.action==='collect'||run.action==='partial'?subscribeSlothCollectionProgress(updateProgress):null;
+  const workshop=['retcon','merge','split','compress','nexus-health','nexus-health-review'].includes(action);
+  const report=(message,error=false)=>workshop&&run.chatKey===getStmbChatKey()&&showWorkshopStatus(run.owner,message,error);
+  report(translate('Preparing','STMemoryBooks_SlothMiniPreparing'));
   const glyph = button.querySelector('i');
   const previous = {title:button.getAttribute('title'),label:button.getAttribute('aria-label'),
     text:button.textContent,icon:glyph?.className};
@@ -12453,28 +12466,39 @@ async function runCancellableSlothButton(button, start, labels={}) {
   button.setAttribute('aria-busy','true');
   try {
     slothMiniMenu?.refresh();
-    return await start({
+    const result=await start({
       signal:controller.signal,
       onCancel:()=>controller.abort(),
+      onComplete:report,
       onBackground:async()=>{
         if((run.action==='collect'||run.action==='partial')&&currentPopupInstance?.dlg===run.owner&&run.owner?.open)
           await currentPopupInstance.completeCancelled();
+        if(workshop&&run.owner?.open)return report;
       },
       onSaveStart:()=>{
         run.saving = true;
+        report(translate('Saving','STMemoryBooks_Jobs_Saving'));
         button.disabled = true;
         if (glyph) glyph.className = previous.icon;
         updateLabel(translate('Saving','STMemoryBooks_Jobs_Saving'));
         slothMiniMenu?.refresh();
       },
     });
+    if(workshop&&result?.reason==='busy')report(translate('Finish the active memory job before switching modes.','STMemoryBooks_ModeBusy'),true);
+    else if(workshop&&!result?.saved)report(result?.reason==='no-candidates'
+      ?translate('No changes were saved.','STMemoryBooks_Workshop_NoChanges')
+      :translate('Memory analysis canceled.','STMemoryBooks_SlothHealthReviewCancelled'));
+    return result;
   } catch (error) {
-    if (controller.signal.aborted) {
+    if (controller.signal.aborted||error?.code==='STMB_WORKSHOP_CANCELLED') {
+      if(report(translate('Memory analysis canceled.','STMemoryBooks_SlothHealthReviewCancelled')))return;
       toastr.info(labels.cancelled??translate('Memory collection canceled.','STMemoryBooks_SlothCollectionCanceled'),
         'STMemoryBooks',{timeOut:2500});
     } else {
       if(typeof slothDebug!=='undefined')slothDebug.error('workshop.failed',error,{operation:action});
-      toastr.error(formatSlothException(error),'STMemoryBooks',{timeOut:8500});
+      const message=formatSlothException(error);
+      if(!report(message+' '+translate('Check the selected memories and connection before retrying.','STMemoryBooks_Workshop_RetryHint'),true))
+        toastr.error(message,'STMemoryBooks',{timeOut:8500});
     }
   } finally {
     unsubscribe?.();
@@ -12755,9 +12779,11 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   const action=button.dataset.stmbSlothAction;
   let rangeOpened=false;
   try{if(action!=='home-partial'&&hasSlothDeletionWork())await refreshSlothDeletionState({strict:true});}
-  catch(error){toastr.error(formatSlothException(error),'STMemoryBooks');return;}
+  catch(error){if(!showWorkshopStatus(popupElement,formatSlothException(error),true))toastr.error(formatSlothException(error),'STMemoryBooks');return;}
   if(originKey!==getStmbChatKey()||slothSettingsActionActive)return;
   const {profileIndex,stConnectionProfileId}=getSlothProfileConfiguration(settings);
+  let notified=false;
+  const onNotice=message=>(notified=showWorkshopStatus(popupElement,message));
   const maintenanceProfile=action==='home-partial'?null:getSlothProfileConfiguration(settings,true);
   const standaloneSide=()=>runSlothMiniAction('side','',{onBackground:async()=>{
     if(currentPopupInstance?.dlg===popupElement&&popupElement.open)await currentPopupInstance.completeCancelled();
@@ -12768,7 +12794,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     'home-partial': () => runCancellableSlothButton(button, controls =>
       runSlothCollectorWithConnectionGuidance({ profileIndex, stConnectionProfileId, ...controls, interactiveRange:true, presentResult:true, onRangeOpen:()=>{rangeOpened=true;}, onDeletionReset:refreshSlothDeletionControls })),
     companion: () => createSlothCompanion(),
-    'recall-apply': () => applySlothNexusRecallSettings(),
+    'recall-apply': () => applySlothNexusRecallSettings({onNotice}),
     'nexus-health': async () => {
       if (await showSlothNexusHealth()==='analyze') return actions['nexus-health-review']();
     },
@@ -12787,8 +12813,9 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     'boundary-set': () => runSlothMiniAction('boundary-set'),
     'boundary-clear': () => runSlothMiniAction('boundary-clear'),
     'legacy-coverage': () => reviewSlothLegacyCoverage(),
-    'npc-migrate': () => migrateSlothNpcBook(maintenanceProfile),
-    'undo-latest': () => runSlothUndoLatest(),
+    'npc-migrate': () => migrateSlothNpcBook({...maintenanceProfile,onNotice,onBackground:async()=>popupElement?.open?
+      message=>showWorkshopStatus(popupElement,message):null}),
+    'undo-latest': () => runSlothUndoLatest({onNotice}),
     merge: () => runCancellableSlothButton(button, controls => runNexusSceneMerge({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),
     split: () => runCancellableSlothButton(button, controls => runNexusSceneSplit({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),
     'home-side': standaloneSide,
@@ -12804,14 +12831,21 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   const cancellable=collection||['nexus-health-review','retcon','merge','split','compress'].includes(action);
   if(!cancellable)button.disabled=true;
   try {
+    const managing=!cancellable&&action!=='nexus-health'&&popupElement?.hasAttribute?.('data-stmb-workshop-view');
+    if(managing)showWorkshopStatus(popupElement,translate('Preparing','STMemoryBooks_SlothMiniPreparing'));
     const result = await actions[action]();
+    if(managing&&!notified)showWorkshopStatus(popupElement,
+      result?.reason==='busy'?translate('Finish the active memory job before switching modes.','STMemoryBooks_ModeBusy'):
+      result?.reason==='cancelled'?translate('Canceled','STMemoryBooks_Jobs_Canceled'):
+      result?.saved===false?translate('No changes were saved.','STMemoryBooks_Workshop_NoChanges'):'');
     if (result?.saved) {
       if ((collection && result.receiptVerified) || action === 'legacy-coverage' || action === 'undo-latest') {slothBoundaryResolver.invalidate();refreshMemoryBoundaryDivider();}
       if (currentPopupInstance?.dlg === popupElement) await refreshSlothRoleControls();
     }
   } catch (error) {
     if(typeof slothDebug!=='undefined')slothDebug.error('settings.failed',error,{operation:action});
-    toastr.error(formatSlothException(error), 'STMemoryBooks', { timeOut: 10000 });
+    if(!showWorkshopStatus(popupElement,formatSlothException(error),true))
+      toastr.error(formatSlothException(error), 'STMemoryBooks', { timeOut: 10000 });
   } finally {
     button.disabled=false;
     slothSettingsActionActive=false;

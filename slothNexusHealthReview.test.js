@@ -117,6 +117,7 @@ function host({consent=true,approve=true,pending=false,latePending=false,stale=f
         refreshSlothPaidDraft:async()=>{recoveryReads++;return pending||latePending&&recoveryReads>1?{}:null;},
         loadServerWorld:async()=>{reads++;return structuredClone(book);},assertReviewedCache:()=>{},
         buildSlothHealthCatalog,stageSlothHealthReviewBatch,
+        workshopRequest:async(options,task)=>{options.verifyOrigin();return task();},
         runWorkshopModelTask:async(options,task)=>{await options.onBackground?.();options.verifyOrigin();return task();},
         suggestSlothNexusHealthReview:async({catalog})=>{
             requests++;
@@ -258,7 +259,7 @@ test('whole-body Workshop cleanup accepts actual numeric-string targets and deri
     const book=mk(),catalog=buildSlothHealthCatalog(book);
     const raw={findings:[{kind:'duplicate',reason:'Semantic duplicate.',refs:[{uid:999}],change:{type:'rewrite',edits:[
         {uid:'2',content:'The revised festival memory.'},
-        {action:'create',uid:2,kind:'anchor',title:'Other topic',content:'New memory.'}
+        {action:'create',kind:'anchor',title:'Other topic',content:'New memory.'}
     ],disableUids:[]}}]};
     const review=validateWholeSlothHealthReview(catalog,raw);
     assert.deepEqual(review.findings[0].refs.map(r=>r.uid),[2]);
@@ -284,4 +285,16 @@ test('identical Nexus rewrites coalesce within and across findings; actual confl
     assert.throws(()=>stageSlothHealthReviewBatch(book,[first,conflict]),/conflicting content/);
     const mixed=structuredClone(first);mixed.change.edits[1].content='Different content.';
     assert.throws(()=>validateWholeSlothHealthReview(catalog,{findings:[mixed]}),/Conflicting revisions/);
+});
+
+test('Workshop revisions must target an entry and only unaddressed explicit creations may add an Anchor',()=>{
+    const book=mk(),before=structuredClone(book),catalog=buildSlothHealthCatalog(book);
+    const review=edits=>validateWholeSlothHealthReview(catalog,{findings:[{kind:'duplicate',reason:'Overlap.',change:{type:'rewrite',edits}}]}).findings;
+    const newRow={kind:'lt',title:'Other subject',content:'New subject detail.'};
+    for(const invalid of [{},{action:'update'},{action:'create',uid:2},{action:'create',id:'e2'},{action:'edit',uid:2},{uid:''},{uid:999}]){
+        assert.throws(()=>review([{uid:2,content:'Valid change.'},{...newRow,...invalid}]));
+    }
+    const add={...newRow,action:'create'};
+    assert.throws(()=>stageSlothHealthReviewBatch(book,review([{uid:2,content:'Valid change.'},add,add])),/duplicate/i);
+    assert.deepEqual(book,before);
 });

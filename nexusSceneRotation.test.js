@@ -136,3 +136,33 @@ test('collection rotation preserves keywordless and unrelated old entries withou
     assert.deepEqual(result.proposedMemory.entries[100],before.entries[100]);
     assert.deepEqual(source,before);
 });
+
+test('only proven automatic constants retire without keys across four persisted batches',()=>{
+    let previousMemory=book();
+    for(let i=1;i<=10;i+=3){
+        const memory=structuredClone(previousMemory);
+        Object.assign(memory.entries,book(i,i+1,i+2).entries);
+        const snapshot=structuredClone(memory);
+        const {proposedMemory,keywordless}=planNexusSceneRotation(memory,{collection:true,previousMemory,olderMode:'keyword'});
+        assert.deepEqual(memory,snapshot);
+        assert.deepEqual(Object.values(proposedMemory.entries).filter(e=>e.constant).map(e=>e.uid),
+            i<7?[i,i+1,i+2]:[1,i,i+1,i+2]);
+        if(i>1)assert.ok(keywordless.includes(i-1));
+        previousMemory=JSON.parse(JSON.stringify(proposedMemory));
+        if(i===4)previousMemory.entries[1].constant=true;
+    }
+    assert.equal(previousMemory.entries[1].STMB_slothSceneRecallOverride,'constant');
+    assert.equal(previousMemory.entries[2].STMB_slothSceneRecallApplied,'keyword');
+    assert.deepEqual(previousMemory.entries[2].key,[]);
+});
+
+test('recognized STLO policies are not neutral for migration and unknown settings remain protected',async()=>{
+    const {hasRecognizedNexusStloSettings:known,hasNeutralNexusStloSettings:neutral}=await import('./nexusStloSettings.js');
+    const settings={alwaysOnPolicy:'protect',jevReadingMode:'summary',jevRecall:true,jevExclude:false,
+        characterOverrides:{Alex:{priority:3,orderAdjustment:-100}}};
+    assert.equal(known(settings),true);
+    assert.equal(neutral(settings),false);
+    for(const bad of [{jevExclude:'yes'},{alwaysOnPolicy:'invalid'},{additional:true},{characterOverrides:{Alex:{priority:9}}}]){
+        assert.equal(known({...settings,...bad}),false);
+    }
+});

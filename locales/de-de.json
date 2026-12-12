@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_Workshop_TranslateProposals": "Vorschläge übersetzen",
+    "STMemoryBooks_Workshop_AwaitReview": "Auswahl oder Bestätigung ausstehend.",
+    "STMemoryBooks_Workshop_ProtectedScope": "Sortiereinstellungen und doppelte Szenen-IDs prüfen. Nichts geändert.",
+    "STMemoryBooks_Workshop_ReadFailed": "Erinnerungen nicht lesbar. Lorebook und Verbindung prüfen und erneut versuchen.",
+    "STMemoryBooks_Workshop_DraftRetry": "KI-Antwort ungültig. Verbindung und Format prüfen und mit derselben Auswahl erneut versuchen.",
+    "STMemoryBooks_Workshop_RetryHint": "Auswahl und Verbindung prüfen und erneut versuchen.",
+    "STMemoryBooks_Workshop_MissingKeys": "{{count}} ältere Szenen haben keine Schlüsselwörter. Für den Schlüsselwortabruf in den Weltinfos ergänzen.",
     "STMemoryBooks_Workshop_MergeCandidates": "Vorschläge zum Zusammenführen",
     "STMemoryBooks_Workshop_SplitCandidates": "Vorschläge zum Teilen",
     "STMemoryBooks_Workshop_Selected": "{{count}} ausgewählt",

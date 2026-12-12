@@ -289,11 +289,12 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
         }
         if (!alwaysOn && effective === 'keyword') {
             if(collection&&!(Array.isArray(entry.key)&&entry.key.some(value=>typeof value==='string'&&value.trim()))){
-                // Do not make an already available Scene unreachable, and do
-                // not invent keys or silently change the user's recall mode.
-                keywordless.push(uid);continue;
-            }
-            requireKeywords(entry, uid);
+                keywordless.push(uid);
+                // Only retire a proven automatic constant. Preserve untracked
+                // legacy entries, manual choices and unrelated activation modes.
+                if(!track||prior?.STMB_slothSceneRecallApplied!=='constant'||
+                    prior.STMB_slothSceneRecallOverride!=null||!prior.constant)continue;
+            }else requireKeywords(entry, uid);
         }
         entry.constant = alwaysOn;
         entry.vectorized = !alwaysOn && effective === 'vector';

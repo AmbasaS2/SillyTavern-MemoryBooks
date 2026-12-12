@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_Workshop_TranslateProposals": "Terjemah cadangan",
+    "STMemoryBooks_Workshop_AwaitReview": "Menunggu pilihan atau kelulusan.",
+    "STMemoryBooks_Workshop_ProtectedScope": "Semak susunan dan ID babak berulang. Tiada perubahan.",
+    "STMemoryBooks_Workshop_ReadFailed": "Memori gagal dibaca. Semak buku dan sambungan lalu cuba lagi.",
+    "STMemoryBooks_Workshop_DraftRetry": "Respons AI tidak sah. Semak sambungan dan format lalu cuba lagi dengan pilihan yang sama.",
+    "STMemoryBooks_Workshop_RetryHint": "Semak pilihan dan sambungan lalu cuba lagi.",
+    "STMemoryBooks_Workshop_MissingKeys": "{{count}} babak lama tiada kata kunci. Tambah di Maklumat Dunia untuk capaian melalui kata kunci.",
     "STMemoryBooks_Workshop_MergeCandidates": "Calon gabungan",
     "STMemoryBooks_Workshop_SplitCandidates": "Calon pemisahan",
     "STMemoryBooks_Workshop_Selected": "{{count}} dipilih",

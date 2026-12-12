@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_Workshop_TranslateProposals": "제안 번역",
+    "STMemoryBooks_Workshop_AwaitReview": "선택 또는 승인을 기다리고 있습니다.",
+    "STMemoryBooks_Workshop_ProtectedScope": "지원하지 않는 정렬 설정이나 중복된 Scene 식별자가 있는지 기억 로어북을 확인해 주세요. 변경 사항은 없습니다.",
+    "STMemoryBooks_Workshop_ReadFailed": "연결된 기억을 읽지 못했습니다. 로어북과 연결을 확인한 뒤 다시 시도해 주세요.",
+    "STMemoryBooks_Workshop_DraftRetry": "AI 응답을 확인하지 못했습니다. 연결과 응답 형식을 확인한 뒤 같은 선택으로 다시 시도해 주세요.",
+    "STMemoryBooks_Workshop_RetryHint": "선택한 기억과 연결을 확인한 뒤 다시 시도해 주세요.",
+    "STMemoryBooks_Workshop_MissingKeys": "이전 Scene {{count}}개에 키워드가 없습니다. 키워드로 호출하려면 월드 인포에서 추가해 주세요.",
     "STMemoryBooks_Workshop_ReviewLocale": "한국어",
     "STMemoryBooks_Workshop_ScanSummary": "기억 {{done}}개 분석 완료 / 후보 {{count}}개",
     "STMemoryBooks_Workshop_MemoryCount": "기억 {{count}}개",

@@ -516,7 +516,7 @@ export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMod
     for(const row of edits){
         requireThat(plain(row),'Invalid Nexus staging input.');
         const action=str(row.action).toLowerCase();
-        const creating=['create','new','add'].includes(action)||!originalEntries.length||(!action&&row.uid==null);
+        const creating=['create','new','add'].includes(action)||(!action&&(!originalEntries.length||row.uid==null));
         // A legacy partial text must never replace an existing full body.
         // For a new record there is nothing to overwrite: keep its prose.
         if(!creating)requireThat(!row.find&&!row.section&&(!action||action==='update'),'A complete updated memory body is required.','STMB_SLOTH_NEXUS_BODY');

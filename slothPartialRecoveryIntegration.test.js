@@ -459,6 +459,7 @@ test('a genuine host allocation failure is reported as creation failure, not wro
 });
 test('a genuine missing existing target still fails; explicit new entry ignores incidental UID',()=>{
     const book={entries:{1:{uid:1,comment:'Anchor - Existing',content:'Keep me.',vectorized:true}}};
+    assert.throws(()=>stageWholeSlothNexus({entries:{}},[{action:'update',uid:1,kind:'lt',title:'Existing',content:'Lost target.'}],create),/UID/i);
     const result=stageWholeSlothNexus(book,[{action:'create',uid:1,kind:'lt',title:'New',content:'New fact.'}],create);
     assert.equal(result.staged.entries[1].content,'Keep me.');
     assert.equal(result.staged.entries[0].content,'New fact.');
@@ -490,7 +491,7 @@ test('first collection keeps every authored memory despite missing separate resu
     assert.equal(h.calls,1);assert.equal(Object.keys(h.books.M.entries).length,4);
     assert.equal(h.books.N.entries[2].content,'New anchor body without a separate title.');
     assert.deepEqual(h.books.N.entries[2].key,[]);
-    assert.ok(h.logs.some(x=>/without recall keywords/.test(x)));
+    assert.ok(h.logs.some(x=>/Older Scenes without keywords: 1/.test(x)));
     assert.deepEqual(h.chat.map(m=>m.is_system),[...Array(13).fill(true),false,false]);
 });
 test('real linked side staging and mixed initial book commit share one save operation',async()=>{

@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_Workshop_TranslateProposals": "Перевести предложения",
+    "STMemoryBooks_Workshop_AwaitReview": "Ожидание выбора или одобрения.",
+    "STMemoryBooks_Workshop_ProtectedScope": "Проверьте сортировку и повторяющиеся номера сцен. Изменений нет.",
+    "STMemoryBooks_Workshop_ReadFailed": "Не удалось прочитать воспоминания. Проверьте книгу и соединение и повторите попытку.",
+    "STMemoryBooks_Workshop_DraftRetry": "Неверный ответ ИИ. Проверьте соединение и формат и повторите с тем же выбором.",
+    "STMemoryBooks_Workshop_RetryHint": "Проверьте выбор и соединение перед повтором.",
+    "STMemoryBooks_Workshop_MissingKeys": "У {{count}} прошлых сцен нет ключевых слов. Добавьте их в сведениях о мире для поиска по ключам.",
     "STMemoryBooks_Workshop_MergeCandidates": "Кандидаты на объединение",
     "STMemoryBooks_Workshop_SplitCandidates": "Кандидаты на разделение",
     "STMemoryBooks_Workshop_Selected": "Выбрано {{count}}",

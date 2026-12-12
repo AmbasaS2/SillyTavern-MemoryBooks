@@ -1,4 +1,11 @@
 {
+    "STMemoryBooks_Workshop_TranslateProposals": "翻譯提案",
+    "STMemoryBooks_Workshop_AwaitReview": "正在等待選擇或確認。",
+    "STMemoryBooks_Workshop_ProtectedScope": "請檢查排序設定和重複的場景識別碼。未做變更。",
+    "STMemoryBooks_Workshop_ReadFailed": "無法讀取記憶。請檢查世界書和連線後重試。",
+    "STMemoryBooks_Workshop_DraftRetry": "無法驗證 AI 回覆。請檢查連線和格式，保留目前選擇重試。",
+    "STMemoryBooks_Workshop_RetryHint": "請檢查選擇和連線後重試。",
+    "STMemoryBooks_Workshop_MissingKeys": "有 {{count}} 個舊場景沒有關鍵字。請在世界資訊中新增關鍵字以便召回。",
     "STMemoryBooks_Workshop_MergeCandidates": "合併候選",
     "STMemoryBooks_Workshop_SplitCandidates": "拆分候選",
     "STMemoryBooks_Workshop_Selected": "已選 {{count}} 組",

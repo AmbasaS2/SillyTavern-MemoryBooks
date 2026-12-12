@@ -12,7 +12,7 @@ test('memory overview opens without a single book read and cancels before hydrat
         constructor(root,_type,_title,opts){this.root=root;this.opts=opts;this.dlg={open:false,classList:{add(){}}};popup=this;}
         show(){calls.push('open');this.dlg.open=true;this.opts.onClosing();this.dlg.open=false;this.opts.onOpen();return Promise.resolve(0);}
     }
-    const show=runInNewContext(section('export async function showSlothNexusHealth(){','export async function applySlothNexusRecallSettings()')+'\nshowSlothNexusHealth',{
+    const show=runInNewContext(section('export async function showSlothNexusHealth(){','export async function applySlothNexusRecallSettings(')+'\nshowSlothNexusHealth',{
         collectorBusy:false,AbortController,structuredClone,extension_settings:{STMemoryBooks:{}},
         getCurrentStmbChatRef:()=>({type:'character'}),getNexusRoleResolutionForChatRef:role=>({name:role}),
         assertSlothBookRoles(){},assertSideRenameReady(){},getStmbChatKey:()=> 'chat',
@@ -39,13 +39,13 @@ test('workshop mode choice does not load scope on open or manual selection',asyn
         showCollectionPopup:async()=>{
             calls.push('open');assert.equal(ok.disabled,true);
             chosen='manual';onChange({target:{name:'workshop-scan-mode'}});
-            assert.equal(ok.disabled,false);assert.equal(closing({result:1}),true);return 1;
+            assert.equal(ok.disabled,false);assert.deepEqual(calls,['open']);assert.equal(await closing({result:1}),true);return 1;
         },
     });
     const result=await run({title:'Merge',icon:'merge',question:'?',profile:{},options:{},
-        loadPlan:async()=>{calls.push('read');throw Error('unexpected load');}});
-    assert.equal(result.mode,'manual');assert.equal(result.prepared,null);
-    assert.deepEqual(calls,['open']);
+        readScope:async()=>{calls.push('manual-confirm');return {catalog:[]};},loadPlan:async()=>{calls.push('read');throw Error('unexpected load');}});
+    assert.equal(result.mode,'manual');assert.deepEqual(result.prepared.catalog,[]);
+    assert.deepEqual(calls,['open','manual-confirm']);
 });
 test('auto discovery counts only after selection, and closing aborts the scope read',async()=>{
     let chosen='',onChange,controllerSignal;const ok={},scope={};let finish;
