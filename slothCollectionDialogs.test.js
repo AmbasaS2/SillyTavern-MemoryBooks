@@ -121,11 +121,10 @@ test('Hide shows only the actual ranges for preview and saved results; off and u
     assert.match(css,/\.stmb-collection-result-popup \.popup-controls \{ flex:0 0 auto; \}/);
 });
 
-// The native Popup resets result/value after a rejected close. Model that microtask ordering.
-test('range confirmation succeeds even when the async range preparation resolves immediately',async()=>{
+test('range picker is immediately editable and confirms local selection in one native close',async()=>{
     const snippet=source.slice(source.indexOf('function firstSourceIndexAtOrAfter('),source.indexOf('export function openSlothCollectionProgress(')).replace('export async','async');
     const callbacks={},input={value:'',addEventListener:(event,fn)=>callbacks[event]=fn};
-    const summary={innerHTML:''},focus={value:'focus'},ok={toggleAttribute(){},setAttribute(){}};
+    const summary={innerHTML:''},focus={value:'focus'},ok={disabled:null,toggleAttribute(_name,value){this.disabled=value;},setAttribute(){}};
     let dialog;
     class NativePopup{
         constructor(root,type,title,options){this.options=options;this.dlg={open:false,classList:{add(){}},querySelector:()=>ok,hasAttribute:()=>false};dialog=this;}
@@ -146,8 +145,14 @@ test('range confirmation succeeds even when the async range preparation resolves
     });
     const messages=Array.from({length:201},(_,id)=>({id}));let calls=0;
     const pending=run(messages,{roleNames:{nexus:'N',memory:'M'},interactiveRange:true,chatLength:201,
-        prepareRange:async(range,preview)=>{calls++;assert.equal(preview.length,201);return {range,selection:preview};},show:p=>p.show()});
-    input.value='0-200';callbacks.input();await dialog.complete(1);
+        prepareRange:(range,preview)=>{calls++;assert.equal(preview.length,201);return {range,selection:preview};},show:p=>p.show()});
+    assert.ok(dialog.dlg.open);assert.equal(input.value,'0-200');assert.equal(ok.disabled,false);assert.equal(calls,0);
+    input.value='invalid';callbacks.input();assert.equal(ok.disabled,true);
+    input.value='0-200';callbacks.input();assert.equal(ok.disabled,false);
+    await dialog.complete(1);
     const value=await pending;
     assert.equal(calls,1);assert.equal(value.range.join('-'),'0-200');assert.equal(value.oneTimeRequest,'focus');
+    const cancelled=run(messages,{roleNames:{nexus:'N',memory:'M'},interactiveRange:true,chatLength:201,
+        prepareRange:()=>assert.fail('Cancel must not prepare source'),show:p=>p.show()});
+    assert.ok(dialog.dlg.open);await dialog.complete(0);assert.equal(await cancelled,null);
 });

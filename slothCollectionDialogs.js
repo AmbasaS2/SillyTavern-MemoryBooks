@@ -31,7 +31,7 @@ function firstSourceIndexAtOrAfter(messages, id) {
 
 export async function showSlothCollectionPreflight(messages, {
     roleNames, profileName, promptName, maxResponseTokens, hideAfter, keepRecent, reviewSummaries, createOnSave,
-    interactiveRange, chatLength, markedRange, loadRange, prepareRange, show,
+    interactiveRange, chatLength, markedRange, prepareRange, show,
 }) {
     const title = interactiveRange ? tr('SlothMiniPartial', 'Collect a range') : tr('SlothCollectionTitle', 'Collect memories');
     const root = document.createElement('div');
@@ -65,15 +65,17 @@ export async function showSlothCollectionPreflight(messages, {
     const rangeSummary = root.querySelector('[data-stmb-run-source]');
     const remainingSummary = root.querySelector('[data-stmb-run-remaining]');
     const focus = root.querySelector('[data-stmb-run-focus]');
-    let selection = null, confirmed = null, confirmedRange = null, checking = false;
-    let available = messages, rangeReady = !loadRange, rangeError = '';
+    let selection = [], confirmed = null;
+    const selectRange = range => range ? messages.slice(firstSourceIndexAtOrAfter(messages, range[0]),
+        firstSourceIndexAtOrAfter(messages, range[1] + 1)) : [];
     const display = (rows, note = '') => {
         rangeSummary.innerHTML = '<div><small>' + html(label('Source', 'Messages to collect')) +
-            '</small><strong>' + html(rows ? sourceRange(rows) : '—') + '</strong></div>' +
-            '<span class="stmb-collection-count">' + html(rows
-                ? label('SourceCount', '{{count}} messages').replace('{{count}}', number(rows.length)) : '—') + '</span>' +
+            '</small><strong>' + html(sourceRange(rows)) + '</strong></div>' +
+            '<span class="stmb-collection-count">' + html(label('SourceCount', '{{count}} messages').replace('{{count}}', number(rows.length))) + '</span>' +
             (note ? '<small class="stmb-collection-range-note">' + html(note) + '</small>' : '');
     };
+    const invalidRange = () => tr('Toast_InvalidRangeFormat', 'Invalid range format. Use X-Y');
+    const emptyRange = () => tr('SlothNoSource', 'No new visible messages need collection.');
     const popup = markStmbPopup(new Popup(root, POPUP_TYPE.CONFIRM, '', {
         wide: false, allowVerticalScrolling: true,
         okButton: tr('SlothCollectionTitle', 'Collect memories'),
@@ -81,66 +83,48 @@ export async function showSlothCollectionPreflight(messages, {
         onClosing: ({ result }) => {
             if (result !== POPUP_RESULT.AFFIRMATIVE || !rangeInput) return true;
             const range = parseSlothMiniRange(rangeInput.value, chatLength);
-            if (!range || !rangeReady || !selection?.length) {
-                display(rangeReady ? selection : null, rangeError || (!rangeReady ? tr('SlothMiniPreparing', 'Preparing') :
-                    !range ? tr('Toast_InvalidRangeFormat', 'Invalid range format. Use X-Y') :
-                    tr('SlothNoSource', 'No new visible messages need collection.')));
+            const preview = selectRange(range);
+            if (!range || !preview.length) {
+                display(preview, !range ? invalidRange() : emptyRange());
                 return false;
             }
-            if (confirmedRange === range.join('-')) return true;
-            if (!checking) {
-                checking = true;
-                const preview = selection, originalInput = rangeInput.value;
-                syncRangeButton();
-                display(preview, tr('SlothMiniPreparing', 'Preparing'));
-                // Popup.complete() awaits onClosing, then clears its mutable result on false.
-                // A second complete in the same microtask can be overwritten by that first close.
-                // Start validation on the next task, after the rejected close has fully unwound.
-                setTimeout(() => void prepareSelection(range, preview, originalInput), 0);
+            // The callback only checks the loaded chat. Never wait for book
+            // reads, tokenizer requests or a second native Popup completion.
+            try {
+                confirmed = prepareRange(range, preview);
+                return Boolean(confirmed);
+            } catch (error) {
+                confirmed = null;
+                display(preview, error.message);
+                return false;
             }
-            return false;
         },
     }));
     popup.dlg.classList.add('stmb-mini-collection-popup');
     const ok = popup.dlg.querySelector('.popup-button-ok');
-    const isOpen = () => popup.dlg.open && !popup.dlg.hasAttribute('closing');
-    const syncRangeButton = () => {
-        const disabled = checking || !rangeReady || !selection?.length;
+    const updateRange = () => {
+        confirmed = null;
+        const range = parseSlothMiniRange(rangeInput.value, chatLength);
+        selection = selectRange(range);
+        const disabled = !selection.length;
         ok.toggleAttribute('disabled', disabled);
         ok.setAttribute('aria-disabled', String(disabled));
-    };
-    // SillyTavern keeps mutable result state while complete() runs. Do not
-    // leave its closing callback pending while a tokenizer request is in flight.
-    async function prepareSelection(range, preview, originalInput) {
-        try {
-            if (!isOpen() || rangeInput.value !== originalInput) return;
-            const prepared = await prepareRange(range, preview);
-            if (!isOpen() || rangeInput.value !== originalInput) return;
-            confirmed = prepared;
-            confirmedRange = range.join('-');
-            await popup.completeAffirmative();
-        } catch (error) {
-            confirmed = null;
-            confirmedRange = null;
-            if (isOpen() && rangeInput.value === originalInput) display(preview, error.message);
-        } finally {
-            checking = false;
-            if (isOpen()) syncRangeButton();
-        }
-    }
-    const updateRange = () => {
-        if (remainingSummary) remainingSummary.innerHTML = '<div><small>' + html(label('Remaining', 'Messages left ({{count}})').replace('{{count}}', rangeReady ? number(available.length) : '—')) + '</small><strong>' + html(rangeReady ? sourceRange(available) : '—') + '</strong></div>';
-        confirmed = null;
-        confirmedRange = null;
-        const range = parseSlothMiniRange(rangeInput.value, chatLength);
-        selection = rangeReady && range ? available.slice(firstSourceIndexAtOrAfter(available, range[0]),
-            firstSourceIndexAtOrAfter(available, range[1] + 1)) : [];
-        syncRangeButton();
-        display(rangeReady ? selection : null, rangeError || (!rangeReady ? tr('SlothMiniPreparing', 'Preparing') :
-            !range && rangeInput.value.trim() ? tr('Toast_InvalidRangeFormat', 'Invalid range format. Use X-Y') :
-            range && !selection.length ? tr('SlothNoSource', 'No new visible messages need collection.') : ''));
+        display(selection, !range && rangeInput.value.trim() ? invalidRange() :
+            range && !selection.length ? emptyRange() : '');
     };
     if (rangeInput) {
+        // Only this static preview uses the local receipt; authoritative book
+        // coverage will be checked after confirmation.
+        if (remainingSummary) remainingSummary.innerHTML = '<div><small>' +
+            html(label('Remaining', 'Messages left ({{count}})').replace('{{count}}', number(messages.length)) +
+                ' (' + tr('Clip_FormatPreview', 'Preview') + ')') + '</small><strong>' +
+            html(sourceRange(messages)) + '</strong></div>';
+        if (messages.length) {
+            const first = messages[0].id;
+            let last = first;
+            for (let i = 1; i < messages.length && messages[i].id === last + 1; i++) last = messages[i].id;
+            rangeInput.value = first + '-' + last;
+        }
         rangeInput.addEventListener('input', updateRange);
         root.querySelector('[data-stmb-run-marked]')?.addEventListener('click', () => {
             rangeInput.value = markedRange.join('-');
@@ -150,34 +134,9 @@ export async function showSlothCollectionPreflight(messages, {
     } else {
         display(messages);
     }
-    const shown = show(popup);
-    const hydration = loadRange ? new AbortController() : null;
-    if (hydration) void (async () => {
-        try {
-            const loaded = await loadRange(hydration.signal);
-            if (!isOpen()) return;
-            available = loaded.messages;
-            rangeReady = true;
-            // Suggest the earliest remaining contiguous interval, but never overwrite typed input.
-            if (rangeInput && !rangeInput.value.trim() && available.length) {
-                const first = available[0].id;
-                let last = first;
-                for (let i = 1; i < available.length && available[i].id === last + 1; i++) last = available[i].id;
-                rangeInput.value = first + '-' + last;
-            }
-        } catch (error) {
-            if (!isOpen()) return;
-            rangeError = error.message;
-        }
-        updateRange();
-    })();
-    try {
-        if (await shown !== POPUP_RESULT.AFFIRMATIVE) return null;
-        if (rangeInput && !confirmed) throw new Error(tr('Toast_InvalidRangeFormat', 'Invalid range format. Use X-Y'));
-        return { oneTimeRequest: focus.value.trim(), ...(confirmed ?? {}) };
-    } finally {
-        hydration?.abort();
-    }
+    if (await show(popup) !== POPUP_RESULT.AFFIRMATIVE) return null;
+    if (rangeInput && !confirmed) throw new Error(invalidRange());
+    return { oneTimeRequest: focus.value.trim(), ...(confirmed ?? {}) };
 }
 
 export function openSlothCollectionProgress(cancel, started = Date.now()) {
