@@ -1,4 +1,13 @@
 {
+    "STMemoryBooks_Workshop_MergeCandidates": "Sugestões para unir",
+    "STMemoryBooks_Workshop_SplitCandidates": "Sugestões para dividir",
+    "STMemoryBooks_Workshop_Selected": "Seleção {{count}}",
+    "STMemoryBooks_Workshop_ScanPartial": "A análise está incompleta. Selecione as memórias afetadas manualmente e tente novamente.",
+    "STMemoryBooks_Workshop_ReviewLocale": "português brasileiro",
+    "STMemoryBooks_Workshop_ScanSummary": "{{done}} memórias analisadas / {{count}} sugestões",
+    "STMemoryBooks_Workshop_MemoryCount": "{{count}} memórias",
+    "STMemoryBooks_Workshop_Overlap": "Há uma cena em comum com a seleção.",
+    "STMemoryBooks_Workshop_MergeSources": "Cenas e justificativa",
     "STMemoryBooks_Workshop_Analyzed": "Analisadas",
     "STMemoryBooks_Workshop_Excluded": "Excluídas",
     "STMemoryBooks_Workshop_Failed": "Falhas",

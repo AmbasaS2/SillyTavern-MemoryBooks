@@ -59,7 +59,7 @@ import { proposeReviewedNpcRecords, proposeReviewedSidePrompt, prepareReviewedSi
 import { getRunnableSlothSidePresets, getStandaloneSlothSidePresets, pickSlothSidePresets, normalizeSlothSideKeywords,
     canContinueSlothSideEntry, getSlothSideDestination, isSlothSideLinked, slothSideStoryKey, resolveSlothSideRunRoles, slothSideRunStoryKey,
     slothSideBookName, slothSideBookOwner, planSlothSavedSideBindings, SLOTH_DIARY_ID, SLOTH_NPC_DIRECTORY_ID, SLOTH_QUOTES_ID } from './slothSidePrompts.js';
-import { isCompletedSceneEntry, planNexusSceneRotation } from './nexusSceneRotation.js';
+import { isCompletedSceneEntry, planNexusSceneRotation, sceneNumberFromTitle, workshopSceneTitle } from './nexusSceneRotation.js';
 import { expandSplitRanges, sourceRangesForSplit } from './nexusSceneSplitArchives.js';
 import { automaticCollectionDue, getSlothAutomaticSettings, createAutomaticTokenCounter,
     createAutomaticTokenUpperBound, getAutomaticCheckpointThrough } from './slothAutomaticCollection.js';
@@ -1300,7 +1300,8 @@ export async function migrateSlothNpcBook({profileIndex,stConnectionProfileId,on
         const existingSources=isNew?[]:listSlothNpcWorkshopSources(original,storyKey).filter(item=>!item.entry.STMB_slothNpcRecord&&!defaults.has(item.uid));
         const sources=[...snapshots].flatMap(([book,data])=>listSlothNpcWorkshopSources(data,storyKey).map(source=>({...source,book})))
             .concat(existingSources.map(source=>({...source,book:name})));
-        const before=item=>'<details><summary>'+html(tr('Original text','Original'))+'</summary><pre data-stmb-workshop-translate>'+html(item.content)+'</pre></details>';
+        const originalsForReview=[];
+        const before=item=>'<details><summary>'+html(tr('Original text','Original'))+'</summary><pre data-stmb-workshop-translate data-workshop-lazy-body="'+(originalsForReview.push(item)-1)+'"></pre></details>';
         const adoptRows=candidates.map((item,i)=>'<div class="stmb-npc-adopt-row" data-stmb-workshop-translation-group><label class="checkbox_label"><input type="checkbox" data-adopt="'+i+'" '+(defaults.has(item.uid)?'checked':'')+'><span data-stmb-workshop-translate>'+html(item.title)+'</span></label><input type="text" class="text_pole" data-npc-name="'+i+'" value="'+html(item.name)+'" aria-label="'+html(t('NPC name','STMemoryBooks_SlothNpcAdoptName'))+'">'+before(original.entries[item.uid])+'</div>').join('');
         const sourceRows=sources.map((item,i)=>'<div class="stmb-npc-adopt-row" data-stmb-workshop-translation-group><label class="checkbox_label"><input type="checkbox" data-npc-source="'+i+'" '+(item.individual&&item.book===roles.nexus?'checked':'')+'><span data-stmb-workshop-translate>'+html(item.title)+'</span></label><small>'+html(item.book)+'</small>'+before(item.entry)+'</div>').join('');
         const second=confirm(workshopHeader(heading,'users')+'<p><strong>'+html(name)+'</strong></p>'+
@@ -1310,6 +1311,7 @@ export async function migrateSlothNpcBook({profileIndex,stConnectionProfileId,on
             (sourceRows?'<div class="stmb-npc-adopt-list">'+sourceRows+'</div>':'<small>'+html(tr('No recognized NPC sources were found. You can still connect or create this book.','NoSources'))+'</small>')+
             (skipped.length?'<details><summary>'+html(t('Unchanged entries','STMemoryBooks_SlothNpcAdoptUntouched'))+' ('+skipped.length+')</summary><ul>'+skipped.map(item=>'<li>'+html(item.title)+'</li>').join('')+'</ul></details>':''),
             tr('Review selected records','Review'));
+        bindWorkshopLazyBodies(second,originalsForReview);
         if(await showWorkshopPopup(second,{ref,verifyOrigin,translationCache})!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
         const identities=[...second.dlg.querySelectorAll('[data-adopt]:checked')].map(input=>{
             const i=Number(input.dataset.adopt);
@@ -1361,8 +1363,9 @@ export async function migrateSlothNpcBook({profileIndex,stConnectionProfileId,on
         const final=confirm(workshopHeader(tr('Confirm NPC organization','Confirm'),'users')+'<p><strong>'+html(name)+'</strong></p>'+
             '<p>'+html(tr('Records to save or update:','Count'))+' '+changed.length+'</p>'+
             workshopDetails(tr('Original source books are preserved. Verified individual Nexus copies replace their matching source only in this story. Analyzed directories and unresolved duplicates are not automatically disabled.','FinalHelp'))+
-            '<div class="stmb-npc-adopt-list">'+changed.map(entry=>'<details data-stmb-workshop-translation-group><summary><span data-stmb-workshop-translate>'+html(entry.comment||'#'+entry.uid)+'</span></summary><pre data-stmb-workshop-translate>'+html(entry.content)+'</pre></details>').join('')+'</div>',
+            '<div class="stmb-npc-adopt-list">'+changed.map((entry,i)=>'<details data-stmb-workshop-translation-group><summary><span data-stmb-workshop-translate>'+html(entry.comment||tr('NPC records to organize','Sources'))+'</span></summary><pre data-stmb-workshop-translate data-workshop-lazy-body="'+i+'"></pre></details>').join('')+'</div>',
             t('Save','STMemoryBooks_Save'));
+        bindWorkshopLazyBodies(final,changed);
         if(await showWorkshopPopup(final,{ref,verifyOrigin,translationCache})!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
         await readCurrentSlothChatForWrite(ref);
         await verifySources();
@@ -1931,7 +1934,7 @@ async function loadWorkshopStoredLookup(ref,cache,loadedBooks=[],bookNames=null)
     if(cache)workshopStoredLookups.set(cache,{scope,pending});
     return pending;
 }
-async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin=()=>{},signal,translationCache,storedBookNames,prepare}={}){
+async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin=()=>{},signal,translationCache,storedBookNames,storedBooks,prepare}={}){
     const key=getStmbChatKey(ref);
     const verify=()=>{if(getStmbChatKey()!==key)throw slothWriteConflict();verifyOrigin();};
     const locale=getCurrentLocale(),workshop=!!popup.dlg.querySelector('.stmb-workshop-dialog');
@@ -2004,7 +2007,6 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
         }else if(self.result!==POPUP_RESULT.AFFIRMATIVE&&session.reverseBusy)session.abort();
         return originalClose?await originalClose.call(popup,self):true;
     };
-    popup.stmbWorkshopTranslationMount=session.mount;
     const mount=()=>{
         if(originalToggle){
             const container=popup.dlg.querySelector('.stmb-workshop-dialog');
@@ -2013,12 +2015,16 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
         }
         session.mount(popup.dlg);
     };
+    let requested=false;
     const loadTranslations=()=>{
-        if(originalCheck&&popup.dlg.querySelector('[data-stmb-workshop-translate]'))void loadWorkshopStoredLookup(ref,translationCache,[],storedBookNames).then(lookup=>{
+        if(requested||!originalCheck||!popup.dlg.querySelector('[data-stmb-workshop-translate]'))return;
+        requested=true;
+        void loadWorkshopStoredLookup(ref,translationCache,storedBooks,storedBookNames).then(lookup=>{
             if(closed||signal?.aborted||!lookup)return;
             try{verify();session.setStoredLookup(lookup);}catch{}
         });
     };
+    popup.stmbWorkshopTranslationMount=root=>{session.mount(root);loadTranslations();};
     try{
         if(originalCheck)originalCheck.addEventListener('change',()=>session.setShowStored(!originalCheck.checked));
         if(prepare)popup.dlg.querySelector('.popup-button-ok').disabled=true;
@@ -2961,8 +2967,8 @@ export async function runSlothRetcon(options={}){
             '<div class="stmb-retcon-detail-body"><div data-stmb-workshop-translation-toolbar></div>'+
             (change.action==='create'&&change.kind==='scene'?'<p class="stmb-workshop-note">'+html(tr('Position','Placement')+': '+placement(change))+'</p>':'')+
             (change.title!==change.entry.title?'<p class="stmb-retcon-title-change" data-stmb-workshop-translate>'+html(change.entry.title+' → '+change.title)+'</p>':'')+
-            '<span class="stmb-workshop-muted">'+html(healthReviewLabel('Reason','Details'))+'</span><p class="stmb-workshop-reason" data-stmb-workshop-translate>'+html(change.reason)+'</p>'+
-            (change.action==='create'?'':workshopBefore(t('Before','STMemoryBooks_Regeneration_Before'),change.entry.content))+
+            '<span class="stmb-workshop-muted">'+html(healthReviewLabel('Reason','Details'))+'</span><p class="stmb-workshop-reason">'+html(change.reason)+'</p>'+
+            (change.action==='create'?'':workshopBefore(t('Before','STMemoryBooks_Regeneration_Before'),i))+
             (change.action==='remove'?'<p class="stmb-workshop-note">'+html(tr('Removed','This memory will be removed from the story.'))+'</p>':'<section class="stmb-workshop-after"><h4>'+html(workshopDraftLabel())+'</h4><textarea data-stmb-workshop-translate data-stmb-workshop-editable data-retcon-edit="'+i+'" class="text_pole" rows="10">'+html(change.after)+'</textarea></section>')+'</div></details></section>').join('');
         const countLabel=count=>tr('Proposed','{{count}} proposed changes').replace('{{count}}',String(count));
         const applyLabel=count=>tr('ApplySelected','Apply {{count}} selected changes').replace('{{count}}',String(count));
@@ -3004,6 +3010,7 @@ export async function runSlothRetcon(options={}){
                         return false;
                     }
                 }}));
+        bindWorkshopLazyBodies(review,changes.map(change=>change.entry));
         const checks=[...review.dlg.querySelectorAll('[data-retcon-select]')];
         const all=review.dlg.querySelector('[data-retcon-all]');
         const partial=review.dlg.querySelector('[data-retcon-partial]');
@@ -4106,8 +4113,8 @@ function workshopDialog(body,ok,options={}){
 function workshopDetails(text){
     return '<details class="stmb-workshop-more"><summary>'+html(t('Details','STMemoryBooks_SlothRetconDetails'))+'</summary><p>'+html(text)+'</p></details>';
 }
-function workshopBefore(label,content,translateLabel=false){
-    return '<details class="stmb-workshop-before"><summary><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> '+(translateLabel?'<span data-stmb-workshop-translate>'+html(label)+'</span>':html(label))+'</summary><pre data-stmb-workshop-translate>'+html(content)+'</pre></details>';
+function workshopBefore(label,index,translateLabel=false){
+    return '<details class="stmb-workshop-before"><summary><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> '+(translateLabel?'<span data-stmb-workshop-translate>'+html(label)+'</span>':html(label))+'</summary><pre data-stmb-workshop-translate data-workshop-lazy-body="'+index+'"></pre></details>';
 }
 function workshopDraftLabel(){
     return t('Revised memory','STMemoryBooks_Workshop_RevisedMemory');
@@ -4168,18 +4175,17 @@ async function chooseWorkshopSearchMode({title,icon,question,profile,options,loa
         return {mode:mode(),prepared};
     }finally{controller.abort();}
 }
-// One numbered list UI for manual scope, candidates and compression.
-function workshopBatchRow(i,titles){
-    const list=Array.isArray(titles)?titles:[titles];
-    return '<label class="checkbox_label"><input type="checkbox" data-workshop-pick="'+i+'"><small class="stmb-workshop-list-number">'+(i+1)+'</small><span class="stmb-workshop-list-title">'+list.map(title=>'<span data-stmb-workshop-translate>'+html(title)+'</span>').join(' + ')+'</span></label>';
+// Manual scope, split and compression still accept numbered ranges.
+function workshopBatchRow(i,title){
+    return '<label class="checkbox_label"><input type="checkbox" data-workshop-pick="'+i+'"><small class="stmb-workshop-list-number">'+(i+1)+'</small><span class="stmb-workshop-list-title"><span data-stmb-workshop-translate>'+html(title)+'</span></span></label>';
 }
-function workshopBatchPickerTools(overlap=false){
+function workshopBatchPickerTools(){
     return '<div class="stmb-workshop-batch-tools"><div class="stmb-workshop-batch-range"><input class="text_pole" type="text" data-workshop-range placeholder="1-10, 15, 20-25" aria-label="'+html(workshopText('BatchRange','List numbers or ranges'))+'">'+
         '<button class="menu_button" type="button" data-workshop-range-apply>'+html(workshopText('BatchSelect','Select'))+'</button></div>'+
         '<div class="stmb-workshop-batch-actions"><button class="menu_button" type="button" data-workshop-all>'+html(workshopText('BatchAll','Select all'))+'</button>'+
         '<button class="menu_button" type="button" data-workshop-none>'+html(workshopText('BatchNone','Clear selection'))+'</button>'+
         '<span data-workshop-selection-note role="status"></span></div><small>'+html(workshopText('BatchRangeHelp','Use the list numbers shown on the left, not the original Scene numbers.'))+
-        (overlap?' '+html(workshopText('BatchOverlapHelp','Candidates sharing a Scene cannot be selected together. Select all chooses non-overlapping groups.')):'')+'</small>'+
+        '</small>'+
         '<small data-workshop-selection-error class="stmb-sloth-warning" role="alert" hidden></small></div>';
 }
 function bindWorkshopBatchPicker(popup,rows,keys,{limit=rows.length,valid=items=>items.length>0}={}){
@@ -4227,17 +4233,18 @@ async function reviewWorkshopBatch({results,original,title,icon,options,keys,sou
     for(const item of failed)if(item.error)console.warn('Sloth Workshop draft failed',item.error);
     const counts='<p>'+html(workshopText('BatchResult','Drafts: {{ready}} / {{total}}').replace('{{ready}}',ready.length).replace('{{total}}',results.length))+'</p>';
     const failures=failed.length?'<details class="stmb-workshop-more" open><summary>'+html(workshopText('BatchUnchanged','Not changed: {{count}}').replace('{{count}}',failed.length))+'</summary><ul>'+
-        failed.map(item=>'<li data-stmb-workshop-translation-group><span data-stmb-workshop-translate>'+html(sources(item.row).map(e=>e.comment).join(' + '))+'</span> <small>'+html(item.error?workshopText('BatchFailed','Draft failed'):workshopText('BatchSkipped','No suitable change'))+'</small></li>').join('')+'</ul></details>':'';
+        failed.map(item=>'<li data-stmb-workshop-translation-group><span data-stmb-workshop-translate>'+html(item.row.plan?.sourceEntries?mergeCaption(item.row):sources(item.row)[0].comment)+'</span> <small>'+html(item.error?workshopText('BatchFailed','Draft failed'):workshopText('BatchSkipped','No suitable change'))+'</small></li>').join('')+'</ul></details>':'';
     if(!ready.length){
         const empty=workshopDialog(workshopHeader(title,icon)+counts+failures+'<p>'+html(workshopText('BatchNothingSaved','Nothing was saved.'))+'</p>',t('Close','STMemoryBooks_Close'));
         await showWorkshopPopup(empty,options);return null;
     }
+    const originalsForReview=[];
     const rows=ready.map((item,i)=>{
         const source=sources(item.row);
         return '<article class="stmb-workshop-selection stmb-workshop-batch-review" data-stmb-workshop-translation-group data-batch-result="'+i+'">'+
-            '<label class="checkbox_label"><input type="checkbox" data-batch-approve checked><span data-stmb-workshop-translate>'+html(source.map(e=>e.comment).join(' + '))+'</span></label>'+
+            '<label class="checkbox_label"><input type="checkbox" data-batch-approve checked><span>'+(source.length>1?html(mergeCaption(item.row))+' · '+html(workshopSceneSummary(source)):'<span data-stmb-workshop-translate>'+html(source[0].comment)+'</span>')+'</span></label>'+
             (note(item)?'<p class="stmb-workshop-entry-meta">'+html(note(item))+'</p>':'')+
-            source.map(e=>workshopBefore(e.comment,e.content,true)).join('')+
+            source.map(e=>workshopBefore(e.comment,originalsForReview.push(e)-1,true)).join('')+
             '<details class="stmb-workshop-batch-drafts" '+(ready.length===1||i===0?'open':'')+'><summary>'+html(workshopDraftLabel())+'</summary>'+
             item.parts.map((part,j)=>'<section class="stmb-workshop-after" data-batch-part="'+j+'"><h4>'+html((item.parts.length>1?(j+1)+'. ':'')+workshopDraftLabel())+'</h4>'+
                 (Object.hasOwn(part,'title')?'<input class="text_pole" data-stmb-workshop-translate data-stmb-workshop-editable data-batch-title aria-label="'+html(t('Scene title','STMemoryBooks_SlothMergeTitle'))+'" value="'+html(part.title)+'">':'')+
@@ -4291,6 +4298,7 @@ async function reviewWorkshopBatch({results,original,title,icon,options,keys,sou
                 saveError.textContent=workshopText('BatchInvalidDraft','Check the title and body, or exclude this result.');saveError.hidden=false;return false;
             }
         }});
+    bindWorkshopLazyBodies(popup,originalsForReview);
     const checks=[...popup.dlg.querySelectorAll('[data-batch-approve]')];
     const refresh=()=>{
         const count=checks.filter(el=>el.checked).length;
@@ -4343,13 +4351,13 @@ async function runWorkshopScan(plan,options,scan){
         return {results,failed};
     });
 }
-function scanReport(plan,failed,total){
+function scanReport(plan,failed,total,count){
     const failedIds=new Set(failed.flat());
-    const metric=(label,value)=>'<div><small>'+html(label)+'</small><strong>'+html(value)+'</strong></div>';
-    return '<div class="stmb-workshop-metrics stmb-workshop-scan-metrics">'+
-        metric(workshopText('Analyzed','Analyzed'),(plan.count-failedIds.size)+' / '+total)+
-        metric(workshopText('Excluded','Excluded'),String(Math.max(0,total-plan.count)))+
-        metric(workshopText('Failed','Failed'),String(failed.length))+'</div>'+workshopExcerptNotice(plan)+
+    const excluded=Math.max(0,total-plan.count);
+    const summary=workshopText('ScanSummary','{{done}} memories analyzed / {{count}} candidates')
+        .replace('{{done}}',plan.count-failedIds.size).replace('{{count}}',count);
+    return '<p>'+html([summary,excluded&&workshopText('Excluded','Excluded')+' '+excluded,
+        failed.length&&workshopText('Failed','Failed')+' '+failed.length].filter(Boolean).join(' · '))+'</p>'+workshopExcerptNotice(plan)+
         (failedIds.size?'<p class="stmb-sloth-warning">'+html(workshopText('ScanPartial','Some requests failed; this is not a complete analysis. Try manual selection for those records.'))+'</p>':'');
 }
 async function showWorkshopEmpty(title,report,options){
@@ -4363,19 +4371,113 @@ async function showWorkshopEmpty(title,report,options){
         '</div>',POPUP_TYPE.TEXT,'',{allowVerticalScrolling:true,okButton:t('Close','STMemoryBooks_Close')}));
     await showCollectionPopup(popup,options.signal);
 }
-/** Select a suggested causal pair without changing any World Info or chat state. */
-async function chooseSlothMergeCandidates(candidates,translationOptions,report='') {
-    const descriptions=candidates.map((candidate,index)=>
-        '<article class="stmb-workshop-selection" data-stmb-workshop-translation-group>'+
-        workshopBatchRow(index,candidate.titles)+
-        '<p data-stmb-workshop-translate>'+html(candidate.reason)+'</p><details><summary>'+html(workshopText('SavedEvidence','Reason and saved Scenes'))+'</summary><ul>'+
-        candidate.evidence.map(line=>'<li data-stmb-workshop-translate>'+html(line)+'</li>').join('')+'</ul>'+
-        candidate.plan.sourceEntries.map(entry=>'<h4 data-stmb-workshop-translate>'+html(entry.comment)+'</h4><pre data-stmb-workshop-translate>'+html(entry.content)+'</pre>').join('')+
-        '</details></article>').join('');
-    const popup=workshopDialog(workshopHeader(workshopText('MergeCandidates','Merge candidates'),'code-merge')+report+workshopBatchPickerTools(true)+
-        '<div class="stmb-workshop-selection-list">'+descriptions+'</div>',workshopText('BatchReview','Review selected'),{wide:true});
-    const picker=bindWorkshopBatchPicker(popup,candidates,candidate=>candidate.sourceUids);
-    return await showWorkshopPopup(popup,translationOptions)===POPUP_RESULT.AFFIRMATIVE&&picker.valid()?picker.read():null;
+function workshopSceneSummary(entries){
+    const numbers=entries.map(e=>sceneNumberFromTitle(e.comment));
+    const labels=numbers.map(n=>String(n).padStart(3,'0'));
+    const contiguous=numbers.every((n,i)=>n===numbers[0]+i);
+    const range=numbers.includes(null)?'':'Scene '+(contiguous&&labels.length>1?labels[0]+'–'+labels.at(-1):labels.join(', '))+' / ';
+    return range+workshopText('MemoryCount','{{count}} memories').replace('{{count}}',entries.length);
+}
+
+function mergeCaption(candidate){
+    const first=candidate.plan.sourceEntries[0];
+    return candidate.displayTitle?.trim()||workshopSceneTitle(first.comment);
+}
+
+// Only display copies lose machine labels. Keep the original citations for the draft.
+function mergeDetails(candidate){
+    const entries=candidate.plan.sourceEntries,notes=new Map(),other=[];
+    for(const line of candidate.evidence){
+        const match=line.match(/^\s*\[?uid\s*[:#=]?\s*(\d+)\]?\s*[:：–—-]?\s*/i);
+        const uid=Number(match?.[1]),text=match?line.slice(match[0].length):line;
+        if(!match||!entries.some(e=>e.uid===uid)){other.push(text);continue;}
+        if(!notes.has(uid))notes.set(uid,[]);
+        notes.get(uid).push(text);
+    }
+    const paragraphs=lines=>lines.map(text=>'<p>'+html(text)+'</p>').join('');
+    return paragraphs(other)+entries.map((entry,i)=>
+        '<section data-stmb-workshop-translation-group><h4 data-stmb-workshop-translate>'+html(entry.comment)+'</h4>'+
+        paragraphs(notes.get(entry.uid)??[])+
+        '<details data-source-index="'+i+'"><summary>'+html(workshopText('Body','Body'))+'</summary></details></section>').join('');
+}
+
+async function chooseSlothMergeCandidates(candidates,translationOptions,report=''){
+    const title=workshopText('MergeCandidates','Merge candidates'),review=workshopText('BatchReview','Review selected');
+    const help=workshopText('BatchOverlapHelp','Candidates sharing a Scene cannot be selected together. Select all chooses non-overlapping groups.');
+    const descriptions=candidates.map((candidate,i)=>
+        '<article class="stmb-workshop-selection stmb-merge-choice">'+
+        '<label class="checkbox_label"><input type="checkbox" data-workshop-pick="'+i+'"><strong>'+html(mergeCaption(candidate))+'</strong></label>'+
+        '<small class="stmb-workshop-entry-meta">'+html(workshopSceneSummary(candidate.plan.sourceEntries))+'</small>'+
+        '<small class="stmb-sloth-warning" hidden>'+html(workshopText('Overlap','Shares a Scene with your selection.'))+'</small>'+
+        '<p>'+html(candidate.reason)+'</p><details data-candidate="'+i+'"><summary>'+html(workshopText('MergeSources','Scenes and supporting evidence'))+'</summary></details></article>').join('');
+    const heading=workshopHeader(title,'code-merge').replace('</h3>',' <button type="button" class="stmb-sloth-info" aria-label="'+html(title)+'" aria-controls="stmb-merge-help" aria-expanded="false"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></h3>');
+    const popup=workshopDialog(heading+'<small id="stmb-merge-help" hidden>'+html(help)+'</small>'+report+
+        '<div class="stmb-workshop-batch-actions"><button type="button" class="menu_button" data-workshop-all>'+html(workshopText('BatchAll','Select all'))+'</button>'+
+        '<button type="button" class="menu_button" data-workshop-none>'+html(workshopText('BatchNone','Clear selection'))+'</button>'+
+        '<span data-workshop-selection-note role="status"></span></div>'+
+        '<div class="stmb-workshop-selection-list">'+descriptions+'</div>',review,{wide:true});
+    const root=popup.dlg,ok=root.querySelector('.popup-button-ok'),hint=root.querySelector('.stmb-sloth-info');
+    const info=root.querySelector('#stmb-merge-help'),note=root.querySelector('[data-workshop-selection-note]');
+    const boxes=[...root.querySelectorAll('[data-workshop-pick]')],selected=new Set(),used=new Set(),byScene=new Map();
+    const keys=row=>row.sourceUids;
+    candidates.forEach((row,i)=>keys(row).forEach(uid=>{
+        if(!byScene.has(uid))byScene.set(uid,[]);
+        byScene.get(uid).push(i);
+    }));
+    const update=affected=>{
+        for(const i of affected){
+            const box=boxes[i],blocked=!selected.has(i)&&keys(candidates[i]).some(uid=>used.has(uid));
+            if(box.disabled===blocked)continue;
+            box.disabled=blocked;
+            box.closest('article').querySelector('.stmb-sloth-warning').hidden=!blocked;
+        }
+        note.textContent=workshopText('Selected','Selected: {{count}}').replace('{{count}}',selected.size);
+        ok.textContent=review+' ('+selected.size+')';
+        setSidePromptConfirmationAvailable(ok,selected.size>0);
+    };
+    const set=(i,on)=>{
+        if(on)selected.add(i);else selected.delete(i);
+        boxes[i].checked=on;
+        for(const uid of keys(candidates[i]))if(on)used.add(uid);else used.delete(uid);
+    };
+    const change=event=>{
+        if(!event.target.matches('[data-workshop-pick]'))return;
+        const i=Number(event.target.dataset.workshopPick),uids=keys(candidates[i]);
+        if(event.target.checked&&uids.some(uid=>used.has(uid))){event.target.checked=false;return;}
+        set(i,event.target.checked);
+        update(new Set(uids.flatMap(uid=>byScene.get(uid))));
+    };
+    const all=()=>{
+        for(const i of selected)set(i,false);
+        for(const i of selectAllWorkshopRows(candidates,keys))set(i,true);
+        update(boxes.keys());
+    };
+    const clear=()=>{for(const i of selected)set(i,false);update(boxes.keys());};
+    const toggle=({target})=>{
+        if(!target.open||target.childElementCount!==1)return;
+        const outer=target.closest('[data-candidate]');
+        if(!outer)return;
+        const row=candidates[Number(outer.dataset.candidate)];
+        if(target===outer)target.insertAdjacentHTML('beforeend',mergeDetails(row));
+        else if(target.hasAttribute('data-source-index')){
+            const entry=row.plan.sourceEntries[Number(target.dataset.sourceIndex)];
+            target.insertAdjacentHTML('beforeend','<div data-stmb-workshop-translation-group><pre data-stmb-workshop-translate></pre></div>');
+            target.querySelector('pre').stmbWorkshopBody=entry.content;
+        }else return;
+        popup.stmbWorkshopTranslationMount?.(target);
+    };
+    const listeners=new AbortController(),options={signal:listeners.signal};
+    hint.addEventListener('click',()=>{info.hidden=!info.hidden;hint.setAttribute('aria-expanded',String(!info.hidden));},options);
+    root.addEventListener('toggle',toggle,{...options,capture:true});
+    root.addEventListener('change',change,options);
+    root.querySelector('[data-workshop-all]').addEventListener('click',all,options);
+    root.querySelector('[data-workshop-none]').addEventListener('click',clear,options);
+    update([]);
+    try{
+        if(await showWorkshopPopup(popup,translationOptions)!==POPUP_RESULT.AFFIRMATIVE||!selected.size)return null;
+        const ids=[...selected].sort((a,b)=>a-b);
+        return workshopSelectionOverlaps(candidates,ids,keys)?null:ids.map(i=>candidates[i]);
+    }finally{listeners.abort();}
 }
 
 /** Explicit reviewed batch on one Memory book, never an automatic repair. */
@@ -4421,6 +4523,7 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId,si
             }});
         if(!choice)return {saved:false};
         const {original,catalog,total}=choice.prepared??await readScope(signal);
+        translationOptions.storedBooks=[{name:names.memory,original}];
         if(catalog.length<2){await showWorkshopEmpty(workshopText('MergeCandidates','Merge candidates'),workshopScopeNotice(catalog.length,total,0),translationOptions);return {saved:false};}
         let plan=choice.mode==='auto'?choice.prepared.plan:null;
         if(choice.mode==='manual'){
@@ -4437,7 +4540,7 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId,si
             excerptLimit:batch.find(row=>row.excerpt===true)?.excerptLimit??null,
         }));
         const candidates=[...new Map(results.map(c=>[c.sourceUids.join(':'),c])).values()];
-        const report=scanReport(plan,failed,total);
+        const report=scanReport(plan,failed,total,candidates.length);
         if(!candidates.length){await showWorkshopEmpty(workshopText('MergeCandidates','Merge candidates'),report,translationOptions);return {saved:false,reason:'no-candidates'};}
         const selected=await chooseSlothMergeCandidates(candidates,translationOptions,report);
         if(!selected)return {saved:false,reason:'pair-cancelled'};
@@ -4486,9 +4589,11 @@ async function chooseWorkshopSplitCandidates(candidates,catalog,report,options){
     const lookup=new Map(catalog.map(x=>[x.uid,x]));
     const popup=workshopDialog(workshopHeader(workshopText('SplitCandidates','Split candidates'),'code-branch')+report+workshopBatchPickerTools()+
         '<div class="stmb-workshop-selection-list">'+candidates.map((c,index)=>{const entry=lookup.get(c.uid);return '<article class="stmb-workshop-selection" data-stmb-workshop-translation-group>'+
-            workshopBatchRow(index,entry.title)+'<p data-stmb-workshop-translate>'+html(c.reason)+'</p><ul>'+c.events.map(e=>'<li data-stmb-workshop-translate>'+html(e)+'</li>').join('')+'</ul>'+
-            '<details><summary>'+html(workshopText('Body','Body'))+'</summary><pre data-stmb-workshop-translate>'+html(entry.content)+'</pre></details></article>';}).join('')+'</div>',
+            workshopBatchRow(index,entry.title)+'<p>'+html(c.reason)+'</p><details><summary>'+html(t('Details','STMemoryBooks_SlothRetconDetails'))+'</summary><ul>'+
+            c.events.map(e=>'<li>'+html(e)+'</li>').join('')+'</ul></details>'+
+            '<details><summary>'+html(workshopText('Body','Body'))+'</summary><pre data-stmb-workshop-translate data-workshop-lazy-body="'+index+'"></pre></details></article>';}).join('')+'</div>',
         workshopText('BatchReview','Review selected'),{wide:true});
+    bindWorkshopLazyBodies(popup,candidates.map(row=>lookup.get(row.uid)));
     const picker=bindWorkshopBatchPicker(popup,candidates,row=>[row.uid]);
     return await showWorkshopPopup(popup,options)===POPUP_RESULT.AFFIRMATIVE&&picker.valid()?picker.read():null;
 }
@@ -4534,6 +4639,7 @@ export async function runNexusSceneSplit({profileIndex, stConnectionProfileId,si
             }});
         if(!choice)return {saved:false};
         const {original,catalog,total}=choice.prepared??await readScope(signal);
+        options.storedBooks=[{name:names.memory,original}];
         if(!catalog.length){await showWorkshopEmpty(workshopText('SplitCandidates','Split candidates'),workshopScopeNotice(0,total,0),options);return {saved:false};}
         let scanPlan=choice.mode==='auto'?choice.prepared.plan:null,selected;
         if(choice.mode==='manual'){
@@ -4548,7 +4654,7 @@ export async function runNexusSceneSplit({profileIndex, stConnectionProfileId,si
         if(!selected){
             const {results,failed}=await runWorkshopScan(scanPlan,options,batch=>suggestSlothSplitCandidates({catalog:batch,profile,settings,signal,verifyOrigin:options.verifyOrigin}));
             const candidates=[...new Map(results.map(c=>[c.uid,c])).values()];
-            const report=scanReport(scanPlan,failed,total);
+            const report=scanReport(scanPlan,failed,total,candidates.length);
             if(!candidates.length){await showWorkshopEmpty(workshopText('SplitCandidates','Split candidates'),report,options);return {saved:false};}
             selected=await chooseWorkshopSplitCandidates(candidates,catalog,report,options);
             if(!selected)return {saved:false};

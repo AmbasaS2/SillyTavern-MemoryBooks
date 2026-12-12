@@ -23,7 +23,7 @@ test('on-demand catalog includes only eligible Nexus data and leaves input untou
     const book=mk(),before=JSON.stringify(book),c=buildSlothHealthCatalog(book);
     assert.deepEqual(c.entries.map(e=>e.uid),[1,2,3]);assert.equal(c.excluded,3);
     const p=buildSlothHealthReviewPrompt(c,'Korean');
-    assert.match(p,/Write reasons in English/);assert.match(p,/Only Mara knows the code/);
+    assert.match(p,/user-facing explanations in concise, natural Korean/);assert.match(buildSlothHealthReviewPrompt(c,'ko'),/natural ko/);assert.match(p,/Only Mara knows the code/);
     assert.doesNotMatch(p,/PROTECTED_SECRET|DISABLED_SECRET|ARCHIVE_SECRET/);
     assert.equal(JSON.stringify(book),before);
     assert.throws(()=>buildSlothHealthCatalog({entries:{...book.entries,other:{...book.entries[1]}}}),/duplicate UIDs/);
@@ -159,10 +159,10 @@ test('health analysis uses exactly one guarded request; opening the original hea
     const segment=ai.slice(start,next<0?undefined:next).replace('export async','async');
     let calls=0;
     const analyze=vm.runInNewContext(segment+'\nsuggestSlothNexusHealthReview',{
-        buildWholeSlothHealthReviewPrompt,validateWholeSlothHealthReview,
+        buildWholeSlothHealthReviewPrompt,validateWholeSlothHealthReview,workshopReviewLocale:()=> '한국어',
         requester:(_p,_s,_sig,singleAttempt,_usage,verifyOrigin)=>{
             assert.equal(singleAttempt,true);
-            return async(prompt,phase)=>{calls++;verifyOrigin();assert.equal(phase,'Nexus health review');assert.doesNotMatch(prompt,/PROTECTED_SECRET/);return {findings:[{...move(),refs:[{uid:1},{uid:2}],change:{type:"rewrite",edits:[{uid:1,content:rule},{uid:2,content:lt+"\n\n"+para}],disableUids:[]}}]};};
+            return async(prompt,phase)=>{calls++;verifyOrigin();assert.match(prompt,/natural 한국어/);assert.equal(phase,'Nexus health review');assert.doesNotMatch(prompt,/PROTECTED_SECRET/);return {findings:[{...move(),refs:[{uid:1},{uid:2}],change:{type:"rewrite",edits:[{uid:1,content:rule},{uid:2,content:lt+"\n\n"+para}],disableUids:[]}}]};};
         }
     });
     const result=await analyze({catalog:buildSlothHealthCatalog(mk()),verifyOrigin:()=>{}});

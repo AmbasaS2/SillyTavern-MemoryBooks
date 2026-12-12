@@ -1,4 +1,13 @@
 {
+    "STMemoryBooks_Workshop_MergeCandidates": "統合候補",
+    "STMemoryBooks_Workshop_SplitCandidates": "分割候補",
+    "STMemoryBooks_Workshop_Selected": "{{count}} 件選択",
+    "STMemoryBooks_Workshop_ScanPartial": "一部の分析に失敗しました。該当する記憶を手動で選択して、もう一度お試しください。",
+    "STMemoryBooks_Workshop_ReviewLocale": "日本語",
+    "STMemoryBooks_Workshop_ScanSummary": "記憶 {{done}} 件を分析 / 候補 {{count}} 件",
+    "STMemoryBooks_Workshop_MemoryCount": "記憶 {{count}} 件",
+    "STMemoryBooks_Workshop_Overlap": "選択した候補と同じ Scene が含まれます。",
+    "STMemoryBooks_Workshop_MergeSources": "統合対象と判断の根拠",
     "STMemoryBooks_Workshop_Analyzed": "分析",
     "STMemoryBooks_Workshop_Excluded": "除外",
     "STMemoryBooks_Workshop_Failed": "失敗",

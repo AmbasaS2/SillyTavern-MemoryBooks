@@ -1,4 +1,9 @@
 {
+    "STMemoryBooks_Workshop_ReviewLocale": "한국어",
+    "STMemoryBooks_Workshop_ScanSummary": "기억 {{done}}개 분석 완료 / 후보 {{count}}개",
+    "STMemoryBooks_Workshop_MemoryCount": "기억 {{count}}개",
+    "STMemoryBooks_Workshop_Overlap": "선택한 후보와 같은 Scene이 포함되어 있습니다.",
+    "STMemoryBooks_Workshop_MergeSources": "병합 대상 및 판단 근거",
     "STMemoryBooks_Workshop_Analyzed": "분석",
     "STMemoryBooks_Workshop_Excluded": "제외",
     "STMemoryBooks_Workshop_Failed": "실패",
@@ -120,7 +125,7 @@
     "STMemoryBooks_Workshop_Scope": "분석 대상 {{eligible}} / {{total}}개 · 예상 분석 요청 {{batches}}건",
     "STMemoryBooks_Workshop_SearchDetails": "AI는 연결된 Memory에 저장된 Scene을 읽습니다.\n보호된 항목, 비활성 항목, 보관된 기록은 제외합니다.\n기억이 많으면 나누어 분석하며 일부 후보를 놓칠 수 있습니다.",
     "STMemoryBooks_Workshop_SearchHelp": "검토하고 승인한 변경만 저장합니다.",
-    "STMemoryBooks_Workshop_Selected": "선택 {{count}}개",
+    "STMemoryBooks_Workshop_Selected": "{{count}}개 선택",
     "STMemoryBooks_Workshop_SplitCandidates": "분할 후보",
     "STMemoryBooks_Workshop_SplitPick": "분할 가능성을 분석할 Scene을 선택해 주세요.",
     "STMemoryBooks_Workshop_SplitQuestion": "독립적으로 완료된 여러 사건이 포함된 Scene을 찾아볼까요?",

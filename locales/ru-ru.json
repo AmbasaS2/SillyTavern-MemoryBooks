@@ -1,4 +1,13 @@
 {
+    "STMemoryBooks_Workshop_MergeCandidates": "Кандидаты на объединение",
+    "STMemoryBooks_Workshop_SplitCandidates": "Кандидаты на разделение",
+    "STMemoryBooks_Workshop_Selected": "Выбрано {{count}}",
+    "STMemoryBooks_Workshop_ScanPartial": "Анализ не завершён. Выберите нужные воспоминания вручную и повторите попытку.",
+    "STMemoryBooks_Workshop_ReviewLocale": "русский",
+    "STMemoryBooks_Workshop_ScanSummary": "Проанализировано воспоминаний {{done}} / кандидатов {{count}}",
+    "STMemoryBooks_Workshop_MemoryCount": "Воспоминаний {{count}}",
+    "STMemoryBooks_Workshop_Overlap": "Одна из сцен уже выбрана.",
+    "STMemoryBooks_Workshop_MergeSources": "Сцены и обоснование",
     "STMemoryBooks_Workshop_Analyzed": "Проверено",
     "STMemoryBooks_Workshop_Excluded": "Исключено",
     "STMemoryBooks_Workshop_Failed": "Ошибки",

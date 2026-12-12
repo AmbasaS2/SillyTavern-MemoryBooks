@@ -67,11 +67,17 @@ test('excerpt discovery submits bounded text but selects and drafts from full au
     const catalog=buildNexusSceneMergeCatalog(memory,['a'],{maxChars:Infinity});
     const batch=workshopSceneBatches(catalog,{merge:true}).batches[0];
     const source=readFileSync(new URL('./nexusCollectionAI.js',import.meta.url),'utf8');
-    const start=source.indexOf('export async function suggestSlothSceneMerges('),end=source.indexOf('/**',source.indexOf('export async function composeSlothMergedScene(',start));
+    const start=source.indexOf('function workshopReviewLocale('),end=source.indexOf('/**',source.indexOf('export async function composeSlothMergedScene(',start));
     const requests=[];
     const api=vm.runInNewContext(source.slice(start,end).replace(/^export /gm,'')+'\n({suggestSlothSceneMerges,composeSlothMergedScene})',{
+        translate:(fallback,key)=>key==='STMemoryBooks_Workshop_ReviewLocale'?'한국어':fallback,
         renderPromptBlocks,buildNexusSceneMergeCatalog,validateNexusSceneMergeCandidates,workshopDiscoveryRow,WORKSHOP_DISCOVERY_CHARS,
         requester:(_profile,_settings,_signal,singleAttempt)=>async(prompt,phase)=>{
+            if(phase==='Existing Scene merge candidates'){
+                assert.match(prompt,/displayTitle/);
+                assert.match(prompt,/natural 한국어/);
+                assert.doesNotMatch(prompt,/reason in English/);
+            }else assert.doesNotMatch(prompt,/displayTitle|natural 한국어/);
             requests.push({prompt,phase,singleAttempt});
             return phase==='Existing Scene merge candidates'?{candidates:[{
                 uids:[0,35],reason:'The initial cause in Scene 1 is resolved much later.',evidence:['Scene 1 cause','Scene 36 resolution'],
@@ -100,7 +106,7 @@ test('discovery notice is wired before the request and in results, with localize
     assert.match(chooser,/workshopScopeNotice\(result.plan.count,result.total,result.plan.batches.length\)\+workshopExcerptNotice\(result.plan\)/);
     assert.match(chooser,/mode\(\)==='auto'&&!!prepared\?\.plan\?\.batches.length/);
     assert.match(chooser,/finally\{controller.abort\(\);\}/);
-    assert.match(runtime,/<\/div>'\+workshopExcerptNotice\(plan\)/);
+    assert.match(runtime,/<\/p>'\+workshopExcerptNotice\(plan\)/);
     assert.match(runtime,/excerptLimit:batch\.find/);
     for(const locale of ['de-de','es-es','fr-fr','id-id','ja-jp','ko-kr','ms-my','pt-br','ru-ru','zh-cn','zh-tw']){
         const data=JSON.parse(readFileSync(new URL('./locales/'+locale+'.json',import.meta.url),'utf8'));

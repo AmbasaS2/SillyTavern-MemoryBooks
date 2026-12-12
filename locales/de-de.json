@@ -1,4 +1,13 @@
 {
+    "STMemoryBooks_Workshop_MergeCandidates": "Vorschläge zum Zusammenführen",
+    "STMemoryBooks_Workshop_SplitCandidates": "Vorschläge zum Teilen",
+    "STMemoryBooks_Workshop_Selected": "{{count}} ausgewählt",
+    "STMemoryBooks_Workshop_ScanPartial": "Die Analyse ist unvollständig. Wählen Sie die betroffenen Erinnerungen manuell aus und versuchen Sie es erneut.",
+    "STMemoryBooks_Workshop_ReviewLocale": "Deutsch",
+    "STMemoryBooks_Workshop_ScanSummary": "{{done}} Erinnerungen analysiert / {{count}} Vorschläge",
+    "STMemoryBooks_Workshop_MemoryCount": "{{count}} Erinnerungen",
+    "STMemoryBooks_Workshop_Overlap": "Eine Szene ist bereits ausgewählt.",
+    "STMemoryBooks_Workshop_MergeSources": "Szenen und Begründung",
     "STMemoryBooks_Workshop_Analyzed": "Analysiert",
     "STMemoryBooks_Workshop_Excluded": "Ausgeschlossen",
     "STMemoryBooks_Workshop_Failed": "Fehlgeschlagen",

@@ -1,4 +1,13 @@
 {
+    "STMemoryBooks_Workshop_MergeCandidates": "Fusions proposées",
+    "STMemoryBooks_Workshop_SplitCandidates": "Divisions proposées",
+    "STMemoryBooks_Workshop_Selected": "Sélection {{count}}",
+    "STMemoryBooks_Workshop_ScanPartial": "Analyse incomplète. Sélectionnez les souvenirs concernés manuellement et réessayez.",
+    "STMemoryBooks_Workshop_ReviewLocale": "français",
+    "STMemoryBooks_Workshop_ScanSummary": "{{done}} souvenirs analysés / {{count}} propositions",
+    "STMemoryBooks_Workshop_MemoryCount": "{{count}} souvenirs",
+    "STMemoryBooks_Workshop_Overlap": "Une scène figure déjà dans la sélection.",
+    "STMemoryBooks_Workshop_MergeSources": "Scènes et justification",
     "STMemoryBooks_Workshop_Analyzed": "Analysés",
     "STMemoryBooks_Workshop_Excluded": "Exclus",
     "STMemoryBooks_Workshop_Failed": "Échecs",

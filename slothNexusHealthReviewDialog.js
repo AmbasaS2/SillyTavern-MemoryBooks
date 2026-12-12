@@ -23,7 +23,7 @@ function displayTitle(title){
 function renderChange(change,index){
     const mode=change.disabled?translate('Do not inject','STMemoryBooks_SlothRecallDisabled'):change.constant?tr('Constant','Always-on'):change.vectorized?tr('Vector','Vector'):tr('Keyword','Keyword');
     const before=change.before==null?'<p class="stmb-workshop-muted">'+html(tr('NewEntry','New memory'))+'</p>':
-        '<details class="stmb-workshop-before"><summary><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> '+html(tr('Before','Before'))+'</summary><div class="stmb-workshop-full-text" data-stmb-workshop-translate>'+html(change.before)+'</div></details>';
+        '<details class="stmb-workshop-before"><summary><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> '+html(tr('Before','Before'))+'</summary><div class="stmb-workshop-full-text" data-stmb-workshop-translate data-before-index="'+index+'"></div></details>';
     const after=change.disabled?'<div class="stmb-workshop-full-text" data-stmb-workshop-translate>'+html(change.after)+'</div>':
         '<textarea class="text_pole" data-stmb-workshop-translate data-stmb-workshop-editable data-health-edit-index="'+index+'" rows="10">'+html(change.after)+'</textarea>';
     return '<section class="stmb-workshop-full-entry" data-stmb-workshop-translation-group><h4><span data-stmb-workshop-translate>'+html(displayTitle(change.title))+'</span> <small>'+html(mode)+'</small></h4>'+
@@ -32,7 +32,7 @@ function renderChange(change,index){
 }
 export async function showSlothHealthReviewFindings({review,catalog,original,moduleSettings,showPopup}){
     const rows=review.findings,selected=new Set(),titles=new Map(catalog.entries.map(entry=>[entry.uid,entry.title]));
-    const titleOf=uid=>displayTitle(titles.get(uid)||('UID '+uid));
+    const titleOf=uid=>displayTitle(titles.get(uid)||tr('LTName','Anchor'));
     let approved=null,prepared=null,confirmed=false;
     const eligible=rows.map(finding=>{
         if(!finding.change)return false;
@@ -48,12 +48,12 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
         const title=change?.type==='dedupe'?tr('DedupeAction','Remove duplicate'):kindLabel(finding.kind);
         const direction=change?.type==='move'?'<div class="stmb-workshop-route"><span>'+html(titleOf(change.sourceUid))+'</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i><span>'+html(change.targetUid!==undefined?titleOf(change.targetUid):displayTitle(change.newTitle))+'</span></div>':
             change?.type==='dedupe'?'<div class="stmb-workshop-muted">'+html(titleOf(change.uid))+' · '+html(tr('DedupeOne','Remove one identical paragraph'))+'</div>':'';
-        const details='<details class="stmb-workshop-evidence"><summary>'+html(tr('Reason','Details'))+'</summary><p data-stmb-workshop-translate>'+html(finding.reason)+'</p>'+
+        const details='<details class="stmb-workshop-evidence"><summary>'+html(tr('Reason','Details'))+'</summary><p>'+html(finding.reason)+'</p>'+
             finding.refs.map(ref=>'<div class="stmb-workshop-reference"><small>'+html(titleOf(ref.uid))+'</small><div class="stmb-workshop-quote" data-stmb-workshop-translate>'+html(ref.quote)+'</div></div>').join('')+'</details>';
         return '<article class="stmb-workshop-item'+(change?'':' stmb-workshop-advice')+'" data-stmb-workshop-translation-group>'+
             '<div class="stmb-workshop-item-header">'+(change?'<input type="checkbox" data-health-review-include="'+i+'" aria-label="'+html(title)+'">':'<i class="fa-solid fa-circle-info" aria-hidden="true"></i>')+
             '<strong>'+html(title)+'</strong>'+(!change?'<small class="stmb-workshop-muted">'+html(tr('Advice','Review only'))+'</small>':'')+'</div>'+
-            (change?'<div class="stmb-workshop-quote" data-stmb-workshop-translate>'+html(change.paragraph??finding.reason)+'</div>'+direction:
+            (change?'<div class="stmb-workshop-quote"'+(change.paragraph?' data-stmb-workshop-translate':'')+'>'+html(change.paragraph??finding.reason)+'</div>'+direction:
                 '<p class="stmb-workshop-muted">'+html(finding.changeUnavailable?tr('Unavailable','Manual review required.'):tr('AdviceDetail','Review the content manually.'))+'</p>')+
             details+'</article>';
     }
@@ -109,6 +109,7 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
                     html(tr('CoreAck','I understand moved memories may not be recalled on every turn.'))+'</span></label>':'');
             // Preserve the editor and local translation for any unchanged
             // proposal when a different checkbox is changed.
+            for(const field of plan.querySelectorAll('[data-before-index]'))field.stmbWorkshopBody=changes[Number(field.dataset.beforeIndex)].before;
             const newSections=[...plan.querySelectorAll('.stmb-workshop-full-entry')];
             changes.forEach((change,index)=>{
                 const prior=previous.findIndex(old=>old.uid===change.uid&&old.title===change.title&&old.before===change.before&&old.after===change.after&&old.disabled===change.disabled);

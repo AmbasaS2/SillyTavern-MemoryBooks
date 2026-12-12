@@ -1,4 +1,13 @@
 {
+    "STMemoryBooks_Workshop_MergeCandidates": "Calon gabungan",
+    "STMemoryBooks_Workshop_SplitCandidates": "Calon pemisahan",
+    "STMemoryBooks_Workshop_Selected": "{{count}} dipilih",
+    "STMemoryBooks_Workshop_ScanPartial": "Analisis tidak lengkap. Pilih ingatan berkenaan secara manual dan cuba lagi.",
+    "STMemoryBooks_Workshop_ReviewLocale": "Bahasa Melayu",
+    "STMemoryBooks_Workshop_ScanSummary": "{{done}} ingatan dianalisis / {{count}} calon",
+    "STMemoryBooks_Workshop_MemoryCount": "{{count}} ingatan",
+    "STMemoryBooks_Workshop_Overlap": "Ada adegan yang telah dipilih.",
+    "STMemoryBooks_Workshop_MergeSources": "Adegan dan alasan",
     "STMemoryBooks_Workshop_Analyzed": "Dianalisis",
     "STMemoryBooks_Workshop_Excluded": "Dikecualikan",
     "STMemoryBooks_Workshop_Failed": "Gagal",

@@ -1,4 +1,13 @@
 {
+    "STMemoryBooks_Workshop_MergeCandidates": "合并候选",
+    "STMemoryBooks_Workshop_SplitCandidates": "拆分候选",
+    "STMemoryBooks_Workshop_Selected": "已选 {{count}} 组",
+    "STMemoryBooks_Workshop_ScanPartial": "部分分析失败，请手动选择相关记忆后重试。",
+    "STMemoryBooks_Workshop_ReviewLocale": "简体中文",
+    "STMemoryBooks_Workshop_ScanSummary": "已分析 {{done}} 条记忆 / {{count}} 个候选组",
+    "STMemoryBooks_Workshop_MemoryCount": "{{count}} 条记忆",
+    "STMemoryBooks_Workshop_Overlap": "包含已选候选组中的场景。",
+    "STMemoryBooks_Workshop_MergeSources": "合并场景及判断依据",
     "STMemoryBooks_Workshop_Analyzed": "已分析",
     "STMemoryBooks_Workshop_Excluded": "已排除",
     "STMemoryBooks_Workshop_Failed": "失败",
