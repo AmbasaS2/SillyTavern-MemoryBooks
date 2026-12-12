@@ -31,7 +31,7 @@ function firstSourceIndexAtOrAfter(messages, id) {
 
 export async function showSlothCollectionPreflight(messages, {
     roleNames, profileName, promptName, maxResponseTokens, hideAfter, keepRecent, reviewSummaries, createOnSave,
-    interactiveRange, chatLength, markedRange, prepareRange, show,
+    interactiveRange, localPreview=false, chatLength, markedRange, prepareRange, show,
 }) {
     const title = interactiveRange ? tr('SlothMiniPartial', 'Collect a range') : tr('SlothCollectionTitle', 'Collect memories');
     const root = document.createElement('div');
@@ -69,7 +69,7 @@ export async function showSlothCollectionPreflight(messages, {
     const selectRange = range => range ? messages.slice(firstSourceIndexAtOrAfter(messages, range[0]),
         firstSourceIndexAtOrAfter(messages, range[1] + 1)) : [];
     const display = (rows, note = '') => {
-        rangeSummary.innerHTML = '<div><small>' + html(label('Source', 'Messages to collect')) +
+        rangeSummary.innerHTML = '<div><small>' + html(label('Source', 'Messages to collect')+(localPreview?' ('+tr('Clip_FormatPreview','Preview')+')':'')) +
             '</small><strong>' + html(sourceRange(rows)) + '</strong></div>' +
             '<span class="stmb-collection-count">' + html(label('SourceCount', '{{count}} messages').replace('{{count}}', number(rows.length))) + '</span>' +
             (note ? '<small class="stmb-collection-range-note">' + html(note) + '</small>' : '');
