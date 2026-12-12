@@ -209,14 +209,16 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
                 const canEdit=!!reverseRequest&&editable&&source.hasAttribute?.('data-stmb-workshop-editable');
                 const displayOnly=!!renderMarkdown&&!editable;
                 const markdown=displayOnly&&(source.tagName==='PRE'||source.matches?.('.stmb-workshop-full-text'));
-                const raw=source.textContent;
+                const lazyBody=typeof source.stmbWorkshopBody==='string';
+                const raw=lazyBody?source.stmbWorkshopBody:source.textContent;
                 // Workshop read-only text keeps the same element, layout and
                 // theme classes on both sides of a language toggle. Markdown
                 // uses a block container, never a host-styled input/pre box.
                 if(markdown&&source.tagName==='PRE'){
                     const view=doc.createElement('div');
                     for(const {name,value} of source.attributes)view.setAttribute(name,value);
-                    view.textContent=raw;source.replaceWith(view);source=view;
+                    if(!lazyBody||!source.closest('details:not([open])'))view.textContent=raw;
+                    source.replaceWith(view);source=view;
                 }
                 const field={source,editable,canEdit,markdown,displayOnly,displayTranslation:null,storedTranslation:null,
                     read:()=>editable?source.value:displayOnly?raw:source.textContent,

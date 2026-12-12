@@ -262,7 +262,7 @@ test('Scene merge asks for consent before AI analysis',()=>{
     const body=code.slice(code.indexOf('export async function runNexusSceneMerge('),code.indexOf('async function chooseWorkshopSplitCandidate('));
     assert.ok(body.indexOf('await chooseWorkshopSearchMode')>=0);
     assert.ok(body.indexOf('await chooseWorkshopSearchMode')<body.indexOf('await runWorkshopScan'));
-    assert.match(body,/if\(!mode\)return \{saved:false\}/);
+    assert.match(body,/if\(!choice\)return \{saved:false\}/);
     const chooser=code.slice(code.indexOf('async function chooseWorkshopSearchMode'),code.indexOf('async function chooseWorkshopScenes'));
     assert.match(chooser,/showCollectionPopup\(popup,options.signal\)!==POPUP_RESULT.AFFIRMATIVE/);
 });

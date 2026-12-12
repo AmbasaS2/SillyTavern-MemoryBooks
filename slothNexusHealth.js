@@ -5,12 +5,13 @@ import {describeNexusCollectionEntry} from './nexusCollectionPolicy.js';
 
 export const SLOTH_HEALTH_ROLES=['core','continuity','lt','npc','mixed','other','protected'];
 
-export async function inspectSlothNexusHealth(book,countTokens){
+export async function inspectSlothNexusHealth(book,countTokens,{signal}={}){
     if(!book?.entries || typeof book.entries!=='object' || typeof countTokens!=='function')
         throw new Error('Invalid Nexus health input.');
     const groups=Object.fromEntries(SLOTH_HEALTH_ROLES.map(role=>[role,{entries:0,tokens:0,alwaysOnTokens:0,uncounted:0,alwaysOnUncounted:0}]));
     const rows=[],paragraphs=new Map(),counts=new Map();
     for(const entry of Object.values(book.entries)){
+        signal?.throwIfAborted();
         if(!entry || typeof entry!=='object')continue;
         const {roles,protected:protectedEntry}=describeNexusCollectionEntry(entry);
         const role=protectedEntry?'protected':roles.length>1?'mixed':
@@ -27,6 +28,7 @@ export async function inspectSlothNexusHealth(book,countTokens){
                     const n=await countTokens(body);
                     if(Number.isFinite(n)&&n>0)tokens=Math.max(1,Math.round(n));
                 }catch{/* Unknown is not zero. */}
+                signal?.throwIfAborted();
                 counts.set(body,tokens);
             }
         }

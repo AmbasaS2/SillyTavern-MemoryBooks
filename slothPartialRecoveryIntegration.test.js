@@ -155,7 +155,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
             markers=clone(next);diskMarkers=clone(next);diskChat=clone(chat);metadataWrites++;
         },
         confirmSlothSourceRange:async(messages,_signal,options)=>{
-            if(options.interactiveRange)rangePreviewChecks.push({bookReads:[...bookReads],legacyReads,nameProposals,calls});
+            if(options.localPreview||options.interactiveRange)rangePreviewChecks.push({bookReads:[...bookReads],legacyReads,nameProposals,calls});
             confirmedRanges.push(Array.from(messages,message=>message.id));
             if(cancelRange)return null;
             if(options.interactiveRange){
@@ -700,4 +700,23 @@ test('actual collection runtime commits separately chosen new Nexus/Memory posit
  assert.equal(other.calls,1);
  assert.ok(Object.values(other.books.N.entries).every(entry=>entry.position===0));
  assert.ok(Object.values(other.books.M.entries).every(entry=>entry.position===1));
+});
+
+test('ordinary manual collection opens locally and cancellation never reads books or response files',async()=>{
+    for(const initial of [false,true]){
+        const h=harness({initial,cancelRange:true});
+        const result=await h.run({presentResult:true});
+        assert.equal(result.reason,'range-cancelled');
+        assert.deepEqual(h.rangePreviewChecks,[{bookReads:[],legacyReads:0,nameProposals:0,calls:0}]);
+        assert.deepEqual(h.bookReads,[]);assert.equal(h.legacyReads,0);assert.equal(h.nameProposals,0);
+        assert.equal(h.calls,0);assert.equal(h.bookWrites,0);assert.equal(h.metadataWrites,0);
+    }
+});
+test('ordinary collection filters authoritative coverage only after approval',async()=>{
+    const h=harness();
+    h.books.M.entries[0]={uid:0,STMB_chatId:'chat-a',STMB_collectedRanges:[[0,1]],content:'Already collected.'};
+    const outcome=await h.run({presentResult:true});
+    assert.deepEqual(h.rangePreviewChecks,[{bookReads:[],legacyReads:0,nameProposals:0,calls:0}]);
+    assert.deepEqual(h.bookReads,['N','M']);assert.equal(outcome.reason,'no-source');
+    assert.equal(h.calls,0);assert.equal(h.bookWrites,0);assert.equal(h.metadataWrites,0);
 });

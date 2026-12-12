@@ -9,7 +9,7 @@ test('saved event splitting does not invoke the retired combined-book migration'
     const code=file('./nexusCollectorRuntime.js');
     assert.doesNotMatch(code,/inspectUnifiedMemorySplit|stageUnifiedMemorySplit|approveUnifiedMemorySplit/);
     const split=code.slice(code.indexOf('export async function runNexusSceneSplit'));
-    assert.match(split,/await loadServerWorld\(names.memory\)/);
+    assert.match(split,/await loadServerWorld\(names.memory,readSignal\)/);
     assert.match(split,/commitWorkshopBooks/);
 });
 

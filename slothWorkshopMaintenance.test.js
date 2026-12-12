@@ -95,7 +95,11 @@ test('excerpt discovery submits bounded text but selects and drafts from full au
 });
 test('discovery notice is wired before the request and in results, with localized warnings',()=>{
     const runtime=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
-    assert.match(runtime,/workshopExcerptNotice\(plan\)\+workshopFooter/);
+    const chooser=runtime.slice(runtime.indexOf('async function chooseWorkshopSearchMode'),runtime.indexOf('function workshopBatchRow'));
+    assert.match(chooser,/mode\(\)!=='auto'\|\|prepared\|\|loading/);
+    assert.match(chooser,/workshopScopeNotice\(result.plan.count,result.total,result.plan.batches.length\)\+workshopExcerptNotice\(result.plan\)/);
+    assert.match(chooser,/mode\(\)==='auto'&&!!prepared\?\.plan\?\.batches.length/);
+    assert.match(chooser,/finally\{controller.abort\(\);\}/);
     assert.match(runtime,/<\/div>'\+workshopExcerptNotice\(plan\)/);
     assert.match(runtime,/excerptLimit:batch\.find/);
     for(const locale of ['de-de','es-es','fr-fr','id-id','ja-jp','ko-kr','ms-my','pt-br','ru-ru','zh-cn','zh-tw']){
