@@ -12,8 +12,40 @@ function estimateSourceTokens(text) {
     for(const char of text)count+=char.codePointAt(0)<128?.35:1.2;
     return Math.ceil(count);
 }
+// Replans can revisit exactly the same source ranges. Only reuse successful
+// counts for a known, unchanged tokenizer; never retain joined prompt strings.
+function createSourceWindowCounter(countSourceTokens,getSourceTokenContext){
+    const retained=new Map();
+    let context;
+    const readContext=()=>{
+        try{return getSourceTokenContext?.()??null;}catch{return null;}
+    };
+    return async (rows,a,b,signal)=>{
+        const current=readContext();
+        if(current!==context){retained.clear();context=current;}
+        const range=rows.slice(a,b);
+        const parts=range.map(m=>String(m.mes??''));
+        const key=current===null?null:JSON.stringify(range.map(m=>m.id));
+        const prior=key===null?null:retained.get(key);
+        signal?.throwIfAborted();
+        if(prior&&prior.parts.length===parts.length&&prior.parts.every((part,i)=>part===parts[i]))
+            return prior.value;
+        const text=parts.join('\n');
+        let measured;
+        try{measured=await countSourceTokens?.(text);}catch{}
+        signal?.throwIfAborted();
+        if(Number.isFinite(measured)&&measured>0){
+            if(key!==null&&readContext()===current){
+                if(retained.size>=128&&!retained.has(key))retained.delete(retained.keys().next().value);
+                retained.set(key,{parts,value:measured});
+            }
+            return measured;
+        }
+        return estimateSourceTokens(text);
+    };
+}
 // Plan only when collection starts or carried source/capacity changes the remainder.
-async function planSourceWindows(messages,start,carry,limit,countSourceTokens,signal) {
+async function planSourceWindows(messages,start,carry,limit,countWindow,signal) {
     const rows=[...carry,...messages.slice(start)], length=rows.length;
     if(length<=carry.length)return [];
     const cap=Math.min(limit,SLOTH_SOURCE_WINDOW_MESSAGES);
@@ -24,11 +56,7 @@ async function planSourceWindows(messages,start,carry,limit,countSourceTokens,si
     const count=async (a,b)=>{
         const key=a+':'+b;
         if(cache.has(key))return cache.get(key);
-        const text=rows.slice(a,b).map(m=>String(m.mes??'')).join('\n');
-        let measured;
-        try{measured=await countSourceTokens?.(text);}catch{}
-        signal?.throwIfAborted();
-        const value=Number.isFinite(measured)&&measured>0?measured:estimateSourceTokens(text);
+        const value=await countWindow(rows,a,b,signal);
         cache.set(key,value);
         return value;
     };
@@ -159,11 +187,12 @@ const coveredIds = scenes => {
  * No caller-visible writes occur here; the ordinary approval/commit still owns all persistence.
  */
 export async function collectWithAdaptiveSource({messages,initial,partialSource,run,advance,initialState,signal,
-    verifyOrigin=()=>{},onBatch=()=>{},countSourceTokens}) {
+    verifyOrigin=()=>{},onBatch=()=>{},countSourceTokens,getSourceTokenContext}) {
     const check=()=>{signal?.throwIfAborted();verifyOrigin();};
     check();
     let rejection;
-    let plan=await planSourceWindows(messages,0,[],SLOTH_SOURCE_WINDOW_MESSAGES,countSourceTokens,signal);
+    const countWindow=createSourceWindowCounter(countSourceTokens,getSourceTokenContext);
+    let plan=await planSourceWindows(messages,0,[],SLOTH_SOURCE_WINDOW_MESSAGES,countWindow,signal);
     if(!messages.length||(plan.length===1&&plan[0]===messages.length)){
         try {
             check();
@@ -188,7 +217,7 @@ export async function collectWithAdaptiveSource({messages,initial,partialSource,
             carry=[];
             plan=[];
         }
-        if(!plan.length)plan=await planSourceWindows(messages,cursor,carry,limit,countSourceTokens,signal);
+        if(!plan.length)plan=await planSourceWindows(messages,cursor,carry,limit,countWindow,signal);
         const take=plan[0]??0;
         if(!take&&carry.length){
             // The carried incident does not fit with even one new message.
