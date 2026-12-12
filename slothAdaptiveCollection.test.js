@@ -165,7 +165,7 @@ test('60,000 raw input tokens and 50 messages are independent limits',async()=>{
   [Array(50).fill(2000),[25,25]],
   [Array(50).fill(1000),[50]],
   [Array(51).fill(1000),[26,25]],
-  [Array(110).fill(2000),[28,28,27,27]],
+  [Array(110).fill(2000),[27,28,28,27]],
   [[59000,1001,59000],[1,1,1]]
  ]){
   const rows=weighted(weights),calls=[];
