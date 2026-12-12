@@ -27,10 +27,10 @@ export function hasForeignSlothRetconRole(settings, avatar, names) {
             .some(roles => roles?.version === 1 && roles.avatar && roles.avatar !== avatar && overlaps(roles));
 }
 
-export function buildSlothRetconCatalog(states,storyKey,ref) {
-    need(Array.isArray(states)&&states.length>=2&&states.length<=3&&new Set(states.map(s=>s.name)).size===states.length&&
-        states.filter(s=>s.role==='nexus').length===1&&states.filter(s=>s.role==='memory').length===1&&
-        states.filter(s=>s.role==='npc').length<=1&&storyKey,'Invalid memory scope.');
+export function buildSlothRetconCatalog(states,storyKey,ref,{keywordsOnly=false}={}) {
+    need(Array.isArray(states)&&states.length>0&&states.length<=3&&new Set(states.map(s=>s.name)).size===states.length&&
+        new Set(states.map(s=>s.role)).size===states.length&&states.every(s=>['nexus','memory','npc'].includes(s.role))&&
+        (keywordsOnly||['nexus','memory'].every(role=>states.some(s=>s.role===role)))&&storyKey,'Invalid memory scope.');
     const entries=[],excluded=[];
     for(const state of states){
         const book=state.original;
@@ -58,6 +58,7 @@ export function buildSlothRetconCatalog(states,storyKey,ref) {
                 keywords:Array.isArray(e.key)?e.key:[],secondaryKeywords:Array.isArray(e.keysecondary)?e.keysecondary:[]});
         }
     }
+    if(keywordsOnly)return {entries};
     // Exact migrated NPC copies are one fact in two records. A revision must
     // keep both copies consistent without changing migration provenance.
     const nexus=states.find(s=>s.role==='nexus'),npc=states.find(s=>s.role==='npc');

@@ -180,13 +180,13 @@ test('Memory Workshop groups existing actions and all settings drawers start clo
     const block=panel.slice(start,panel.indexOf('</details>',start));
     assert.match(block,/<summary><i class="fa-solid fa-wrench"[^>]*><\/i><span data-i18n="STMemoryBooks_SlothManageBooks">Memory Workshop<\/span><\/summary>/);
     assert.ok(start>panel.indexOf('<details id="stmb-sloth-advanced"'));
-    assert.equal((block.match(/class="stmb-workshop-action"/g)||[]).length,11);
+    assert.equal((block.match(/class="stmb-workshop-action"/g)||[]).length,14);
     assert.equal((block.match(/class="stmb-workshop-overview"/g)||[]).length,1);
     assert.doesNotMatch(block,/id="stmb-sloth-workshop-recovery"/);
     assert.match(file('./index.js'),/replace\(oldMaintenance,newMaintenance,content\.querySelector\('#stmb-sloth-panel'\)\);/);
     assert.deepEqual([...block.matchAll(/data-stmb-sloth-action="([^"]+)"/g)].map(m=>m[1]),[
-        'nexus-health','nexus-health-review','retcon','merge','split','compress','recall-apply','legacy-coverage','npc-migrate','undo-latest','retcon-restore','collection-stats']);
-    assert.equal((block.match(/class="stmb-workshop-tools"/g)||[]).length,4);
+        'nexus-health','nexus-health-review','retcon','merge','split','compress','keys-generate','keys-clean','keys-delete','recall-apply','legacy-coverage','npc-migrate','undo-latest','retcon-restore','collection-stats']);
+    assert.equal((block.match(/class="stmb-workshop-tools"/g)||[]).length,5);
     assert.doesNotMatch(block,/\bon(?:click|toggle)=|MutationObserver|ResizeObserver|setInterval|requestAnimationFrame/);
     const js=file('./index.js');
     const dispatcher=js.slice(js.indexOf('async function runSlothSettingsAction('),js.indexOf('let slothStatusRefreshTimer'));

@@ -652,6 +652,14 @@ Does not call AI.</small>
                 <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="compress"><i class="fa-solid fa-compress" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothCompress">Shorten an event</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
                 </div>
               </section>
+              <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-keys-heading">
+                <h4 id="stmb-workshop-keys-heading" data-i18n="STMemoryBooks_Workshop_KeysTitle">Keyword maintenance</h4>
+                <div class="stmb-workshop-action-list">
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="keys-generate"><i class="fa-solid fa-key" aria-hidden="true"></i><span data-i18n="STMemoryBooks_Workshop_KeysGenerate">Generate keywords</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="keys-clean"><i class="fa-solid fa-broom" aria-hidden="true"></i><span data-i18n="STMemoryBooks_Workshop_KeysClean">Clean up keywords</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                  <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="keys-delete"><i class="fa-solid fa-eraser" aria-hidden="true"></i><span data-i18n="STMemoryBooks_Workshop_KeysDelete">Delete keywords</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
+                </div>
+              </section>
               <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-existing-heading">
                 <h4 id="stmb-workshop-existing-heading" data-i18n="STMemoryBooks_SlothWorkshopLorebooks">Lorebook management</h4>
                 <div class="stmb-workshop-action-list">

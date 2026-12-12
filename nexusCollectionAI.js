@@ -137,7 +137,7 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
     return async (prompt,phase,parse=parseStrictJSON,translationSources=null)=>{
         if(signal?.aborted)throw new Error('Collection cancelled.');
         let estimate=null;
-        const beforeRequest=(['Single collection','Summary review','Nexus health review'].includes(phase)||phase==='Memory revision'||phase==='Workshop draft translation'||phase.startsWith('Workshop Scene')||phase==='Existing Scene merge candidates'||phase==='Combined Scene draft'||phase==='Scene causal split plan'||phase==='Shorten saved Scene')?async request=>{
+        const beforeRequest=(['Single collection','Summary review','Nexus health review'].includes(phase)||phase==='Memory revision'||phase==='Workshop draft translation'||(phase.startsWith('Workshop Scene')||phase==='Workshop keywords')||phase==='Existing Scene merge candidates'||phase==='Combined Scene draft'||phase==='Scene causal split plan'||phase==='Shorten saved Scene')?async request=>{
             try {
                 estimate=await preflightSingleSlothCollection(request,signal);
             } catch (error) {
@@ -172,7 +172,7 @@ function requester(profile,settings,signal,singleAttempt=false,onUsage=()=>{},ve
         if(full?.error)throw new Error(translate('The model request failed. Check the connection profile.','STMemoryBooks_SlothProviderRequestFailed'),{cause:full.error});
         if(phase==='Single collection')onPhase?.('Processing response','STMemoryBooks_SlothMiniProcessingResponse');
         else if(phase!=='Summary review')onPhase?.('Validating','STMemoryBooks_SlothValidating');
-        if(phase==='Single collection'||phase==='Summary review'||phase==='Nexus health review'||phase==='Side draft translation'||phase==='Memory revision'||phase==='Workshop draft translation'||phase.startsWith('Workshop Scene')||phase==='Existing Scene merge candidates'||phase==='Combined Scene draft'||phase==='Scene causal split plan'||phase==='Shorten saved Scene')assertProviderDidNotTruncate(full,text,true);
+        if(phase==='Single collection'||phase==='Summary review'||phase==='Nexus health review'||phase==='Side draft translation'||phase==='Memory revision'||phase==='Workshop draft translation'||(phase.startsWith('Workshop Scene')||phase==='Workshop keywords')||phase==='Existing Scene merge candidates'||phase==='Combined Scene draft'||phase==='Scene causal split plan'||phase==='Shorten saved Scene')assertProviderDidNotTruncate(full,text,true);
         onUsage(full?.usage,phase,estimate);
         try {
             if(typeof text!=='string'||!text.trim())throw Object.assign(new Error('AI returned no usable text.'),{code:'STMB_SLOTH_EMPTY_RESPONSE'});
@@ -1000,6 +1000,14 @@ export async function retryApprovedSlothScenes({events,messages,profile,settings
     ].join('\n\n');
     const response = await requester(profile,settings,signal,true)(prompt,'Retry requested Memory Scenes');
     return [...readSlothBatchScenes(response,events).values()];
+}
+
+export async function requestWorkshopKeywords({prompt,profile,settings,signal,verifyOrigin,onPhase}){
+    const ask=requester(profile,settings,signal,true,()=>{},verifyOrigin,null,onPhase);
+    verifyOrigin();
+    const raw=await ask(prompt,'Workshop keywords');
+    verifyOrigin();
+    return raw;
 }
 
 export async function compressSlothScene({onPhase,entry,amount,focus,details,profile,settings,verifyOrigin,signal=null}) {
