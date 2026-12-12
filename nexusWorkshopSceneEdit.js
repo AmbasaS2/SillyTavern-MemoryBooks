@@ -30,7 +30,8 @@ export function validateStoredMergeCandidates(memory,catalog,raw){
         assert(uids.every(uid=>allowed.has(uid)),'Unknown Scene UID.');
         const plan=inspectStoredSceneSelection(memory,uids),key=plan.sourceUids.join(':');
         if(seen.has(key))continue;seen.add(key);
-        out.push({sourceUids:plan.sourceUids,titles:plan.sourceEntries.map(e=>e.comment),reason:String(candidate.reason??''),evidence:Array.isArray(candidate.evidence)?candidate.evidence.filter(x=>typeof x==='string'):[],plan});
+        const displayTitle=typeof candidate.displayTitle==='string'?candidate.displayTitle.trim():'';
+        out.push({displayTitle,sourceUids:plan.sourceUids,titles:plan.sourceEntries.map(e=>e.comment),reason:String(candidate.reason??''),evidence:Array.isArray(candidate.evidence)?candidate.evidence.filter(x=>typeof x==='string'):[],plan});
     }
     return out;
 }

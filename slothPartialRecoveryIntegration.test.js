@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {collectWithAdaptiveSource,reviewSlothDraftGroups} from './slothAdaptiveCollection.js';
 import { isSlothRoleSyncPending } from './nexusAuxLinks.js';
-import { getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers } from './slothUndoJournal.js';
+import { bookInverse, getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers } from './slothUndoJournal.js';
 import {stageMemoryScenes,stageNexusEdits,stageWholeSlothNexus,describeNexusCollectionEntry,getSlothHideRanges,normalizeSlothVisibleTail,
     fingerprintSlothChat,fingerprintSlothReviewedRanges,slothSourceRanges,getSlothInsertionPositions} from './nexusCollectionPolicy.js';
 import {isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene} from './nexusSceneRotation.js';
@@ -35,7 +35,7 @@ const create=book=>{let uid=0;while(Object.hasOwn(book.entries,uid))uid++;return
 const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct completed incident',segments,
     timeline:'Unknown',scene:'The letter was delivered.',result:'The letter arrived.',keywords:['letter']});
 
-function harness({initialLength=15,reply=null,openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
+function harness({onSaved=null,initialLength=15,reply=null,openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
     failUpload=false,failRead=false,legacyDraft=false,invalidUid=false,cancelRange=false,deletionCheck=null,hideAfter=true,keepRecent=0,
     oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,truncated=false,noComplete=false,
     failBook='',sideFailure=false,sideEnabled=false,failHide=false,signalController=null,cancelDuringBookRead=false,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,sideTargetFailure=false,summaryReviewResponse=null,missingReviewProfile=false,olderMode="vector",recallModes=null,insertionPositions=null,initialScenes=null,realSide=false,legacySwipeDefaults=false,externalSwipeEdit=false,cancelReview=false,editDuringReview=false,undoEnabled=false,nexusOnly=false}={}) {
@@ -123,11 +123,11 @@ function harness({initialLength=15,reply=null,openTail=false,brokenScene=false,e
         slothDebug,...recovery,createSlothRecoveryStore,selectSlothRecoveryRecord,sha256,structuredClone:clone,chat,stableHashString,stringify:JSON.stringify,collectorBusy:false,isSlothRoleSyncPending,confirmedSlothDeletions:new Set(),
         hasSlothDeletionWork:()=>Boolean(deletionCheck),
         reconcileSlothDeletionQueue:async(nativeOnly,verify)=>{verify();return deletionCheck({nativeOnly,bookReads,legacyReads,calls});},
-        getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers,verifiedSlothDeletionRebase,
+        bookInverse,notifyCollected:onSaved,getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers,verifiedSlothDeletionRebase,
         getActiveSlothSummaryPreset:()=>({text:'Summary'}), recentSlothCollectionResult:null,
         createSlothCollectionRun,addSlothRequestMetric,recordSlothCollectionRun:run=>stats.push(clone(run)),
         getSceneMarkers:()=>markers,getStmbChatKey:()=>key,getCurrentStmbChatRef:()=>ref,
-        extension_settings:{STMemoryBooks:{moduleSettings:{slothHideAfter:hideAfter,slothHideRecent:keepRecent,nexusOlderSceneMode:olderMode,nexusRecallModes:recallModes,slothInsertionPositions:insertionPositions,slothSummaryReview:summaryReviewResponse!==null||missingReviewProfile,slothAutoEnabled:true,slothAutoMode:'messages',slothAutoMessages:1}}},
+        extension_settings:{STMemoryBooks:{moduleSettings:{applyStloBudget:!!onSaved,translateCollected:!!onSaved,slothHideAfter:hideAfter,slothHideRecent:keepRecent,nexusOlderSceneMode:olderMode,nexusRecallModes:recallModes,slothInsertionPositions:insertionPositions,slothSummaryReview:summaryReviewResponse!==null||missingReviewProfile,slothAutoEnabled:true,slothAutoMode:'messages',slothAutoMessages:1}}},
         getNexusRoleResolutionForChatRef:role=>({state:linked?'ready':'mode-pending',name:linked?(role==='nexus'?'N':'M'):''}),
         canStartNexusSetup:()=>!linked,proposeNexusBookNames:async()=>{nameProposals++;return {nexus:'N',memory:'M'};},
         listNexusSetupBooks:async()=>Object.keys(books),listSlothSideBooks:async()=>Object.keys(books).map(file_id=>({file_id})),
@@ -808,5 +808,40 @@ test('verified rollback, missing receipt and interrupted Hide have distinct outc
         assert.equal(f.saveCompleted,phase!=='save');
         if(phase==='save')assert.equal(f.recovery,'restored-or-unchanged');
         else {assert.equal(f.retryable,false);assert.equal(h.stats[0].status,'saved');}
+    }
+});
+
+test('one notification per verified save across manual, automatic, catch-up and initial range, never partial writes',async()=>{
+    for(const [options,mode,expected] of [
+        [{},'manual',1],[{},'automatic',1],[{},'batch',1],
+        [{initial:true,selectedRange:[0,14]},'range',1],[{failModel:true},'manual',0],
+        [{failBook:'N'},'manual',0],[{initial:true,failBook:'N'},'manual',0],
+        [{editAfterBookCommit:true},'manual',0],[{cancelRange:true},'range',0],
+    ]){
+        let calls=0;
+        const h=harness({...options,onSaved:()=>{calls++;throw new Error('optional companion offline');}});
+        const r=mode==='automatic'?await h.runAutomatic():await h.run(mode==='batch'?{range:[0,1],batch:true}:{interactiveRange:mode==='range',presentResult:true});
+        assert.equal(calls,expected,mode);
+        if(expected)assert.equal(r.saved,true);
+    }
+});
+
+test('verified automatic book headers survive undo while unrelated later edits still block undo',async()=>{
+    for(const external of [false,true]){
+        const h=harness({initial:true,undoEnabled:true,onSaved:({states})=>states.map(({name})=>{
+            const patch={stlo:{budgetMode:'fixed',budget:123,memoryBudgetApplied:true}};
+            Object.assign(h.books[name],patch);
+            return {name,patch};
+        })});
+        assert.equal((await h.run({presentResult:true})).saved,true);
+        if(external){
+            h.books.N.stlo.budget=456;
+            await assert.rejects(h.undo());
+            assert.equal(h.books.N.stlo.budget,456);
+        }else{
+            assert.equal((await h.undo()).saved,true);
+            assert.equal(h.books.N.stlo.budget,123);
+            assert.deepEqual(h.books.M.entries,{});
+        }
     }
 });

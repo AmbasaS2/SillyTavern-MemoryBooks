@@ -168,7 +168,7 @@ test('Workshop read-only translations reuse the original display element and raw
     nodes[1].tagName='DIV';
     nodes[1].matches=q=>q==='.stmb-workshop-full-text';
     nodes[1].classList={add(){}};
-    nodes[1].closest=q=>q==='details:not([open])'?null:group;
+    nodes[1].closest=q=>q==='details'?null:group;
     const session=createSlothWorkshopTranslationSession({
         labels:{translate:'Translate',original:'Original'},locale:'ko',
         renderMarkdown:(node,text)=>{renders.push(text);node.textContent='Rendered '+text;},

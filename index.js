@@ -1,4 +1,5 @@
 import { DEFAULT_PROMPT_BLOCK_ORDERS, resolvePromptBlockOrder } from './promptBlockOrder.js';
+import { notifyOriginal } from './collectionCompanions.js';
 import { slothDebug, mountSlothDebugPanel, copySlothDebugText } from './slothDebug.mjs';
 // Copyright (C) 2024–2026 Aiko Hanasaki
 // SPDX-License-Identifier: AGPL-3.0-only
@@ -727,6 +728,8 @@ const defaultSettings = {
     nexusDetailRecallMode: "vector",
     nexusRecallModes: {},
     slothInsertionPositions: {},
+    applyStloBudget: false,
+    translateCollected: false,
     slothHideAfter: true,
     slothConnectionProfileId: "",
     slothProfileName: "",
@@ -6181,6 +6184,9 @@ async function executeMemoryGeneration(
       throw new Error(addResult.error || "Failed to add memory to lorebook");
     }
 
+    if (settings.moduleSettings?.translateCollected===true && globalThis.__slbLoreLibraryBridge?.onMemoriesSaved) {
+      void notifyOriginal(addResult,loadRollbackWorldInfo,()=>extension_settings.STMemoryBooks?.moduleSettings?.translateCollected===true);
+    }
     // Run side prompts that are enabled to run with memories
     try {
       const connDbg =
@@ -11574,6 +11580,10 @@ function buildSlothTemplateData(settings) {
     slothModeActive,
     slothFirstSetup,
     slothRecallSections: buildSlothRecallSections(settings.moduleSettings),
+    hasStloBudget: globalThis.STLOMemoryBudget?.apiVersion===1 && typeof globalThis.STLOMemoryBudget.onMemoriesSaved==='function',
+    hasLoreTranslation: globalThis.__slbLoreLibraryBridge?.apiVersion===1 && typeof globalThis.__slbLoreLibraryBridge.onMemoriesSaved==='function',
+    applyStloBudget: settings.moduleSettings.applyStloBudget===true,
+    translateCollected: settings.moduleSettings.translateCollected===true,
     slothHideAfter: settings.moduleSettings.slothHideAfter === true,
     slothConnectionProfiles,
     slothConnectionProfileId: stConnectionProfileId,
@@ -13865,6 +13875,12 @@ function setupSettingsEventListeners(popupInstance = currentPopupInstance) {
         updateSharedMemorySetting(settings,'slothMemoryReminderInterval',interval,popupElement);e.target.value=String(interval);
       }
       checkSlothMemoryReminders({refresh:true});
+      await saveSettings();
+      return;
+    }
+    if (e.target.matches('#stmb-budget-auto, #stmb-translate-collected')) {
+      const key = e.target.id==='stmb-budget-auto' ? 'applyStloBudget' : 'translateCollected';
+      settings.moduleSettings[key] = e.target.checked;
       await saveSettings();
       return;
     }
@@ -17389,7 +17405,8 @@ async function init() {
   // Initialize settings with validation
   const settings = initializeSettings();
   // Optional companion is queried only when STLO explicitly requests recommendations.
-  globalThis.STMBSlothBudget=Object.freeze({apiVersion:1,getRoles:getSlothBudgetRoleRecommendation});
+  globalThis.STMBSlothBudget=Object.freeze({apiVersion:1,getRoles:getSlothBudgetRoleRecommendation,
+    enabled:key=>['translateCollected','applyStloBudget'].includes(key)&&extension_settings.STMemoryBooks?.moduleSettings?.[key]===true});
   // Start the single autocomplete build while independent initialization runs.
   const sidePromptCacheReady = refreshSidePromptCache();
   syncSlothComposerButton(settings);

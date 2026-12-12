@@ -4,7 +4,7 @@
 // The current STLO fork stores these book-level options at the World Info root.
 // Unknown data may encode entry references and requires a separate review.
 const scalarOptions = new Set([
-    'priority', 'budget', 'budgetMode', 'orderAdjustment', 'orderAdjustmentGroupOnly',
+    'memoryBudgetApplied', 'priority', 'budget', 'budgetMode', 'orderAdjustment', 'orderAdjustmentGroupOnly',
     'onlyWhenSpeaking', 'randomTrim', 'vectorThreshold', 'vectorThresholdEnabled',
 ]);
 

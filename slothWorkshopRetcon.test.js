@@ -288,8 +288,8 @@ test('memory revision invokes the existing requester exactly once for mixed crea
     const a=source.indexOf('export async function suggestSlothRetcon('),b=source.indexOf('// Optional preview only;',a);
     let calls=0;
     const suggest=vm.runInNewContext(source.slice(a,b).replace('export async','async')+'\nsuggestSlothRetcon',{
-        buildSlothRetconPrompt,validateSlothRetcon,translate:s=>s,requester:()=>async prompt=>{
-            calls++;assert.match(prompt,/time skip/);return {creates:[{kind:'scene',after:'end',title:'New year',content:'A new fictional event.'}]};
+        buildSlothRetconPrompt,validateSlothRetcon,translate:s=>s,workshopReviewLocale:()=> '日本語',requester:()=>async prompt=>{
+            calls++;assert.match(prompt,/natural 日本語/);assert.match(prompt,/time skip/);return {creates:[{kind:'scene',after:'end',title:'New year',content:'A new fictional event.'}]};
         }
     });
     const c=buildSlothRetconCatalog(storyFixture(2),story,ref);

@@ -64,3 +64,14 @@ test('old archive metadata without verifiable original ranges does not exclude a
   assert.ok(result.proposedMemory.entries[0].disable);
   assert.ok(result.proposedMemory.entries[result.writes[0].uid].content.includes('Completed'));
 });
+
+test('merge preview title and language do not identify or modify source records',()=>{
+    const book=fixture(),snapshot=structuredClone(book),catalog=storedSceneCatalog(book);
+    const row={uids:[0,3],displayTitle:'숲에서의 만남',reason:'같은 사건입니다.',evidence:['uid 0: “First incident concluded.”','uid 3: 같은 날의 결말입니다.']};
+    const [choice]=validateStoredMergeCandidates(book,catalog,{candidates:[row]});
+    assert.equal(choice.displayTitle,row.displayTitle);
+    assert.deepEqual(choice.evidence,row.evidence);
+    assert.deepEqual(choice.plan.sourceEntries.map(e=>e.comment),choice.titles);
+    assert.throws(()=>validateStoredMergeCandidates(book,catalog,{candidates:[{...row,uids:[0,999]}]}));
+    assert.deepEqual(book,snapshot);
+});

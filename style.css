@@ -3452,3 +3452,17 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
 .popup.stmb-popup .stmb-tutorial h3,.popup.stmb-popup .stmb-tutorial h4 { margin-block:5px; }
 .popup.stmb-popup .stmb-tutorial p { line-height:1.5; min-height:5em; }
 .popup.stmb-popup .stmb-tutorial .menu_button { width:auto; padding-inline:12px; }
+
+.popup.stmb-popup .stmb-workshop-dialog .stmb-merge-choice :is(strong,h4,p,summary,small) {
+    min-width:0; overflow-wrap:anywhere; white-space:normal;
+}
+.popup.stmb-popup .stmb-workshop-dialog .stmb-merge-choice > label > input {
+    flex:none; margin-inline:0; margin-block-start:.2em;
+}
+.popup.stmb-popup .stmb-workshop-dialog .stmb-merge-choice [hidden],
+.popup.stmb-popup .stmb-workshop-dialog #stmb-merge-help[hidden] { display:none; }
+.popup.stmb-popup .stmb-workshop-dialog .stmb-workshop-heading .stmb-sloth-info {
+    display:inline-flex; justify-content:center; align-items:center; vertical-align:middle;
+    min-width:24px; min-height:24px; margin:0; padding:0 3px; border:0;
+    color:inherit; background:transparent; box-shadow:none; font:inherit; cursor:pointer;
+}

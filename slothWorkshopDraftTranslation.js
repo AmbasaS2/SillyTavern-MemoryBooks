@@ -198,6 +198,7 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
     function mount(root){
         for(const state of groups)if(!state.group.isConnected)groups.delete(state);
         const matches=[...(root?.matches?.(GROUP)?[root]:[]),...(root?.querySelectorAll(GROUP)||[])];
+        let addedStored=false;
         for(const group of matches){
             if(mounted.has(group))continue;
             const sources=[...group.querySelectorAll(FIELD)].filter(source=>source.closest(GROUP)===group);
@@ -217,19 +218,26 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
                 if(markdown&&source.tagName==='PRE'){
                     const view=doc.createElement('div');
                     for(const {name,value} of source.attributes)view.setAttribute(name,value);
-                    if(!lazyBody||!source.closest('details:not([open])'))view.textContent=raw;
+                    if(!lazyBody)view.textContent=raw;
                     source.replaceWith(view);source=view;
                 }
                 const field={source,editable,canEdit,markdown,displayOnly,displayTranslation:null,storedTranslation:null,
                     read:()=>editable?source.value:displayOnly?raw:source.textContent,
                     translation:null,baseline:null,editor:null};
                 if(displayOnly){
-                    let value=raw,rendered;
-                    const detail=markdown?source.closest('details:not([open])'):null;
+                    let value=raw,rendered,alternate;
+                    const detail=markdown?source.closest('details'):null;
                     const render=()=>{
                         if(detail&&!detail.open)return;
                         if(value===rendered)return;
-                        if(markdown)renderMarkdown(source,value);
+                        // Keep just the other side of an opened, read-only body
+                        // while this dialog lives. Reuse its sanitized nodes.
+                        if(markdown&&lazyBody&&rendered!==undefined){
+                            const previous={value:rendered,nodes:[...source.childNodes]};
+                            if(alternate?.value===value)source.replaceChildren(...alternate.nodes);
+                            else renderMarkdown(source,value);
+                            alternate=previous;
+                        }else if(markdown)renderMarkdown(source,value);
                         else source.textContent=value;
                         rendered=value;
                     };
@@ -239,7 +247,7 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
                     };
                     if(markdown)source.classList.add('stmb-workshop-markdown');
                     if(detail)detail.addEventListener('toggle',render);
-                    else render();
+                    render();
                 }
                 return field;
             });
@@ -297,7 +305,10 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
             };
             state.refreshStored=()=>{
                 for(const field of fields)if(field.displayOnly){
-                    field.storedTranslation=storedLookup?.(field.read())||null;
+                    if(field.lookup!==storedLookup){
+                        field.lookup=storedLookup;
+                        field.storedTranslation=storedLookup?.(field.read())||null;
+                    }
                     field.showDisplay(showing);
                 }
                 button.hidden=fields.every(field=>!!field.storedTranslation);
@@ -372,8 +383,9 @@ export function createSlothWorkshopTranslationSession({labels,request,reverseReq
                 }catch(error){if(!controller.signal.aborted&&group.isConnected)onError?.(error);}
                 finally{pending=false;button.disabled=false;button.setAttribute('aria-busy','false');}
             });
+            if(storedLookup)addedStored=state.refreshStored()||addedStored;
         }
-        if(storedLookup)refreshStored();
+        if(addedStored)onStoredAvailability?.(true);
     }
     return {mount,flush,setStoredLookup(lookup){storedLookup=lookup;refreshStored();},setShowStored(show){showStored=show;refreshStored();},hasDirty:()=>dirty().length>0,get reverseBusy(){return reverseBusy;},abort,
         dispose(){abort();groups.clear();if(ownsCache)cache.clear();signal?.removeEventListener('abort',abort);}};
