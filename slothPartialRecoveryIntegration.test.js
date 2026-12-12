@@ -37,12 +37,13 @@ const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct 
 function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
     failUpload=false,failRead=false,legacyDraft=false,invalidUid=false,cancelRange=false,hideAfter=true,keepRecent=0,
     oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,truncated=false,noComplete=false,
-    failBook='',sideFailure=false,sideEnabled=false,failHide=false,signalController=null,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,sideTargetFailure=false,summaryReviewResponse=null,missingReviewProfile=false,olderMode="vector",recallModes=null,insertionPositions=null,initialScenes=null,realSide=false,legacySwipeDefaults=false,externalSwipeEdit=false,cancelReview=false,editDuringReview=false,undoEnabled=false,nexusOnly=false}={}) {
+    failBook='',sideFailure=false,sideEnabled=false,failHide=false,signalController=null,cancelDuringBookRead=false,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,sideTargetFailure=false,summaryReviewResponse=null,missingReviewProfile=false,olderMode="vector",recallModes=null,insertionPositions=null,initialScenes=null,realSide=false,legacySwipeDefaults=false,externalSwipeEdit=false,cancelReview=false,editDuringReview=false,undoEnabled=false,nexusOnly=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
     const chat=Array.from({length:initial?15:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
     if(extraHidden)chat.push({name:'A',mes:'Previously hidden message',is_system:true});
-    let diskChat=clone(chat),diskMarkers={},metadataWrites=0,bookWrites=0,fileWrites=0,legacyReads=0;
+    let diskChat=clone(chat),diskMarkers={},metadataWrites=0,bookWrites=0,fileWrites=0,legacyReads=0,nameProposals=0;
+    const bookReads=[],rangePreviewChecks=[],preparationEvents=[];let cancelPreparation;
     if(legacySwipeDefaults){
         for(const message of chat){message.swipes=[message.mes];message.swipe_id=0;message.swipe_info=[{extra:{}}];}
         if(externalSwipeEdit)diskChat[0].swipes=['An externally changed alternative.'];
@@ -55,8 +56,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
     let linked=!initial;
     const savedSideBindings=[];
     let markers={},calls=0,dialogs=0;
-    const confirmedRanges=[],bookReads=[],previewReads=[];
-    let nameProposals=0;
+    const confirmedRanges=[];
     const logs=[],stats=[],prompts=[],results=[],reviews=[],successes=[];let recentResult=null;
     const good={uid:1,content:'The gate was closed.'};
     const bad={uid:invalidUid?99:2,content:'The letter was received.'};
@@ -131,7 +131,9 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         hasPendingSlothSideRename:()=>false,assertSideRenameReady:()=>{},
         initialCharacterContext:()=>'',collectionProfile:()=>({}),resolveSlothReviewProfile:(_settings,profile)=>missingReviewProfile?null:profile,getAutomaticCheckpointThrough,
         getSlothAutomaticSettings,automaticCollectionDue,createAutomaticTokenCounter,getTokenCountAsync:async()=>0,automaticReadingRevision:0,automaticReading:null,
-        loadServerWorld:async name=>{bookReads.push(name);return clone(books[name]);},splitSlothCollectionSource:async source=>[source],
+        loadServerWorld:async name=>{bookReads.push(name);preparationEvents.push('read:'+name);if(cancelDuringBookRead)cancelPreparation?.();return clone(books[name]);},
+        openSlothCollectionProgress:cancel=>{cancelPreparation=cancel;preparationEvents.push('progress-open');return {update(){},async close(){preparationEvents.push('progress-close');}};},
+        splitSlothCollectionSource:async source=>[source],
         getRequestHeaders:()=>({}),fetch:async(url,options)=>{
             if(url.startsWith('/user/files/')){
                 if(url==='/user/files/'+fileName)legacyReads++;
@@ -153,10 +155,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
             markers=clone(next);diskMarkers=clone(next);diskChat=clone(chat);metadataWrites++;
         },
         confirmSlothSourceRange:async(messages,_signal,options)=>{
-            if(options.loadRange){
-                ({messages}=await options.loadRange());
-                previewReads.push({books:[...bookReads],legacyReads,nameProposals});
-            }
+            if(options.interactiveRange)rangePreviewChecks.push({bookReads:[...bookReads],legacyReads,nameProposals,calls});
             confirmedRanges.push(Array.from(messages,message=>message.id));
             if(cancelRange)return null;
             if(options.interactiveRange){
@@ -225,14 +224,14 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         markStmbPopup:x=>x,Popup:class{async show(){return 1;}},POPUP_TYPE:{CONFIRM:1},POPUP_RESULT:{AFFIRMATIVE:1},getSlothRecentCollectionResult:()=>true,
     });
     const session=makeRun();
-    return {savedSideBindings,get linked(){return linked;},isBusy:()=>session.isBusy(),chat,books,logs,stats,confirmedRanges,previewReads,bookReads,prompts,results,reviews,successes,
+    return {bookReads,rangePreviewChecks,preparationEvents,get nameProposals(){return nameProposals;},savedSideBindings,get linked(){return linked;},isBusy:()=>session.isBusy(),chat,books,logs,stats,confirmedRanges,prompts,results,reviews,successes,
         run:async(options={})=>{const run=makeRun();const result=await run.run(options);recentResult=run.getRecent();return result;},
         undo:()=>session.undo(),get recent(){return recentResult?.result;},
         get journal(){const raw=files.get(slothRecoveryFileName('sloth-undo:'+key,sha256));const record=raw&&JSON.parse(raw).record;return record?JSON.parse(record.raw):null;},
         nextCollection({events,edits=[],fail=''}){response.events=events;response.edits=edits;failBook=fail;},
         runAutomatic:()=>makeRun().run({automaticChatKey:key}),runSameSession:(options={})=>session.run(options),allowUpload:()=>{failUpload=false;},
         get diskChat(){return diskChat;},get metadataWrites(){return metadataWrites;},get recoveryRecord(){return recoveryRecord();},
-        get legacyReads(){return legacyReads;},get nameProposals(){return nameProposals;},get fileWrites(){return fileWrites;},get bookWrites(){return bookWrites;},get markers(){return markers;},get calls(){return calls;},get dialogs(){return dialogs;}};
+        get legacyReads(){return legacyReads;},get fileWrites(){return fileWrites;},get bookWrites(){return bookWrites;},get markers(){return markers;},get calls(){return calls;},get dialogs(){return dialogs;}};
 }
 
 test('whole collection stores every prepared Scene and Nexus body in a single operation, never an AI response file',async()=>{
@@ -270,6 +269,44 @@ test('explicit unfinished tail is normal; exact full range and one-time focus re
     assert.match(h.prompts[0],/One-time collection focus.*Keep the letter and its seal/);
     assert.equal(h.results.length,0);assert.equal(h.recent.status,'saved');assert.deepEqual(h.recent.remainingRanges,[[2,3]]);
     assert.deepEqual(h.chat.map(m=>m.is_system),[true,true,false,false]);assert.equal(h.fileWrites,0);
+});
+test('range picker cancellation does not read either book, retired response, or propose initial names',async()=>{
+    for(const initial of [false,true]){
+        const h=harness({initial,cancelRange:true});
+        const result=await h.run({interactiveRange:true,presentResult:true});
+        assert.equal(result.reason,'range-cancelled');
+        assert.deepEqual(h.rangePreviewChecks,[{bookReads:[],legacyReads:0,nameProposals:0,calls:0}]);
+        assert.deepEqual(h.bookReads,[]);assert.equal(h.legacyReads,0);assert.equal(h.nameProposals,0);
+        assert.equal(h.calls,0);assert.equal(h.bookWrites,0);assert.equal(h.metadataWrites,0);
+    }
+});
+test('authoritative book coverage is read only after range confirmation and can exclude already collected messages',async()=>{
+    const h=harness({selectedRange:[0,1]});
+    h.books.M.entries[0]={uid:0,STMB_chatId:'chat-a',STMB_collectedRanges:[[0,1]],content:'Already collected.'};
+    const outcome=await h.run({interactiveRange:true,presentResult:true});
+    assert.deepEqual(h.rangePreviewChecks,[{bookReads:[],legacyReads:0,nameProposals:0,calls:0}]);
+    assert.deepEqual(h.confirmedRanges,[[0,1]]);
+    assert.deepEqual(h.bookReads,['N','M']);assert.equal(h.legacyReads,1);
+    assert.equal(outcome.reason,'no-source');assert.equal(h.calls,0);assert.equal(h.bookWrites,0);assert.equal(h.metadataWrites,0);
+});
+test('confirmed range reads both books only after selection; first setup proposes names after confirmation',async()=>{
+    const h=harness({selectedRange:[0,1]});
+    const outcome=await h.run({interactiveRange:true,presentResult:true});
+    assert.equal(outcome.saved,true);
+    assert.deepEqual(h.rangePreviewChecks,[{bookReads:[],legacyReads:0,nameProposals:0,calls:0}]);
+    assert.deepEqual(h.bookReads.slice(0,2),['N','M']);assert.equal(h.calls,1);assert.equal(h.metadataWrites,1);
+    const fresh=harness({initial:true,selectedRange:[0,14]});
+    const created=await fresh.run({interactiveRange:true,presentResult:true});
+    assert.equal(created.saved,true);
+    assert.deepEqual(fresh.rangePreviewChecks,[{bookReads:[],legacyReads:0,nameProposals:0,calls:0}]);
+    assert.equal(fresh.nameProposals,1);assert.equal(fresh.calls,1);
+});
+test('confirmed range opens cancellable preparation before reads and abort prevents remaining reads and model dispatch',async()=>{
+    const controller=new AbortController(),h=harness({selectedRange:[0,1],cancelDuringBookRead:true});
+    await assert.rejects(h.runSameSession({interactiveRange:true,presentResult:true,signal:controller.signal,onCancel:()=>controller.abort()}),{name:'AbortError'});
+    assert.deepEqual(h.rangePreviewChecks,[{bookReads:[],legacyReads:0,nameProposals:0,calls:0}]);
+    assert.deepEqual(h.preparationEvents,['progress-open','read:N','progress-close']);
+    assert.deepEqual(h.bookReads,['N']);assert.equal(h.calls,0);assert.equal(h.bookWrites,0);assert.equal(h.metadataWrites,0);assert.equal(h.isBusy(),false);
 });
 test('empty collection is normal and never writes a failed response',async()=>{
     const h=harness({noComplete:true});await h.run({presentResult:true});
@@ -663,32 +700,4 @@ test('actual collection runtime commits separately chosen new Nexus/Memory posit
  assert.equal(other.calls,1);
  assert.ok(Object.values(other.books.N.entries).every(entry=>entry.position===0));
  assert.ok(Object.values(other.books.M.entries).every(entry=>entry.position===1));
-});
-
-test('interactive range preview reads only Memory; cancelling never reads Nexus or retired recovery',async()=>{
-    const h=harness({cancelRange:true});
-    const result=await h.run({interactiveRange:true,presentResult:true});
-    assert.equal(result.reason,'range-cancelled');
-    assert.deepEqual(h.previewReads,[{books:['M'],legacyReads:0,nameProposals:0}]);
-    assert.deepEqual(h.bookReads,['M']);assert.equal(h.legacyReads,0);
-    assert.equal(h.calls,0);assert.equal(h.bookWrites,0);assert.equal(h.metadataWrites,0);
-    const fresh=harness({initial:true,cancelRange:true});
-    const cancelled=await fresh.run({interactiveRange:true,presentResult:true});
-    assert.equal(cancelled.reason,'range-cancelled');
-    assert.deepEqual(fresh.previewReads,[{books:[],legacyReads:0,nameProposals:0}]);
-    assert.equal(fresh.nameProposals,0);assert.equal(fresh.legacyReads,0);
-    assert.equal(fresh.calls,0);assert.equal(fresh.bookWrites,0);
-});
-test('confirmed interactive range retains the authoritative Memory snapshot and reads Nexus before generation',async()=>{
-    const h=harness({selectedRange:[0,1]});
-    const result=await h.run({interactiveRange:true,presentResult:true});
-    assert.equal(result.saved,true);
-    assert.deepEqual(h.previewReads,[{books:['M'],legacyReads:0,nameProposals:0}]);
-    assert.deepEqual(h.bookReads.slice(0,2),['M','N']);
-    assert.equal(h.calls,1);assert.equal(h.metadataWrites,1);
-    const fresh=harness({initial:true,selectedRange:[0,14]});
-    const created=await fresh.run({interactiveRange:true,presentResult:true});
-    assert.equal(created.saved,true);
-    assert.deepEqual(fresh.previewReads,[{books:[],legacyReads:0,nameProposals:0}]);
-    assert.equal(fresh.nameProposals,1);assert.equal(fresh.calls,1);
 });
