@@ -185,7 +185,7 @@ function harness({mode='sloth',failList=false,failSettings=false,failMetadata=fa
     const a=src.indexOf('const nativeSlothDeleteIntents='),b=src.indexOf('async function resolveSlothSideBook(',a);
     assert.ok(a>=0&&b>a);
     const api=vm.runInNewContext(src.slice(a,b).replace(/export (async )?function/g,'$1function')+
-        '\n({begin:beginSlothLorebookDeletion,run:reconcileSlothDeletedBooks,has:hasSlothDeletionWork})',env);
+        '\n({begin:beginSlothLorebookDeletion,run:reconcileSlothDeletedBooks,queue:reconcileSlothDeletionQueue,has:hasSlothDeletionWork})',env);
     return {api,env,host,remove:(...names)=>host.world_names=host.world_names.filter(n=>!names.includes(n)),setListFailure:v=>failList=v,setSaveFailure:v=>failSettings=v,setMetadataFailure:v=>failMetadata=v,
         get s(){return s},get m(){return m},get stored(){return stored},get lists(){return lists},get saves(){return saves},get patches(){return patches},get undoWrites(){return undoWrites},
         open(r,metadata){refNow=r;m=metadata;stored=clone(metadata);}};
@@ -288,4 +288,25 @@ test('fresh setup acknowledges past deletions before a reused book name gets a n
     await run({savedRanges:[]},[{collectedRanges:[[0,2]]}],other,roles,[],'',null,{},2,'',true);
     assert.equal(saved.slothDeletionEpoch,s.slothDeletionLedger.serial);
     assert.equal(reset(s,saved,other,otherKey),null);
+});
+
+test('only a confirmed collection may reconcile under its own lock, and a changed origin stops the write',async()=>{
+    const h=harness();
+    h.env.collectorBusy=true;
+    h.remove('N','M');
+    assert.equal(await h.api.run(),false);
+    assert.equal(h.saves,0);
+    let current=true;
+    const verify=()=>{if(!current)throw Error('different chat');};
+    const list=h.env.listSlothSideBooks;
+    h.env.listSlothSideBooks=async()=>{current=false;return list();};
+    await assert.rejects(h.api.queue(false,verify),/different chat/);
+    assert.equal(h.saves,0);
+    assert.equal(h.patches,0);
+    h.env.listSlothSideBooks=list;
+    current=true;
+    assert.equal(await h.api.queue(false,verify),true);
+    assert.equal(h.saves,1);
+    assert.equal(h.patches,1);
+    assert.equal(h.env.collectorBusy,true);
 });

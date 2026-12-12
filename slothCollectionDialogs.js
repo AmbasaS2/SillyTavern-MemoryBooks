@@ -65,13 +65,14 @@ export async function showSlothCollectionPreflight(messages, {
     const rangeSummary = root.querySelector('[data-stmb-run-source]');
     const remainingSummary = root.querySelector('[data-stmb-run-remaining]');
     const focus = root.querySelector('[data-stmb-run-focus]');
-    let selection = [], confirmed = null;
+    let confirmed = null;
     const selectRange = range => range ? messages.slice(firstSourceIndexAtOrAfter(messages, range[0]),
         firstSourceIndexAtOrAfter(messages, range[1] + 1)) : [];
-    const display = (rows, note = '') => {
+    const display = (rows, note = '', first = null) => {
+        const count = first ? number(first[1] - first[0] + 1) : number(rows.length);
         rangeSummary.innerHTML = '<div><small>' + html(label('Source', 'Messages to collect')+(localPreview?' ('+tr('Clip_FormatPreview','Preview')+')':'')) +
-            '</small><strong>' + html(sourceRange(rows)) + '</strong></div>' +
-            '<span class="stmb-collection-count">' + html(label('SourceCount', '{{count}} messages').replace('{{count}}', number(rows.length))) + '</span>' +
+            '</small><strong>' + html(first ? ranges([first]) : sourceRange(rows)) + '</strong></div>' +
+            '<span class="stmb-collection-count">' + html(label('SourceCount', '{{count}} messages').replace('{{count}}', count)) + '</span>' +
             (note ? '<small class="stmb-collection-range-note">' + html(note) + '</small>' : '');
     };
     const invalidRange = () => tr('Toast_InvalidRangeFormat', 'Invalid range format. Use X-Y');
@@ -101,36 +102,39 @@ export async function showSlothCollectionPreflight(messages, {
         },
     }));
     popup.dlg.classList.add('stmb-mini-collection-popup');
+    if (rangeInput) popup.dlg.classList.add('stmb-range-picker');
     const ok = popup.dlg.querySelector('.popup-button-ok');
+    const setDisabled = disabled => {
+        ok.toggleAttribute('disabled', disabled);
+        ok.setAttribute('aria-disabled', String(disabled));
+    };
     const updateRange = () => {
         confirmed = null;
         const range = parseSlothMiniRange(rangeInput.value, chatLength);
-        selection = selectRange(range);
-        const disabled = !selection.length;
-        ok.toggleAttribute('disabled', disabled);
-        ok.setAttribute('aria-disabled', String(disabled));
+        const selection = selectRange(range);
+        setDisabled(!selection.length);
         display(selection, !range && rangeInput.value.trim() ? invalidRange() :
             range && !selection.length ? emptyRange() : '');
     };
     if (rangeInput) {
         // Only this static preview uses the local receipt; authoritative book
         // coverage will be checked after confirmation.
+        const remaining = slothSourceRanges(messages.map(message => message.id));
         if (remainingSummary) remainingSummary.innerHTML = '<div><small>' +
             html(label('Remaining', 'Messages left ({{count}})').replace('{{count}}', number(messages.length)) +
                 ' (' + tr('Clip_FormatPreview', 'Preview') + ')') + '</small><strong>' +
-            html(sourceRange(messages)) + '</strong></div>';
-        if (messages.length) {
-            const first = messages[0].id;
-            let last = first;
-            for (let i = 1; i < messages.length && messages[i].id === last + 1; i++) last = messages[i].id;
-            rangeInput.value = first + '-' + last;
-        }
+            html(ranges(remaining)) + '</strong></div>';
+        // The first contiguous segment is already known. Do not slice and
+        // regroup the whole chat again just to show the initial selection.
+        const first = remaining[0];
+        if (first) rangeInput.value = first.join('-');
+        setDisabled(!first);
+        display([], '', first);
         rangeInput.addEventListener('input', updateRange);
         root.querySelector('[data-stmb-run-marked]')?.addEventListener('click', () => {
             rangeInput.value = markedRange.join('-');
             updateRange();
         });
-        updateRange();
     } else {
         display(messages);
     }

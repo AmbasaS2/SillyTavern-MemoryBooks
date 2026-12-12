@@ -1698,20 +1698,22 @@ async function refreshSlothDeletionState({nativeOnly=false,strict=false,refresh=
   if(!hasSlothDeletionWork({nativeOnly}))return false;
   try{
     const changed=await reconcileSlothDeletedBooks({nativeOnly});
-    if(changed&&refresh){
-      slothBoundaryResolver.invalidate();
-      invalidateTrackerCheckpoints();
-      refreshMemoryBoundaryDivider();
-      populateInlineButtons();
-      slothMiniMenu?.refresh();
-      await refreshSlothRoleControls({forceRoles:true});
-    }
+    if(changed&&refresh)await refreshSlothDeletionControls();
     return changed;
   }catch(error){
     if(strict)throw error;
     console.warn('🦥 STMemoryBooks','Sloth lorebook deletion reconciliation stopped:',error);
     return false;
   }
+}
+
+async function refreshSlothDeletionControls(){
+  slothBoundaryResolver.invalidate();
+  invalidateTrackerCheckpoints();
+  refreshMemoryBoundaryDivider();
+  populateInlineButtons();
+  slothMiniMenu?.refresh();
+  await refreshSlothRoleControls({forceRoles:true});
 }
 
 async function handleChatChanged(chatId) {
@@ -12363,8 +12365,7 @@ async function runSlothCollectorWithConnectionGuidance(options) {
 }
 
 async function runSlothCollectionEntryPoint({ signal, onSaveStart, onCancel, range=null, batch=false,
-  interactiveRange=false, presentResult=false } = {}) {
-  const settings = initializeSettings();
+  interactiveRange=false, presentResult=false, settings=initializeSettings() } = {}) {
   const ref = getCurrentStmbChatRef();
   if (getMemoryBooksMode(settings, ref, getStmbChatKey(ref)) !== 'sloth') {
     toastr.warning(translate('Choose Sloth mode in Memory Books settings first.', 'STMemoryBooks_ModeSlothRequired'), 'STMemoryBooks');
@@ -12377,10 +12378,11 @@ async function runSlothCollectionEntryPoint({ signal, onSaveStart, onCancel, ran
     await retrySlothSideRenames();
     return '';
   }
-  try{if(hasSlothDeletionWork())await refreshSlothDeletionState({strict:true});}
+  try{if(!interactiveRange&&hasSlothDeletionWork())await refreshSlothDeletionState({strict:true});}
   catch(error){toastr.error(formatSlothException(error),'STMemoryBooks');return '';}
   if(getStmbChatKey(ref)!==getStmbChatKey())return '';
-  if (!ref?.fileName || (!canStartNexusSetup(ref,settings) && !['nexus','memory'].every(role=>
+  // The picker resolves the pair once for its destination and local receipt.
+  if (!ref?.fileName || (!interactiveRange && !canStartNexusSetup(ref,settings) && !['nexus','memory'].every(role=>
     getNexusRoleResolutionForChatRef(role,ref,settings).state === 'ready'))) {
     toastr.info(translate('Open a character chat and check Lorebook setup in the Sloth tab.', 'STMemoryBooks_SlothCollectUnavailable'),
       'STMemoryBooks', {timeOut:4500});
@@ -12389,7 +12391,7 @@ async function runSlothCollectionEntryPoint({ signal, onSaveStart, onCancel, ran
   try {
     const collector=presentResult&&!batch?runSlothCollectorWithConnectionGuidance:runNexusCollector;
     const result = await collector({ ...getSlothProfileConfiguration(settings), signal, onSaveStart, onCancel, range, batch,
-      interactiveRange, presentResult });
+      interactiveRange, presentResult, onDeletionReset:refreshSlothDeletionControls });
     if (result?.receiptVerified && getStmbChatKey(ref) === getStmbChatKey()) refreshMemoryBoundaryDivider();
     if (result?.saved) await refreshSlothRoleControls();
     return result;
@@ -12585,18 +12587,23 @@ async function showSlothMiniInput({action,ref,signal,raw=''}) {
 }
 // The mini menu, existing STMB commands and Sloth aliases share this action lane.
 async function runSlothMiniAction(action,raw='',{direct=false,presetIds=null,onBackground=null}={}){
-  const settings=initializeSettings(),ref=structuredClone(getCurrentStmbChatRef()),key=getStmbChatKey(ref);
+  const picker=action==='partial'&&!(direct&&raw);
+  const settings=picker && extension_settings.STMemoryBooks ? extension_settings.STMemoryBooks : initializeSettings();
+  const ref=structuredClone(getCurrentStmbChatRef()),key=getStmbChatKey(ref);
   if(ref?.type!=='character'||!ref.fileName||getMemoryBooksMode(settings,ref,key)!=='sloth'){
     toastr.info(translate('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'),'STMemoryBooks');return '';
   }
   if(slothMiniBusy()){toastr.info(translate('Finish the current memory operation before changing modes.','STMemoryBooks_ModeBusy'),'STMemoryBooks');return '';}
-  try{if(hasSlothDeletionWork())await refreshSlothDeletionState({strict:true});}
+  try{if(!picker&&hasSlothDeletionWork())await refreshSlothDeletionState({strict:true});}
   catch(error){toastr.error(formatSlothException(error),'STMemoryBooks');return '';}
   if(getStmbChatKey()!==key||slothMiniBusy())return '';
   if(hasLocalSlothUndoPending(getSceneMarkers(),ref)){toastr.warning(translate('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'),'STMemoryBooks');return '';}
   const controller=new AbortController(),operation={action:action==='catchup'?'collect':action,chatKey:key,controller,saving:false,startedAt:Date.now()};
-  activeSlothMiniOperation=operation;slothMiniMenu?.refresh();
+  activeSlothMiniOperation=operation;
+  if(!picker)slothMiniMenu?.refresh();
   const controls={signal:controller.signal,onCancel:()=>controller.abort(),onSaveStart:()=>{operation.saving=true;slothMiniMenu?.refresh();}};
+  let rangeCancelled=false;
+  if(picker)controls.settings=settings;
   try{
     if(action==='collect')await runSlothCollectionEntryPoint({...controls,presentResult:!direct});
     else if(action==='partial'){
@@ -12604,7 +12611,10 @@ async function runSlothMiniAction(action,raw='',{direct=false,presetIds=null,onB
         const range=parseSlothMiniRange(raw,chat.length);
         if(!range)throw new Error(translate('Invalid range format. Use X-Y','STMemoryBooks_Toast_InvalidRangeFormat'));
         await runSlothCollectionEntryPoint({...controls,range});
-      }else await runSlothCollectionEntryPoint({...controls,interactiveRange:true,presentResult:!direct});
+      }else{
+        const result=await runSlothCollectionEntryPoint({...controls,interactiveRange:true,presentResult:!direct});
+        rangeCancelled=result?.reason==='range-cancelled';
+      }
     }else if(action==='catchup'){
       // Preserve the non-interactive catch-up contract: one explicit source
       // chunk at a time, no automatic retries and no skipping unfinished Scenes.
@@ -12655,7 +12665,12 @@ async function runSlothMiniAction(action,raw='',{direct=false,presetIds=null,onB
   }catch(error){
     if(controller.signal.aborted)toastr.info(translate('Memory collection canceled.','STMemoryBooks_SlothCollectionCanceled'),'STMemoryBooks');
     else toastr.error(formatSlothException(error),'STMemoryBooks',{timeOut:8500});
-  }finally{activeSlothMiniOperation=null;slothMiniMenu?.refresh();if(hasSlothDeletionWork())await refreshSlothDeletionState();}
+  }finally{
+    activeSlothMiniOperation=null;
+    slothMiniMenu?.refresh();
+    // Still drain real editor deletes that arrived while the picker was open.
+    if(hasSlothDeletionWork({nativeOnly:rangeCancelled}))await refreshSlothDeletionState({nativeOnly:rangeCancelled});
+  }
   return '';
 }
 function ensureSlothMiniMenu(){
@@ -12723,11 +12738,12 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   if (getMemoryBooksMode(settings, getCurrentStmbChatRef(), getStmbChatKey()) !== 'sloth') return;
   if (slothSettingsActionActive || button.disabled) return;
   const originKey=getStmbChatKey();
-  try{if(hasSlothDeletionWork())await refreshSlothDeletionState({strict:true});}
+  const action=button.dataset.stmbSlothAction;
+  try{if(action!=='home-partial'&&hasSlothDeletionWork())await refreshSlothDeletionState({strict:true});}
   catch(error){toastr.error(formatSlothException(error),'STMemoryBooks');return;}
   if(originKey!==getStmbChatKey()||slothSettingsActionActive)return;
   const {profileIndex,stConnectionProfileId}=getSlothProfileConfiguration(settings);
-  const maintenanceProfile=getSlothProfileConfiguration(settings,true);
+  const maintenanceProfile=action==='home-partial'?null:getSlothProfileConfiguration(settings,true);
   const standaloneSide=()=>runSlothMiniAction('side','',{onBackground:async()=>{
     if(currentPopupInstance?.dlg===popupElement&&popupElement.open)await currentPopupInstance.completeCancelled();
   }});
@@ -12735,7 +12751,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     collect: () => runCancellableSlothButton(button, controls =>
       runSlothCollectorWithConnectionGuidance({ profileIndex, stConnectionProfileId, ...controls, presentResult:true })),
     'home-partial': () => runCancellableSlothButton(button, controls =>
-      runSlothCollectorWithConnectionGuidance({ profileIndex, stConnectionProfileId, ...controls, interactiveRange:true, presentResult:true })),
+      runSlothCollectorWithConnectionGuidance({ profileIndex, stConnectionProfileId, ...controls, interactiveRange:true, presentResult:true, onDeletionReset:refreshSlothDeletionControls })),
     companion: () => createSlothCompanion(),
     'recall-apply': () => applySlothNexusRecallSettings(),
     'nexus-health': async () => {
@@ -12764,7 +12780,6 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     followup: standaloneSide,
     compress: () => runCancellableSlothButton(button, controls => runSlothSceneCompression({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),
   };
-  const action = button.dataset.stmbSlothAction;
   if (!Object.hasOwn(actions, action)) return;
   if(hasLocalSlothUndoPending(getSceneMarkers(),getCurrentStmbChatRef())&&!['undo-latest','nexus-health','collection-stats'].includes(action)){toastr.warning(translate('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'),'STMemoryBooks');return;}
   // A native child popup can cause a settings rerender. Never use a disabled
@@ -12773,8 +12788,10 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   const collection=action==='collect'||action==='home-partial';
   const cancellable=collection||['nexus-health-review','retcon','merge','split','compress'].includes(action);
   if(!cancellable)button.disabled=true;
+  let rangeCancelled=false;
   try {
     const result = await actions[action]();
+    rangeCancelled=action==='home-partial'&&result?.reason==='range-cancelled';
     if (result?.saved) {
       if ((collection && result.receiptVerified) || action === 'legacy-coverage' || action === 'undo-latest') {slothBoundaryResolver.invalidate();refreshMemoryBoundaryDivider();}
       if (currentPopupInstance?.dlg === popupElement) await refreshSlothRoleControls();
@@ -12785,7 +12802,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   } finally {
     button.disabled=false;
     slothSettingsActionActive=false;
-    if(hasSlothDeletionWork())await refreshSlothDeletionState();
+    if(hasSlothDeletionWork({nativeOnly:rangeCancelled}))await refreshSlothDeletionState({nativeOnly:rangeCancelled});
     if (collection && currentPopupInstance?.dlg === popupElement) {
       syncSlothAutomaticStatus();
     }

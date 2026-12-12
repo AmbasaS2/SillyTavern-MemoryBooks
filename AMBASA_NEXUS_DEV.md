@@ -1,5 +1,13 @@
 # 🦥 게으름뱅이 시스템 · Memory Books fork development
 
+## 2026-12-12 — Sloth range picker latency
+
+Compared with main 3b51713 in isolated SillyTavern 1.19.1, Chrome 158 headless, 1440×1000, custom theme, 32 third-party scripts including Memory Books, 1,200 synthetic messages. The composer menu and settings home both keep the native modal, autofocus and local preview. Only the range picker skips the opening animation and backdrop blur. The composer reuses loaded settings. The collector resolves the destination for the preview and rechecks it before authoritative reads. The first continuous segment and its count come from the remaining ranges. Pending deletion inventory waits for confirmation under the collection lock with cancellation and origin checks. Editor deletes remain protected. No added runtime cache, observer or timer.
+
+- Composer with simulated linked destinations and local receipt, 8 clicks per build in counterbalanced blocks. First clearly rendered popup in Chrome screencast frames (lower panel luminance ≥212/255) median 298.5 → 198.5 ms. Focus 132.3 → 139.9 ms, first trusted input sent on focus 152.7 → 162.5 ms. The correctly prefilled range was 600–709 in all 16 samples. No ordinary typing speedup demonstrated. Browser style recalculation remains expensive on the first native modal.
+- Settings home, 5 per build, first nontransparent animation frame 199 → 65 ms, trusted input 61 → 52 ms. Simulated stale inventory with 300 ms per response, 3 per build, 2 → 0 list calls before confirmation, first nontransparent frame 1089 → 179 ms, trusted input 879 → 169 ms. These frame callbacks and screencast measurements use different endpoints.
+- Diagnostic runs on the baseline with no prior books showed sensitivity to the theme and loaded extensions. Timed DOM mutation callbacks were small. Disabling only other extensions' mutation callbacks did not eliminate the delay. No changes to host settings or other extensions. Results vary with host load and do not measure a live personal chat, physical mobile device or model generation.
+
 ## 2026-12-11 — Shared prompt block order
 
 One optional module-level order per prompt type is shared across Sloth and Original. Sloth Advanced AI settings and Original General Settings open the same editor. Default layouts and all original guidance are preserved; customized order is applied only at prompt assembly. Collection, Side Prompts and consolidation/Scene merge use the same renderer, with unavailable blocks omitted. No additional API requests, observers, timers, storage or recall changes.

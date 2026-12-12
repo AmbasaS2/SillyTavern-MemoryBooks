@@ -7,7 +7,7 @@ const source = file => readFileSync(new URL(file,import.meta.url),'utf8');
 
 test('Scene merge is an explicit button, not an automatic collector or migration',()=>{
     const index=source('./index.js');
-    assert.match(index,/const maintenanceProfile=getSlothProfileConfiguration\(settings,true\)/);
+    assert.match(index,/const maintenanceProfile=action==='home-partial'\?null:getSlothProfileConfiguration\(settings,true\)/);
     assert.match(index,/runCancellableSlothButton\([^;]*runNexusSceneMerge/);
     assert.match(source('./templates.js'),/data-stmb-sloth-action="merge"><i[^>]*><\/i><span data-i18n="STMemoryBooks_SlothMergeButton"/);
     const runtime=source('./nexusCollectorRuntime.js');

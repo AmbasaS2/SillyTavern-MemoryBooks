@@ -77,7 +77,7 @@ test('post-persistence network failure is compensated without losing original',a
 });
 test('runtime discovers or selects saved Scenes and journals approved changes',()=>{
     const index=file('./index.js'),runtime=file('./nexusCollectorRuntime.js');
-    assert.match(index,/const maintenanceProfile=getSlothProfileConfiguration\(settings,true\)/);
+    assert.match(index,/const maintenanceProfile=action==='home-partial'\?null:getSlothProfileConfiguration\(settings,true\)/);
     assert.match(index,/runCancellableSlothButton\([^;]*runNexusSceneSplit/);
     assert.match(file('./templates.js'),/data-stmb-sloth-action="split"><i[^>]*><\/i><span data-i18n="STMemoryBooks_SlothSplitButton"/);
     const start=runtime.indexOf('export async function runNexusSceneSplit');

@@ -112,7 +112,7 @@ test('manual normal collection confirms its exact source before any generation; 
     assert.match(rangePicker,/activeSource\(ref,null,roleNames,-1,interactiveRange\?\[0,chat.length-1\]:null,initial,true\)[\s\S]*await confirmSlothSourceRange\(local,signal,[\s\S]*if\(!confirmed\) return \{saved:false,reason:'range-cancelled'\};[\s\S]*origin=await readCollectionOrigin\(signal\);[\s\S]*activeSource\(ref,origin.originalBooks.memory,roleNames,-1,range,initial\)/);
     assert.ok(rangePicker.indexOf('if(!confirmed)')<rangePicker.indexOf('await readCollectionOrigin(signal)'));
     assert.match(source,/if\(action==='collect'\)await runSlothCollectionEntryPoint\(\{\.\.\.controls,presentResult:!direct\}\)/);
-    assert.match(source,/else await runSlothCollectionEntryPoint\(\{\.\.\.controls,interactiveRange:true,presentResult:!direct\}\)/);
+    assert.match(source,/const result=await runSlothCollectionEntryPoint\(\{\.\.\.controls,interactiveRange:true,presentResult:!direct\}\)/);
     assert.match(source,/name: "nextmemory",\s*callback: handleNextMemoryCommand/);
     assert.match(source,/async function handleNextMemoryCommand\([^)]*\) \{\s*if \(!isOriginalMemoryBooksChat\(\)\) return runSlothMiniAction\('collect', '', \{ direct: true \}\);/);
     assert.match(source,/collect: \(\) => runCancellableSlothButton\(button, controls =>\s*runSlothCollectorWithConnectionGuidance\(/);
