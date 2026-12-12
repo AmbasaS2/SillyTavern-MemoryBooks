@@ -61,8 +61,12 @@ jobs:
           const path='tests/ambasa-v65-worldinfoinfo-link.test.cjs';
           let s=fs.readFileSync(path,'utf8');
           if(!s.includes('const loadLibrary = async')||!s.includes('dom, win, lib, stats, data, before,')||!s.includes('f.lib.openEntry(')) throw Error('Reader fixture changed; review integration test');
-          s=s.replace('const loadLibrary = async', "const client = async () => import(pathToFileURL(join(root, '..', 'info', 'lore-library-link.js')).href);\nconst loadLibrary = async");
-          s=s.replace('dom, win, lib, stats, data, before,', "dom, win, lib, stats, data, before,\n        async openViaInfo(book, uid) { const {tryOpenInLoreLibrary}=await client(); return tryOpenInLoreLibrary({world:book,uid},true,{apiVersion:1,openEntry:({book,uid})=>lib.openEntry(book,uid)}); },");
+          // Load the real client during fixture setup so the bridge can open
+          // the shell synchronously and forward the caller's abort signal.
+          const setup='const { createStandaloneLibrary } = await loadLibrary();';
+          if(!s.includes(setup)) throw Error('Reader setup changed');
+          s=s.replace(setup, setup+"\n    const {tryOpenInLoreLibrary}=await import(pathToFileURL(join(root, '..', 'info', 'lore-library-link.js')).href);");
+          s=s.replace('dom, win, lib, stats, data, before,', "dom, win, lib, stats, data, before,\n        openViaInfo(book, uid, {signal} = {}) { return tryOpenInLoreLibrary({world:book,uid},true,{apiVersion:1,openEntry:({book,uid,signal})=>lib.openEntry(book,uid,{cancelAsHandled:true,signal})},signal); },");
           s=s.replaceAll('f.lib.openEntry(', 'f.openViaInfo(');
           fs.writeFileSync('tests/sloth-suite-reader.test.cjs',s);
           NODE
