@@ -12365,7 +12365,7 @@ async function runSlothCollectorWithConnectionGuidance(options) {
 }
 
 async function runSlothCollectionEntryPoint({ signal, onSaveStart, onCancel, range=null, batch=false,
-  interactiveRange=false, presentResult=false, settings=initializeSettings() } = {}) {
+  interactiveRange=false, presentResult=false, onRangeOpen, settings=initializeSettings() } = {}) {
   const ref = getCurrentStmbChatRef();
   if (getMemoryBooksMode(settings, ref, getStmbChatKey(ref)) !== 'sloth') {
     toastr.warning(translate('Choose Sloth mode in Memory Books settings first.', 'STMemoryBooks_ModeSlothRequired'), 'STMemoryBooks');
@@ -12391,7 +12391,7 @@ async function runSlothCollectionEntryPoint({ signal, onSaveStart, onCancel, ran
   try {
     const collector=presentResult&&!batch?runSlothCollectorWithConnectionGuidance:runNexusCollector;
     const result = await collector({ ...getSlothProfileConfiguration(settings), signal, onSaveStart, onCancel, range, batch,
-      interactiveRange, presentResult, onDeletionReset:refreshSlothDeletionControls });
+      interactiveRange, presentResult, onRangeOpen, onDeletionReset:refreshSlothDeletionControls });
     if (result?.receiptVerified && getStmbChatKey(ref) === getStmbChatKey()) refreshMemoryBoundaryDivider();
     if (result?.saved) await refreshSlothRoleControls();
     return result;
@@ -12602,8 +12602,11 @@ async function runSlothMiniAction(action,raw='',{direct=false,presetIds=null,onB
   activeSlothMiniOperation=operation;
   if(!picker)slothMiniMenu?.refresh();
   const controls={signal:controller.signal,onCancel:()=>controller.abort(),onSaveStart:()=>{operation.saving=true;slothMiniMenu?.refresh();}};
-  let rangeCancelled=false;
-  if(picker)controls.settings=settings;
+  let rangeOpened=false;
+  if(picker){
+    controls.settings=settings;
+    controls.onRangeOpen=()=>{rangeOpened=true;};
+  }
   try{
     if(action==='collect')await runSlothCollectionEntryPoint({...controls,presentResult:!direct});
     else if(action==='partial'){
@@ -12611,10 +12614,7 @@ async function runSlothMiniAction(action,raw='',{direct=false,presetIds=null,onB
         const range=parseSlothMiniRange(raw,chat.length);
         if(!range)throw new Error(translate('Invalid range format. Use X-Y','STMemoryBooks_Toast_InvalidRangeFormat'));
         await runSlothCollectionEntryPoint({...controls,range});
-      }else{
-        const result=await runSlothCollectionEntryPoint({...controls,interactiveRange:true,presentResult:!direct});
-        rangeCancelled=result?.reason==='range-cancelled';
-      }
+      }else await runSlothCollectionEntryPoint({...controls,interactiveRange:true,presentResult:!direct});
     }else if(action==='catchup'){
       // Preserve the non-interactive catch-up contract: one explicit source
       // chunk at a time, no automatic retries and no skipping unfinished Scenes.
@@ -12668,8 +12668,9 @@ async function runSlothMiniAction(action,raw='',{direct=false,presetIds=null,onB
   }finally{
     activeSlothMiniOperation=null;
     slothMiniMenu?.refresh();
-    // Still drain real editor deletes that arrived while the picker was open.
-    if(hasSlothDeletionWork({nativeOnly:rangeCancelled}))await refreshSlothDeletionState({nativeOnly:rangeCancelled});
+    // Once the picker opened, only drain real editor deletes here. The
+    // collector owns the full inventory check after affirmative close.
+    if(hasSlothDeletionWork({nativeOnly:rangeOpened}))await refreshSlothDeletionState({nativeOnly:rangeOpened});
   }
   return '';
 }
@@ -12739,6 +12740,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   if (slothSettingsActionActive || button.disabled) return;
   const originKey=getStmbChatKey();
   const action=button.dataset.stmbSlothAction;
+  let rangeOpened=false;
   try{if(action!=='home-partial'&&hasSlothDeletionWork())await refreshSlothDeletionState({strict:true});}
   catch(error){toastr.error(formatSlothException(error),'STMemoryBooks');return;}
   if(originKey!==getStmbChatKey()||slothSettingsActionActive)return;
@@ -12751,7 +12753,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     collect: () => runCancellableSlothButton(button, controls =>
       runSlothCollectorWithConnectionGuidance({ profileIndex, stConnectionProfileId, ...controls, presentResult:true })),
     'home-partial': () => runCancellableSlothButton(button, controls =>
-      runSlothCollectorWithConnectionGuidance({ profileIndex, stConnectionProfileId, ...controls, interactiveRange:true, presentResult:true, onDeletionReset:refreshSlothDeletionControls })),
+      runSlothCollectorWithConnectionGuidance({ profileIndex, stConnectionProfileId, ...controls, interactiveRange:true, presentResult:true, onRangeOpen:()=>{rangeOpened=true;}, onDeletionReset:refreshSlothDeletionControls })),
     companion: () => createSlothCompanion(),
     'recall-apply': () => applySlothNexusRecallSettings(),
     'nexus-health': async () => {
@@ -12788,10 +12790,8 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   const collection=action==='collect'||action==='home-partial';
   const cancellable=collection||['nexus-health-review','retcon','merge','split','compress'].includes(action);
   if(!cancellable)button.disabled=true;
-  let rangeCancelled=false;
   try {
     const result = await actions[action]();
-    rangeCancelled=action==='home-partial'&&result?.reason==='range-cancelled';
     if (result?.saved) {
       if ((collection && result.receiptVerified) || action === 'legacy-coverage' || action === 'undo-latest') {slothBoundaryResolver.invalidate();refreshMemoryBoundaryDivider();}
       if (currentPopupInstance?.dlg === popupElement) await refreshSlothRoleControls();
@@ -12802,7 +12802,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   } finally {
     button.disabled=false;
     slothSettingsActionActive=false;
-    if(hasSlothDeletionWork({nativeOnly:rangeCancelled}))await refreshSlothDeletionState({nativeOnly:rangeCancelled});
+    if(hasSlothDeletionWork({nativeOnly:rangeOpened}))await refreshSlothDeletionState({nativeOnly:rangeOpened});
     if (collection && currentPopupInstance?.dlg === popupElement) {
       syncSlothAutomaticStatus();
     }

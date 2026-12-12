@@ -3308,7 +3308,7 @@ function formatWholeSlothFailure(error,phase=''){
 }
 
 export async function runNexusCollector({profileIndex, stConnectionProfileId, automaticChatKey='', signal, onSaveStart, onCancel, onBackground,
-    range=null, batch=false, interactiveRange=false, presentResult=false, retry=null, guideConnection=false, onDeletionReset}={}) {
+    range=null, batch=false, interactiveRange=false, presentResult=false, retry=null, guideConnection=false, onRangeOpen, onDeletionReset}={}) {
     typeof slothDebug !== "undefined" && slothDebug.record('collection.request', { automatic: Boolean(automaticChatKey), count: Array.isArray(range) ? range[1]-range[0]+1 : undefined, retry: Boolean(retry) });
     if(collectorBusy || isSlothRoleSyncPending()) {
         if (automaticChatKey) return {saved:false,reason:'busy'};
@@ -3455,6 +3455,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             }
             const localIds=interactiveRange?null:local.map(message=>message.id);
             const localFingerprint=localIds?fingerprintSlothChat(chat,localIds):null;
+            if(interactiveRange)onRangeOpen?.();
             const confirmed=await confirmSlothSourceRange(local,signal,{
                 profile,settings,roleNames,reviewSummaries,createOnSave:initial,...confirmedHide,interactiveRange,localPreview:true,chatLength:chat.length,
                 markedRange,prepareRange:(selected,preview)=>{

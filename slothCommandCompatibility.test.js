@@ -166,6 +166,7 @@ test('opening and cancelling a range reuses live settings and only drains editor
     f.env.hasSlothDeletionWork=options=>{events.push(options?.nativeOnly);return false;};
     f.env.runSlothCollectionEntryPoint=async options=>{
         assert.equal(options.settings,f.env.extension_settings.STMemoryBooks);
+        options.onRangeOpen();
         events.push('picker');
         return {reason:'range-cancelled'};
     };
