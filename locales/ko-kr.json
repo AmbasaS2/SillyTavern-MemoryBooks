@@ -2782,7 +2782,7 @@
     "STMemoryBooks_Workshop_BatchSave": "선택 저장",
     "STMemoryBooks_Workshop_BatchReview": "선택 항목 검토",
     "STMemoryBooks_SlothChooseCollectionModel": "AI 모델을 지정하거나 다른 수집용 AI를 선택해 주세요.",
-    "STMemoryBooks_PromptOrder_Title": "프롬프트 블록 순서",
+    "STMemoryBooks_PromptOrder_Title": "요약 프롬프트 순서 설정",
     "STMemoryBooks_PromptOrder_SharedHelp": "게모리북과 원모리북에 공통 적용됩니다. 기본값은 기존 배치를 유지하며, 변경하면 사용하지 않는 블록은 제외하고 재정렬합니다.",
     "STMemoryBooks_PromptOrder_Type": "프롬프트 유형",
     "STMemoryBooks_PromptOrder_Collection": "기억 수집",
