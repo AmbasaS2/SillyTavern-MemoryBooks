@@ -4055,22 +4055,48 @@ function workshopExcerptNotice(plan){
 function workshopFooter(profile,details){
     return '<div class="stmb-workshop-footer">'+renderWorkshopAI(profile)+workshopDetails(details)+'</div>';
 }
-async function chooseWorkshopSearchMode({title,icon,question,profile,options}){
-    // Mode selection is local. Read the book and plan analysis only after Next.
-    const available=true;
-    const choice=(value,label,description,enabled,checked)=>'<label class="stmb-workshop-mode-choice">'+
-        '<input type="radio" name="workshop-scan-mode" value="'+value+'" '+(enabled?'':'disabled ')+(checked?'checked':'')+'>'+
+async function chooseWorkshopSearchMode({title,icon,question,profile,options,loadPlan}){
+    // The mode dialog itself requires only local settings. An explicit Auto
+    // choice loads the actual scope before enabling Next; Manual needs no scan.
+    const controller=new AbortController();
+    const choice=(value,label,description)=>'<label class="stmb-workshop-mode-choice">'+
+        '<input type="radio" name="workshop-scan-mode" value="'+value+'">'+
         '<span class="stmb-workshop-mode-body"><span class="stmb-workshop-mode-title">'+html(label)+'</span>'+
         '<span class="stmb-workshop-mode-description">'+html(description)+'</span></span></label>';
+    let prepared=null,loading=null;
+    const mode=()=>popup.dlg.querySelector('input[name="workshop-scan-mode"]:checked')?.value;
+    const valid=()=>mode()==='manual'||mode()==='auto'&&!!prepared?.plan?.batches.length;
     const popup=workshopDialog(workshopHeader(title,icon)+'<p>'+html(question)+'</p>'+
         '<fieldset class="stmb-workshop-mode-choices" aria-label="'+html(question)+'">'+
-        choice('auto',workshopText('Automatic','Automatic discovery'),workshopText('SearchDetails','AI receives saved Scene text from the selected scope. Only active, unprotected saved memories in the linked Memory book are included. Large inventories are compared in bounded batches; findings are suggestions, not a guarantee that every semantic issue was found.'),available,available)+
-        choice('manual',workshopText('Manual','Select Scenes manually'),workshopText('ManualHelp','Choose the Scenes to send to the AI.'),true,!available)+'</fieldset>'+
+        choice('auto',workshopText('Automatic','Automatic discovery'),'')+
+        choice('manual',workshopText('Manual','Select Scenes manually'),workshopText('ManualHelp','Choose the Scenes to send to the AI.'))+'</fieldset>'+
+        '<div data-workshop-auto-scope role="status"></div>'+
         '<p>'+html(workshopText('SearchHelp','Only reviewed and approved changes are saved.'))+'</p>'+
         workshopFooter(profile,workshopText('SearchDetails','AI receives saved Scene text from the selected scope. Only active, unprotected saved memories in the linked Memory book are included. Large inventories are compared in bounded batches; findings are suggestions, not a guarantee that every semantic issue was found.')),
-        workshopText('Next','Next'));
-    if(await showCollectionPopup(popup,options.signal)!==POPUP_RESULT.AFFIRMATIVE)return null;
-    return popup.dlg.querySelector('input[name="workshop-scan-mode"]:checked')?.value??null;
+        workshopText('Next','Next'),{onClosing:({result})=>result!==POPUP_RESULT.AFFIRMATIVE||valid()});
+    const ok=popup.dlg.querySelector('.popup-button-ok'),scope=popup.dlg.querySelector('[data-workshop-auto-scope]');
+    const update=()=>{
+        scope.hidden=mode()!=='auto';
+        setSidePromptConfirmationAvailable(ok,valid());
+        if(mode()!=='auto'||prepared||loading)return;
+        scope.textContent=t('Preparing','STMemoryBooks_SlothMiniPreparing');
+        loading=loadPlan(controller.signal).then(result=>{
+            if(controller.signal.aborted||options.signal?.aborted||!popup.dlg.open)return;
+            prepared=result;
+            scope.innerHTML=result.plan?.batches.length
+                ?workshopScopeNotice(result.plan.count,result.total,result.plan.batches.length)+workshopExcerptNotice(result.plan)
+                :html(workshopText('AutoUnavailable','Automatic discovery is unavailable. Select a smaller scope manually.'));
+            setSidePromptConfirmationAvailable(ok,valid());
+        }).catch(error=>{
+            if(!controller.signal.aborted&&!options.signal?.aborted&&popup.dlg.open)scope.textContent=error.message;
+        });
+    };
+    popup.dlg.addEventListener('change',event=>{if(event.target.name==='workshop-scan-mode')update();});
+    update();
+    try{
+        if(await showCollectionPopup(popup,options.signal)!==POPUP_RESULT.AFFIRMATIVE||!valid())return null;
+        return {mode:mode(),prepared};
+    }finally{controller.abort();}
 }
 // One numbered list UI for manual scope, candidates and compression.
 function workshopBatchRow(i,titles){
@@ -4309,20 +4335,25 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId,si
         const profile=collectionProfile(settings, profileIndex, stConnectionProfileId);
         if(!profile)throw new Error(t('Choose an AI profile before reviewing Scene merges.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeReviewingSceneMerges'));
         const title=t('Merge Scenes','STMemoryBooks_SlothMergeButton'),icon='code-merge';
-        const mode=await chooseWorkshopSearchMode({title,icon,question:workshopText('MergeQuestion','Find Scenes that describe one causal incident?'),profile,options:translationOptions});
-        if(!mode)return {saved:false};
-        translationOptions.verifyOrigin();
-        const original=await loadServerWorld(names.memory,signal);
-        translationOptions.verifyOrigin();
-        const catalog=storedSceneCatalog(original);
-        const total=readSlothWorkshopScenes(original)?.total??0;
+        const readScope=async readSignal=>{
+            translationOptions.verifyOrigin();
+            const original=await loadServerWorld(names.memory,readSignal);
+            readSignal?.throwIfAborted();translationOptions.verifyOrigin();
+            const catalog=storedSceneCatalog(original),total=readSlothWorkshopScenes(original)?.total??0;
+            return {original,catalog,total};
+        };
+        const choice=await chooseWorkshopSearchMode({title,icon,question:workshopText('MergeQuestion','Find Scenes that describe one causal incident?'),profile,options:translationOptions,
+            loadPlan:async readSignal=>{
+                const scope=await readScope(readSignal);
+                let plan=null;
+                if(scope.catalog.length>=2)try{plan=workshopSceneBatches(scope.catalog,{merge:true,storedOnly:true});}catch{}
+                return {...scope,plan};
+            }});
+        if(!choice)return {saved:false};
+        const {original,catalog,total}=choice.prepared??await readScope(signal);
         if(catalog.length<2){await showWorkshopEmpty(workshopText('MergeCandidates','Merge candidates'),workshopScopeNotice(catalog.length,total,0),translationOptions);return {saved:false};}
-        let plan;
-        if(mode==='auto'){
-            try{plan=workshopSceneBatches(catalog,{merge:true,storedOnly:true});}catch{plan=null;}
-            if(!plan?.batches.length)toastr.info(workshopText('AutoUnavailable','Automatic discovery is unavailable. Select a smaller scope manually.'),'STMemoryBooks');
-        }
-        if(!plan?.batches.length){
+        let plan=choice.mode==='auto'?choice.prepared.plan:null;
+        if(choice.mode==='manual'){
             const selected=await chooseWorkshopScenes(catalog,{title,icon,profile,merge:true,options:translationOptions});
             if(!selected)return {saved:false};
             plan={batches:[selected],count:selected.length,skipped:catalog.filter(x=>!selected.includes(x)).map(x=>x.uid)};
@@ -4417,20 +4448,25 @@ export async function runNexusSceneSplit({profileIndex, stConnectionProfileId,si
         if(!profile)throw new Error(t('Choose an AI profile before reviewing a Scene split.','STMemoryBooks_Runtime_ChooseAnAIProfileBeforeReviewingASceneSplit'));
         const options={ref,signal,translationCache,onBackground,kind:'split',storedBookNames:[names.memory],verifyOrigin:()=>{signal?.throwIfAborted();assertSlothBookRoles(ref,names);}};
         const title=t('Split a Scene','STMemoryBooks_SlothSplitButton'),icon='code-branch';
-        const mode=await chooseWorkshopSearchMode({title,icon,question:workshopText('SplitQuestion','Find Scenes containing independent completed events?'),profile,options});
-        if(!mode)return {saved:false};
-        options.verifyOrigin();
-        const original=await loadServerWorld(names.memory,signal);
-        options.verifyOrigin();
-        const total=readSlothWorkshopScenes(original)?.total??0;
-        const catalog=storedSceneCatalog(original);
+        const readScope=async readSignal=>{
+            options.verifyOrigin();
+            const original=await loadServerWorld(names.memory,readSignal);
+            readSignal?.throwIfAborted();options.verifyOrigin();
+            const catalog=storedSceneCatalog(original),total=readSlothWorkshopScenes(original)?.total??0;
+            return {original,catalog,total};
+        };
+        const choice=await chooseWorkshopSearchMode({title,icon,question:workshopText('SplitQuestion','Find Scenes containing independent completed events?'),profile,options,
+            loadPlan:async readSignal=>{
+                const scope=await readScope(readSignal);
+                let plan=null;
+                if(scope.catalog.length)try{plan=workshopSceneBatches(scope.catalog);}catch{}
+                return {...scope,plan};
+            }});
+        if(!choice)return {saved:false};
+        const {original,catalog,total}=choice.prepared??await readScope(signal);
         if(!catalog.length){await showWorkshopEmpty(workshopText('SplitCandidates','Split candidates'),workshopScopeNotice(0,total,0),options);return {saved:false};}
-        let scanPlan,selected;
-        if(mode==='auto'){
-            try{scanPlan=workshopSceneBatches(catalog);}catch{scanPlan=null;}
-            if(!scanPlan?.batches.length)toastr.info(workshopText('AutoUnavailable','Automatic discovery is unavailable. Select a smaller scope manually.'),'STMemoryBooks');
-        }
-        if(!scanPlan?.batches.length){
+        let scanPlan=choice.mode==='auto'?choice.prepared.plan:null,selected;
+        if(choice.mode==='manual'){
             const picked=await chooseWorkshopScenes(catalog,{title,icon,profile,merge:false,options});
             if(!picked)return {saved:false};
             if(picked.length===1)selected=picked;
