@@ -4,7 +4,7 @@
 export const SLOTH_AUTOMATIC_DEFAULTS = Object.freeze({
     slothAutoEnabled: false,
     slothAutoMode: 'tokens',
-    slothAutoTokens: 50000,
+    slothAutoTokens: 40000,
     slothAutoMessages: 50,
 });
 

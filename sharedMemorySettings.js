@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Shared user choices are mirrored only when explicitly edited. Legacy
 // differences are not silently migrated (especially automatic AI and undo).
+import { SLOTH_AUTOMATIC_DEFAULTS } from './slothAutomaticCollection.js';
+
 const pairs=Object.freeze({
     slothAutoEnabled:'autoSummaryEnabled',
     slothAutoMode:'autoSummaryTriggerMode',
@@ -42,7 +44,7 @@ export function setSharedMemorySetting(params,key,value){
             set(a,v);set(b,v);
         };
         if(mode==='messages'||key.endsWith('Enabled'))copy('slothAutoMessages','autoSummaryInterval',50,9999);
-        if(mode==='tokens'||key.endsWith('Enabled'))copy('slothAutoTokens','autoSummaryTokenThreshold',sloth?50000:4000,1000000);
+        if(mode==='tokens'||key.endsWith('Enabled'))copy('slothAutoTokens','autoSummaryTokenThreshold',sloth?SLOTH_AUTOMATIC_DEFAULTS.slothAutoTokens:4000,1000000);
     }
     return affected;
 }

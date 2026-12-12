@@ -6,8 +6,11 @@ import { automaticCollectionDue, getSlothAutomaticSettings } from './slothAutoma
 
 test('automatic collection is opt-in and counts only new messages after its book-specific checkpoint', async () => {
     assert.deepEqual(getSlothAutomaticSettings({}), {
-        enabled:false,mode:'tokens',field:'slothAutoTokens',threshold:50000,max:1000000,
+        enabled:false,mode:'tokens',field:'slothAutoTokens',threshold:40000,max:1000000,
     });
+    for (const threshold of [20000,50000,60000]) {
+        assert.equal(getSlothAutomaticSettings({moduleSettings:{slothAutoTokens:threshold}}).threshold,threshold);
+    }
     const books={nexus:'Core-A',memory:'Memory-A'};
     const source=[{id:4,mes:'old'},{id:5,mes:'first'},{id:7,mes:'second'}];
     const previous={through:4,books};

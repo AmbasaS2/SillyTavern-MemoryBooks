@@ -121,28 +121,36 @@ test('summary review splits only its drafts and uses assigned original messages'
  assert.deepEqual(review.repairs.map(r=>r.id),['a','b','c']);
 });
 
-test('50-message ceiling includes carried open messages, while a full open window stays pending',async()=>{
- const rows=msg(110),calls=[];
+test('a full open window stays pending without losing original source',async()=>{
+ const rows=msg(100),calls=[];
  const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
    const ids=window.map(m=>m.id);calls.push(ids);assert.ok(ids.length<=50);
-   if(calls.length===1)return result(ids.slice(0,40),{plan:{deferred:[{messageIds:ids.slice(40)}]}});
-   if(calls.length===2)return result([],{plan:{deferred:[{messageIds:ids}]}});
+   if(calls.length===1)return result([],{plan:{deferred:[{messageIds:ids}]}});
    return result(ids);
  }});
- assert.equal(calls[0].length,50);
- assert.deepEqual(calls[1],rows.slice(40,90).map(m=>m.id));
- assert.deepEqual(calls[2],rows.slice(90).map(m=>m.id));
- assert.deepEqual(r.pendingRanges,[[40,89]]);
+ assert.deepEqual(calls,[rows.slice(0,50).map(m=>m.id),rows.slice(50).map(m=>m.id)]);
+ assert.deepEqual(r.pendingRanges,[[0,49]]);
  assert.deepEqual(r.unclassifiedRanges,[]);
- assert.deepEqual(r.scenes.flatMap(s=>s.messageIds),[...rows.slice(0,40),...rows.slice(90)].map(m=>m.id));
+ assert.deepEqual(r.scenes.flatMap(s=>s.messageIds),rows.slice(50).map(m=>m.id));
+});
+test('balanced source windows replan around carried open messages',async()=>{
+ const rows=msg(60),calls=[];
+ const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
+   const ids=window.map(m=>m.id);calls.push(ids);assert.ok(ids.length<=50);
+   if(calls.length===1)return result(ids.slice(0,-5),{plan:{deferred:[{messageIds:ids.slice(-5)}]}});
+   return result(ids);
+ }});
+ assert.deepEqual(calls,[rows.slice(0,30).map(m=>m.id),rows.slice(25).map(m=>m.id)]);
+ assert.deepEqual(r.pendingRanges,[]);
+ assert.deepEqual(r.scenes.flatMap(s=>s.messageIds),rows.map(m=>m.id));
 });
 test('50 messages fit in a single request; 51 are partitioned even without context pressure',async()=>{
- for(const count of [50,51]){
+ for(const count of [50,51,60,80,110]){
   const rows=msg(count),calls=[];
   await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
    const ids=window.map(m=>m.id);calls.push(ids);return result(ids);
   }});
-  assert.deepEqual(calls.map(ids=>ids.length),count===50?[50]:[50,1]);
+  assert.deepEqual(calls.map(ids=>ids.length),({50:[50],51:[26,25],60:[30,30],80:[40,40],110:[37,37,36]})[count]);
   assert.deepEqual(calls.flat(),rows.map(m=>m.id));
  }
 });
@@ -152,9 +160,12 @@ const countWeights=text=>text.split('\n').reduce((sum,value)=>sum+Number(value),
 test('60,000 raw input tokens and 50 messages are independent limits',async()=>{
  for(const [weights,expected] of [
   [Array(30).fill(2000),[30]],
-  [Array(31).fill(2000),[30,1]],
+  [Array(31).fill(2000),[16,15]],
+  [Array(40).fill(2000),[20,20]],
+  [Array(50).fill(2000),[25,25]],
   [Array(50).fill(1000),[50]],
-  [Array(51).fill(1000),[50,1]],
+  [Array(51).fill(1000),[26,25]],
+  [Array(110).fill(2000),[27,28,28,27]],
   [[59000,1001,59000],[1,1,1]]
  ]){
   const rows=weighted(weights),calls=[];
@@ -175,7 +186,7 @@ test('raw token budget includes carried messages',async()=>{
    if(calls.length===1)return result(ids.slice(0,-1),{plan:{deferred:[{messageIds:[ids.at(-1)]}]}});
    return result(ids);
  }});
- assert.deepEqual(calls,[[0,1,2,3],[3,4,5,6],[7]]);assert.deepEqual(r.pendingRanges,[]);
+ assert.deepEqual(calls,[[0,1,2,3],[3,4,5],[6,7]]);assert.deepEqual(r.pendingRanges,[]);
 });
 test('an oversized carried incident stays pending; an indivisible long message stays intact',async()=>{
  const rows=weighted([61000,59000,1000,1500]),calls=[];
@@ -184,17 +195,38 @@ test('an oversized carried incident stays pending; an indivisible long message s
    if(calls.length===1)return result([],{plan:{deferred:[{messageIds:ids}]}});
    return result(ids);
  }});
- assert.deepEqual(calls,[[0],[1,2],[3]]);assert.deepEqual(r.pendingRanges,[[0,0]]);
+ assert.deepEqual(calls,[[0],[1],[2,3]]);assert.deepEqual(r.pendingRanges,[[0,0]]);
 });
-test('normal 50-message windows require one source count each; failed tokenizer uses token estimate',async()=>{
+test('normal balanced message windows require one source count each; failed tokenizer uses token estimate',async()=>{
  let counts=0;const calls=[];
  await collectWithAdaptiveSource({messages:msg(101),countSourceTokens:async()=>{counts++;return 1000;},initialState:empty,advance,run:async window=>{
   calls.push(window.length);return result(window.map(m=>m.id));
  }});
- assert.equal(counts,3);assert.deepEqual(calls,[50,50,1]);
+ assert.equal(counts,3);assert.deepEqual(calls,[34,34,33]);
  const rows=msg(31).map(m=>({...m,mes:'가'.repeat(2000)})),fallback=[];
  await collectWithAdaptiveSource({messages:rows,countSourceTokens:async()=>{throw Error('tokenizer unavailable');},initialState:empty,advance,run:async window=>{
   fallback.push(window.length);return result(window.map(m=>m.id));
  }});
- assert.deepEqual(fallback,[24,7]);
+ assert.deepEqual(fallback,[16,15]);
+});
+
+test('uneven message sizes balance token pressure without exceeding either ceiling or adding requests',async()=>{
+ const rows=weighted([20000,20000,20000,...Array(30).fill(1000)]),calls=[];
+ const r=await collectWithAdaptiveSource({messages:rows,countSourceTokens:countWeights,initialState:empty,advance,run:async window=>{
+   calls.push(window.map(m=>m.id));assert.ok(window.length<=50);
+   assert.ok(countWeights(window.map(m=>m.mes).join('\n'))<=60000);
+   return result(window.map(m=>m.id));
+ }});
+ assert.deepEqual(calls.map(ids=>countWeights(ids.map(id=>rows[id].mes).join('\n'))),[40000,50000]);
+ assert.deepEqual(calls.flat(),rows.map(m=>m.id));assert.deepEqual(r.pendingRanges,[]);
+});
+test('context rejection replans balanced remaining source without replaying successful windows',async()=>{
+ const rows=msg(60),attempts=[],paid=[];
+ const rejected=Object.assign(Error('context rejected'),{code:'STMB_SLOTH_PROVIDER_CONTEXT',slothCollectionPhase:'Single collection'});
+ const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
+   attempts.push(window.length);if(window.length>15)throw rejected;
+   paid.push(window.map(m=>m.id));return result(window.map(m=>m.id));
+ }});
+ assert.equal(attempts[0],30);assert.deepEqual(paid.map(ids=>ids.length),[12,12,12,12,12]);
+ assert.deepEqual(paid.flat(),rows.map(m=>m.id));assert.deepEqual(r.pendingRanges,[]);
 });
