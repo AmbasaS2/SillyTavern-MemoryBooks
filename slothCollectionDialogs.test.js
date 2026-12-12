@@ -184,7 +184,7 @@ test('range input and cancellation stay available before and during hydration',a
         prepareRange:async()=>{prepares++;assert.fail('must not prepare a cancelled selection');},show:p=>p.show()};
     const pending=run([],options);
     assert.equal(reads,0,'source fetch must wait for the popup opening event');
-    assert.match(root.innerHTML,/data-stmb-run-range autofocus/);
+    assert.match(root.innerHTML,/autofocus data-stmb-run-range/);
     input.value='3-7';callbacks.input();assert.equal(input.disabled,false);assert.equal(ok.disabled,true);
     dialog.options.onOpen();assert.equal(reads,1);assert.equal(readSignal.aborted,false);
     await dialog.complete(0);
