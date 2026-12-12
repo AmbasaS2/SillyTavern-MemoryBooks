@@ -6,6 +6,7 @@ on:
       - nexusCollectorRuntime.js
       - slothCollectionDialogs.js
       - slothCollectionDialogs.test.js
+      - nexusCollectionReview.test.js
       - slothPartialRecoveryIntegration.test.js
       - .github/workflows/build-sloth-local-range-temp.yml
 permissions:
