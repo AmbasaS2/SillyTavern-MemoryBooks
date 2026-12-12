@@ -5,6 +5,17 @@ import assert from 'node:assert/strict';
 import {createSlothCollectionRun,addSlothRequestMetric,makeSlothRequestMetric,recordSlothCollectionRun,readSlothCollectionHistory,totalSlothRequestMetrics,emitSlothRequestMetric,clearSlothCollectionHistory,slothMetricParts} from './slothCollectionStats.js';
 const metric=(overrides={})=>makeSlothRequestMetric({phase:'collection',model:'gemma-4-31b-it',durationMs:50,...overrides});
 const storage=()=>{let value=null;return {getItem:()=>value,setItem:(_key,next)=>{value=next;},removeItem:()=>{value=null;},get value(){return value;}};};
+test('v1 history round-trips failure metadata without untrusted provider content',()=>{
+    const db=storage(),run=createSlothCollectionRun({ids:[0,1],startedAt:100});
+    run.failure={phase:'response',saveStarted:false,saveCompleted:false,requestStatus:'response',responseValidated:false,
+        errorCode:'STMB_SLOTH_MALFORMED_JSON',finishReason:'stop',raw:'secret',errorName:'secret'};
+    recordSlothCollectionRun(run,db,200);
+    assert.doesNotMatch(db.value,/secret/);
+    assert.equal(readSlothCollectionHistory(db)[0].failure.errorCode,'STMB_SLOTH_MALFORMED_JSON');
+    assert.equal(metric({full:{choices:[{finish_reason:'MAX_TOKENS'}]}}).finishReason,'max_tokens');
+    assert.equal(metric({full:{finish_reason:'secret'}}).finishReason,undefined);
+});
+
 test('provider usage, estimated input, byte fallback, missing cache and blocked calls remain distinct',()=>{
     const run=createSlothCollectionRun({ids:[0,1,4,5],startedAt:100});
     addSlothRequestMetric(run,metric({full:{usage:{prompt_tokens:100,completion_tokens:12,prompt_tokens_details:{cached_tokens:0},cost_usd:0}}}));
@@ -103,6 +114,12 @@ test('statistics overview shows actual saved memories and usage, with cache and 
     run.status='saved';run.counts.sceneCreated=3;run.counts.nexusCreated=2;run.counts.nexusUpdated=1;
     addSlothRequestMetric(run,metric({full:{usage:{prompt_tokens:123,completion_tokens:45,cost_usd:0,prompt_tokens_details:{cached_tokens:50}}}}));
     const markup=render(run),overview=markup.slice(0,markup.indexOf('<details'));
+    run.partialSource=true;
+    run.failure={phase:'response',errorCode:'STMB_SLOTH_SOURCE_RANGE',saveStarted:false,finishReason:'stop',raw:'secret'};
+    assert.match(render(run),/invalid source range/);
+    assert.doesNotMatch(render(run),/Chunked source|secret/);
+    run.stagedBatches=2;
+    assert.match(render(run),/Chunked source × 2/);
     assert.match(overview,/New Scenes/);assert.match(overview,/Input tokens/);assert.match(overview,/Output tokens/);
     assert.match(overview,/\$0 reported/);
     assert.doesNotMatch(overview,/Cache read tokens|Scenes proposed|Evidence policy|Collection receipt/);

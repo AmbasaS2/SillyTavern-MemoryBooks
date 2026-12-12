@@ -315,17 +315,17 @@ export async function createSlothCompanion() {
 function assertOrigin(ref, roles, sourceIds, sourceFingerprint, fingerprintOptions) {
     if(hasLocalSlothUndoPending(getSceneMarkers(),ref))throw new Error(t('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'));
     if(getStmbChatKey()!==getStmbChatKey(ref)) {
-        throw new Error(t('Switch back to the original chat. This collection cannot be saved to another chat.','STMemoryBooks_Runtime_SwitchBackToTheOriginalChatThisCollectionCannotBeSavedToAnotherChat'));
+        throw Object.assign(new Error(t('Switch back to the original chat. This collection cannot be saved to another chat.','STMemoryBooks_Runtime_SwitchBackToTheOriginalChatThisCollectionCannotBeSavedToAnotherChat')),{code:'STMB_SLOTH_ORIGIN_CHANGED'});
     }
     const settings=extension_settings.STMemoryBooks;
     for(const role of ['nexus','memory']) {
         const resolved=getNexusRoleResolutionForChatRef(role,ref,settings);
         if(resolved.state!=='ready' || resolved.name!==roles[role] || confirmedSlothDeletions.has(roles[role])) {
-            throw new Error(t('Character {{role}} lorebook was renamed, unlinked or changed. No save performed.','STMemoryBooks_Runtime_RoleBookChanged').replace('{{role}}',String(role)));
+            throw Object.assign(new Error(t('Character {{role}} lorebook was renamed, unlinked or changed. No save performed.','STMemoryBooks_Runtime_RoleBookChanged').replace('{{role}}',String(role))),{code:'STMB_SLOTH_ORIGIN_CHANGED'});
         }
     }
     if(fingerprintSlothChat(chat,sourceIds,fingerprintOptions)!==sourceFingerprint) {
-        throw new Error(t('Original chat messages changed while AI was running. No save performed.','STMemoryBooks_Runtime_OriginalChatMessagesChangedWhileAIWasRunningNoSavePerformed'));
+        throw Object.assign(new Error(t('Original chat messages changed while AI was running. No save performed.','STMemoryBooks_Runtime_OriginalChatMessagesChangedWhileAIWasRunningNoSavePerformed')),{code:'STMB_SLOTH_ORIGIN_CHANGED'});
     }
 }
 
@@ -1944,7 +1944,7 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
         return {profile,settings};
     };
     const translationError=(error,phase)=>{
-        console.warn('🦥 STMemoryBooks','Workshop translation failed',error);
+        if(typeof slothDebug!=='undefined')slothDebug.error('translation.failed',error,{operation:phase==='reverse'?'reverse':'translation'});
         const tooLarge=['STMB_SLOTH_INPUT_BUDGET','STMB_SLOTH_TRANSLATION_OUTPUT_BUDGET','PROVIDER_TRUNCATION','PROVIDER_TRUNCATION_FLAG'].includes(error?.code);
         const invalid=['STMB_SLOTH_TRANSLATION_INVALID','STMB_SLOTH_MALFORMED_JSON'].includes(error?.code);
         const message=error?.code==='STMB_SLOTH_TRANSLATION_AMBIGUOUS_EDIT'?
@@ -3264,6 +3264,8 @@ function slothFailureStage(phase){
         prepare:t('Preparation','STMemoryBooks_SlothFailurePrepare'),
         request:t('AI request','STMemoryBooks_SlothFailureRequest'),
         response:t('AI response','STMemoryBooks_SlothFailureResponse'),
+        review:t('Summary review','STMemoryBooks_SlothStatsReview'),
+        finalize:t('Collection results','STMemoryBooks_SlothStatsResults'),
         stage:t('Memory preparation','STMemoryBooks_SlothFailureStage'),
         side:t('Side Prompts','STMemoryBooks_SlothSidePromptAction'),
         save:t('Lorebook saving','STMemoryBooks_SlothFailureSave'),
@@ -3271,12 +3273,10 @@ function slothFailureStage(phase){
         hide:t('Hide','STMemoryBooks_SlothRunHide'),
     })[phase]??'';
 }
-function reportSlothCollectionFailure(error,phase){
-    // Do not log provider bodies, rawResponse, tokens, prompts, or chat text.
-    const name=['Error','TypeError','ReferenceError','RangeError','SyntaxError','AbortError'].includes(error?.name)?error.name:'Error';
-    const code=typeof error?.code==='string'&&/^STMB_[A-Z0-9_]+$/u.test(error.code)?error.code:'';
-    const stack=typeof error?.stack==='string'?error.stack.split('\n').slice(1,4).join('\n'):'';
-    console.error?.('STMemoryBooks collection failed:',phase,name,code,stack);
+function reportSlothCollectionFailure(error,phase,context){
+    const details=typeof slothDebug!=='undefined'&&slothDebug.error('collection.failed',error,{phase,...context});
+    console.error?.('STMemoryBooks collection failed:',phase,details?.errorName,details?.errorCode);
+    return details;
 }
 
 function formatWholeSlothFailure(error,phase=''){
@@ -3326,6 +3326,12 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
     };
     let collectionStartedAt=Date.now(),runMetric=null,commitStarted=false,committed=false,failurePhase='prepare';
     let undoHistory=null,previousUndoJournal=null;
+    let lastRequest=null, responseValidated;
+    const failureContext=()=>({
+        requestPhase:lastRequest?.phase,requestStatus:lastRequest?.status,finishReason:lastRequest?.finishReason,
+        responseValidated,saveStarted:commitStarted||committed,saveCompleted:committed,
+        receiptVerified:runMetric?.receiptVerified,retryable:false,
+    });
     try {
         signal?.throwIfAborted();
         const settings=extension_settings.STMemoryBooks;
@@ -3553,7 +3559,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             if(getStmbChatKey()!==getStmbChatKey(ref)||!canStartNexusSetup(ref,settings)||
                 initialCharacterContext(getActiveNexusRoleContext(settings).character)!==characterContext||
                 fingerprintSlothChat(chat,sourceIds)!==fingerprint) {
-                throw new Error(t('The original chat, character or lorebook setup changed. Verify it before retrying.','STMemoryBooks_Runtime_TheOriginalChatCharacterOrLorebookSetupChangedVerifyItBeforeRetrying'));
+                throw Object.assign(new Error(t('The original chat, character or lorebook setup changed. Verify it before retrying.','STMemoryBooks_Runtime_TheOriginalChatCharacterOrLorebookSetupChangedVerifyItBeforeRetrying')),{code:'STMB_SLOTH_ORIGIN_CHANGED'});
             }
         };
         const checkBeforeSave=()=>{
@@ -3604,7 +3610,11 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             progressDialog=openSlothCollectionProgress(onCancel,collectionStartedAt);
         }
         reportProgress(t('Preparing','STMemoryBooks_SlothMiniPreparing'),{phase:0});
-        const onRequestMetric=metric=>addSlothRequestMetric(runMetric,metric);
+        const onRequestMetric=metric=>{
+            lastRequest=metric;
+            responseValidated=undefined;
+            addSlothRequestMetric(runMetric,metric);
+        };
         // Also refuse a new paid request/replay if the loaded chat is already stale.
         await readCurrentSlothChatForWrite(ref);
         checkBeforeSave();
@@ -3633,6 +3643,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             // Other API modes keep their existing counting path.
             getSourceTokenContext:()=>main_api==='openai'?getTokenizerModel():null,
             onBatch:({start,end,done,total})=>{
+                failurePhase='request';
                 splitProgress='#'+start+'–#'+end+' ('+done+'/'+total+')';
                 reportProgress(t('Collecting memories','STMemoryBooks_SlothRunInProgress')+' · '+splitProgress);
             },
@@ -3641,22 +3652,25 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 reviewSummaries,reviewProfile,verifyOrigin:checkBeforeSave,onRequestMetric,oneTimeRequest,
                 onPhase:(source,key)=>{
                     if(key==='STMemoryBooks_SlothMiniWaiting')failurePhase='request';
-                    else if(key==='STMemoryBooks_SlothMiniProcessingResponse'||key==='STMemoryBooks_SlothMiniReviewing')failurePhase='response';
+                    else if(key==='STMemoryBooks_SlothMiniProcessingResponse')failurePhase='response';
+                    else if(key==='STMemoryBooks_SlothMiniReviewing')failurePhase='review';
                     if(splitProgress)reportProgress(t(source,key)+' · '+splitProgress);
                     else showProgress(source,key);
                 }}),
             advance:(books,result)=>{
+                failurePhase='stage';
                 // Only temporary drafts. Keep the original snapshot and commit path unchanged.
                 const nexus=result.edits.length?stageWholeSlothNexus(books.nexus,result.edits,
                     book=>createWorldInfoEntry(roleNames.nexus,book),nexusOptions):{staged:books.nexus,changes:[]};
                 const memory=result.scenes.length?stageMemoryScenes(books.memory,result.scenes,
                     book=>createWorldInfoEntry(roleNames.memory,book),{chatId:String(ref.fileName||''),
                         olderMode:settings.moduleSettings?.nexusOlderSceneMode==='keyword'?'keyword':'vector',position:insertionPositions.memory}).staged:books.memory;
+                runMetric.stagedBatches=(runMetric.stagedBatches??0)+1;
                 return {state:{nexus:nexus.staged,memory},changes:nexus.changes};
             }
         });
-        checkBeforeSave();
         failurePhase='stage';
+        checkBeforeSave();
         const {scenes,edits,skippedNexusEdits=0,reviewFailed=false,skippedScenes=0}=collection;
         Object.assign(runMetric.counts,{sceneProposed:collection.collectionProposals?.scenes??null,nexusProposed:collection.collectionProposals?.nexusEdits??null,sceneAccepted:null,nexusAccepted:null,pendingMessages:collection.pendingRanges?.reduce((n,[start,end])=>n+end-start+1,0)??null,sideSaved:0});
         const {hideAfter,keepRecent}=confirmedHide??collectionHide();
@@ -3716,6 +3730,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                     role:other==='memory'?'nexus':'memory',pairedBook:roleNames[other]}};
             }
         }
+        responseValidated=true;
         Object.assign(runMetric.counts,{sceneAccepted:scenes.length,nexusAccepted:edits.length});
         let sidePromptsSaved=0,savedSideBindings=[];
         let verifySide=()=>{};
@@ -3772,7 +3787,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         verifySide();
         await readReviewedChat(ref,sourceIds,fingerprint,{...fingerprintOptions,requireCurrentChat:true,verifyStored: stored => {
             const storedCoverage=initial?null:getSlothLegacyCoverage(stored[0].chat_metadata.STMemoryBooks,getStmbChatKey(ref),roleNames);
-            if (stringify(storedCoverage) !== stringify(reviewed)) throw new Error(t('The reviewed ranges changed during collection.','STMemoryBooks_Runtime_TheReviewedRangesChangedDuringCollection'));
+            if (stringify(storedCoverage) !== stringify(reviewed)) throw Object.assign(new Error(t('The reviewed ranges changed during collection.','STMemoryBooks_Runtime_TheReviewedRangesChangedDuringCollection')),{code:'STMB_SLOTH_COVERAGE_CHANGED'});
             assertSlothLegacyCoverage(reviewed,stored.slice(1));
             if(!range&&stringify(stored[0].chat_metadata.STMemoryBooks?.slothManualBoundary??null)!==stringify(originalBoundary))throw slothWriteConflict();
         }});
@@ -3838,16 +3853,17 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 receiptVerified=true;
                 if (!automatic || autoWindow) invalidateSlothAutomaticProgress();
             } catch (error) {
-                typeof slothDebug !== "undefined" && slothDebug.record('collection.receipt.failed', null, 'warning');
-                console.warn('🦥 STMemoryBooks', 'Memory Books saved, but the chat receipt could not be verified.',error);
+                if(typeof slothDebug!=='undefined')runMetric.failure=slothDebug.error('collection.receipt.failed',error,
+                    {...failureContext(),phase:'receipt',receiptVerified:false},'warning');
             }
         }
+        runMetric.receiptVerified=scenes.length||edits.length?receiptVerified:null;
         failurePhase='hide';
         const hideRanges = approval.hideRanges.length ? getSlothHideRanges(scenes,chat,approval.keepRecent) : [];
         let hiddenMessages=0;
-        if (hideRanges.length) {
+        if (!receiptVerified) hiddenMessages=hideRanges.length?null:0;
+        else if (hideRanges.length) {
             try {
-                if (!receiptVerified) throw new Error(t('The stored collection receipt could not be verified.','STMemoryBooks_Runtime_TheStoredCollectionReceiptCouldNotBeVerified'));
                 let remaining = [...sourceIds];
                 assertOrigin(ref,roleNames,remaining,fingerprint,fingerprintOptions);
                 for (const [start,end] of hideRanges) {
@@ -3861,16 +3877,16 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 hiddenMessages=hideRanges.reduce((count,[start,end])=>count+end-start+1,0);
             } catch (error) {
                 hiddenMessages=null; // no claim about an unverified partial Hide
-                typeof slothDebug !== "undefined" && slothDebug.record('collection.hide.failed', null, 'warning');
-                console.warn('🦥 STMemoryBooks', 'Memory saved; Sloth Hide stopped.',error);
+                if(typeof slothDebug!=='undefined')runMetric.failure=slothDebug.error('collection.hide.failed',error,
+                    {...failureContext(),phase:'hide'},'warning');
             }
         }
+        failurePhase='finalize';
         for(const {name} of states){
             try{await Promise.resolve(reloadEditor(name));}
             catch(error){console.warn('🦥 STMemoryBooks', 'Memory Books editor refresh failed.',error);}
         }
         await settleSlothAutoAttempt(attemptedRef,attemptedAuto,receiptVerified?'saved':'failed');
-        runMetric.receiptVerified=scenes.length||edits.length?receiptVerified:null;
         runMetric.counts.sideSaved=sidePromptsSaved;
         if(undoHistory?.journal.phase==='prepared'&&receiptVerified&&!reviewFailed&&hiddenMessages!==null){
             try{
@@ -3880,13 +3896,13 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 validateSlothUndoOrigin(ready,{chatKey:key,roles:ready.roles,markers:getSceneMarkers(),chat},sha256);
                 await writeUndoHistory(undoHistory,ready);
                 if(completion)completion.undoId=ready.id;
-            }catch(error){console.warn('🦥 STMemoryBooks','Collection saved; undo history is not verified.',error);}
+            }catch(error){if(typeof slothDebug!=='undefined')slothDebug.error('undo.history.failed',error,failureContext(),'warning');}
         }
         // Every requested lorebook write was verified above. Receipt/Hide
         // warnings must not turn a committed collection into an AI retry.
         runMetric.status='saved';
         if(savedSideBindings.length)await persistSlothSavedSideBindings(ref,savedSideBindings);
-        typeof slothDebug !== "undefined" && slothDebug.record(receiptVerified ? 'collection.saved' : 'collection.receipt.failed',{count:savedEntries.length, editCount:nexusChanges.length, hasReceipt:receiptVerified, hiddenMessages, sideSaved:sidePromptsSaved}, receiptVerified ? 'info' : 'warning');
+        receiptVerified && typeof slothDebug !== "undefined" && slothDebug.record('collection.saved',{count:savedEntries.length, editCount:nexusChanges.length, hasReceipt:receiptVerified, hiddenMessages, sideSaved:sidePromptsSaved});
         if((keywordlessRotation||hasSlothKeywordlessWrites(states))&&receiptVerified)
             toastr.warning(t('Saved memories without recall keywords may not be recalled by keyword search.','STMemoryBooks_SlothSavedWithoutKeywords'),'STMemoryBooks');
         const postSaveWarning=!receiptVerified
@@ -3914,11 +3930,17 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         // preceding successful collection's undo journal.
         if(undoHistory&&!committed&&!error?.partialRecovery){
             try{await writeUndoHistory(undoHistory,previousUndoJournal);}
-            catch(restoreError){console.warn('🦥 STMemoryBooks','Previous undo history could not be restored.',restoreError);}
+            catch(restoreError){if(typeof slothDebug!=='undefined')slothDebug.error('undo.restore.failed',restoreError);}
         }
-        if(!signal?.aborted)reportSlothCollectionFailure(error,failurePhase);
         if(runMetric){
             runMetric.status=commitStarted||committed?'failed':error?.code==='STMB_SLOTH_INPUT_BUDGET'?'blocked':signal?.aborted?'cancelled':'failed';
+        }
+        const canRetry=!!(presentResult&&runMetric?.status==='failed'&&!committed&&!error?.partialRecovery&&retryInputs&&progressChatKey===getStmbChatKey());
+        if(!signal?.aborted||commitStarted||committed||error?.partialRecovery){
+            if(typeof error?.code==='string'&&/^STMB_SLOTH_(OUTPUT_|EMPTY_RESPONSE|MALFORMED_JSON|SOURCE_RANGE|SCENE_BODY|SCENE_FORMAT|NEXUS_)/.test(error.code))responseValidated=false;
+            const failure=reportSlothCollectionFailure(error,failurePhase,{...failureContext(),retryable:canRetry,
+                recovery:error?.partialRecovery?'unverified':commitStarted&&error?.partialRecovery===false?'restored-or-unchanged':undefined});
+            if(runMetric)runMetric.failure=failure;
         }
         await settleSlothAutoAttempt(attemptedRef,attemptedAuto,'failed');
         if(signal?.aborted&&!commitStarted&&!committed&&!error?.partialRecovery){
@@ -3933,7 +3955,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             return {saved:false,reason:'ai-configuration',configurationCode:error.code};
         }
         if(presentResult&&runMetric&&progressChatKey===getStmbChatKey()){
-            completion={...completion,status:runMetric.status,canRetry:runMetric.status==='failed'&&!committed&&!error?.partialRecovery&&!!retryInputs,
+            completion={...completion,status:runMetric.status,canRetry,
                 message:committed?t('Memories were saved, but collection history could not be verified. Check the lorebooks before retrying.','STMemoryBooks_SlothSavedReceiptFailed'):
                     signal?.aborted?t('Memory collection canceled.','STMemoryBooks_SlothCollectionCanceled'):
                     formatWholeSlothFailure(error,failurePhase)};
@@ -3956,7 +3978,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 if(displayed.status!=='saved'||displayed.message){resultAction=await showSlothCollectionResult(displayed);resultWasShown=true;}
             }
         } catch(error) {
-            console.warn('🦥 STMemoryBooks','Could not display the collection result.',error);
+            if(typeof slothDebug!=='undefined')slothDebug.error('collection.display.failed',error,failureContext(),'warning');
         } finally {
             collectorBusy=false;
         }
@@ -4743,7 +4765,7 @@ export async function runSlothTrackers({profileIndex,stConnectionProfileId,signa
                     saved||=recovered==='committed';
                 }catch(error){
                     if(signal?.aborted)throw error;
-                    console.warn('🦥 STMemoryBooks: tracker save recovery stopped',error);
+                    if(typeof slothDebug!=='undefined')slothDebug.error('tracker.recovery.failed',error);
                     toastr.warning(t('The previous tracker save could not be verified. Inspect its lorebook and checkpoint before restarting.','STMemoryBooks_SlothTrackerRecoveryConflict'),'STMemoryBooks',{preventDuplicates:true});
                     continue;
                 }
@@ -4857,6 +4879,9 @@ export async function runSlothTrackers({profileIndex,stConnectionProfileId,signa
             }
         }
         return {saved};
+    }catch(error){
+        if(!signal?.aborted&&typeof slothDebug!=='undefined')slothDebug.error('tracker.failed',error);
+        throw error;
     }finally{collectorBusy=false;}
 }
 

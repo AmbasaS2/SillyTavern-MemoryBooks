@@ -43,12 +43,56 @@ function usage(g){
         (g.blockedEstimate?pair(tr('BlockedInput','Blocked input estimate'),
             '~'+num(g.blockedEstimate.value)+' '+(g.blockedEstimate.kind==='bytes'?tr('Bytes','bytes (estimate)'):tr('Tokens','tokens'))):'');
 }
+function failureSummary(f){
+    if(!f)return '';
+    const label=(key,text)=>translate(text,'STMemoryBooks_Sloth'+key);
+    const stage={
+        prepare:label('FailurePrepare','Preparation'),request:label('FailureRequest','AI request'),
+        response:label('FailureResponse','AI response'),review:phaseLabel('review'),stage:label('FailureStage','Memory preparation'),
+        side:phaseLabel('side'),save:label('FailureSave','Lorebook saving'),receipt:label('FailureReceipt','Collection record'),
+        hide:label('RunHide','Hide'),finalize:tr('Results','Collection results'),
+    }[f.phase];
+    let reason;
+    if(f.saveCompleted){
+        if(f.phase==='receipt')reason=label('SavedReceiptFailed','Memories were saved, but the collection record could not be verified.');
+        else if(f.phase==='hide')reason=label('HideInterrupted','Memories were saved. Please check which messages were hidden.');
+        else reason=tr('Saved','Saved');
+    }else if(f.recovery==='unverified')reason=label('WriteUncertain','Restoration could not be verified. Please check the lorebooks before retrying.');
+    else if(f.recovery==='restored-or-unchanged')reason=label('WriteRestored','Saving failed. The original lorebooks were restored or unchanged.');
+    else if(!f.saveStarted){
+        const message={
+            STMB_SLOTH_EXTERNAL_CHAT_CONFLICT:['ExternalChatConflict','The saved chat changed. Please reopen it before collecting.'],
+            STMB_SLOTH_ORIGIN_CHANGED:['RetconChanged','The original source or lorebook setup changed. Please review it again.'],
+            STMB_SLOTH_COVERAGE_CHANGED:['RetconChanged','The original source or lorebook setup changed. Please review it again.'],
+            STMB_SLOTH_INPUT_BUDGET:['InputBudget','The request exceeded the available context.'],
+            STMB_SLOTH_SCENE_FORMAT:['WholeResponseInvalid','The response was incomplete or unreadable.'],
+            STMB_SLOTH_SOURCE_RANGE:['WholeSourceInvalid','The response contains an invalid source range.'],
+            STMB_SLOTH_MALFORMED_JSON:['WholeResponseInvalid','The response was incomplete or unreadable.'],
+            STMB_SLOTH_SCENE_BODY:['StatsSceneBody','A Scene body or outcome was missing or invalid.'],
+            STMB_SLOTH_NEXUS_BODY:['StatsNexusBody','A Nexus edit had no text.'],
+            STMB_SLOTH_NEXUS_TARGET:['WholeTargetInvalid','The response specified an invalid memory target.'],
+            STMB_SLOTH_NEXUS_KIND:['NewMemoryKindInvalid','The new memory type was invalid.'],
+            STMB_SLOTH_NEXUS_SINGLETON:['SingletonConflict','The proposed Core or Continuity already exists.'],
+            STMB_SLOTH_NEXUS_DUPLICATE_UPDATE:['ConflictingMemoryUpdates','The response contained conflicting memory updates.'],
+            STMB_SLOTH_ENTRY_ALLOCATION:['EntryAllocationFailed','The lorebook entry could not be created.'],
+            STMB_SLOTH_OUTPUT_TRUNCATED:['OutputTruncated','The provider reported a truncated response.'],
+            STMB_SLOTH_OUTPUT_LIMIT_SUSPECTED:['OutputLimitSuspected','The unusable response may have reached the output limit.'],
+            STMB_SLOTH_EMPTY_RESPONSE:['EmptyResponse','The model returned no usable text.'],
+            STMB_SLOTH_PROVIDER_CONTEXT:['ProviderContextRejected','The provider rejected the context size.'],
+            STMB_PROVIDER_REQUEST_FAILED:['ProviderRequestFailed','The model request failed.'],
+        }[f.errorCode];
+        if(message)reason=label(...message);
+        else if(f.requestStatus==='failed')reason=label('ProviderRequestFailed','The model request failed.');
+    }
+    return pair(tr('Issue','Failure or warning'),[stage,reason,f.errorCode||f.errorName,
+        f.statusCode?'HTTP '+f.statusCode:'',f.finishReason?'finish_reason='+f.finishReason:''].filter(Boolean).join(' · '));
+}
 export function renderRun(run){
     const c=run.counts,s=run.source,total=totalSlothRequestMetrics(run.groups);
     const range=s.ranges.map(([a,b])=>a===b?String(a):a+'–'+b).join(', ')+(s.rangeCount>s.ranges.length?' …':'');
-    const options=[triggerLabel(run.trigger),run.initial?tr('Initial','Initial setup'):'',run.partialSource?tr('Chunk','Chunked source'):'',run.reviewSummaries?tr('Review','Summary review'):''].filter(Boolean).join(' · ');
+    const options=[triggerLabel(run.trigger),run.initial?tr('Initial','Initial setup'):'',run.partialSource?tr('PartialSource','More messages follow the range'):'',run.stagedBatches>1?tr('Chunk','Chunked source')+' × '+num(run.stagedBatches):'',run.reviewSummaries?tr('Review','Summary review'):''].filter(Boolean).join(' · ');
     const details=translate('Details','STMemoryBooks_SlothRetconDetails');
-    return '<div class="stmb-stats-card">'+pair(tr('Status','Status'),statusLabel(run.status))+
+    return '<div class="stmb-stats-card">'+pair(tr('Status','Status'),statusLabel(run.status))+failureSummary(run.failure)+
         pair(tr('Method','Method'),options)+pair(tr('Range','Message ranges'),range||'—')+
         pair(tr('Messages','Source messages'),num(s.messageCount))+
         pair(tr('Elapsed','Total elapsed time'),time(run.elapsedMs))+'</div>'+

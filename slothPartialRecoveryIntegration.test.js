@@ -19,6 +19,7 @@ import {commitInitialNexusBooks} from './nexusInitialSetup.js';
 import {commitSlothNexusMigration} from './nexusLegacyMigrationCommit.js';
 import {stableHashString} from './clipReviewPolicy.js';
 import {createHash} from 'node:crypto';
+import {createSlothDebugLog} from './slothDebug.mjs';
 import {createSlothRecoveryStore,selectSlothRecoveryRecord,slothRecoveryFileName} from './slothRecoveryStore.js';
 import * as recovery from './slothSingleRecovery.js';
 import {assertSlothNexusEvidence} from './slothNexusEvidence.js';
@@ -34,13 +35,14 @@ const create=book=>{let uid=0;while(Object.hasOwn(book.entries,uid))uid++;return
 const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct completed incident',segments,
     timeline:'Unknown',scene:'The letter was delivered.',result:'The letter arrived.',keywords:['letter']});
 
-function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
+function harness({initialLength=15,reply=null,openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
     failUpload=false,failRead=false,legacyDraft=false,invalidUid=false,cancelRange=false,deletionCheck=null,hideAfter=true,keepRecent=0,
     oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,truncated=false,noComplete=false,
     failBook='',sideFailure=false,sideEnabled=false,failHide=false,signalController=null,cancelDuringBookRead=false,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,sideTargetFailure=false,summaryReviewResponse=null,missingReviewProfile=false,olderMode="vector",recallModes=null,insertionPositions=null,initialScenes=null,realSide=false,legacySwipeDefaults=false,externalSwipeEdit=false,cancelReview=false,editDuringReview=false,undoEnabled=false,nexusOnly=false}={}) {
     const ref={type:'character',avatarUrl:'A.png',fileName:'chat-a'};
     const key='chat-a-key';
-    const chat=Array.from({length:initial?15:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
+    const slothDebug=createSlothDebugLog('Memory Books','test');
+    const chat=Array.from({length:initial?initialLength:openTail||brokenScene?4:2},(_,id)=>({name:'A',mes:'Original '+id,is_system:false}));
     if(extraHidden)chat.push({name:'A',mes:'Previously hidden message',is_system:true});
     let diskChat=clone(chat),diskMarkers={},metadataWrites=0,bookWrites=0,fileWrites=0,legacyReads=0,nameProposals=0;
     const bookReads=[],rangePreviewChecks=[],preparationEvents=[];let cancelPreparation;
@@ -90,15 +92,16 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         ...recovery,describeNexusCollectionEntry,isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene,reviewSlothDraftGroups,
         DEFAULT_SLOTH_COLLECTION_PROMPTS:{plan:'Plan'},getActiveSlothSummaryPreset:()=>({text:'Summary'}),
         SCENE_KEYWORD_GUIDANCE:'Keywords',compact:JSON.stringify,renderPromptBlocks,
-        requester:(_p,_s,_sig,_single,_usage,_verify,onRequestMetric)=>async(prompt,phase,parse)=>{
+        requester:(_p,_s,_sig,_single,_usage,_verify,onRequestMetric,onPhase)=>async(prompt,phase,parse)=>{
             prompts.push(prompt);
-            onRequestMetric?.(makeSlothRequestMetric({phase:'collection',model:'mock-model',full:{usage:{prompt_tokens:123,completion_tokens:20}},durationMs:50}));
+            onRequestMetric?.(makeSlothRequestMetric({phase:phase==='Summary review'?'review':'collection',status:failModel?'failed':'response',model:'mock-model',full:{choices:[{finish_reason:'stop'}],usage:{prompt_tokens:123,completion_tokens:20}},durationMs:50}));
             calls++;
             if(editOnResponse)diskChat.at(-1).mes='External edit during model request.';
             if(signalController){signalController.abort();throw new Error('cancelled');}
-            if(failModel)throw new Error('Synthetic provider HTTP 503');
+            if(failModel)throw Object.assign(new Error('Synthetic provider HTTP 503'),{status:503});
+            if(phase==='Single collection')onPhase?.('Processing response','STMemoryBooks_SlothMiniProcessingResponse');
             if(phase==='Summary review')return summaryReviewResponse;
-            const raw=JSON.stringify(response);
+            const raw=JSON.stringify(reply?reply(calls):response);
             return parse(truncated?raw.slice(0,-2):raw,phase);
         },
         getTokenCountAsync:async()=>123,console:{warn(){}},
@@ -117,7 +120,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
             section(runtime,'export async function runSlothUndoLatest(','// Use the same reviewed Side Prompt transaction').replace('export async','async')]:[]),
         '({run:runNexusCollector,undo:typeof runSlothUndoLatest==="function"?runSlothUndoLatest:null,getRecent:()=>recentSlothCollectionResult,isBusy:()=>collectorBusy})',
     ].join('\n'),{
-        ...recovery,createSlothRecoveryStore,selectSlothRecoveryRecord,sha256,structuredClone:clone,chat,stableHashString,stringify:JSON.stringify,collectorBusy:false,isSlothRoleSyncPending,confirmedSlothDeletions:new Set(),
+        slothDebug,...recovery,createSlothRecoveryStore,selectSlothRecoveryRecord,sha256,structuredClone:clone,chat,stableHashString,stringify:JSON.stringify,collectorBusy:false,isSlothRoleSyncPending,confirmedSlothDeletions:new Set(),
         hasSlothDeletionWork:()=>Boolean(deletionCheck),
         reconcileSlothDeletionQueue:async(nativeOnly,verify)=>{verify();return deletionCheck({nativeOnly,bookReads,legacyReads,calls});},
         getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers,verifiedSlothDeletionRebase,
@@ -211,7 +214,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         fingerprintSlothChat,fingerprintSlothReviewedRanges,getSlothHideRanges,normalizeSlothVisibleTail,
         getRunnableSlothSidePresets:()=>sideEnabled?(realSide?[{id:"diary",name:"Diary",text:"Write.",recall:"disabled",destination:{book:"",create:true}},{id:"quotes",name:"Quotes",text:"Quote.",recall:"disabled",destination:{book:"S",create:false}}]:[{id:"diary"}]):[],createWorldInfoEntry:(_name,book)=>allocatorFailure?undefined:Object.assign(create(book),{key:[],keysecondary:[],constant:false,vectorized:false,selective:true,disable:false,position:0,outletName:"",order:100,group:""}),
         saveWorldInfo:async(name,book)=>{
-            if(failBook===name&&(name!=='N'||book.entries[1]?.content==='The gate was closed.'))throw Error('Synthetic save failure');
+            if(failBook===name&&(initial||name!=='N'||book.entries[1]?.content==='The gate was closed.'))throw Error('Synthetic save failure');
             books[name]=clone(book);bookWrites++;
             if(editAfterBookCommit&&bookWrites===2)diskChat.at(-1).mes='External edit after book commit.';
         },
@@ -226,7 +229,7 @@ function harness({openTail=false,brokenScene=false,editOnResponse=false,editAfte
         markStmbPopup:x=>x,Popup:class{async show(){return 1;}},POPUP_TYPE:{CONFIRM:1},POPUP_RESULT:{AFFIRMATIVE:1},getSlothRecentCollectionResult:()=>true,
     });
     const session=makeRun();
-    return {bookReads,rangePreviewChecks,preparationEvents,get nameProposals(){return nameProposals;},savedSideBindings,get linked(){return linked;},isBusy:()=>session.isBusy(),chat,books,logs,stats,confirmedRanges,prompts,results,reviews,successes,
+    return {slothDebug,bookReads,rangePreviewChecks,preparationEvents,get nameProposals(){return nameProposals;},savedSideBindings,get linked(){return linked;},isBusy:()=>session.isBusy(),chat,books,logs,stats,confirmedRanges,prompts,results,reviews,successes,
         run:async(options={})=>{const run=makeRun();const result=await run.run(options);recentResult=run.getRecent();return result;},
         undo:()=>session.undo(),get recent(){return recentResult?.result;},
         get journal(){const raw=files.get(slothRecoveryFileName('sloth-undo:'+key,sha256));const record=raw&&JSON.parse(raw).record;return record?JSON.parse(record.raw):null;},
@@ -738,4 +741,72 @@ test('range collection defers pending deletion inventory until confirmed and sto
     assert.equal(h.calls,0);
     assert.equal(h.bookWrites,0);
     assert.equal(h.metadataWrites,0);
+});
+
+test('initial range with a tail distinguishes request, response and staging failures before any write',async()=>{
+    const options={initial:true,initialLength:47,selectedRange:[0,45],initialScenes:[row([0,45])]};
+    const collect={interactiveRange:true,presentResult:true};
+    for(const [extra,phase,code] of [
+        [{failModel:true},'request',undefined],
+        [{truncated:true},'response','STMB_SLOTH_MALFORMED_JSON'],
+        [{initialScenes:[row([0,48])]},'response','STMB_SLOTH_SOURCE_RANGE'],
+        [{initialScenes:[{segments:[0,45],complete:true}]},'response','STMB_SLOTH_SCENE_BODY'],
+        [{initialEdits:[{kind:'core',content:''}]},'stage','STMB_SLOTH_NEXUS_BODY'],
+    ]){
+        const h=harness({...options,...extra});
+        await h.run(collect);
+        const logs=h.slothDebug.get(),run=h.stats[0],f=run.failure;
+        assert.deepEqual(logs.map(e=>e.type),['collection.request','collection.failed']);
+        assert.deepEqual(f,logs[1].data);
+        assert.equal(f.phase,phase);assert.equal(f.errorCode,code);assert.equal(f.retryable,true);
+        assert.equal(f.requestStatus,extra.failModel?'failed':'response');
+        if(extra.failModel)assert.equal(f.statusCode,503);
+        else {assert.equal(f.responseValidated,false);assert.equal(f.finishReason,'stop');}
+        assert.equal(f.saveStarted,false);assert.equal(f.saveCompleted,false);
+        assert.equal(run.partialSource,true);assert.equal(run.stagedBatches,undefined);
+        assert.equal(run.source.messageCount,46);assert.equal(h.calls,1);
+        assert.equal(h.metadataWrites+h.bookWrites,0);assert.ok(h.chat.every(m=>!m.is_system));
+    }
+    const h=harness(options);
+    await h.run(collect);
+    assert.equal(h.stats[0].status,'saved');assert.equal(h.stats[0].failure,undefined);
+    assert.equal(h.calls,1);assert.equal(h.bookWrites,2);assert.equal(h.metadataWrites,1);
+    assert.equal(h.chat.filter(m=>m.is_system).length,46);
+});
+
+test('second window sees the draft and cannot leave the first window on disk after rejection',async()=>{
+    for(const invalid of [true,false]){
+        const h=harness({initial:true,initialLength:52,selectedRange:[0,51],reply:n=>n===1?
+            {events:[row([0,25])],edits:[{kind:'core',content:'First window fact.'}]}:
+            {events:[row([26,invalid?60:51],'Second event')],edits:[]}});
+        await h.run({interactiveRange:true,presentResult:true});
+        assert.equal(h.calls,2);
+        assert.match(h.prompts[1],/First window fact/);
+        assert.equal(h.stats[0].stagedBatches,invalid?1:2);
+        assert.equal(h.stats[0].status,invalid?'failed':'saved');
+        assert.equal(h.bookWrites,invalid?0:2);assert.equal(h.metadataWrites,invalid?0:1);
+        assert.equal(h.chat.filter(m=>m.is_system).length,invalid?0:52);
+    }
+});
+
+test('an unverified first setup retains a possible partial save and blocks retry',async()=>{
+    const h=harness({initial:true,failBook:'N'});
+    await h.run({presentResult:true});
+    const f=h.stats[0].failure;
+    assert.equal(f.phase,'save');assert.equal(f.recovery,'unverified');assert.equal(f.partialRecovery,true);
+    assert.equal(f.retryable,false);assert.equal(h.bookWrites,1);assert.equal(h.metadataWrites,0);
+    assert.ok(h.chat.every(m=>!m.is_system));
+});
+
+test('verified rollback, missing receipt and interrupted Hide have distinct outcomes',async()=>{
+    for(const [options,phase] of [[{failBook:'N'},'save'],[{editAfterBookCommit:true},'receipt'],[{failHide:true},'hide']]){
+        const h=harness(options);
+        await h.run({presentResult:true});
+        const f=h.stats[0].failure;
+        assert.equal(h.slothDebug.get().filter(e=>e.type.endsWith('.failed')).length,1);
+        assert.equal(f.phase,phase);assert.equal(f.saveStarted,true);
+        assert.equal(f.saveCompleted,phase!=='save');
+        if(phase==='save')assert.equal(f.recovery,'restored-or-unchanged');
+        else {assert.equal(f.retryable,false);assert.equal(h.stats[0].status,'saved');}
+    }
 });
