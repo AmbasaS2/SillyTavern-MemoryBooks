@@ -3497,6 +3497,9 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const collection=await collectWithAdaptiveSource({
             messages:currentChunk,initial,partialSource,initialState:originalBooks,signal,verifyOrigin:checkBeforeSave,
             countSourceTokens:getTokenCountAsync,
+            // Chat-completion token counts are keyed by the native tokenizer model.
+            // Other API modes keep their existing counting path.
+            getSourceTokenContext:()=>main_api==='openai'?getTokenizerModel():null,
             onBatch:({start,end,done,total})=>{
                 splitProgress='#'+start+'–#'+end+' ('+done+'/'+total+')';
                 reportProgress(t('Collecting memories','STMemoryBooks_SlothRunInProgress')+' · '+splitProgress);
