@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { SLOTH_DEFAULT_SUMMARY_PROMPT } from './nexusSlothScenePrompt.js';
-import { SLOTH_R07_DISPLAY_TEXT, SLOTH_R07_LEGACY_DISPLAY_TEXT } from './slothR07Prompt.js';
+import { SLOTH_R07_DISPLAY_TEXT, SLOTH_R07_PREVIOUS_DISPLAY_TEXT, SLOTH_R07_LEGACY_DISPLAY_TEXT } from './slothR07Prompt.js';
 
 export const SLOTH_BUILTIN_PROMPT_ID = 'builtin';
 
@@ -67,10 +67,12 @@ export function isSlothBuiltinSummaryPresetId(id) {
     return SLOTH_BUILTIN_SUMMARY_PRESETS.some(record=>record.id===id);
 }
 
+const R07_ORIGINALS = [SLOTH_R07_DISPLAY_TEXT, SLOTH_R07_PREVIOUS_DISPLAY_TEXT, SLOTH_R07_LEGACY_DISPLAY_TEXT];
+
 export function isR07SummaryPreset(preset) {
     if (isSlothBuiltinSummaryPresetId(preset?.id) || preset?.writingMode === 'r07') return true;
     const text = typeof preset?.text === 'string' ? preset.text.trim() : '';
-    return isBoundedWriting(text) || [SLOTH_R07_DISPLAY_TEXT, SLOTH_R07_LEGACY_DISPLAY_TEXT]
+    return isBoundedWriting(text) || R07_ORIGINALS
         .some(original => text === original || text.startsWith(original + '\n\n'));
 }
 
@@ -92,12 +94,15 @@ export function getActiveSlothSummaryPreset(settings) {
     if (selected) {
         if (!isR07SummaryPreset(selected)) return selected;
         const writing = selected.text.trim();
-        const original = writing === SLOTH_R07_DISPLAY_TEXT || writing === SLOTH_R07_LEGACY_DISPLAY_TEXT;
+        const original = R07_ORIGINALS.includes(writing);
         const boundedWriting=isBoundedWriting(writing);
-        const variant = LEGACY_LENGTH_TEXTS.has(writing);
+        // Match the old built-in prefix for lookup only. Never rewrite the authored prompt.
+        const previous = writing.startsWith(SLOTH_R07_PREVIOUS_DISPLAY_TEXT + '\n\n');
+        const suffix = previous ? writing.slice(SLOTH_R07_PREVIOUS_DISPLAY_TEXT.length) : null;
+        const variant = LEGACY_LENGTH_TEXTS.has(previous ? SLOTH_R07_DISPLAY_TEXT + suffix : writing);
         // Exact copies of a built-in length preset must generate the same
         // guidance in both the R07 and single-Scene/repair writing paths.
-        const fallback = variant ? SLOTH_DEFAULT_SUMMARY_PROMPT + writing.slice(SLOTH_R07_DISPLAY_TEXT.length) : selected.text;
+        const fallback = variant ? SLOTH_DEFAULT_SUMMARY_PROMPT + (suffix ?? writing.slice(SLOTH_R07_DISPLAY_TEXT.length)) : selected.text;
         return {...selected, text:original ? SLOTH_DEFAULT_SUMMARY_PROMPT : fallback,
             usesR07Writing:true, ...(boundedWriting?{boundedWriting:true}:{}), r07WritingText:writing === SLOTH_R07_DISPLAY_TEXT ? null : writing};
     }

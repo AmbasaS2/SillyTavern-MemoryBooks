@@ -253,19 +253,19 @@ export function prepareWholeSlothScenes(raw,sourceIds) {
     raw.events.forEach((row,i)=>add(row,i,false));
     (raw.deferred??[]).forEach((row,i)=>add(row,raw.events.length+i,true));
     events.sort((a,b)=>a.end-b.end);scenes.sort((a,b)=>a.end-b.end);
-    // Completed memories own their collected source. An overlapping open row
-    // does not undo completed coverage; only its uncovered source stays pending.
-    for(const scene of scenes)scene.collectedRanges=collectionRanges(scene.messageIds);
-    const covered=new Set(scenes.flatMap(s=>s.messageIds));
-    const remaining=deferred.flatMap(row=>{
-        const messageIds=row.messageIds.filter(id=>!covered.has(id));
-        return messageIds.length?[{...row,messageIds,segments:collectionRanges(messageIds),
-            start:messageIds[0],end:messageIds.at(-1)}]:[];
-    });
-    const assigned=new Set([...events,...remaining].flatMap(event=>event.messageIds));
-    return {plan:{events,deferred:remaining,sourceIds,start:sourceIds[0],end:sourceIds.at(-1),fullyCollected:sourceIds.every(id=>covered.has(id))},
-        scenes,skippedScenes:0,pendingRanges:collectionRanges(sourceIds.filter(id=>!covered.has(id))),
-        unclassifiedRanges:collectionRanges(sourceIds.filter(id=>!assigned.has(id)))};
+    // Keep the full Scene provenance. Only exclusive coverage can advance the
+    // receipt or Hide, even when every message is shared with an open incident.
+    const openIds=new Set(deferred.flatMap(row=>row.messageIds));
+    const covered=new Set();
+    for(const scene of scenes){
+        const ids=openIds.size?scene.messageIds.filter(id=>!openIds.has(id)):scene.messageIds;
+        scene.collectedRanges=collectionRanges(ids);
+        for(const id of ids)covered.add(id);
+    }
+    const pending=sourceIds.filter(id=>!covered.has(id));
+    return {plan:{events,deferred,sourceIds,start:sourceIds[0],end:sourceIds.at(-1),fullyCollected:!pending.length},
+        scenes,skippedScenes:0,pendingRanges:collectionRanges(pending),
+        unclassifiedRanges:collectionRanges(pending.filter(id=>!openIds.has(id)))};
 }
 
 export function parseSingleSlothCollectionDraft(raw,phase='Single collection',options={}) {
