@@ -964,3 +964,15 @@ test('only held updates leave source, books and coverage intact',async()=>{
     assert.equal(h.stats[0].counts.nexusEditsSaved,0);assert.deepEqual(h.books,original);
     assert.ok(h.chat.every(m=>!m.is_system));
 });
+
+test('initial setup with only held proposals keeps a chat-local review without creating books or coverage',async()=>{
+    const h=harness({initial:true,reply:()=>({events:[],edits:[{action:'update',uid:42,content:'Held only.',keywords:['river pier']}]})});
+    const original=clone(h.books),result=await h.run({presentResult:true});
+    assert.equal(result.saved,false);assert.equal(h.bookWrites,0);assert.equal(h.calls,1);
+    assert.equal(h.markers.slothCollection,undefined);assert.deepEqual(h.books,original);
+    assert.equal(h.markers.slothNexusHolds?.length,1);
+    const [held]=h.markers.slothNexusHolds;
+    assert.ok(held.chatKey);assert.equal(held.unbound,true);assert.equal(held.content,'Held only.');
+    assert.deepEqual(held.keywords,['river pier']);assert.equal(h.stats[0].counts.nexusEditsSaved,0);
+    assert.ok(h.chat.every(m=>!m.is_system));
+});

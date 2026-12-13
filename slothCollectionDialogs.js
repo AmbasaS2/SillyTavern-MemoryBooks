@@ -340,7 +340,7 @@ export async function showSlothCollectionResult(result, { review = false, signal
         (nexusRows ? '<section><h4>' + html(label('NexusChanges', 'Nexus changes')) + '</h4>' + nexusRows + '</section>' : '') +
         (heldNexus.length?'<section class="stmb-sloth-warning"><h4>'+html(tr('NexusHoldTitle','Held Nexus proposals'))+' · '+number(heldNexus.length)+'</h4>'+
             heldNexus.map(item=>'<details><summary>'+html(nexusHoldReason(item))+'</summary><pre>'+html(item.content)+'</pre></details>').join('')+
-            '<small>'+html(tr('NexusHoldHint','Review held Nexus proposals in Memory Workshop.'))+'</small></section>':'')+
+            '<small>'+html(tr('NexusHoldHint','Review held Nexus proposals in Memory Books.'))+'</small></section>':'')+
         summary((review ? pair(label('ProposedRange', 'Ranges to save'), ranges(savedRanges)) : complete ? pair(label('SavedRange', 'Saved ranges'), ranges(savedRanges)) : '') +
             (hiddenMessages === undefined ? '' : pair(label('Hide', 'Hide'),
                 !hideAfter ? label('HideOff', 'Off') : hiddenMessages === null

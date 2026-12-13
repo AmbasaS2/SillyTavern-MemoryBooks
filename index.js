@@ -12990,6 +12990,8 @@ function syncSlothHomeStatus(panel,{settings,ref,nexus,memory,automatic,automati
     setState(partial,'disabled',!canCollect || !chat.length || !profile);
   }
   setState(home.querySelector('#stmb-sloth-home-workshop'),'hidden',!context);
+  setState(home.querySelector('#stmb-sloth-initial-held'),'hidden',
+    !setup || !markers?.slothNexusHolds?.some(item=>item.chatKey===key&&item.unbound===true));
   const workshop = panel.querySelector('#stmb-manage-memories');
   if (workshop?.open) {
     setText('stmb-sloth-workshop-books',context ? nexus.name+' + '+memory.name : '');
@@ -13007,7 +13009,7 @@ function syncSlothHomeStatus(panel,{settings,ref,nexus,memory,automatic,automati
     }
     setState(sceneSummary,'hidden',!counts);
     setState(workshop.querySelector('[data-stmb-sloth-action="nexus-held"]'),'hidden',
-      !markers?.slothNexusHolds?.some(item=>item.chatKey===key&&item.memory===memory.name&&item.nexus===nexus.name));
+      !markers?.slothNexusHolds?.some(item=>item.chatKey===key&&(item.unbound===true||item.memory===memory.name&&item.nexus===nexus.name)));
     setState(workshop.querySelector('#stmb-sloth-workshop-conflict'),'hidden',!conflict);
     setState(workshop.querySelector('#stmb-sloth-workshop-undo'),'hidden',!undoPending);
   }
