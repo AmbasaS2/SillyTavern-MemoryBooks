@@ -28,15 +28,16 @@ function renderChange(change,index){
         '<textarea class="text_pole" data-stmb-workshop-translate data-stmb-workshop-editable data-health-edit-index="'+index+'" rows="10">'+html(change.after)+'</textarea>';
     return '<section class="stmb-workshop-full-entry" data-stmb-workshop-translation-group><h4><span data-stmb-workshop-translate>'+html(displayTitle(change.title))+'</span> <small>'+html(mode)+'</small></h4>'+
         before+'<section class="stmb-workshop-after"><h4>'+html(translate('Revised memory','STMemoryBooks_Workshop_RevisedMemory'))+'</h4>'+after+'</section>'+
-        (change.keywords.length?'<small class="stmb-workshop-muted">'+html(tr('Keywords','Keywords'))+': '+html(change.keywords.join(', '))+'</small>':'')+'</section>';
+        (change.keywords.length?'<small class="stmb-workshop-muted">'+html(tr('Keywords','Keywords'))+': '+'<span data-stmb-workshop-translate>'+html(change.keywords.join(', '))+'</span></small>':'')+'</section>';
 }
 export async function showSlothHealthReviewFindings({review,catalog,original,moduleSettings,showPopup}){
     const rows=review.findings,selected=new Set(),titles=new Map(catalog.entries.map(entry=>[entry.uid,entry.title]));
     const titleOf=uid=>displayTitle(titles.get(uid)||tr('LTName','Anchor'));
     let approved=null,prepared=null,confirmed=false;
+    const previews=[];
     const eligible=rows.map(finding=>{
         if(!finding.change)return false;
-        try{stageSlothHealthReviewChange(original,finding,{moduleSettings});return true;}
+        try{previews.push(...stageSlothHealthReviewChange(original,finding,{moduleSettings}).changes);return true;}
         catch{return false;}
     });
     const count=eligible.filter(Boolean).length;
@@ -46,10 +47,10 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
     function rowHtml(finding,i){
         const change=eligible[i]?finding.change:null;
         const title=change?.type==='dedupe'?tr('DedupeAction','Remove duplicate'):kindLabel(finding.kind);
-        const direction=change?.type==='move'?'<div class="stmb-workshop-route"><span>'+html(titleOf(change.sourceUid))+'</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i><span>'+html(change.targetUid!==undefined?titleOf(change.targetUid):displayTitle(change.newTitle))+'</span></div>':
+        const direction=change?.type==='move'?'<div class="stmb-workshop-route"><span data-stmb-workshop-translate>'+html(titleOf(change.sourceUid))+'</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i><span data-stmb-workshop-translate>'+html(change.targetUid!==undefined?titleOf(change.targetUid):displayTitle(change.newTitle))+'</span></div>':
             change?.type==='dedupe'?'<div class="stmb-workshop-muted">'+html(titleOf(change.uid))+' · '+html(tr('DedupeOne','Remove one identical paragraph'))+'</div>':'';
         const details='<details class="stmb-workshop-evidence"><summary>'+html(tr('Reason','Details'))+'</summary><p data-stmb-workshop-translate>'+html(finding.reason)+'</p>'+
-            finding.refs.map(ref=>'<div class="stmb-workshop-reference"><small>'+html(titleOf(ref.uid))+'</small><div class="stmb-workshop-quote" data-stmb-workshop-translate>'+html(ref.quote)+'</div></div>').join('')+'</details>';
+            finding.refs.map(ref=>'<div class="stmb-workshop-reference"><small data-stmb-workshop-translate>'+html(titleOf(ref.uid))+'</small><div class="stmb-workshop-quote" data-stmb-workshop-translate>'+html(ref.quote)+'</div></div>').join('')+'</details>';
         return '<article class="stmb-workshop-item'+(change?'':' stmb-workshop-advice')+'" data-stmb-workshop-translation-group>'+
             '<div class="stmb-workshop-item-header">'+(change?'<input type="checkbox" data-health-review-include="'+i+'" aria-label="'+html(title)+'">':'<i class="fa-solid fa-circle-info" aria-hidden="true"></i>')+
             '<strong>'+html(title)+'</strong>'+(!change?'<small class="stmb-workshop-muted">'+html(tr('Advice','Review only'))+'</small>':'')+'</div>'+
@@ -88,6 +89,7 @@ export async function showSlothHealthReviewFindings({review,catalog,original,mod
     const root=popup.dlg.querySelector('.stmb-health-review');
     const plan=root.querySelector('[data-health-review-plan]'),button=popup.dlg.querySelector('.popup-button-ok');
     if(!plan){await showPopup(popup);return null;}
+    popup.stmbProposalSources=()=>previews.flatMap(c=>[displayTitle(c.title),c.before,c.after,c.keywords.join(', ')]);
     function enabled(){
         button?.toggleAttribute('disabled',!approved);
         button?.setAttribute('aria-disabled',String(!approved));

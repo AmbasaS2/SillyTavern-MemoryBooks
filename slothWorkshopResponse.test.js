@@ -20,7 +20,7 @@ test('Workshop isolates one answer without rewriting quoted markup or salvaging 
     for(const raw of [json,'[Answer]\n'+json+'\n[done]','<analysis>{ignored}</analysis>\n[분석 결과]\n```json\n'+json+'\n```','<think id="x">[]</think>Here it is: '+json+' End.']){
         assert.deepEqual(parseWorkshopObject(raw),value);
     }
-    assert.throws(()=>parseCompleteSlothObject('[Answer] '+json));
+    assert.deepEqual(parseCompleteSlothObject('[Answer] '+json+' [done]'),value);
     assert.deepEqual(parseWorkshopObject('{"parts":[],}'),{parts:[]});
     for(const [raw,code] of [
         [json+json,'WORKSHOP_EXTRACTION'],['<think>'+json,'WORKSHOP_EXTRACTION'],

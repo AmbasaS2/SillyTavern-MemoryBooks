@@ -155,26 +155,50 @@ export function normalizeSlothCollectionFormat(raw,{manualApproval=false}={}) {
     return next;
 }
 
-/** Read a complete JSON object without requiring an exact code-fence format.
- * Never manufacture a missing closing delimiter or salvage a partial row. */
-export function parseCompleteSlothObject(raw) {
-    if(record(raw))return raw;
-    const input=String(raw??'').replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
-    const fenced=[...input.matchAll(/\x60{3,}(?:json|jsonc)?[^\S\r\n]*\r?\n([\s\S]*?)\x60{3,}/giu)];
-    const surrounding=fenced.length===1?input.slice(0,fenced[0].index)+input.slice(fenced[0].index+fenced[0][0].length):'';
-    const candidates=fenced.length===1&&!/[{}\[\]]/u.test(surrounding)?[fenced[0][1].trim(),input]:[input];
-    for(const candidate of candidates){
-        const first=candidate.indexOf('{'),end=first>=0?objectEnd(candidate,first):-1;
-        if(end<=first||/[{}\[\]]/u.test(candidate.slice(end)))continue;
-        // A top-level array is not a collection object. Braces in prose after
-        // the object are ambiguous; do not pick one of multiple results.
-        if(/^\s*\[/u.test(candidate))continue;
-        try{
-            const result=parseCollectionJson(candidate.slice(first,end));
-            if(record(result))return result;
-        }catch{}
+// Skip outer reasoning only. A tag inside a JSON string is user data.
+function collectionAnswer(raw){
+    const input=String(raw??'').trim();
+    const token=/<(think|analysis|reasoning)\b[^>]*>|[{\[]/gi;
+    let start=0,out='',match;
+    while((match=token.exec(input))){
+        if(match[1]){
+            const close='</'+match[1]+'>';
+            const closing=new RegExp(close,'ig');
+            closing.lastIndex=token.lastIndex;
+            const end=closing.exec(input)?.index??-1;
+            if(end<0)return '';
+            out+=input.slice(start,match.index);
+            start=token.lastIndex=end+close.length;
+        }else{
+            const end=objectEnd(input,match.index);
+            if(end<0)break;
+            token.lastIndex=end;
+        }
     }
-    throw Object.assign(new Error('The AI response was incomplete or unreadable.'),{code:'STMB_SLOTH_MALFORMED_JSON'});
+    return (out+input.slice(start)).trim();
+}
+
+export function parseCompleteSlothObject(raw){
+    if(record(raw))return raw;
+    const input=collectionAnswer(raw);
+    let answer=null;
+    const invalid=()=>{throw Object.assign(new Error("The AI response was incomplete or unreadable."),{code:"STMB_SLOTH_MALFORMED_JSON"});};
+    const open=/[{\[]/g;
+    for(let m;(m=open.exec(input));){
+        const end=objectEnd(input,m.index);
+        if(end<0)return invalid();
+        const part=input.slice(m.index,end);
+        open.lastIndex=end;
+        if(/^\[[\p{L}\s_-]+\]$/u.test(part))continue;
+        let parsed;
+        try{parsed=parseCollectionJson(part);}catch{
+            if(!/^\{[\p{L}\s_-]+\}$/u.test(part))return invalid();
+            continue;
+        }
+        if(answer||!record(parsed))return invalid();
+        answer=parsed;
+    }
+    return answer??invalid();
 }
 
 /** Live collection: read one complete response. */
@@ -234,7 +258,7 @@ export function prepareWholeSlothScenes(raw,sourceIds) {
 }
 
 export function parseSingleSlothCollectionDraft(raw,phase='Single collection',options={}) {
-    const input=String(raw??'').replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
+    const input=collectionAnswer(raw);
     // The first recognized top-level object, including fenced/prose wrappers.
     const match=/\{\s*"(?:events|deferred|edits)"\s*:/u.exec(input);
     const start=match?.index??input.indexOf('{');

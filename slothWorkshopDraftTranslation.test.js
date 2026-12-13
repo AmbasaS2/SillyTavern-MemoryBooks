@@ -232,3 +232,9 @@ test('proposal page translates distinct fields together on demand, without modif
     assert.equal(calls.length,1);
     session.abort();
 });
+
+test('a conflicting preview ID stays original while independent mappings survive',()=>{
+    const raw={translations:[{id:1,text:'one'},{id:1,text:'one'},{id:2,text:'two'},{id:2,text:'other'}]};
+    assert.deepEqual(validateSlothWorkshopTranslations(raw,3,true),['one',null,null]);
+    assert.throws(()=>validateSlothWorkshopTranslations(raw,3));
+});

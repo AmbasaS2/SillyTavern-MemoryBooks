@@ -298,3 +298,11 @@ test('live collection keeps completed memories when open rows overlap; only unco
     assert.deepEqual(complete.plan.deferred,[]);
     assert.deepEqual(complete.pendingRanges,[]);
 });
+
+test('collection wrappers preserve literal thought tags and refuse ambiguous bodies',()=>{
+    const raw=JSON.stringify({events:[{scene:'a <think>literal</think> b'}],edits:[]});
+    assert.equal(parseWholeSlothCollection('<think>{}</think>[Answer]'+raw+'[done]').events[0].scene,'a <think>literal</think> b');
+    assert.throws(()=>parseWholeSlothCollection(raw+raw));
+    assert.throws(()=>parseWholeSlothCollection('['+raw+']'));
+    assert.throws(()=>parseWholeSlothCollection('<think>'+raw));
+});

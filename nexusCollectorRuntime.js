@@ -1439,7 +1439,7 @@ async function reviewSlothSideDrafts(drafts, signal, {npcWorkshop=false,source=[
         inline?t('Side Prompt drafts','STMemoryBooks_SlothSideDrafts'):t('Review Side Prompts', 'STMemoryBooks_SlothSideReview');
     const fields = drafts.map(({ preset, draft, destination }) => '<section class="stmb-sloth-side-draft"'+(npcWorkshop?' data-stmb-workshop-translation-group':'')+'>' +
         (inline?'<div class="stmb-sloth-side-draft-heading">':'')+
-        '<label class="checkbox_label"><input class="stmb-sloth-side-save" type="checkbox" checked><strong>' +
+        '<label class="checkbox_label"><input class="stmb-sloth-side-save" type="checkbox" checked><strong'+(npcWorkshop?' data-stmb-workshop-translate':'')+'>' +
         html(draft.label||sidePromptName(preset)) + '</strong></label>' +
         '<small>' + html(t('Save to {{book}}', 'STMemoryBooks_SlothSideSaveTo').replace('{{book}}', () => destination.name) + ' · ' +
         (draft.target ? t('Update {{entry}}', 'STMemoryBooks_SlothSideUpdateEntry').replace('{{entry}}', draft.target.comment || String(draft.target.uid)) :
@@ -1451,7 +1451,7 @@ async function reviewSlothSideDrafts(drafts, signal, {npcWorkshop=false,source=[
         (inline?'<div class="stmb-side-draft-toolbar"></div>':'')+
         (preset.recall === 'keyword' ? '<label class="stmb-sloth-edit">' +
             html(t('Recall keywords (comma-separated)', 'STMemoryBooks_SlothSideKeywordInput')) +
-            '<input type="text" class="text_pole stmb-sloth-side-keywords"></label>' : '') + '</section>').join('');
+            '<input type="text" class="text_pole stmb-sloth-side-keywords"'+(npcWorkshop?' data-stmb-workshop-translate':'')+'></label>' : '') + '</section>').join('');
     const previewAbort = new AbortController();
     const abortPreview = () => previewAbort.abort();
     let rows;
@@ -1939,7 +1939,7 @@ async function loadWorkshopStoredLookup(ref,cache,loadedBooks=[],bookNames=null)
     if(cache)workshopStoredLookups.set(cache,{scope,pending});
     return pending;
 }
-async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin=()=>{},signal,translationCache,storedBookNames,storedBooks,prepare}={}){
+async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin=()=>{},signal,translationCache,storedBookNames,storedBooks,prepare,translationSources}={}){
     const key=getStmbChatKey(ref);
     const verify=()=>{if(getStmbChatKey()!==key)throw slothWriteConflict();verifyOrigin();};
     const locale=getCurrentLocale(),workshop=!!popup.dlg.querySelector('.stmb-workshop-dialog');
@@ -1972,7 +1972,7 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
         ...options,ALLOW_DATA_ATTR:false,ALLOW_ARIA_ATTR:false,FORBID_ATTR:[...options.FORBID_ATTR,'id','class','name'],
         FORBID_TAGS:[...options.FORBID_TAGS,'img','video','audio','source','picture','svg','math'],
     })):undefined;
-    const originalToggle=workshop?document.createElement('label'):null;
+    const originalToggle=workshop&&!proposal?document.createElement('label'):null;
     const originalCheck=originalToggle?document.createElement('input'):null;
     if(originalToggle){
         originalToggle.className='checkbox_label stmb-workshop-stored-original';originalToggle.hidden=true;
@@ -1990,14 +1990,14 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
             edit:t('Edit','STMemoryBooks_Edit'),done:t('Done editing','STMemoryBooks_Workshop_EditDone'),
             discard:t('Discard translation edits','STMemoryBooks_Workshop_DiscardTranslationEdits')},
         request:(sources,requestSignal,onTranslated)=>translateSlothWorkshopDrafts({
-            sources,locale,...translationProfile(),signal:requestSignal,verifyOrigin:verify,onTranslated}),
+            sources,locale,...translationProfile(),signal:requestSignal,verifyOrigin:verify,onTranslated,allowPartial:proposal}),
         reverseRequest:workshop?(tasks,requestSignal)=>translateSlothWorkshopEdits({
             tasks,...translationProfile(),signal:requestSignal,verifyOrigin:verify}):undefined,
         onError:translationError,
     });
     const originalClose=popup.onClosing,originalOpen=popup.onOpen;
     const preparation=prepare?new AbortController():null;
-    let ready=!prepare,closed=false;
+    let ready=!prepare,closed=false,storedReady;
     if(workshop)popup.onClosing=async self=>{
         if(self.result===POPUP_RESULT.AFFIRMATIVE&&!ready)return false;
         if(self.result!==POPUP_RESULT.AFFIRMATIVE)preparation?.abort();
@@ -2028,9 +2028,16 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
         session.mount(popup.dlg);
         if(proposal&&popup.dlg.querySelector('[data-stmb-workshop-translate]')){
             const button=document.createElement('button');
-            button.type='button';button.className='menu_button stmb-workshop-translate-button';
-            const caption=workshopText('TranslateProposals','Translate proposals');
-            button.textContent=caption;button.dataset.workshopTranslateAll='';
+            button.type='button';button.className='stmb-sloth-info';
+            button.innerHTML='<i class="fa-solid fa-language" aria-hidden="true"></i>';
+            button.dataset.workshopTranslateAll='';
+            const label=text=>{button.title=text;button.setAttribute('aria-label',text);};
+            const update=show=>{
+                label(show?t('View original','STMemoryBooks_Workshop_ViewStoredOriginal'):workshopText('TranslateProposals','Translate proposals'));
+                button.setAttribute('aria-pressed',String(show));
+                button.classList.toggle('active',show);
+            };
+            update(false);
             translationStatus.setAttribute('role','status');translationStatus.hidden=true;
             const heading=popup.dlg.querySelector('.stmb-workshop-heading');
             if(heading){heading.append(button);heading.after(translationStatus);}
@@ -2038,22 +2045,28 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
             button.addEventListener('click',async()=>{
                 if(button.disabled||closed)return;
                 button.disabled=true;translationStatus.hidden=true;
-                button.textContent=t('Preparing','STMemoryBooks_SlothMiniPreparing');
+                button.setAttribute('aria-busy','true');
+                label(t('Preparing','STMemoryBooks_SlothMiniPreparing'));
                 try{
-                    const showing=await session.togglePage();
+                    if(!storedReady){
+                        storedReady=loadWorkshopStoredLookup(ref,translationCache,storedBooks,storedBookNames);
+                        const lookup=await storedReady;
+                        if(closed||signal?.aborted)return;
+                        session.setStoredLookup(lookup);
+                    }
+                    const showing=await session.togglePage(translationSources??popup.stmbProposalSources);
                     if(closed)return;
-                    originalCheck.checked=!showing;
-                    session.setShowStored(showing);
-                    button.textContent=showing?t('Original','STMemoryBooks_SlothHealthViewOriginal'):caption;
-                    button.setAttribute('aria-pressed',String(showing));
+                    update(showing);
                     if(showing){
-                        translationStatus.textContent=t('The translation is for review only. The original text is used when saving.','STMemoryBooks_SlothTranslationPreviewNotice');
+                        translationStatus.textContent=session.partial?
+                            workshopText('PartialPreview','Some items could not be translated and are shown in the original language. Only the originals will be saved.'):
+                            t('The translation is for review only. The original text is used when saving.','STMemoryBooks_SlothTranslationPreviewNotice');
                         translationStatus.hidden=false;
                     }
                 }catch(error){
-                    button.textContent=caption;
+                    update(false);
                     if(!closed&&!signal?.aborted)translationError(error,'translation');
-                }finally{button.disabled=false;}
+                }finally{button.disabled=false;button.removeAttribute('aria-busy');}
             });
         }
     };
@@ -2092,7 +2105,7 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
         };
         return await showCollectionPopup(popup,signal);
     }
-    finally{closed=true;preparation?.abort();popup.onOpen=originalOpen;popup.onClosing=originalClose;delete popup.stmbWorkshopTranslationMount;session.dispose();}
+    finally{closed=true;preparation?.abort();popup.onOpen=originalOpen;popup.onClosing=originalClose;delete popup.stmbWorkshopTranslationMount;delete popup.stmbProposalSources;session.dispose();}
 }
 
 async function loadServerWorld(name, signal) {
@@ -4223,7 +4236,7 @@ async function pickKeywordRows(rows,heading,scope,mode,signal){
 
 function keywordReviewMarkup(plan,mode,index){
     const {row,keys,reason}=plan;
-    const title='<label class="checkbox_label"><input type="checkbox" data-key-select checked><strong class="stmb-workshop-list-title">'+html(keyLabel(row))+'</strong></label>';
+    const title='<label class="checkbox_label"><input type="checkbox" data-key-select checked><strong class="stmb-workshop-list-title"'+(mode==='delete'?'':' data-stmb-workshop-translate')+'>'+html(keyLabel(row))+'</strong></label>';
     const warning='<small class="stmb-sloth-warning" data-key-warning hidden>'+
         html(keyText('Inactive','Without primary keywords this memory may no longer activate by keyword.'))+'</small>';
     const secondary=keyText('Secondary','Secondary keywords');
@@ -4328,7 +4341,7 @@ export async function runSlothKeywords(mode,options={}){
         verifyOrigin();
         const work={ref,kind:'keywords',verifyOrigin,signal,onBackground};
         const pending=mode==='generate'?selected:scope.semantic?selected.filter(row=>editableKeys(cleanLiterals(row)).length):[];
-        const proposals=new Map();
+        const proposals=new Map(),skipped=new Set();
         if(pending.length){
             const profile=collectionProfile(settings,options.profileIndex,options.stConnectionProfileId);
             if(!profile)throw new Error(t('Missing connection profile','STMemoryBooks_MissingConnectionProfile'));
@@ -4339,7 +4352,7 @@ export async function runSlothKeywords(mode,options={}){
                     try{
                         const answers=await workshopRequest(work,async progress=>{
                             const raw=await requestWorkshopKeywords({prompt:keywordPrompt(batch,mode,scripts),profile,settings,signal,verifyOrigin,onPhase:progress});
-                            return parseKeywordPlans(batch,mode,raw);
+                            return parseKeywordPlans(batch,mode,raw,row=>skipped.add(row));
                         },onPhase);
                         for(const plan of answers)proposals.set(plan.row,plan);
                     }catch(error){
@@ -4352,11 +4365,15 @@ export async function runSlothKeywords(mode,options={}){
             });
         }
         verifyOrigin();
-        const plans=selected.map(row=>proposals.get(row)??{row,keys:mode==='clean'?cleanLiterals(row):row.keywords})
+        const warning=skipped.size?workshopText('SkippedGroups','Unverified proposal groups omitted: {{count}}. No changes were made to them.').replace('{{count}}',skipped.size):'';
+        const plans=selected.filter(row=>!skipped.has(row)).map(row=>proposals.get(row)??{row,keys:mode==='clean'?cleanLiterals(row):row.keywords})
             .filter(plan=>mode==='delete'||changedKeys(plan));
-        if(!plans.length)return none;
+        if(!plans.length){
+            if(warning)throw Object.assign(new Error(warning),{code:'STMB_SLOTH_WORKSHOP_SCHEMA'});
+            return none;
+        }
         waiting();
-        const approved=await reviewKeywordPlans(plans,mode,heading,work);
+        const approved=await reviewKeywordPlans(plans,mode,heading+(warning?'<p class="stmb-sloth-warning">'+html(warning)+'</p>':''),work);
         if(!approved)return cancelled;
         verifyOrigin();
         const staged=stageKeywordPlans(states,approved);
@@ -4728,7 +4745,7 @@ function mergeCaption(candidate){
 }
 
 // Only display copies lose machine labels. Keep the original citations for the draft.
-function mergeDetails(candidate){
+function mergeDetails(candidate,sources){
     const entries=candidate.plan.sourceEntries,notes=new Map(),other=[];
     for(const line of candidate.evidence){
         const match=line.match(/^\s*\[?uid\s*[:#=]?\s*(\d+)\]?\s*[:：–—-]?\s*/i);
@@ -4736,6 +4753,11 @@ function mergeDetails(candidate){
         if(!match||!entries.some(e=>e.uid===uid)){other.push(text);continue;}
         if(!notes.has(uid))notes.set(uid,[]);
         notes.get(uid).push(text);
+    }
+    if(sources){
+        sources.push(...other);
+        for(const entry of entries)sources.push(entry.comment,entry.content,...(notes.get(entry.uid)??[]));
+        return;
     }
     const paragraphs=lines=>lines.map(text=>'<p data-stmb-workshop-translate>'+html(text)+'</p>').join('');
     return (other.length?'<div data-stmb-workshop-translation-group>'+paragraphs(other)+'</div>':'')+entries.map((entry,i)=>
@@ -4817,7 +4839,11 @@ async function chooseSlothMergeCandidates(candidates,translationOptions,report='
     root.querySelector('[data-workshop-none]').addEventListener('click',clear,options);
     update([]);
     try{
-        if(await showWorkshopPopup(popup,translationOptions)!==POPUP_RESULT.AFFIRMATIVE||!selected.size)return null;
+        if(await showWorkshopPopup(popup,{...translationOptions,translationSources:()=>{
+            const sources=[];
+            for(const row of candidates)mergeDetails(row,sources);
+            return sources;
+        }})!==POPUP_RESULT.AFFIRMATIVE||!selected.size)return null;
         const ids=[...selected].sort((a,b)=>a-b);
         return workshopSelectionOverlaps(candidates,ids,keys)?null:ids.map(i=>candidates[i]);
     }finally{listeners.abort();}
