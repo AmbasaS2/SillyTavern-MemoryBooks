@@ -35,14 +35,14 @@ export function getSlothCompressionInstructions(scene, amount, focus, details=''
         'Condense this one saved Sloth scene memory into the specified length. Use only the source as evidence and write in its language.',
         'Return exactly one JSON object with string field "scene" for the revised body. Do not emit headings, title, Timeline, Result or keywords.',
         length,
-        'Use 1–2 compact paragraphs. Do not paraphrase source sentences in order. First pick the few causal beats, then rewrite them together. Cut dates and waiting or preparation, decoration, repeated statements, and objects or actions that do not change an outcome. Open with the first consequential action.',
+        'Rewrite in chronological order around meaningful events, not sentence by sentence. Fold repeated context and actions together. Cut decoration and inconsequential waiting or preparation before unique facts. Open with the first consequential action.',
         'Keep the cause, the actions that changed the outcome, who learned what, commitments and boundaries, and the final meaningful line and its response. Fold continuity into short clauses: identify the actor and surface of any consequential release (e.g. let go of the cuff); keep the final open/closed, held/released or inside/outside state if one is stated. A report, permission or offer must not become fact, consent or completion.',
         'If the source distinguishes an unused permission, a chooser-owned decision, and a promise, preserve all three in one short sentence. Name who still lacks important knowledge when that matters, and explicitly name the speaker of the final utterance. For care distinguish supplied from applied and pending from complete. Cut decoration before losing such contrasts, even in the shortest draft.',
         'When space is tight, name the kind of secondary detail in a short clause instead of narrating it in full. Use connected past-tense prose. Do not copy the source, combine independent choices, or introduce facts.',
         ...focus.map(key => SLOTH_COMPRESSION_FOCUS[key]),
         ...(priority ? ['User-selected details to retain when present in this Scene: '+JSON.stringify(priority)] : []),
         ...(voiceCues.length ? ['Keep at least one of these short, verbatim non-final cues in the compressed Scene: '+JSON.stringify(voiceCues)] : []),
-        'Fit selected details into the length rather than adding more paragraphs. Write a memory, not a retelling.',
+        'Keep or combine paragraphs by meaning. Separate distinct stages or events with a blank line so each can be recalled in context. Do not flatten a long sequence into one block or split a short, coherent memory just to add paragraphs. Meet the length target by tightening prose.',
         'Compression example (different story): "Vera alone told Bo the seal was missing. He agreed to search by dawn and could use the ferry, but kept his choice and had boarded nothing. Vera let go of his cuff before he stopped at the locked gate. She asked whom he would tell. He did not answer."',
     ].join('\n');
     return { target, instructions, voiceCues };
