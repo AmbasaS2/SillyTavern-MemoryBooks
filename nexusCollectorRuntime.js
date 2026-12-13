@@ -4458,10 +4458,11 @@ async function chooseWorkshopSearchMode({title,icon,question,profile,options,loa
     let prepared=null,loading=null;
     const mode=()=>popup.dlg.querySelector('input[name="workshop-scan-mode"]:checked')?.value;
     const valid=()=>mode()==='manual'||mode()==='auto'&&!!prepared?.plan?.batches.length;
-    const popup=workshopDialog(workshopHeader(title,icon)+'<p>'+html(question)+'</p>'+
-        '<fieldset class="stmb-workshop-mode-choices" aria-label="'+html(question)+'">'+
-        choice('auto',workshopText('Automatic','Automatic discovery'),'')+
-        choice('manual',workshopText('Manual','Select Scenes manually'),workshopText('ManualHelp','Choose the Scenes to send to the AI.'))+'</fieldset>'+
+    const merge=options.kind==='merge';
+    const popup=workshopDialog(workshopHeader(title,icon)+(merge?'':'<p>'+html(question)+'</p>')+
+        '<fieldset class="stmb-workshop-mode-choices" aria-label="'+html(merge?title:question)+'">'+
+        choice('auto',workshopText('Automatic','Automatic discovery'),merge?question:'')+
+        choice('manual',workshopText('Manual','Select Scenes manually'),merge?workshopMergePick():workshopText('ManualHelp','Choose the Scenes to send to the AI.'))+'</fieldset>'+
         '<div data-workshop-auto-scope role="status"></div>'+
         '<p>'+html(workshopText('SearchHelp','Only reviewed and approved changes are saved.'))+'</p>'+
         workshopFooter(profile,workshopText('SearchDetails','AI receives saved Scene text from the selected scope. Only active, unprotected saved memories in the linked Memory book are included. Large inventories are compared in bounded batches; findings are suggestions, not a guarantee that every semantic issue was found.')),
@@ -4703,14 +4704,15 @@ function bindWorkshopLazyBodies(popup,rows){
     for(const node of popup.dlg.querySelectorAll('[data-workshop-lazy-body]'))
         node.stmbWorkshopBody=rows[Number(node.dataset.workshopLazyBody)].content;
 }
+const workshopMergePick=()=>workshopText('MergePick','Select two or more Scenes to draft one entry, even for separate events.');
 async function chooseWorkshopScenes(catalog,{title,icon,profile,merge,options}){
-    const countText=merge?workshopText('MergePick','Choose at least two related Scenes.'):workshopText('SplitPick','Choose the Scenes to analyze for splitting.');
+    const countText=merge?workshopMergePick():workshopText('SplitPick','Choose the Scenes to analyze for splitting.');
     const rows=catalog.map((entry,index)=>'<article class="stmb-workshop-selection" data-stmb-workshop-translation-group>'+
         workshopBatchRow(index,entry.title)+'<details><summary>'+html(workshopText('Body','Body'))+'</summary><pre data-stmb-workshop-translate data-workshop-lazy-body="'+index+'"></pre></details></article>').join('');
     const popup=workshopDialog(workshopHeader(title,icon)+'<p>'+html(countText)+'</p>'+workshopBatchPickerTools()+
         (merge?'<small>'+html(workshopText('MergeLimit','2–16 Scenes within the input limit'))+'</small>':'')+
-        '<div class="stmb-workshop-selection-list">'+rows+'</div>'+workshopFooter(profile,workshopText('ManualDetails','Selection is read-only. The AI still checks whether the events are truly related or independent before proposing changes.')),
-        workshopText('Analyze','Analyze'));
+        '<div class="stmb-workshop-selection-list">'+rows+'</div>'+workshopFooter(profile,merge?workshopText('SearchHelp','Only reviewed and approved changes are saved.'):workshopText('ManualDetails','Selection is read-only. The AI still checks whether the events are truly related or independent before proposing changes.')),
+        merge?workshopText('ReviewChanges','Review changes'):workshopText('Analyze','Analyze'));
     bindWorkshopLazyBodies(popup,catalog);
     const picker=bindWorkshopBatchPicker(popup,catalog,row=>[row.uid],{
         limit:merge?Math.min(16,catalog.length):catalog.length,
@@ -4921,30 +4923,36 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId,si
         const {original,catalog,total}=choice.prepared??await readScope(signal);
         translationOptions.storedBooks=[{name:names.memory,original}];
         if(catalog.length<2){await showWorkshopEmpty(workshopText('MergeCandidates','Merge candidates'),workshopScopeNotice(catalog.length,total,0),translationOptions);return {saved:false,reason:'no-candidates'};}
-        let plan=choice.mode==='auto'?choice.prepared.plan:null;
-        if(choice.mode==='manual'){
-            const selected=await chooseWorkshopScenes(catalog,{title,icon,profile,merge:true,options:translationOptions});
-            if(!selected)return {saved:false};
-            plan={batches:[selected],count:selected.length,skipped:catalog.filter(x=>!selected.includes(x)).map(x=>x.uid)};
+        const direct=choice.mode==='manual';
+        let selected;
+        if(direct){
+            const rows=await chooseWorkshopScenes(catalog,{title,icon,profile,merge:true,options:translationOptions});
+            if(!rows)return {saved:false};
+            // Resolve the entire selection in saved order. The model never picks members.
+            const plan=inspectStoredSceneSelection(original,rows.map(row=>row.uid));
+            selected=[{plan,sourceUids:plan.sourceUids}];
         }
         translationOptions.verifyOrigin();
         assertReviewedCache(names.memory,original);
         if(canonicalSlothWriteSnapshot(await loadServerWorld(names.memory))!==canonicalSlothWriteSnapshot(original))throw slothWriteConflict();
-        phase='scan';
-        const {results,skipped}=await runWorkshopScan(plan,translationOptions,(batch,onPhase,onSkipped)=>suggestSlothSceneMerges({onPhase,onSkipped,
-            memory:original,storedOnly:true,profile,settings,signal,verifyOrigin:translationOptions.verifyOrigin,selectedUids:batch.map(x=>x.uid),
-            excerptLimit:batch.find(row=>row.excerpt===true)?.excerptLimit??null,
-        }));
-        const candidates=[...new Map(results.map(c=>[c.sourceUids.join(':'),c])).values()];
-        const report=scanReport(plan,skipped,total,candidates.length);
-        if(!candidates.length&&skipped)throw Object.assign(new Error('No verifiable candidate group.'),{code:'STMB_SLOTH_WORKSHOP_EVIDENCE'});
-        if(!candidates.length){await showWorkshopEmpty(workshopText('MergeCandidates','Merge candidates'),report,translationOptions);return {saved:false,reason:'no-candidates'};}
-        const selected=await chooseSlothMergeCandidates(candidates,translationOptions,report);
-        if(!selected)return {saved:false,reason:'pair-cancelled'};
+        if(!direct){
+            const plan=choice.prepared.plan;
+            phase='scan';
+            const {results,skipped}=await runWorkshopScan(plan,translationOptions,(batch,onPhase,onSkipped)=>suggestSlothSceneMerges({onPhase,onSkipped,
+                memory:original,storedOnly:true,profile,settings,signal,verifyOrigin:translationOptions.verifyOrigin,selectedUids:batch.map(x=>x.uid),
+                excerptLimit:batch.find(row=>row.excerpt===true)?.excerptLimit??null,
+            }));
+            const candidates=[...new Map(results.map(c=>[c.sourceUids.join(':'),c])).values()];
+            const report=scanReport(plan,skipped,total,candidates.length);
+            if(!candidates.length&&skipped)throw Object.assign(new Error('No verifiable candidate group.'),{code:'STMB_SLOTH_WORKSHOP_EVIDENCE'});
+            if(!candidates.length){await showWorkshopEmpty(workshopText('MergeCandidates','Merge candidates'),report,translationOptions);return {saved:false,reason:'no-candidates'};}
+            selected=await chooseSlothMergeCandidates(candidates,translationOptions,report);
+            if(!selected)return {saved:false,reason:'pair-cancelled'};
+        }
         assertSlothBookRoles(ref,names);
         phase='draft';
         const draftResults=await runWorkshopDraftBatch(selected,translationOptions,
-            (candidate,onPhase)=>composeSlothMergedScene({onPhase,candidate,profile,settings,signal}));
+            (candidate,onPhase)=>composeSlothMergedScene({onPhase,candidate,direct,profile,settings,signal}));
         assertSlothBookRoles(ref,names);
         phase='review';
         const staged=await reviewWorkshopBatch({results:draftResults,original,title,icon,options:translationOptions,

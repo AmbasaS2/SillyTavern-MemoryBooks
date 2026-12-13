@@ -2591,7 +2591,7 @@
   "STMemoryBooks_SlothFailureRequest": "Solicitação de IA",
     "STMemoryBooks_Workshop_ViewStoredOriginal": "Ver original",
     "STMemoryBooks_Workshop_MergeLimit": "2–16 cenas dentro do limite de entrada",
-    "STMemoryBooks_Workshop_MergePick": "Selecione pelo menos duas cenas relacionadas.",
+    "STMemoryBooks_Workshop_MergePick": "Selecione pelo menos duas cenas para um único rascunho, mesmo que descrevam eventos distintos.",
     "STMemoryBooks_Workshop_SearchDetails": "A IA lê as cenas salvas no livro Memory vinculado. Entradas protegidas, desativadas e arquivadas são excluídas. Coleções grandes são analisadas em grupos limitados; as sugestões podem ser incompletas.",
     "STMemoryBooks_Workshop_Body": "Conteúdo",
     "STMemoryBooks_Workshop_SavedEvidence": "Motivo e cenas salvas",
