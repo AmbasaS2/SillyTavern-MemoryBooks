@@ -2645,7 +2645,7 @@
   "STMemoryBooks_SlothTutorialBooksTitle": "Configurar lorebooks",
   "STMemoryBooks_SlothTutorialBooksBody": "Ao salvar a primeira coleta, Nexus e Memory são criados e vinculados se ambos não estiverem definidos. Você também pode escolher livros existentes.",
   "STMemoryBooks_SlothTutorialRecallTitle": "Recuperação de memórias",
-  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current e as três Scenes mais recentes ficam sempre ativos por padrão; Scenes antigas, Anchor e NPC usam vetores. Configure o armazenamento vetorial. Com a revisão de todas as entradas de Jev, mantenha os tipos padrão. Não deixe todas as memórias sempre ativas.",
+  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current e as três Scenes mais recentes ficam sempre ativos por padrão; Scenes antigas, Anchor e NPC usam palavras-chave. Para a busca vetorial, configure o armazenamento vetorial. Com a revisão de todas as entradas de Jev, mantenha os tipos padrão. Não deixe todas as memórias sempre ativas.",
   "STMemoryBooks_SlothTutorialSideTitle": "Prompts auxiliares",
   "STMemoryBooks_SlothTutorialSideBody": "A coleta principal inclui relações, promessas, pessoas e eventos. Adicione prompts auxiliares se quiser mais detalhes ou leitura.",
   "STMemoryBooks_SlothTutorialAutoTitle": "Coleta automática e por intervalo",

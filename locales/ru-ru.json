@@ -2646,7 +2646,7 @@
   "STMemoryBooks_SlothTutorialBooksTitle": "Настройка лорбуков",
   "STMemoryBooks_SlothTutorialBooksBody": "При первом сохранении Nexus и Memory создаются и связываются, если оба ещё не назначены. Можно выбрать существующие книги.",
   "STMemoryBooks_SlothTutorialRecallTitle": "Вызов воспоминаний",
-  "STMemoryBooks_SlothTutorialRecallBody": "По умолчанию Core, Current и три последних Scene активны всегда; старые Scene, Anchor и NPC используют векторы. Настройте векторное хранилище. При полной проверке Jev сохраните типы по умолчанию. Не включайте все воспоминания постоянно.",
+  "STMemoryBooks_SlothTutorialRecallBody": "По умолчанию Core, Current и три последних Scene активны всегда; старые Scene, Anchor и NPC используют ключевые слова. Для векторного поиска настройте векторное хранилище. При полной проверке Jev сохраните типы по умолчанию. Не включайте все воспоминания постоянно.",
   "STMemoryBooks_SlothTutorialSideTitle": "Дополнительные промпты",
   "STMemoryBooks_SlothTutorialSideBody": "Основной сбор охватывает отношения, обещания, людей и события. Добавляйте промпты для дополнительных подробностей или чтения.",
   "STMemoryBooks_SlothTutorialAutoTitle": "Автоматический сбор и диапазоны",

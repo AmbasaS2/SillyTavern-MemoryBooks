@@ -2646,7 +2646,7 @@
   "STMemoryBooks_SlothTutorialBooksTitle": "Configurar libros de conocimiento",
   "STMemoryBooks_SlothTutorialBooksBody": "Al guardar la primera recopilación se crean y vinculan Nexus y Memory si no están asignados. También puedes elegir libros existentes.",
   "STMemoryBooks_SlothTutorialRecallTitle": "Recuperación de recuerdos",
-  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current y las tres últimas Scenes están siempre activos por defecto; las Scenes antiguas, Anchor y NPC usan vectores. Configura Vector Storage. Con la revisión de todas las entradas de Jev, conserva los tipos predeterminados. No actives todos los recuerdos permanentemente.",
+  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current y las tres últimas Scenes están siempre activos por defecto; las Scenes antiguas, Anchor y NPC usan palabras clave. Para la búsqueda vectorial, configura Vector Storage. Con la revisión de todas las entradas de Jev, conserva los tipos predeterminados. No actives todos los recuerdos permanentemente.",
   "STMemoryBooks_SlothTutorialSideTitle": "Prompts secundarios",
   "STMemoryBooks_SlothTutorialSideBody": "La recopilación principal cubre relaciones, promesas, personas y eventos. Añade prompts secundarios si deseas más detalle o lectura.",
   "STMemoryBooks_SlothTutorialAutoTitle": "Recopilación automática y por rangos",

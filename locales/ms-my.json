@@ -2646,7 +2646,7 @@
   "STMemoryBooks_SlothTutorialBooksTitle": "Persediaan lorebook",
   "STMemoryBooks_SlothTutorialBooksBody": "Pada simpanan pertama, Nexus dan Memory dicipta dan dipautkan jika kedua-duanya belum ditetapkan. Buku sedia ada juga boleh dipilih.",
   "STMemoryBooks_SlothTutorialRecallTitle": "Panggilan ingatan",
-  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current dan tiga Scene terkini sentiasa aktif secara lalai; Scene lama, Anchor dan NPC menggunakan vektor. Sediakan Vector Storage. Dengan semakan semua entri Jev, kekalkan jenis lalai. Jangan aktifkan semua ingatan sepanjang masa.",
+  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current dan tiga Scene terkini sentiasa aktif secara lalai; Scene lama, Anchor dan NPC menggunakan kata kunci. Untuk carian vektor, sediakan Vector Storage. Dengan semakan semua entri Jev, kekalkan jenis lalai. Jangan aktifkan semua ingatan sepanjang masa.",
   "STMemoryBooks_SlothTutorialSideTitle": "Prom sampingan",
   "STMemoryBooks_SlothTutorialSideBody": "Pengumpulan utama merangkumi hubungan, janji, watak dan peristiwa. Tambah prom sampingan jika mahukan butiran tambahan.",
   "STMemoryBooks_SlothTutorialAutoTitle": "Pengumpulan automatik dan julat",

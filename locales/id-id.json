@@ -2646,7 +2646,7 @@
   "STMemoryBooks_SlothTutorialBooksTitle": "Pengaturan lorebook",
   "STMemoryBooks_SlothTutorialBooksBody": "Saat penyimpanan pertama, Nexus dan Memory dibuat dan ditautkan jika belum ditetapkan. Anda juga dapat memilih buku yang ada.",
   "STMemoryBooks_SlothTutorialRecallTitle": "Pemanggilan ingatan",
-  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current, dan tiga Scene terbaru aktif terus secara default; Scene lama, Anchor, dan NPC memakai vektor. Atur Vector Storage. Dengan tinjauan semua entri Jev, pertahankan tipe default. Jangan aktifkan semua ingatan terus-menerus.",
+  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current, dan tiga Scene terbaru aktif terus secara default; Scene lama, Anchor, dan NPC memakai kata kunci. Untuk pencarian vektor, atur Vector Storage. Dengan tinjauan semua entri Jev, pertahankan tipe default. Jangan aktifkan semua ingatan terus-menerus.",
   "STMemoryBooks_SlothTutorialSideTitle": "Prompt sampingan",
   "STMemoryBooks_SlothTutorialSideBody": "Pengumpulan utama mencakup hubungan, janji, tokoh, dan kejadian. Tambahkan prompt sampingan jika ingin detail tambahan atau bacaan.",
   "STMemoryBooks_SlothTutorialAutoTitle": "Pengumpulan otomatis dan rentang",
