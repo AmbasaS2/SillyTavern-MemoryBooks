@@ -61,3 +61,52 @@ test('Workshop request → error log → explicit retry retains phase and usage 
     assert.equal(prompts.length,3);assert.equal(log.get()[1].data.errorCode,'STMB_SLOTH_OUTPUT_TRUNCATED');
     assert.doesNotMatch(JSON.stringify(log.get()),/private|secret/);
 });
+const merge='Existing Scene merge candidates';
+test('isolate actual provider output, bypass framing, preserve strings and skip unrelated examples',()=>{
+    const data={merge_candidates:[{source_uids:['003',7,3],title:'A [tag] <think>x</think>',explanation:'One incident',citations:[{uid:'3',text:'the start'}]}]};
+    const answer='[1] {example} {"note":"unrelated"} (answer) '+JSON.stringify(data)+' [end: ok]';
+    const full={choices:[{message:{reasoning:'{"candidates":[]}',content:[
+        {type:'reasoning',text:'{"candidates":[]}'},{type:'output_text',text:answer}
+    ]}}]};
+    const parsed=parseWorkshopObject('bad flattened response',merge,full);
+    assert.deepEqual(parsed.candidates[0],{uids:[3,7],displayTitle:'A [tag] <think>x</think>',reason:'One incident',evidence:['uid 3: the start']});
+    assert.deepEqual(parseWorkshopObject(JSON.stringify(JSON.stringify(data)),merge),parsed);
+    assert.deepEqual(parseWorkshopObject(JSON.stringify({answer:JSON.stringify(data)}),merge),parsed);
+    assert.deepEqual(parseWorkshopObject('intro <think>{"candidates":[]}</think>'+answer,merge),parsed);
+    assert.deepEqual(parseWorkshopObject('{"candidates":[]}</think>'+answer,merge),parsed);
+    assert.throws(()=>parseWorkshopObject('',merge,{choices:[{message:{content:[{type:'thinking',text:answer}]}}]}));
+    assert.throws(()=>parseWorkshopObject(answer+'{"candidates":[]}',merge));
+    assert.deepEqual(parseWorkshopObject('',merge,{choices:[{message:{tool_calls:[{function:{arguments:JSON.stringify(data)}}]}}]}),parsed);
+});
+test('GLM-shaped discovery preserves independent candidates around a fused row without guessing membership',()=>{
+    const text=[
+        '{"candidates":[',
+        '{"uids":[0,1],"displayTitle":"An event":"A single cause.","evidence":["uid 0: Start","uid 1: End"]},',
+        '{"uids":[2,3],"evidence":["uid 2: textuids":[4,5],"evidence":["uid 4: unsafe"]},',
+        '{"uids":[6,"7"]}',
+        ']}',
+    ].join('\n');
+    const rows=parseWorkshopObject(text,merge).candidates;
+    assert.deepEqual(rows.map(x=>x?.uids),[[0,1],undefined,[6,7]]);
+    assert.equal(rows[0].reason,'A single cause.');
+    const both=parseWorkshopObject('{"candidates":[{"uids":[0,1],"title":"A","displayTitle":"B","reason":"one","explanation":"two"}]}',merge);
+    assert.deepEqual(both.candidates[0].uids,[0,1]);
+    assert.throws(()=>parseWorkshopObject(text.slice(0,-2),merge));
+    assert.throws(()=>parseWorkshopObject(text,'Workshop Scene split draft'));
+    assert.deepEqual(parseWorkshopObject('[{"scene_uids":"0, 1"}]',merge).candidates[0].uids,[0,1]);
+    assert.deepEqual(parseWorkshopObject('{"candidates":[]}',merge),{candidates:[]});
+});
+test('normalize field spelling and presentation only for the active Workshop task',()=>{
+    const read=(phase,value)=>parseWorkshopObject('[response] '+JSON.stringify(value)+' [end.]',phase);
+    assert.equal(read('Workshop Scene split discovery',{splitCandidates:[{scene_uid:'02'}]}).candidates[0].uid,2);
+    assert.equal(read('Workshop Scene split draft',{split_parts:[{body:'text',complete:'false'}]}).parts[0].complete,false);
+    assert.equal(read('Workshop draft translation',{translations:[{id:'1',translation:'읽기'}]}).translations[0].id,1);
+    assert.deepEqual(read('Workshop keywords',{results:[{id:'e1',keywords:['A'] }]}).results[0].keys,['A']);
+    assert.deepEqual(read('Memory revision',{edits:[{id:'e2',body:'Body'}]}).edits,[{id:'e2',content:'Body'}]);
+    const change={edits:[{target_uid:'0',body:'A'}],disable_uids:['3']};
+    assert.deepEqual(read('Nexus health review',{findings:[{change}]}).findings[0].change,{edits:[{uid:'0',content:'A'}],disableUids:['3']});
+    assert.deepEqual(read('Shorten saved Scene',{data:{body:'kept'}}),{content:'kept'});
+    assert.equal(parseWorkshopObject('{possible:true,content:"first\nsecond",}', 'Combined Scene draft').content,'first\nsecond');
+    assert.throws(()=>parseWorkshopObject('{"possible":true,"content":"unfinished','Combined Scene draft'));
+    assert.throws(()=>read('Combined Scene draft',{content:'one',body:'two'}));
+});

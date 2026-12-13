@@ -76,6 +76,12 @@ test('merge preview title and language do not identify or modify source records'
     assert.throws(()=>validateStoredMergeCandidates(book,catalog,{candidates:[{...row,evidence:['uid 1: wrong source']}]}),
         {code:'STMB_SLOTH_WORKSHOP_EVIDENCE'});
     assert.deepEqual(validateStoredMergeCandidates(book,catalog,{candidates:[]}),[]);
+    let skipped=0;
+    const accepted=validateStoredMergeCandidates(book,catalog,{candidates:[
+        {...row,uids:[0,999]},row,null,{...row,evidence:['uid 1: wrong source']},{...row,uids:[3,0]}
+    ]},count=>{skipped+=count;});
+    assert.equal(skipped,3);
+    assert.deepEqual(accepted.map(c=>c.sourceUids),[[0,3]]);
     assert.throws(()=>validateStoredMergeCandidates(book,catalog,{candidates:[{}]}));
     assert.deepEqual(book,snapshot);
 });

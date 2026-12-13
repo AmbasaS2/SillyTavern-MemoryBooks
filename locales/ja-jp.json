@@ -29,6 +29,7 @@
     "STMemoryBooks_Workshop_MergeCandidates": "統合候補",
     "STMemoryBooks_Workshop_SplitCandidates": "分割候補",
     "STMemoryBooks_Workshop_Selected": "{{count}} 件選択",
+    "STMemoryBooks_Workshop_SkippedGroups": "確認できない候補を {{count}} 組除外しました。対象の記憶は変更されません。",
     "STMemoryBooks_Workshop_ScanPartial": "一部の分析に失敗しました。該当する記憶を手動で選択して、もう一度お試しください。",
     "STMemoryBooks_Workshop_ReviewLocale": "日本語",
     "STMemoryBooks_Workshop_ScanSummary": "記憶 {{done}} 件を分析 / 候補 {{count}} 件",
