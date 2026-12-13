@@ -2857,7 +2857,7 @@
   "STMemoryBooks_SlothTutorialBooksTitle": "로어북 준비",
   "STMemoryBooks_SlothTutorialBooksBody": "아직 두 로어북을 지정하지 않았다면 첫 수집 결과를 저장할 때 Nexus와 Memory가 생성되고 연결됩니다. 기존 로어북을 선택해도 됩니다.",
   "STMemoryBooks_SlothTutorialRecallTitle": "기억 호출",
-  "STMemoryBooks_SlothTutorialRecallBody": "메모리북이 호출을 관리합니다. 기본적으로 Core, Current와 최근 Scene 3개는 상시 주입, 이전 Scene·Anchor·NPC는 벡터 호출입니다. 벡터 호출에는 실리태번 벡터 저장소 설정이 필요합니다. Jev 전체 항목 검토를 쓰면 기본 호출 방식을 유지하세요. 모든 기억을 상시로 설정하지 마세요.",
+  "STMemoryBooks_SlothTutorialRecallBody": "처음 설치하면 Core Memory, Current Continuity와 최근 Scene 3개는 상시 주입됩니다. 이전 Scene, Anchor, NPC는 키워드로 불러옵니다. 벡터 호출에는 실리태번 벡터 저장소 설정이 필요합니다. Jev 전체 항목 검토를 쓰면 기본 호출 방식을 유지하세요. 모든 기억을 상시로 설정하지 마세요.",
   "STMemoryBooks_SlothTutorialSideTitle": "사이드 프롬프트",
   "STMemoryBooks_SlothTutorialSideBody": "기본 수집에 주요 관계, 약속, 인물과 사건이 포함됩니다. 더 자세한 기록이나 읽는 재미를 원할 때 사이드 프롬프트를 추가하세요.",
   "STMemoryBooks_SlothTutorialAutoTitle": "자동 수집과 구간 수집",

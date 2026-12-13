@@ -2646,7 +2646,7 @@
   "STMemoryBooks_SlothTutorialBooksTitle": "世界书设置",
   "STMemoryBooks_SlothTutorialBooksBody": "如果尚未指定两本书，首次保存收集结果时会创建并关联 Nexus 和 Memory。也可以选择已有世界书。",
   "STMemoryBooks_SlothTutorialRecallTitle": "记忆召回",
-  "STMemoryBooks_SlothTutorialRecallBody": "默认 Core、Current 和最近三个 Scene 常驻；较早的 Scene、Anchor 和 NPC 使用向量召回。请设置向量存储。使用 Jev 全条目审查时保留默认召回方式。不要将所有记忆设为常驻。",
+  "STMemoryBooks_SlothTutorialRecallBody": "默认 Core、Current 和最近三个 Scene 常驻；较早的 Scene、Anchor 和 NPC 使用关键词召回。如需向量检索，请设置向量存储。使用 Jev 全条目审查时保留默认召回方式。不要将所有记忆设为常驻。",
   "STMemoryBooks_SlothTutorialSideTitle": "辅助提示词",
   "STMemoryBooks_SlothTutorialSideBody": "主要收集已涵盖重要关系、承诺、人物和事件。需要更多细节或阅读乐趣时再添加辅助提示词。",
   "STMemoryBooks_SlothTutorialAutoTitle": "自动与区间收集",

@@ -85,13 +85,14 @@ function harness({frame=raw=>raw,onSaved=null,initialLength=15,reply=null,openTa
         diskMarkers=clone(markers);
     }
     const compose=vm.runInNewContext([
+        section(ai,'const SCENE_KEYWORD_GUIDANCE =','async function requestValidatedDraft('),
         section(ai,'function wholeSlothNexusGuidance(','/** One generation per source chunk;'),
         section(ai,'export async function composeWholeSlothCollection(','export async function composeSingleSlothCollection(').replace('export async','async'),
         'composeWholeSlothCollection',
     ].join('\n'),{
         ...recovery,describeNexusCollectionEntry,isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene,reviewSlothDraftGroups,
         DEFAULT_SLOTH_COLLECTION_PROMPTS:{plan:'Plan'},getActiveSlothSummaryPreset:()=>({text:'Summary'}),
-        SCENE_KEYWORD_GUIDANCE:'Keywords',compact:JSON.stringify,renderPromptBlocks,
+        compact:JSON.stringify,renderPromptBlocks,
         requester:(_p,_s,_sig,_single,_usage,_verify,onRequestMetric,onPhase)=>async(prompt,phase,parse)=>{
             prompts.push(prompt);
             onRequestMetric?.(makeSlothRequestMetric({phase:phase==='Summary review'?'review':'collection',status:failModel?'failed':'response',model:'mock-model',full:{choices:[{finish_reason:'stop'}],usage:{prompt_tokens:123,completion_tokens:20}},durationMs:50}));
@@ -494,6 +495,33 @@ test('invalid linked Side Prompt destination is rejected before the paid memory 
     await h.run({presentResult:true});
     assert.equal(h.calls,0);assert.equal(h.bookWrites,0);
     assert.match(h.results[0].message,/no longer exists/);
+});
+
+test('a single first collection writes keyword cues even on the three always-on Scenes and keeps them on rotation',async()=>{
+    const cues=['sealed letter','brass key','blue lantern','river crossing'];
+    const h=harness({initial:true,olderMode:'keyword',
+        recallModes:{core:'constant',continuity:'constant',lt:'keyword',npc:'keyword'},
+        initialScenes:[[0,2],[3,5],[6,8],[9,14]].map((range,i)=>({
+            ...row(range,cues[i]),keywords:[cues[i],'east gate']
+        }))});
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,true,JSON.stringify(h.results));
+    assert.equal(h.calls,1);
+    assert.match(h.prompts[0],/two to five distinct, short recall keywords for every new memory/);
+    const scenes=Object.values(h.books.M.entries);
+    assert.deepEqual(plain(scenes.map(e=>e.key)),cues.map(cue=>[cue,'east gate']));
+    assert.deepEqual(scenes.map(e=>e.constant),[false,true,true,true]);
+    assert.ok(scenes.every(e=>!e.disable&&!e.vectorized));
+    const [core,current,anchor]=Object.values(h.books.N.entries);
+    assert.ok(core.constant&&current.constant);
+    assert.ok(!anchor.constant&&!anchor.vectorized&&!anchor.disable);
+    assert.deepEqual(plain(anchor.key),['letter']);
+    const next=stageMemoryScenes(h.books.M,[{title:'New delivery',messageIds:[15,16],segments:[[15,16]],
+        keywords:['parcel'],content:scenes[0].content}],create,{olderMode:'keyword'});
+    const rotated=Object.values(next.staged.entries);
+    assert.deepEqual(rotated.map(e=>e.constant),[false,false,true,true,true]);
+    assert.deepEqual(rotated[1].key,[cues[1],'east gate']);
+    assert.ok(rotated[1].selective&&!rotated[1].vectorized&&!rotated[1].disable);
 });
 
 test('first collection keeps every authored memory despite missing separate result, title and keywords',async()=>{

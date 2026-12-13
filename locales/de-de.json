@@ -2646,7 +2646,7 @@
   "STMemoryBooks_SlothTutorialBooksTitle": "Lorebooks einrichten",
   "STMemoryBooks_SlothTutorialBooksBody": "Beim ersten Speichern werden Nexus und Memory erstellt und verknüpft, wenn beide noch fehlen. Vorhandene Bücher sind ebenfalls wählbar.",
   "STMemoryBooks_SlothTutorialRecallTitle": "Erinnerungsabruf",
-  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current und die letzten drei Scenes sind standardmäßig ständig aktiv; ältere Scenes, Anchor und NPC nutzen Vektoren. Richte dafür den Vektorspeicher ein. Bei Jev-Gesamtprüfung bleiben die Standards sinnvoll. Aktiviere nicht alle Erinnerungen dauerhaft.",
+  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current und die letzten drei Scenes sind standardmäßig ständig aktiv; ältere Scenes, Anchor und NPC nutzen Schlüsselwörter. Für die Vektorsuche richte den Vektorspeicher ein. Bei Jev-Gesamtprüfung bleiben die Standards sinnvoll. Aktiviere nicht alle Erinnerungen dauerhaft.",
   "STMemoryBooks_SlothTutorialSideTitle": "Nebenprompts",
   "STMemoryBooks_SlothTutorialSideBody": "Die Hauptsammlung erfasst Beziehungen, Versprechen, Personen und Ereignisse. Nebenprompts liefern auf Wunsch zusätzliche Details.",
   "STMemoryBooks_SlothTutorialAutoTitle": "Automatische und abschnittsweise Sammlung",

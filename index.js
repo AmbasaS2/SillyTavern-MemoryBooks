@@ -2820,8 +2820,18 @@ function getSPTriggersSummary(tpl) {
  * Initialize and validate extension settings
  */
 function initializeSettings() {
-  extension_settings.STMemoryBooks =
-    extension_settings.STMemoryBooks || deepClone(defaultSettings);
+  if (!extension_settings.STMemoryBooks) {
+    const settings = deepClone(defaultSettings);
+    // Legacy profiles can lack even moduleSettings. Keep their existing fallbacks.
+    if (!Object.hasOwn(extension_settings, "STMemoryBooks")) {
+      settings.moduleSettings.nexusOlderSceneMode = "keyword";
+      settings.moduleSettings.nexusRecallModes = {
+        core: "constant", continuity: "constant", lt: "keyword", npc: "keyword",
+      };
+      settings.moduleSettings.slothSideRecallModes = { [SLOTH_NPC_RECORDS_ID]: "keyword" };
+    }
+    extension_settings.STMemoryBooks = settings;
+  }
 
   const lockNormalization = ensureCharacterMemoryBookLocks(extension_settings.STMemoryBooks);
   if (lockNormalization.changed) saveSettingsDebounced();
@@ -11884,7 +11894,7 @@ async function showSlothTutorial(settings) {
   const pages = [
     [t("Collection AI and summary length","AiTitle"),t("Choose the AI that writes memories. Select a summary prompt according to the length you prefer.","AiBody")],
     [t("Lorebook setup","BooksTitle"),t("On the first collection, saving creates and links Nexus and Memory if neither has been assigned. You may also choose existing books.","BooksBody")],
-    [t("Memory recall","RecallTitle"),t("Memory Books manages recall: Core, Current and the three latest Scenes are always on by default; older Scenes, Anchor and NPC use vector recall. For vector recall, configure SillyTavern Vector Storage. With Jev all-entry review, keep the default recall types. Do not make every memory always on.","RecallBody")],
+    [t("Memory recall","RecallTitle"),t("On new installs, Core Memory, Current Continuity and the latest three Scenes are always on. Older Scenes, Anchors and NPCs use keywords. For vector recall, configure SillyTavern Vector Storage. With Jev all-entry review, keep the default recall types. Do not make every memory always on.","RecallBody")],
     [t("Side Prompts","SideTitle"),t("The main collection already covers major relationships, promises, people and events. Use Side Prompts for additional detail or reading enjoyment, if you wish.","SideBody")],
     [t("Automatic and range collection","AutoTitle"),t("Automatic collection is optional. Choose a token or message interval; long manual collections can be split into safe input ranges. Review the result before saving when collecting manually.","AutoBody")],
     [t("Memory Workshop","WorkshopTitle"),t("Shorten, merge or split Scenes; clean up duplicate or conflicting Nexus memories; revise events and undo supported changes in Memory Workshop.","WorkshopBody")],

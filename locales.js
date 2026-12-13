@@ -131,7 +131,7 @@ export const localeData_en = {
     "STMemoryBooks_SlothTutorialBooksTitle": "Lorebook setup",
     "STMemoryBooks_SlothTutorialBooksBody": "On the first collection, saving creates and links Nexus and Memory if neither has been assigned. You may also choose existing books.",
     "STMemoryBooks_SlothTutorialRecallTitle": "Memory recall",
-    "STMemoryBooks_SlothTutorialRecallBody": "Memory Books manages recall: Core, Current and the three latest Scenes are always on by default; older Scenes, Anchor and NPC use vector recall. For vector recall, configure SillyTavern Vector Storage. With Jev all-entry review, keep the default recall types. Do not make every memory always on.",
+    "STMemoryBooks_SlothTutorialRecallBody": "On new installs, Core Memory, Current Continuity and the latest three Scenes are always on. Older Scenes, Anchors and NPCs use keywords. For vector recall, configure SillyTavern Vector Storage. With Jev all-entry review, keep the default recall types. Do not make every memory always on.",
     "STMemoryBooks_SlothTutorialSideTitle": "Side Prompts",
     "STMemoryBooks_SlothTutorialSideBody": "The main collection already covers major relationships, promises, people and events. Use Side Prompts for additional detail or reading enjoyment, if you wish.",
     "STMemoryBooks_SlothTutorialAutoTitle": "Automatic and range collection",

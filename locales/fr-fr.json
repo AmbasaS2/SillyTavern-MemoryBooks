@@ -2646,7 +2646,7 @@
   "STMemoryBooks_SlothTutorialBooksTitle": "Configurer les lorebooks",
   "STMemoryBooks_SlothTutorialBooksBody": "Au premier enregistrement, Nexus et Memory sont créés et liés si aucun n’est attribué. Vous pouvez aussi choisir des livres existants.",
   "STMemoryBooks_SlothTutorialRecallTitle": "Rappel des souvenirs",
-  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current et les trois dernières Scenes sont actifs en permanence par défaut ; les anciennes Scenes, Anchor et NPC utilisent les vecteurs. Configurez le stockage vectoriel. Avec la revue intégrale de Jev, gardez les types par défaut. N’activez pas tous les souvenirs en permanence.",
+  "STMemoryBooks_SlothTutorialRecallBody": "Core, Current et les trois dernières Scenes sont actifs en permanence par défaut ; les anciennes Scenes, Anchor et NPC utilisent des mots-clés. Pour la recherche vectorielle, configurez le stockage vectoriel. Avec la revue intégrale de Jev, gardez les types par défaut. N’activez pas tous les souvenirs en permanence.",
   "STMemoryBooks_SlothTutorialSideTitle": "Prompts secondaires",
   "STMemoryBooks_SlothTutorialSideBody": "La collecte principale couvre relations, promesses, personnes et événements. Ajoutez des prompts secondaires pour plus de détails ou le plaisir de lire.",
   "STMemoryBooks_SlothTutorialAutoTitle": "Collecte automatique et par plage",

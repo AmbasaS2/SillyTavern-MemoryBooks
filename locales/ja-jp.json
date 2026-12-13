@@ -2646,7 +2646,7 @@
   "STMemoryBooks_SlothTutorialBooksTitle": "ロアブックの準備",
   "STMemoryBooks_SlothTutorialBooksBody": "どちらも未指定なら初回の収集結果を保存する際にNexusとMemoryが作成・連携されます。既存のブックも選べます。",
   "STMemoryBooks_SlothTutorialRecallTitle": "記憶の呼び出し",
-  "STMemoryBooks_SlothTutorialRecallBody": "標準ではCore、Current、直近3件のSceneは常時、古いScene・Anchor・NPCはベクトルで呼び出します。ベクトルストレージを設定してください。Jevの全項目レビューでは標準の呼び出し方式を維持してください。全記憶を常時にしないでください。",
+  "STMemoryBooks_SlothTutorialRecallBody": "標準ではCore、Current、直近3件のSceneは常時、古いScene・Anchor・NPCはキーワードで呼び出します。ベクトル検索を使う場合はベクトルストレージを設定してください。Jevの全項目レビューでは標準の呼び出し方式を維持してください。全記憶を常時にしないでください。",
   "STMemoryBooks_SlothTutorialSideTitle": "サイドプロンプト",
   "STMemoryBooks_SlothTutorialSideBody": "通常収集には主要な関係、約束、人物、事件が含まれます。さらに詳しい記録や読み物が必要な場合に追加してください。",
   "STMemoryBooks_SlothTutorialAutoTitle": "自動・範囲収集",
