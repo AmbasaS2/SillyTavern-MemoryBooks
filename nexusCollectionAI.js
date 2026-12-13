@@ -1085,9 +1085,9 @@ export async function suggestSlothSceneMerges({onPhase,onSkipped,memory,chatIds,
     return storedOnly?validateStoredMergeCandidates(memory,catalog,answer,onSkipped):validateNexusSceneMergeCandidates(memory,catalog,answer);
 }
 
-export async function composeSlothMergedScene({onPhase,candidate,profile,settings,signal=null}) {
+export async function composeSlothMergedScene({onPhase,candidate,direct=false,profile,settings,signal=null}) {
     if(!candidate?.plan?.sourceEntries || candidate.plan.sourceEntries.length<2 || candidate.plan.sourceEntries.length>16 ||
-        !Array.isArray(candidate.evidence)) {
+        (!direct&&!Array.isArray(candidate.evidence))) {
         throw new Error('A verified Scene group is required before drafting.');
     }
     const originals=candidate.plan.sourceEntries.map(entry=>({
@@ -1099,7 +1099,13 @@ export async function composeSlothMergedScene({onPhase,candidate,profile,setting
     }
     const ask=requester(profile,settings,signal,true,()=>{},undefined,null,onPhase);
     const prompt=renderPromptBlocks("consolidation",settings?.moduleSettings?.promptBlockOrders?.consolidation,[
-        ["instructions",
+        direct?['instructions',
+        'Write ONE memory entry covering EVERY user-selected Scene, even unrelated events. The selection is final. Do not evaluate or comment on merge suitability.',
+        'Use only the complete saved texts below, in their original chronological order. Keep distinct incidents separate within the entry. Preserve dates, facts, characters, dialogue, emotions, secrets and who knew what.',
+        'Do not invent links, causes, intervening events or outcomes. Keep plans and unresolved events open. In Result report only the last known states, including uncertainty.',
+        'Write in the language of the saved prose (English for English memories). Return one JSON object:',
+        '{"title":"short unnumbered title","content":"**Timeline**\\n...\\n\\n**Scene**\\n...\\n\\n**Result**\\n...","keywords":["..."]}',
+        ]:["instructions",
         'Draft ONE coherent, independently recallable completed causal Scene based ONLY on the',
         'selected already-saved Scene texts. Their original full snapshots will be preserved separately.',
         'Preserve the actual sequence, characters, voice, specific dialogue, emotional intensity,',
@@ -1117,8 +1123,8 @@ export async function composeSlothMergedScene({onPhase,candidate,profile,setting
         ], ['sourceEntries','Complete original Scene texts:',JSON.stringify(originals)],
     ]);
     const result=await ask(prompt,'Combined Scene draft');
-    if(result.possible===false)return null;
-    if((result.possible!==undefined&&result.possible!==true)||typeof (result.content??result.scene)!=='string')throw Error('Invalid merged Scene draft.');
+    if(!direct&&result.possible===false)return null;
+    if((!direct&&result.possible!==undefined&&result.possible!==true)||typeof (result.content??result.scene)!=='string')throw Error('Invalid merged Scene draft.');
     const content=normalizeWorkshopSceneBody(result.content??result.scene,{timeline:result.timeline,result:result.result});
     return {title:workshopSceneTitle(result.title,originals.at(-1).title),content,keywords:Array.isArray(result.keywords)?result.keywords.filter(k=>typeof k==='string'):typeof result.keywords==='string'?[result.keywords]:[]};
 }

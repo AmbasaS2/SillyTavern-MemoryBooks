@@ -134,6 +134,10 @@ export function stageSlothUndoBooks(journal,freshBooks,hash){
 export function restoreSlothUndoMarkers(markers,journal){
     if(!same(markers?.slothCollection,journal.afterReceipt))throw Error('Collection receipt changed during undo.');
     const next={...markers};
+    if(journal.id&&Array.isArray(next.slothNexusHolds)){
+        next.slothNexusHolds=next.slothNexusHolds.filter(item=>item.undoId!==journal.id);
+        if(!next.slothNexusHolds.length)delete next.slothNexusHolds;
+    }
     if(journal.beforeReceipt)next.slothCollection=structuredClone(journal.beforeReceipt);
     else delete next.slothCollection;
     delete next.slothAutomatic;delete next.slothSourceConflict;delete next.slothUndoPending;

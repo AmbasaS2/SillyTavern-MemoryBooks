@@ -73,7 +73,8 @@ test('managed Nexus disabled in World Info is read and updated without changing 
     const result=stageWholeSlothNexus(nexus,[{uid:0,content:'Updated core'},{uid:1,content:'Updated anchor'}],create);
     assert.deepEqual(result.staged.entries[0],{...nexus.entries[0],content:'Updated core'});
     assert.deepEqual(result.staged.entries[1],{...nexus.entries[1],content:'Updated anchor'});
-    assert.throws(()=>stageWholeSlothNexus(nexus,[{uid:2,content:'Do not overwrite'}],create),/Special/);
+    const blocked=stageWholeSlothNexus(nexus,[{uid:2,content:'Do not overwrite'}],create);
+    assert.equal(blocked.held[0].reason,'Protected');assert.deepEqual(blocked.staged,nexus);assert.equal(blocked.changes.length,0);
     const state={role:'nexus',name:'Nexus',original:nexus},rows=workshopRecallRows([state],'story');
     assert.ok(rows[0].allowed.includes('constant'));assert.ok(rows[1].allowed.includes('vector'));
     assert.deepEqual(rows[2].allowed,[]);assert.deepEqual(rows[3].allowed,[]);

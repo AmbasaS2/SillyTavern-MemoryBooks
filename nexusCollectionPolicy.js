@@ -513,41 +513,92 @@ export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMod
         }
         return 'lt';
     };
-    for(const row of edits){
-        requireThat(plain(row),'Invalid Nexus staging input.');
-        const action=str(row.action).toLowerCase();
-        const creating=['create','new','add'].includes(action)||(!action&&(!originalEntries.length||row.uid==null));
-        // A legacy partial text must never replace an existing full body.
-        // For a new record there is nothing to overwrite: keep its prose.
-        if(!creating)requireThat(!row.find&&!row.section&&(!action||action==='update'),'A complete updated memory body is required.','STMB_SLOTH_NEXUS_BODY');
+    // Resolve proposals against the original inventory, never entries allocated
+    // by another proposal in this reply. Only proposal errors are isolatable.
+    const targets=new Map(),groups=new Map(),ids=new Map();
+    for(const entry of originalEntries){
+        const uid=intUid(entry.uid);
+        targets.set(uid,targets.has(uid)?null:entry);
+    }
+    const archives=text=>[...String(text).matchAll(/=== BEGIN ORIGINAL [^\r\n]+ ===[\s\S]*?=== END ORIGINAL [^\r\n]+ ===/gu)].map(m=>m[0]);
+    const proposals=edits.map(input=>{
+        const row=plain(input)?input:{},action=str(row.action).toLowerCase();
+        const addresses=Object.keys(row).filter(k=>/^(?:target_?)?uid$/i.test(k));
+        const uid=intUid(row.uid);
+        // Explicit new records may have incidental numbering. An empty initial
+        // inventory also accepts the established typed, actionless format.
+        const creating=['create','new','add'].includes(action)||(!action&&
+            ((!addresses.length&&(!originalEntries.length||!!str(row.kind)||!!str(row.title)))||
+            (!originalEntries.length&&!!str(row.kind)&&uid!==null&&addresses.every(k=>intUid(row[k])===uid))));
+        const role=creating?newRole(row):null;
         const body=str(row.content??(creating||action==='update'&&!row.find&&!row.section?row.text:undefined));
-        requireThat(body,'Nexus edit has empty text.','STMB_SLOTH_NEXUS_BODY');
+        const p={row,body,creating,role,uid,dependents:[]};
+        if(row.id!=null)ids.set(String(row.id),ids.has(String(row.id))?null:p);
         if(!creating){
-            const uid=intUid(row.uid);
-            requireThat(uid!==null,'Nexus edit needs an existing unique UID.','STMB_SLOTH_NEXUS_TARGET');
-            const prior=getUidEntry(original,uid),info=describeNexusCollectionEntry(prior,{ignoreManagedInjection:true});
-            requireThat(!info.protected&&(!info.roles.length||info.roles.some(k=>['core','continuity','lt'].includes(k))),
-                'Special/disabled Nexus entry cannot be edited.','STMB_SLOTH_NEXUS_TARGET');
-            if(updated.has(uid)){
-                if(updated.get(uid)===body)continue;
-                reject('STMB_SLOTH_NEXUS_DUPLICATE_UPDATE','Conflicting complete bodies for the same existing UID.');
+            if(uid===null||addresses.some(k=>intUid(row[k])!==uid)||!targets.get(uid))p.reason='Target';
+            else{
+                const prior=targets.get(uid),info=describeNexusCollectionEntry(prior,{ignoreManagedInjection:true});
+                p.prior=prior;p.role=info.roles[0]??'lt';
+                if(info.protected||(info.roles.length&&!info.roles.some(k=>['core','continuity','lt'].includes(k))))p.reason='Protected';
+                else if(row.find||row.section||(action&&action!=='update')||!body)p.reason='Body';
+                else if(JSON.stringify(archives(prior.content??''))!==JSON.stringify(archives(body)))p.reason='Protected';
+                if(!groups.has(uid))groups.set(uid,[]);
+                groups.get(uid).push(p);
             }
+        }else if(singletons.has(role))p.reason='Singleton';
+        else if(!body)p.reason='Body';
+        return p;
+    });
+    for(const group of groups.values()){
+        if(group.some(p=>p.body!==group[0].body))
+            for(const p of group)p.reason??='Conflict';
+    }
+    // Only explicit dependencies carry authority. Never infer a link from
+    // similar prose. Unknown references and transitive dependents stay held.
+    for(const p of proposals){
+        for(const [field,value] of Object.entries(p.row)){
+            if(!/^(?:depends_?on|requires|dependencies)(?:_?uids?)?$/i.test(field)||value==null)continue;
+            for(const ref of Array.isArray(value)?value:[value]){
+                const id=plain(ref)?ref.id:ref,uid=intUid(plain(ref)?ref.uid:ref);
+                const parents=uid!==null?groups.get(uid):[ids.get(String(id))];
+                if(!parents?.length||parents.some(q=>!q||q===p))p.reason??='Dependency';
+                else for(const parent of parents)parent.dependents.push(p);
+            }
+        }
+    }
+    const queue=proposals.filter(p=>p.reason);
+    for(const p of queue)for(const next of p.dependents)if(!next.reason){
+        next.reason='Dependency';queue.push(next);
+    }
+    const held=[],seenHeld=new Set();
+    const createdAnchors=new Set();
+    for(const {row,body,creating,role,uid,prior,reason} of proposals){
+        if(reason){
+            const item={reason,uid:creating?null:uid,kind:role??str(row.kind),title:str(prior?.comment)||str(row.title),content:body||str(row.text)};
+            const key=JSON.stringify(item);
+            if(!seenHeld.has(key)){held.push(item);seenHeld.add(key);}
+            continue;
+        }
+        if(!creating){
+            if(updated.has(uid))continue;
             const before=String(prior.content??'');
             updated.set(uid,body);
             if(body===before)continue;
-            const archives=text=>[...String(text).matchAll(/=== BEGIN ORIGINAL [^\r\n]+ ===[\s\S]*?=== END ORIGINAL [^\r\n]+ ===/gu)].map(m=>m[0]);
-            requireThat(JSON.stringify(archives(before))===JSON.stringify(archives(body)),'Original source archive must remain unchanged.');
             const entry=getUidEntry(staged,uid);
             entry.content=body;delete entry.STMB_slothRetcon;
-            changes.push({action:'update',kind:info.roles[0]??'lt',uid,title:entry.comment,before,after:body});
+            changes.push({action:'update',kind:role,uid,title:entry.comment,before,after:body});
         }else{
-            // A model may number its newly proposed memories. Only the host
-            // allocates UIDs; never use those numbers as existing addresses.
-            const role=newRole(row);
-            if(singletons.has(role))reject('STMB_SLOTH_NEXUS_SINGLETON','Nexus singleton already exists; update its UID.');
             const title=role==='core'?'Core Memory':role==='continuity'?'Current Continuity':
                 'Anchor - '+(str(row.title).replace(/^(?:anchor|lt)\s*\d*\s*[-–—:|]\s*/iu,'')||body.split(/\r?\n/u)[0].slice(0,120)||'Memory');
             const key=keywords(row),previous=newSingletons.get(role);
+            if(role==='lt'){
+                // Matching titles alone never identify a record. Only skip an
+                // identical creation, including its exact primary keyword list.
+                const signature=JSON.stringify([title,body,key]);
+                if(createdAnchors.has(signature)||originalEntries.some(e=>e.comment===title&&e.content===body&&
+                    JSON.stringify(e.key??[])===JSON.stringify(key)&&!describeNexusCollectionEntry(e,{ignoreManagedInjection:true}).protected))continue;
+                createdAnchors.add(signature);
+            }
             if(previous){
                 // New, explicitly typed fragments of the SAME singleton. This
                 // is lossless concatenation, not semantic deduplication or
@@ -561,7 +612,7 @@ export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMod
                 continue;
             }
             const mode=modes[role],entry=createEntry(staged),uid=intUid(entry?.uid);
-            if(uid===null||used.has(uid))reject('STMB_SLOTH_ENTRY_ALLOCATION','World Info entry constructor failed.');
+            if(uid===null||used.has(uid)||staged.entries[uid]!==entry)reject('STMB_SLOTH_ENTRY_ALLOCATION','World Info entry constructor failed.');
             used.add(uid);
             Object.assign(entry,{comment:title,content:body,key,disable:mode==='disabled',position:normalizeSlothInsertionPosition(position),constant:mode==='constant',
                 vectorized:mode==='vector',selective:mode==='vector'||mode==='keyword'||role==='lt'});
@@ -572,7 +623,7 @@ export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMod
             if(role==='core'||role==='continuity')newSingletons.set(role,{entry,change,bodies:new Set([body])});
         }
     }
-    return {staged,changes};
+    return {staged,changes,held};
 }
 
 /** Apply the current type settings to existing recognized entries only. */

@@ -1895,6 +1895,7 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
     padding: 0 7px 7px;
     min-width: 0;
 }
+.popup.stmb-popup [data-stmb-sloth-action="nexus-held"][hidden] { display: none; }
 .popup.stmb-popup .stmb-workshop-action {
     position: relative;
     display: grid;
@@ -2007,6 +2008,9 @@ i.stmb-composer-heart-outline { --stmb-composer-svg: url("data:image/svg+xml,%3C
     display: flex; align-items: center; flex-wrap: wrap; gap: 0 3px; min-width: 0;
 }
 .popup.stmb-popup .stmb-sloth-help-row > label { margin: 0; }
+.popup.stmb-popup .stmb-sloth-help-row:has(#stmb-translate-collected) { flex-wrap: nowrap; }
+.popup.stmb-popup .stmb-sloth-help-row:has(#stmb-translate-collected) > label { min-width: 0; }
+.popup.stmb-popup #stmb-translate-collected + span { text-wrap: balance; }
 /* Keep help glyphs compact; the existing transparent button chrome is unchanged. */
 .popup.stmb-popup :is(#stmb-sloth-panel, #stmb-sloth-collection-footer) .stmb-sloth-info {
     min-width: 16px; min-height: 24px; padding: 0 1px; font-size: .8em;

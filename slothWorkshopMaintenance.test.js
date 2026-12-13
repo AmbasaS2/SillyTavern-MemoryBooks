@@ -1,3 +1,5 @@
+import {storedSceneCatalog,inspectStoredSceneSelection} from './nexusWorkshopSceneEdit.js';
+import {collectWorkshopDrafts} from './slothWorkshopBatch.js';
 import { renderPromptBlocks } from './promptBlockOrder.js';
 import {normalizeWorkshopSceneBody,workshopSceneTitle} from './nexusSceneRotation.js';
 import test from 'node:test';
@@ -242,4 +244,51 @@ test('role-wide current recall indicators reflect real flags, including mixed an
         npc:[],older:['constant','keyword','vector','disabled'],npcBook:['vector']});
     assert.deepEqual(states,before);
     assert.deepEqual(workshopBulkRecallModes([]),{core:[],continuity:[],lt:[],npc:[],older:[],npcBook:[]});
+});
+
+test('manual merge submits one ordered full selection for drafting without discovery or a causal veto',async()=>{
+    const source=file=>readFileSync(new URL(file,import.meta.url),'utf8');
+    const ai=source('./nexusCollectionAI.js'),runtime=source('./nexusCollectorRuntime.js');
+    const entries=inventory(6,90).map(({uid,title,content})=>({uid,comment:title,content,key:['cue'],stmemorybooks:true,constant:uid>=3,disable:false,position:0}));
+    const memory={entries},before=structuredClone(memory),requests=[];
+    const start=ai.indexOf('export async function composeSlothMergedScene(');
+    const composeSlothMergedScene=vm.runInNewContext(ai.slice(start,ai.indexOf('/**',start)).replace('export async','async')+'\ncomposeSlothMergedScene',{
+        renderPromptBlocks,normalizeWorkshopSceneBody,workshopSceneTitle,
+        requester:(_p,_s,_signal,singleAttempt)=>async(prompt,phase)=>{
+            assert.equal(singleAttempt,true);
+            requests.push({prompt,phase});
+            return {title:'Two days',content:'The letter arrived. Separately, a storm began.'};
+        },
+    });
+    const begin=runtime.indexOf('export async function runNexusSceneMerge(');
+    const code=runtime.slice(begin,runtime.indexOf('async function chooseWorkshopSplitCandidates(',begin));
+    const noop=()=>{};
+    let reviewed=false;
+    const run=vm.runInNewContext(code.replace('export async','async')+'\nrunNexusSceneMerge',{
+        structuredClone,collectorBusy:false,createSlothWorkshopTranslationCache:()=>new Map(),
+        extension_settings:{STMemoryBooks:{}},getCurrentStmbChatRef:()=>({type:'character',fileName:'test'}),
+        getStmbChatKey:()=>1,getNexusRoleResolutionForChatRef:name=>({name,state:'ready'}),
+        collectionProfile:()=>({}),t:s=>s,workshopText:(_k,s)=>s,assertSlothBookRoles:noop,setSlothCollectionProgress:noop,
+        loadServerWorld:()=>memory,storedSceneCatalog,inspectStoredSceneSelection,readSlothWorkshopScenes:()=>({total:6}),
+        chooseWorkshopSearchMode:()=>({mode:'manual'}),chooseWorkshopScenes:rows=>[rows[5],rows[0],rows[2]],
+        assertReviewedCache:noop,canonicalSlothWriteSnapshot:JSON.stringify,composeSlothMergedScene,
+        runWorkshopDraftBatch:(rows,options,generate)=>collectWorkshopDrafts(rows,{generate:row=>generate(row)}),
+        reviewWorkshopBatch:({results,keys})=>{
+            assert.equal(results.length,1);
+            assert.deepEqual(Array.from(keys(results[0].row)),[0,2,5]);
+            assert.equal(results[0].draft.title,'Two days');
+            reviewed=true;
+            return null;
+        },
+    });
+    assert.equal((await run()).reason,'save-cancelled');
+    assert.ok(reviewed);
+    assert.deepEqual(memory,before);
+    assert.equal(requests.length,1);
+    const [{prompt,phase}]=requests;
+    assert.equal(phase,'Combined Scene draft');
+    assert.doesNotMatch(prompt,/possible|evidence citations|causal incident|proposed causal reason/i);
+    assert.match(prompt,/even unrelated events/);
+    assert.deepEqual(JSON.parse(prompt.split('Complete original Scene texts:').at(-1)),
+        [0,2,5].map(uid=>({uid,title:entries[uid].comment,content:entries[uid].content,keywords:entries[uid].key})));
 });
