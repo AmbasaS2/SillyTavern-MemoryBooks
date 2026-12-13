@@ -1098,24 +1098,30 @@ export async function composeSlothMergedScene({onPhase,candidate,direct=false,pr
         throw new Error('Selected Scene texts exceed the safe merge draft context. No data saved.');
     }
     const ask=requester(profile,settings,signal,true,()=>{},undefined,null,onPhase);
+    const synthesis=[
+        'Silently pool facts by moment across records. Write a concise new account from that chronology, not a sequence of source summaries. Never copy a setup paragraph. Fold shared setting, repeated actions and feelings into the turning point they explain. Skip incidental scenery.',
+        'Keep every distinct consequential action, choice, telling quote with its speaker, emotional or relationship change, promise, secret, knowledge gap and outcome, even if mentioned only once. Fidelity comes before brevity.',
+        'Use each heading once. Timeline gives dates. Scene tells how events unfolded in self-contained paragraphs separated by blank lines at meaningful shifts. Put each fact where it belongs: a promise in Scene, whether it was kept in Result. Do not repeat the ending. Keep keywords outside content.',
+    ];
     const prompt=renderPromptBlocks("consolidation",settings?.moduleSettings?.promptBlockOrders?.consolidation,[
         direct?['instructions',
         'Write ONE memory entry covering EVERY user-selected Scene, even unrelated events. The selection is final. Do not evaluate or comment on merge suitability.',
-        'Use only the complete saved texts below, in their original chronological order. Keep distinct incidents separate within the entry. Preserve dates, facts, characters, dialogue, emotions, secrets and who knew what.',
+        ...synthesis,
+        'Use only the saved texts. Preserve dates and separate unrelated events into distinct paragraphs in time order.',
         'Do not invent links, causes, intervening events or outcomes. Keep plans and unresolved events open. In Result report only the last known states, including uncertainty.',
         'Write in the language of the saved prose (English for English memories). Return one JSON object:',
-        '{"title":"short unnumbered title","content":"**Timeline**\\n...\\n\\n**Scene**\\n...\\n\\n**Result**\\n...","keywords":["..."]}',
+        '{"title":"short unnumbered title","content":"**Timeline**: ...\\n\\n**Scene**\\n...\\n\\n**Result**\\n...","keywords":["..."]}',
         ]:["instructions",
         'Draft ONE coherent, independently recallable completed causal Scene based ONLY on the',
         'selected already-saved Scene texts. Their original full snapshots will be preserved separately.',
-        'Preserve the actual sequence, characters, voice, specific dialogue, emotional intensity,',
-        'secrets, who knew what, misunderstandings and confirmed final state without inventing facts.',
+        ...synthesis,
+        'Preserve the confirmed final state. Do not invent facts, actions or causal links.',
         'The source ranges may be noncontiguous: do not imply intervening independent events',
         'were part of this incident or manufacture exact time transitions.',
         'Independently verify the complete original texts before drafting: the preliminary reason and evidence may be mistaken or derived from excerpts. Every selected Scene must belong to the same causal incident with a supported cause and completed resolution; shared themes, actors, settings or dates alone are insufficient.',
         'If the full text contradicts the candidate, includes an independent incident that cannot safely be merged, or is insufficient to establish the proposed merge, return {"possible":false}.',
         'Otherwise return STRICT JSON {"possible":true,"title":"short unnumbered causal event title",',
-        '"content":"**Timeline**\\n...\\n\\n**Scene**\\n...\\n\\n**Result**\\n...",' +
+        '"content":"**Timeline**: ...\\n\\n**Scene**\\n...\\n\\n**Result**\\n...",' +
         '"keywords":["..."]}. Result must state an observed completed outcome, not a plan.',
         'Use the saved memories as the sole factual evidence. Write the new title and body in the language of their prose (English for English memories).',
         'Proposed causal reason:',candidate.reason,
