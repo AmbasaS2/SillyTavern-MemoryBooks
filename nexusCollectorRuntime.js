@@ -3004,7 +3004,7 @@ export async function runSlothRetcon(options={}){
         const instruction=field.value.trim(),states=await loadScope();
         const catalog=buildSlothRetconCatalog(states,storyKey,ref);
         const changes=await runWorkshopModelTask({ref,kind:'retcon',signal,verifyOrigin,onBackground:options.onBackground},
-            onPhase=>workshopRequest({kind:'retcon',signal,verifyOrigin},()=>suggestSlothRetcon({onPhase,catalog,instruction,profile,settings,signal,verifyOrigin})));
+            onPhase=>workshopRequest({kind:'retcon',signal,verifyOrigin},progress=>suggestSlothRetcon({onPhase:progress,catalog,instruction,profile,settings,signal,verifyOrigin}),onPhase));
         await verifySnapshots(states);
         if(!changes.length){return {saved:false,reason:'no-candidates'};}
         const excluded=catalog.excluded.length?'<details><summary>'+html(tr('Excluded','Excluded records (unchanged)'))+' · '+catalog.excluded.length+'</summary><ul>'+
@@ -3252,7 +3252,7 @@ export async function runSlothNexusHealthReview({profileIndex,stConnectionProfil
             return {saved:false,reason:'no-candidates'};
         }
         const review=await runWorkshopModelTask({ref,kind:'cleanup',signal,verifyOrigin,onBackground},
-            onPhase=>workshopRequest({kind:'cleanup',signal,verifyOrigin},()=>suggestSlothNexusHealthReview({onPhase,catalog,profile,settings,signal,verifyOrigin})));
+            onPhase=>workshopRequest({kind:'cleanup',signal,verifyOrigin},progress=>suggestSlothNexusHealthReview({onPhase:progress,catalog,profile,settings,signal,verifyOrigin}),onPhase));
         verifyOrigin();
         if(canonicalSlothWriteSnapshot(await loadServerWorld(roles.nexus,signal))!==canonicalSlothWriteSnapshot(original))
             throw new Error(tr('Stale','Nexus changed during the review. Nothing was saved.'));
@@ -4337,10 +4337,10 @@ export async function runSlothKeywords(mode,options={}){
                 const analyze=async batch=>{
                     onPhase?.();
                     try{
-                        const answers=await workshopRequest(work,async()=>{
-                            const raw=await requestWorkshopKeywords({prompt:keywordPrompt(batch,mode,scripts),profile,settings,signal,verifyOrigin,onPhase});
+                        const answers=await workshopRequest(work,async progress=>{
+                            const raw=await requestWorkshopKeywords({prompt:keywordPrompt(batch,mode,scripts),profile,settings,signal,verifyOrigin,onPhase:progress});
                             return parseKeywordPlans(batch,mode,raw);
-                        });
+                        },onPhase);
                         for(const plan of answers)proposals.set(plan.row,plan);
                     }catch(error){
                         if(batch.length<2||error?.code!=='STMB_SLOTH_INPUT_BUDGET')throw error;
@@ -4516,17 +4516,37 @@ function bindWorkshopBatchPicker(popup,rows,keys,{limit=rows.length,valid=items=
 }
 // Preserve the request scope and previous successful items. A second
 // request always requires a separate affirmative choice.
-async function workshopRequest(options,request){
+async function workshopRequest(options,request,report){
+    let retryFormat=false;
     for(;;){
         options.signal?.throwIfAborted();options.verifyOrigin();
-        try{return await request();}
+        const progress=(...args)=>report?.(...args);
+        progress.diagnostic={operation:options.kind,requestStatus:'failed'};
+        progress.retryFormat=retryFormat;
+        try{return await request(progress);}
         catch(error){
             options.signal?.throwIfAborted();options.verifyOrigin();
             if(['STMB_SLOTH_INPUT_BUDGET','STMB_SLOTH_PROVIDER_CONTEXT'].includes(error?.code))throw error;
-            if(typeof slothDebug!=='undefined')slothDebug.error('workshop.failed',error,{operation:options.kind});
-            const message=error?.code==='STMB_SLOTH_MALFORMED_JSON'
-                ?t('The model returned invalid or incomplete JSON. No records were changed.','STMemoryBooks_SlothWorkshopMergeJSON')
-                :workshopText('DraftRetry','The draft failed. Check the response and connection, then retry the selection.');
+            const info=progress.diagnostic;
+            // Parsing and the per-operation validators run in the same attempt.
+            if(error?.name==='Error'&&!error.code&&info.phase==='review'){
+                error.code=/unknown (Scene )?UID|Invalid Scene selection|missing, disabled or protected|split evidence/i.test(error.message)
+                    ?'STMB_SLOTH_WORKSHOP_EVIDENCE':'STMB_SLOTH_WORKSHOP_SCHEMA';
+            }
+            if(typeof slothDebug!=='undefined')slothDebug.error('workshop.failed',error,info);
+            retryFormat=['STMB_SLOTH_MALFORMED_JSON','STMB_SLOTH_WORKSHOP_EXTRACTION','STMB_SLOTH_WORKSHOP_SCHEMA','STMB_SLOTH_WORKSHOP_INCOMPLETE'].includes(error.code);
+            let message;
+            switch(error.code){
+                case 'STMB_SLOTH_MALFORMED_JSON':message=workshopText('JsonSyntax','Invalid JSON syntax. Retry the selection.');break;
+                case 'STMB_SLOTH_WORKSHOP_INCOMPLETE':message=workshopText('JsonIncomplete','The JSON ends early. Check the output limit or select fewer memories.');break;
+                case 'STMB_SLOTH_WORKSHOP_EXTRACTION':message=workshopText('JsonExtraction','Could not isolate one JSON object. Check the model output format.');break;
+                case 'STMB_SLOTH_WORKSHOP_SCHEMA':message=workshopText('JsonSchema','The response fields do not match this task. Retry the selection.');break;
+                case 'STMB_SLOTH_WORKSHOP_EVIDENCE':message=workshopText('EvidenceInvalid','The proposed sources or evidence could not be verified. Check the selected memories.');break;
+                case 'STMB_SLOTH_OUTPUT_TRUNCATED':
+                case 'STMB_SLOTH_OUTPUT_LIMIT_SUSPECTED':
+                case 'STMB_SLOTH_EMPTY_RESPONSE':message=formatSlothException(error);break;
+                default:message=workshopText('DraftRetry','The draft failed. Check the response and connection, then retry the selection.');
+            }
             const popup=workshopDialog(workshopHeader(workshopText('Failed','Failed'),'triangle-exclamation')+
                 '<p role="alert">'+html(message)+'</p>',t('Retry','STMemoryBooks_Jobs_Retry'));
             if(await showCollectionPopup(popup,options.signal)!==POPUP_RESULT.AFFIRMATIVE)
@@ -4535,7 +4555,7 @@ async function workshopRequest(options,request){
     }
 }
 async function runWorkshopDraftBatch(rows,options,generate){
-    return runWorkshopModelTask(options,onPhase=>collectWorkshopDrafts(rows,{generate:row=>workshopRequest(options,()=>{onPhase?.();return generate(row,onPhase);}),signal:options.signal,verify:options.verifyOrigin,
+    return runWorkshopModelTask(options,onPhase=>collectWorkshopDrafts(rows,{generate:row=>workshopRequest(options,progress=>{progress();return generate(row,progress);},onPhase),signal:options.signal,verify:options.verifyOrigin,
         onProgress:(i,total)=>setSlothCollectionProgress(getStmbChatKey(options.ref),
             workshopText('Drafting','Writing memory drafts…')+' '+(i+1)+'/'+total,{kind:options.kind,completed:i,total}),
     }),'draft');
@@ -4664,7 +4684,7 @@ async function runWorkshopScan(plan,options,scan){
             options.signal?.throwIfAborted();options.verifyOrigin();
             setSlothCollectionProgress(getStmbChatKey(options.ref),workshopText('Scanning','Analyzing candidates…')+' '+(++done)+'/'+plan.batches.length,
                 {kind:options.kind,completed:done-1,total:plan.batches.length});
-            results.push(...await workshopRequest(options,()=>{onPhase?.();return scan(batch,onPhase);}));
+            results.push(...await workshopRequest(options,progress=>{progress();return scan(batch,progress);},onPhase));
         }
         options.verifyOrigin();
         return {results,failed};
