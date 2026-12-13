@@ -1447,6 +1447,11 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 }
 .popup.stmb-popup .stmb-sloth-recall-icon[data-mode="constant"] { color: #4285f4; }
 .popup.stmb-popup .stmb-sloth-recall-icon[data-mode="keyword"] { color: #2ca25f; }
+/* Only the state glyph follows the mode color. Keep labels and arrows neutral. */
+.popup.stmb-popup .stmb-sloth-recall-icon:is([data-mode="constant"],[data-mode="keyword"]) > i.fa-circle,
+.popup.stmb-popup .stmb-sloth-recall-icon:is([data-mode="constant"],[data-mode="keyword"]) > i.fa-circle::before {
+    color: inherit;
+}
 .popup.stmb-popup .stmb-sloth-recall-icon[data-mode="disabled"] { opacity: .65; }
 .popup.stmb-popup .stmb-sloth-recall-popover {
     display: flex; flex-wrap: nowrap; align-items: center; gap: 3px;
@@ -1465,7 +1470,6 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
     height: auto;
     min-height: 32px;
     padding: 4px 7px;
-    color: var(--SmartThemeBodyColor);
     font: inherit;
     text-align: start;
 }
@@ -1475,6 +1479,7 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
 }
 .popup.stmb-popup .stmb-sloth-recall-control > [data-stmb-recall-trigger] > span,
 .popup.stmb-popup .stmb-sloth-recall-locked > span {
+    color: var(--SmartThemeBodyColor);
     min-width: 0;
     overflow-wrap: break-word;
     word-break: keep-all;
@@ -1487,6 +1492,7 @@ th > .stmb-sort-button { background: none; border: 0; padding: 0; text-align: in
     margin-inline-start: auto;
 }
 .popup.stmb-popup .stmb-sloth-recall-control > [data-stmb-recall-trigger] i:last-child {
+    color: var(--SmartThemeBodyColor);
     margin-inline-start: auto;
     font-size: .8em;
 }
