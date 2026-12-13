@@ -26,3 +26,7 @@
 
 
 Resolve the actual SillyTavern checkout and installed extension when testing.
+
+## Public documentation
+
+Keep README and changelog focused on features, usage, changes and required attribution. Do not publish internal work logs, private workspace links, local machine paths, comparison experiments or approval records. Preserve licenses, copyright notices, necessary technical contracts and regression tests.
