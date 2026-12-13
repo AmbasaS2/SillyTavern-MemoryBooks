@@ -640,6 +640,7 @@ Does not call AI.</small>
               <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-ai-heading">
                 <h4 id="stmb-workshop-ai-heading" data-i18n="STMemoryBooks_SlothWorkshopEditing">Memory editing</h4>
                 <div class="stmb-workshop-action-list">
+                  <button type="button" class="stmb-workshop-action" hidden data-stmb-sloth-action="nexus-held"><i class="fa-solid fa-clock" aria-hidden="true"></i><span data-i18n="STMemoryBooks_NexusHoldTitle">Held Nexus proposals</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="nexus-health-review"><i class="fa-solid fa-broom" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothWorkshopCleanup">Nexus analysis and cleanup</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
                   <button type="button" class="stmb-workshop-action" data-stmb-sloth-action="retcon"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span data-i18n="STMemoryBooks_SlothRetconTitle">Memory revision</span><i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i></button>
                 </div>

@@ -86,7 +86,7 @@ import {
   moveNexusChatRoleOverrides, removeNexusChatRoleOverrides,
 } from './nexusChatRoleOverrides.js';
 import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCollector, runNexusSceneMerge, runNexusSceneSplit,
-  runNexusSidePromptFollowup, runSlothKeywords, runSlothSceneCompression, queueSlothSideRename, retrySlothSideRenames, applySlothNexusRecallSettings, reviewSlothLegacyCoverage, showSlothNexusHealth, runSlothNexusHealthReview, runSlothRetcon, runSlothRetconRestore,
+  runNexusSidePromptFollowup, runSlothKeywords, runSlothSceneCompression, queueSlothSideRename, retrySlothSideRenames, applySlothNexusRecallSettings, reviewSlothLegacyCoverage, showSlothNexusHealth, reviewHeldNexus, runSlothNexusHealthReview, runSlothRetcon, runSlothRetconRestore,
   beginSlothLorebookDeletion, clearSlothLorebookDeletionIntents, reconcileSlothDeletedBooks, hasSlothDeletionWork,
   beginSlothLorebookRename, observeSlothLorebookSave, finishSlothLorebookRename, finishPendingSlothLorebookRenames, hasPendingSlothLorebookRenames,
   hasPendingSlothSideRename, SLOTH_RENAME_RETRIED_EVENT,
@@ -12810,6 +12810,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
       cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel'),
       cancelled:translate('Memory analysis canceled.','STMemoryBooks_SlothHealthReviewCancelled'),
     }),
+    'nexus-held': () => reviewHeldNexus(),
     'retcon-restore': () => runSlothRetconRestore(),
     'collection-stats': () => showSlothCollectionStats(),
     'recent-result': () => reopenSlothCollectionResult({profileIndex,stConnectionProfileId}),
@@ -13005,6 +13006,8 @@ function syncSlothHomeStatus(panel,{settings,ref,nexus,memory,automatic,automati
         translate('{{count}} always on','STMemoryBooks_SlothWorkshopAlwaysOnCount').replace('{{count}}',counts.alwaysOn.toLocaleString()));
     }
     setState(sceneSummary,'hidden',!counts);
+    setState(workshop.querySelector('[data-stmb-sloth-action="nexus-held"]'),'hidden',
+      !markers?.slothNexusHolds?.some(item=>item.chatKey===key&&item.memory===memory.name&&item.nexus===nexus.name));
     setState(workshop.querySelector('#stmb-sloth-workshop-conflict'),'hidden',!conflict);
     setState(workshop.querySelector('#stmb-sloth-workshop-undo'),'hidden',!undoPending);
   }

@@ -269,8 +269,8 @@ test('conflicting or nested truncated collection answers cannot write or hide',a
     }
 });
 
-test('malformed or truncated response, invalid UID, and invalid range each fail before the first book write',async()=>{
-    for(const settings of [{truncated:true},{invalidUid:true},{brokenScene:true}]){
+test('malformed or truncated response and invalid range each fail before the first book write',async()=>{
+    for(const settings of [{truncated:true},{brokenScene:true}]){
         const h=harness(settings);const original=clone(h.books);
         const result=await h.run({presentResult:true});
         assert.equal(result.saved,false);assert.equal(h.results[0].status,'failed');
@@ -418,7 +418,7 @@ test('whole-body Nexus updates preserve UID, recall and title and permit duplica
     assert.deepEqual(result.staged.entries[1],{...original.entries[1],content:'After.'});
     assert.equal(result.staged.entries[0].comment,'Anchor - Letter');
     assert.equal(original.entries[1].content,'Before.');
-    assert.throws(()=>stageWholeSlothNexus(original,[{uid:1,content:'After.'},{uid:99,content:'Bad target.'}],create),/UID/i);
+    assert.equal(stageWholeSlothNexus(original,[{uid:1,content:'After.'},{uid:99,content:'Bad target.'}],create).held[0].reason,'Target');
     assert.equal(original.entries[1].content,'Before.');
 });
 test('live parser never salvages a truncated response, but accepts complete fenced JSON',()=>{
@@ -477,15 +477,15 @@ test('a genuine host allocation failure is reported as creation failure, not wro
     assert.equal(h.bookWrites,0);
     assert.equal(h.stats[0].counts.sceneAccepted,null);
 });
-test('a genuine missing existing target still fails; explicit new entry ignores incidental UID',()=>{
+test('a missing update stays held; explicit new entry ignores incidental UID',()=>{
     const book={entries:{1:{uid:1,comment:'Anchor - Existing',content:'Keep me.',vectorized:true}}};
-    assert.throws(()=>stageWholeSlothNexus({entries:{}},[{action:'update',uid:1,kind:'lt',title:'Existing',content:'Lost target.'}],create),/UID/i);
+    assert.equal(stageWholeSlothNexus({entries:{}},[{action:'update',uid:1,kind:'lt',title:'Existing',content:'Lost target.'}],create).held[0].reason,'Target');
     const result=stageWholeSlothNexus(book,[{action:'create',uid:1,kind:'lt',title:'New',content:'New fact.'}],create);
     assert.equal(result.staged.entries[1].content,'Keep me.');
     assert.equal(result.staged.entries[0].content,'New fact.');
-    assert.throws(()=>stageWholeSlothNexus(book,[{uid:99,kind:'lt',content:'Not a real target.'}],create),/UID/);
-    assert.throws(()=>stageWholeSlothNexus(book,[{action:'update',kind:'lt',title:'New',content:'Missing address.'}],create),/UID/);
-    assert.throws(()=>stageWholeSlothNexus(book,[{uid:1,content:'A.'},{uid:1,content:'B.'}],create),/Conflicting/);
+    assert.equal(stageWholeSlothNexus(book,[{uid:99,kind:'lt',content:'Not a real target.'}],create).held[0].reason,'Target');
+    assert.equal(stageWholeSlothNexus(book,[{action:'update',kind:'lt',title:'New',content:'Missing address.'}],create).held[0].reason,'Target');
+    const conflicting=stageWholeSlothNexus(book,[{uid:1,content:'A.'},{uid:1,content:'B.'}],create);assert.deepEqual(conflicting.staged,book);assert.deepEqual(conflicting.held.map(h=>h.reason),['Conflict','Conflict']);
     assert.equal(stageWholeSlothNexus(book,[{uid:1,content:'A.'},{uid:1,content:'A.'}],create).changes.length,1);
 });
 
@@ -772,7 +772,7 @@ test('initial range with a tail distinguishes request, response and staging fail
         [{truncated:true},'response','STMB_SLOTH_MALFORMED_JSON'],
         [{initialScenes:[row([0,48])]},'response','STMB_SLOTH_SOURCE_RANGE'],
         [{initialScenes:[{segments:[0,45],complete:true}]},'response','STMB_SLOTH_SCENE_BODY'],
-        [{initialEdits:[{kind:'core',content:''}]},'stage','STMB_SLOTH_NEXUS_BODY'],
+        [{allocatorFailure:true},'stage','STMB_SLOTH_ENTRY_ALLOCATION'],
     ]){
         const h=harness({...options,...extra});
         await h.run(collect);
@@ -782,7 +782,11 @@ test('initial range with a tail distinguishes request, response and staging fail
         assert.equal(f.phase,phase);assert.equal(f.errorCode,code);assert.equal(f.retryable,true);
         assert.equal(f.requestStatus,extra.failModel?'failed':'response');
         if(extra.failModel)assert.equal(f.statusCode,503);
-        else {assert.equal(f.responseValidated,false);assert.equal(f.finishReason,'stop');}
+        else {
+            // Host allocation is not a malformed model response.
+            assert.equal(f.responseValidated,extra.allocatorFailure?undefined:false);
+            assert.equal(f.finishReason,'stop');
+        }
         assert.equal(f.saveStarted,false);assert.equal(f.saveCompleted,false);
         assert.equal(run.partialSource,true);assert.equal(run.stagedBatches,undefined);
         assert.equal(run.source.messageCount,46);assert.equal(h.calls,1);
@@ -865,4 +869,98 @@ test('verified automatic book headers survive undo while unrelated later edits s
             assert.deepEqual(h.books.M.entries,{});
         }
     }
+});
+
+test('manual and auto save four Scenes and four independent Nexus changes, hold one without replay or Hide loss',async()=>{
+    for(const automatic of [false,true]){
+        const h=harness({openTail:true,undoEnabled:true,reply:()=>({
+            events:[0,1,2,3].map(i=>row([i,i],'Event '+i)),edits:[
+                {uid:1,content:'New gate.'},{uid:99,content:'Unresolved detail.'},{uid:'2',content:'New letter.'},
+                {action:'create',kind:'lt',title:'A',content:'Anchor.'},{action:'create',kind:'core',content:'Core.'},
+            ]})});
+        const original=clone(h.books);
+        const r=automatic?await h.runAutomatic():await h.run({presentResult:true});
+        assert.equal(r.saved,true);assert.equal(h.calls,1);assert.equal(h.bookWrites,2);
+        assert.equal(Object.keys(h.books.M.entries).length,4);assert.equal(Object.keys(h.books.N.entries).length,4);
+        assert.equal(h.books.N.entries[1].content,'New gate.');assert.equal(h.books.N.entries[2].content,'New letter.');
+        assert.ok(!JSON.stringify(h.books).includes('Unresolved detail.'));
+        assert.equal(h.stats[0].status,'partial');
+        const c=h.stats[0].counts;
+        assert.deepEqual([c.nexusProposed,c.nexusAccepted,c.nexusEditsSaved,c.nexusHeld],[5,4,4,1]);
+        assert.equal(h.markers.slothNexusHolds[0].content,'Unresolved detail.');
+        assert.ok(h.chat.every(m=>m.is_system));
+        assert.equal(h.reviews.length,automatic?0:1);
+        if(!automatic){
+            assert.equal(h.reviews[0].heldNexus[0].reason,'Target');assert.equal(h.reviews[0].nexusChanges.length,4);
+            assert.equal(h.results[0].heldNexus.length,1);
+        }
+        await h.undo();assert.deepEqual(h.books,original);assert.equal(h.markers.slothNexusHolds,undefined);
+        assert.equal(h.calls,1);assert.ok(h.chat.every(m=>!m.is_system));
+    }
+});
+test('initial and split collections retain independent changes; the next window sees only accepted entries',async()=>{
+    for(const split of [false,true]){
+        const h=harness({initial:true,initialLength:split?52:15,reply:n=>n===1?{
+            events:[row([0,2]),row([3,5],'B'),row([6,8],'C'),row([9,split?25:14],'D')],
+            edits:[{kind:'core',content:'Core.'},{kind:'continuity',content:'Current.'},
+                {action:'update',uid:45,content:'Unmatched.'},{kind:'lt',title:'One',content:'One.'},{kind:'lt',title:'Two',content:'Two.'}]
+        }:{events:[row([26,51],'Next')],edits:[{uid:0,content:'Next core.'}] }});
+        const result=await h.run({presentResult:true});
+        assert.equal(result.saved,true);assert.equal(h.calls,split?2:1);assert.equal(h.linked,true);
+        assert.equal(Object.keys(h.books.M.entries).length,split?5:4);
+        assert.equal(Object.keys(h.books.N.entries).length,4);
+        assert.equal(h.books.N.entries[0].content,split?'Next core.':'Core.');
+        assert.equal(h.markers.slothNexusHolds.length,1);assert.equal(h.markers.slothNexusHolds[0].uid,45);
+        if(split)assert.doesNotMatch(h.prompts[1],/Unmatched\./);
+    }
+});
+test('conflicts, dependent edits, singleton duplicates and archives are isolated before allocation',()=>{
+    const original={entries:{0:{uid:0,comment:'Core Memory',content:'Core.'},1:{uid:1,comment:'Current Continuity',content:'Now.'},
+        2:{uid:2,comment:'PanelAssets',position:7,content:'Panel.'},3:{uid:3,content:'=== BEGIN ORIGINAL Archive ===Keep=== END ORIGINAL Archive ==='},
+        4:{uid:4,content:'A'},5:{uid:5,content:'B'}}};
+    const r=stageWholeSlothNexus(original,[
+        {uid:0,content:'One'},{uid:'0',content:'Two'},{uid:1,content:'Other',dependsOn:[0]},
+        {action:'create',kind:'lt',content:'Dependent',dependsOn:[1]},{kind:'core',content:'No.'},
+        {kind:'continuity',content:'No.'},{uid:2,content:'Bad.'},{uid:3,content:'Deleted.'},
+        {uid:4,content:'Good.'},{uid:4,content:'Good.'},{uid:5,content:''}
+    ],create);
+    assert.deepEqual(r.changes.map(c=>c.uid),[4]);assert.equal(r.staged.entries[4].content,'Good.');
+    for(const i of [0,1,2,3,5])assert.deepEqual(r.staged.entries[i],original.entries[i]);
+    assert.deepEqual(r.held.map(h=>h.reason),['Conflict','Conflict','Dependency','Dependency','Singleton','Singleton','Protected','Protected','Body']);
+    const ambiguous=stageWholeSlothNexus({entries:{a:{uid:1},b:{uid:1}}},[{uid:1,content:'Wrong'}],create);
+    assert.equal(ambiguous.held[0].reason,'Target');assert.equal(ambiguous.changes.length,0);
+});
+test('cancel, source change and verified rollback cannot leave a pending copy, writes or hidden messages',async()=>{
+    for(const settings of [{cancelReview:true},{editDuringReview:true},{failBook:'N'}]){
+        const h=harness({invalidUid:true,...settings}),before=clone(h.books);
+        const r=await h.run({presentResult:true});
+        assert.equal(r.saved,false);assert.equal(h.calls,1);assert.deepEqual(h.books,before);
+        assert.equal(h.markers.slothNexusHolds,undefined);assert.ok(h.chat.every(m=>!m.is_system));
+    }
+});
+
+test('later collection retains holds without duplicating an identical Anchor, new UID updates stay isolated',async()=>{
+    const h=harness({openTail:true,undoEnabled:true});
+    const anchor={action:'create',kind:'lt',title:'Letter',content:'Paper letter.',keywords:['letter']};
+    const edits=[anchor,{uid:99,content:'Hold.'}];
+    h.nextCollection({events:[row([0,1])],edits});
+    assert.equal((await h.run()).saved,true);
+    const first=clone(h.books.N),holds=clone(h.markers.slothNexusHolds);
+    h.nextCollection({events:[row([2,3],'Next')],edits});
+    assert.equal((await h.run()).saved,true);
+    assert.equal(h.calls,2);assert.deepEqual(h.books.N,first);
+    assert.equal(Object.keys(h.books.M.entries).length,2);
+    assert.deepEqual(h.markers.slothNexusHolds,holds);
+    assert.equal((await h.undo()).saved,true);
+    assert.deepEqual(h.markers.slothNexusHolds,holds);assert.equal(Object.keys(h.books.M.entries).length,1);
+    const r=stageWholeSlothNexus({entries:{}},[anchor,{action:'update',uid:0,content:'Overwrite.'}],create);
+    assert.equal(r.held[0].reason,'Target');assert.equal(r.staged.entries[0].content,anchor.content);
+});
+test('only held updates leave source, books and coverage intact',async()=>{
+    const h=harness({reply:()=>({events:[],edits:[{uid:42,content:'Held.'}]})});
+    const original=clone(h.books),result=await h.run({presentResult:true});
+    assert.equal(result.saved,false);assert.equal(h.bookWrites,0);assert.equal(h.calls,1);
+    assert.equal(h.markers.slothCollection,undefined);assert.equal(h.markers.slothNexusHolds.length,1);
+    assert.equal(h.stats[0].counts.nexusEditsSaved,0);assert.deepEqual(h.books,original);
+    assert.ok(h.chat.every(m=>!m.is_system));
 });

@@ -289,8 +289,19 @@ export function createSlothReviewCloseGuard(getPopup,{signal,side=false,valid=()
     };
 }
 
+export function nexusHoldReason(item){
+    const reason={
+        Target:['Target','Missing or ambiguous target'],
+        Conflict:['Conflict','Conflicting changes to the same entry'],
+        Protected:['Protected','Protected entry or archive'],
+        Singleton:['Singleton','Core or Current Continuity already exists'],
+        Dependency:['Dependency','A required change is missing or held'],
+        Body:['Body','Missing or incomplete replacement text'],
+    }[item.reason]??['Target','Missing or ambiguous target'];
+    return [item.title||item.kind,item.uid!=null?'UID '+item.uid:'',tr('NexusHold'+reason[0],reason[1])].filter(Boolean).join(' · ');
+}
 export async function showSlothCollectionResult(result, { review = false, signal, show = popup => popup.show() } = {}) {
-    const { status, message, scenes = [], reused = 0, nexusChanges = [], savedRanges = [],
+    const { status, message, scenes = [], reused = 0, nexusChanges = [], heldNexus = [], savedRanges = [],
         remainingRanges = [], remainingCount = 0, remainingInRange = remainingCount, unclassifiedRanges = [], hiddenMessages, hiddenRanges = [], hideAfter, elapsed,
         skippedScenes = 0, skippedNexusEdits = 0, undoId = '', canRetry = false, sideCount = 0 } = result;
     const title = review ? label('ReviewTitle', 'Review collected memories') : label('Result', 'Collection result');
@@ -327,6 +338,9 @@ export async function showSlothCollectionResult(result, { review = false, signal
         (sceneRows ? '<section><h4>' + html(label('SavedScenes', 'New memories')) + '</h4>' + sceneRows + '</section>' : '') +
         (reused ? '<small>' + html(label('Reused', '{{count}} already saved Scenes reused.').replace('{{count}}', number(reused))) + '</small>' : '') +
         (nexusRows ? '<section><h4>' + html(label('NexusChanges', 'Nexus changes')) + '</h4>' + nexusRows + '</section>' : '') +
+        (heldNexus.length?'<section class="stmb-sloth-warning"><h4>'+html(tr('NexusHoldTitle','Held Nexus proposals'))+' · '+number(heldNexus.length)+'</h4>'+
+            heldNexus.map(item=>'<details><summary>'+html(nexusHoldReason(item))+'</summary><pre>'+html(item.content)+'</pre></details>').join('')+
+            '<small>'+html(tr('NexusHoldHint','Review held Nexus proposals in Memory Workshop.'))+'</small></section>':'')+
         summary((review ? pair(label('ProposedRange', 'Ranges to save'), ranges(savedRanges)) : complete ? pair(label('SavedRange', 'Saved ranges'), ranges(savedRanges)) : '') +
             (hiddenMessages === undefined ? '' : pair(label('Hide', 'Hide'),
                 !hideAfter ? label('HideOff', 'Off') : hiddenMessages === null
@@ -338,7 +352,7 @@ export async function showSlothCollectionResult(result, { review = false, signal
             (!review ? pair(tr('SlothStatsElapsed', 'Total elapsed time'), (Math.round(elapsed / 100) / 10).toLocaleString() + ' s') : '')) +
         (skippedScenes ? '<small>' + html(tr('SlothCollectionSkippedScenes', '{{count}} planned memories were incomplete and were skipped.')
             .replace('{{count}}', number(skippedScenes))) + '</small>' : '') +
-        (skippedNexusEdits ? '<small>' + html(tr('SlothCollectionSkippedNexus', 'Skipped {{count}} Nexus changes that could not be verified.')
+        (skippedNexusEdits && !heldNexus.length ? '<small>' + html(tr('SlothCollectionSkippedNexus', 'Skipped {{count}} Nexus changes that could not be verified.')
             .replace('{{count}}', number(skippedNexusEdits))) + '</small>' : '') +
         (review ? '' : '<div class="stmb-collection-result-actions"><button type="button" class="menu_button" data-stmb-run-result="2">' +
         icon('chart-column') + '<span>' + html(tr('SlothStatsTitle', 'Collection statistics')) + '</span></button>' +

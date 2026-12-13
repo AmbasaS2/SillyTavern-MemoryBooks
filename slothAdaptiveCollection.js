@@ -205,7 +205,7 @@ export async function collectWithAdaptiveSource({messages,initial,partialSource,
     }
     check();
     let cursor=0,limit=rejection?smaller(messages.length,rejection):SLOTH_SOURCE_WINDOW_MESSAGES,state=initialState,carry=[],rounds=0;
-    const scenes=[],changesByUid=new Map(),unclassified=new Set(),parkedOpen=new Set();
+    const scenes=[],held=[],changesByUid=new Map(),unclassified=new Set(),parkedOpen=new Set();
     let inputTokens=0,inputTokensExact=true,reviewFailed=false,skippedScenes=0,skippedNexusEdits=0,sceneProposed=0,nexusProposed=0;
     const sourceIds=messages.map(m=>m.id);
     while(cursor<messages.length) {
@@ -263,6 +263,7 @@ export async function collectWithAdaptiveSource({messages,initial,partialSource,
         const nextCarry=window.filter(m=>open.has(m.id)||(priorCarry.has(m.id)&&!covered.has(m.id)));
         const staged=advance(state,result);
         state=staged.state;
+        if(staged.held)held.push(...staged.held);
         for(const change of staged.changes) {
             const previous=changesByUid.get(change.uid);
             changesByUid.set(change.uid,previous?{...change,action:previous.action,before:previous.before}:change);
@@ -289,7 +290,7 @@ export async function collectWithAdaptiveSource({messages,initial,partialSource,
         covered.has(id)&&(scene.collectedRanges??scene.segments).some(([a,b])=>a<=id&&id<=b)));
     scenes.sort((a,b)=>a.end-b.end||a.start-b.start);
     const changes=[...changesByUid.values()].filter(c=>c.action==='create'||c.before!==c.after);
-    return {scenes,edits:changes,preparedNexus:{staged:state.nexus,changes},pendingRanges:slothSourceRanges(sourceIds.filter(id=>!covered.has(id))),
+    return {scenes,edits:changes,preparedNexus:{staged:state.nexus,changes,held},pendingRanges:slothSourceRanges(sourceIds.filter(id=>!covered.has(id))),
         unclassifiedRanges:slothSourceRanges(sourceIds.filter(id=>unclassified.has(id)&&!covered.has(id)&&!parkedOpen.has(id))),
         skippedScenes,skippedNexusEdits,reviewFailed,inputTokens,inputTokensExact:inputTokens!==null&&inputTokensExact,
         collectionProposals:{scenes:sceneProposed,nexusEdits:nexusProposed},splitBatches:rounds};
