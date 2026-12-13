@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {collectWithAdaptiveSource,reviewSlothDraftGroups,isSlothProviderContextRejection,SLOTH_SOURCE_WINDOW_MESSAGES} from './slothAdaptiveCollection.js';
 import {stageWholeSlothNexus,slothSourceRanges} from './nexusCollectionPolicy.js';
+import {prepareWholeSlothScenes} from './slothSingleRecovery.js';
 const msg=(n)=>Array.from({length:n},(_,id)=>({id,mes:'message '+id}));
 const blocked=()=>Object.assign(Error('capacity'),{code:'STMB_SLOTH_INPUT_BUDGET',slothCollectionPhase:'Single collection',budget:{input:90000,output:20000,reserve:10000,limit:100000}});
 const scene=(ids)=>({messageIds:ids,segments:slothSourceRanges(ids),collectedRanges:slothSourceRanges(ids),start:ids[0],end:ids.at(-1)});
@@ -12,6 +13,23 @@ const advance=(state,r)=>{
  const x=stageWholeSlothNexus(state.nexus,r.edits,create);
  return {state:{nexus:x.staged,memory:state.memory},changes:x.changes};
 };
+test('split collection carries shared source to the next window and only claims it on closure',async()=>{
+ const calls=[];
+ const r=await collectWithAdaptiveSource({messages:msg(52),initialState:empty,advance,
+ run:async rows=>{
+  const ids=rows.map(m=>m.id);calls.push(ids);
+  const events=[{title:'Incident '+calls.length,complete:true,segments:[[ids[0],ids.at(-1)]],
+   timeline:'Unknown',scene:'A letter arrived.',result:'The letter was received.'}];
+  if(calls.length===1)events.push({complete:false,segments:[[ids.at(-1),ids.at(-1)]]});
+  return {...prepareWholeSlothScenes({events},ids),edits:[]};
+ }});
+ assert.equal(calls.length,2);
+ const shared=calls[0].at(-1);
+ assert.equal(calls[1][0],shared);
+ assert.deepEqual(r.scenes.map(s=>s.segments),[[[0,shared]],[[shared,51]]]);
+ assert.deepEqual(r.scenes.map(s=>s.collectedRanges),[[[0,shared-1]],[[shared,51]]]);
+ assert.deepEqual(r.pendingRanges,[]);
+});
 test('small input keeps one normal request and original result',async()=>{
  const rows=msg(8),value=result(rows.map(m=>m.id));let n=0;
  const r=await collectWithAdaptiveSource({messages:rows,initial:true,initialState:empty,run:async()=>{n++;return value;},advance:()=>assert.fail('no temporary staging')});

@@ -10,6 +10,21 @@ export const SLOTH_COMPRESSION_FOCUS = Object.freeze({
     recall: 'Prioritize places, objects, sensory cues, and distinctive actions that may be needed to recall this event.',
 });
 
+const COMPRESSION_PRIORITIES = {
+    75: [
+        'Retain most meaningful details, emotional nuance, distinctive dialogue and character voice. Cut repetition and incidental description.',
+        'Retain telling gestures, reactions and voice while cutting incidental setup.',
+    ],
+    55: [
+        'Keep the main developments, relationship changes, decisions, commitments and distinctive moments. Summarize secondary exchanges and actions.',
+        'Build the record around decisions and their effects. Compress secondary moments into brief clauses.',
+    ],
+    35: [
+        'Keep the essence, decisive changes, lasting consequences and facts essential for future continuity. Omit secondary details instead of squeezing everything in.',
+        'Lead with the decisive change and its cause. Use the remaining space for essential terms, unresolved choices and consequences. Omit incidental actions and scene setting.',
+    ],
+};
+
 export function getCompressibleScene(entry) {
     if (!entry?.content || entry.disable || entry.STMB_slothSceneSplitArchive || entry.STMB_slothSceneMergedInto) return null;
     if (Number(entry.position) === 7 || String(entry.outletName ?? '').trim()) return null;
@@ -32,18 +47,18 @@ export function getSlothCompressionInstructions(scene, amount, focus, details=''
     const length = `Length target: ${target} characters. Your revised scene must be under ${Math.floor(target * 1.15)} characters` +
         (words >= 35 ? ` (about ${words} words for this source)` : '') + '.';
     const instructions = [
-        'Condense this one saved Sloth scene memory into the specified length. Use only the source as evidence and write in its language.',
+        'Rewrite the saved Scene in its language as a shorter record of what mattered to the characters and future roleplay. Select by importance, not sentence by sentence.',
         'Return exactly one JSON object with string field "scene" for the revised body. Do not emit headings, title, Timeline, Result or keywords.',
-        length,
-        'Rewrite in chronological order around meaningful events, not sentence by sentence. Fold repeated context and actions together. Cut decoration and inconsequential waiting or preparation before unique facts. Open with the first consequential action.',
-        'Keep the cause, the actions that changed the outcome, who learned what, commitments and boundaries, and the final meaningful line and its response. Fold continuity into short clauses: identify the actor and surface of any consequential release (e.g. let go of the cuff); keep the final open/closed, held/released or inside/outside state if one is stated. A report, permission or offer must not become fact, consent or completion.',
-        'If the source distinguishes an unused permission, a chooser-owned decision, and a promise, preserve all three in one short sentence. Name who still lacks important knowledge when that matters, and explicitly name the speaker of the final utterance. For care distinguish supplied from applied and pending from complete. Cut decoration before losing such contrasts, even in the shortest draft.',
-        'When space is tight, name the kind of secondary detail in a short clause instead of narrating it in full. Use connected past-tense prose. Do not copy the source, combine independent choices, or introduce facts.',
+        'Prioritize user selections. ' + (amount === 75
+            ? 'Preserve facts, agency, speakers, exact terms and knowledge boundaries.'
+            : 'Preserve agency, speakers, exact terms, private knowledge and unresolved states. Never infer a cause from the sequence of events.') +
+        ' State conditions explicitly with their consequences. Keep uncertainty: an offer is not a decision, a promise is not fulfillment, silence is not agreement or refusal.',
         ...focus.map(key => SLOTH_COMPRESSION_FOCUS[key]),
         ...(priority ? ['User-selected details to retain when present in this Scene: '+JSON.stringify(priority)] : []),
         ...(voiceCues.length ? ['Keep at least one of these short, verbatim non-final cues in the compressed Scene: '+JSON.stringify(voiceCues)] : []),
-        'Keep or combine paragraphs by meaning. Separate distinct stages or events with a blank line so each can be recalled in context. Do not flatten a long sequence into one block or split a short, coherent memory just to add paragraphs. Meet the length target by tightening prose.',
-        'Compression example (different story): "Vera alone told Bo the seal was missing. He agreed to search by dawn and could use the ferry, but kept his choice and had boarded nothing. Vera let go of his cuff before he stopped at the locked gate. She asked whom he would tell. He did not answer."',
+        'Combine related facts in chronological past-tense prose. Keep meaningful paragraph breaks between distinct stages; do not force extra paragraphs.',
+        length,
+        ...COMPRESSION_PRIORITIES[amount],
     ].join('\n');
     return { target, instructions, voiceCues };
 }
