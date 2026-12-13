@@ -2,7 +2,7 @@
 
 ## Sloth's Memory Books fork — current source of truth
 
-- Read `manifest.json`, `readme.md` and the dated **Current main status** at the top of `AMBASA_NEXUS_DEV.md` first. Resolve the actual target branch and HEAD before making changes. The rest of that development log is historical, not an active release gate.
+- Read `manifest.json` and `readme.md` first. Resolve the actual target branch and HEAD before making changes.
 - The fork automates the Sloth Nexus/Memory workflow inside SillyTavern; keep Original mode intact. Preserve existing memory content, character/AU boundaries, original message ranges, special Outlets and activation settings except for intended recent-scene rotation. Never infer that legacy ranges are verified solely from numeric metadata.
 - Separate model-quality checks from deterministic storage, rotation and Hide checks. A valid JSON response does not prove a completed event or faithful summary. Before a runtime release, build and test the changed code and report unverified environments. Documentation-only corrections do not require a version bump or bundle rebuild.
 
@@ -22,12 +22,7 @@
 
 # Documentation
 
-- For the current fork workflow, use `readme.md` and the current section of `AMBASA_NEXUS_DEV.md`. `userguides/1 Memory_Books_AI_Reference_Manual.md` primarily documents the upstream/Original workflow; update relevant sections without rewriting unrelated upstream features. 
+- For the current fork workflow, use `readme.md`. `userguides/1 Memory_Books_AI_Reference_Manual.md` primarily documents the upstream/Original workflow; update relevant sections without rewriting unrelated upstream features. 
 
-# Historical upstream READ-ONLY reference paths
 
-These are the upstream developer's example paths, not requirements or locations on the current machine. Resolve the actual SillyTavern checkout and installed extension when testing.
-
-- SillyTavern base/upstream: "D:\ST\SillyTavern"
-- Aikobots v2: "C:\Users\alcho\Aikobots Code\Aikobots"
-- SillyTavern-LorebookOrdering (STLO): "C:\Users\alcho\Aikobots Code\SillyTavern-LorebookOrdering"
+Resolve the actual SillyTavern checkout and installed extension when testing.

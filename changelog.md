@@ -108,11 +108,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 - Move the optional NPC lorebook selector below Side Prompts, keep only Nexus/Memory in required setup, and prevent automatic NPC book allocation from legacy destination sentinels.
 - Open NPC Workshop using loaded book names; validate fresh source, pending recovery, settings and book names after Next before review, AI or writes.
 - Restore complete Korean mini-menu labels, show only the current icon in the picker, and remove the Sloth-only built-in restore toolbar. The Original manager remains available.
-- Retain the benchmark-selected R07 writing prompt and the .33 tracker recovery, memory injection and NPC safeguards. Actual host acceptance remains separate.
+- Retain the R07 writing prompt and the .33 tracker recovery, memory injection and NPC safeguards. Actual host acceptance remains separate.
 
 ## v9.4.0-ambasa.33 (November 30, 2026) — NPC Workshop and recovery
 - Reviewed existing/new NPC destinations, source copies and optional analysis, existing memory injection controls, scoped merge and action lifetime fixes.
-- Preserve R07 after the three-model benchmark; recover failed tracker checkpoint writes without repeating AI requests.
+- Preserve the R07 writing prompt; recover failed tracker checkpoint writes without repeating AI requests.
 
 ## v9.4.0-ambasa.32 (November 30, 2026) — independent NPC records
 - Optional individual NPC records, reviewed migration and stable identity/UID updates, source protection and compatible legacy NPC Directory.
