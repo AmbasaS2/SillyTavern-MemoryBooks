@@ -327,6 +327,7 @@ export function createBranchLorebookController(dependencies) {
             const name = String(stmbData.manualCharacterLorebooks?.[key] || '').trim();
             if (name) lockedLorebookNames.add(name);
         }
+        const isNarratorMode = !!deps.isNarratorMode?.();
         return {
             chatId,
             mainChat: String(chatMetadata.main_chat || '').trim(),
@@ -337,14 +338,14 @@ export function createBranchLorebookController(dependencies) {
                 && moduleSettings.autoRollbackApplyToBranches === true,
             manualModeEnabled: !!moduleSettings.manualModeEnabled,
             isGroupChat: !!deps.isGroupChat?.(),
-            isNarratorMode: !!deps.isNarratorMode?.(),
+            isNarratorMode,
             chatBoundLorebook: String(chatMetadata.world_info || '').trim(),
             manualLorebook: String(stmbData.manualLorebook || '').trim(),
             lockedLorebookName,
             lockedLorebookNames,
             lockedCharacterBindingKeys,
             manualCharacterLorebooks: cloneValue(stmbData.manualCharacterLorebooks || {}),
-            narratorCharacterLorebooks: cloneValue(deps.getNarratorCharacterLorebooks?.() || {}),
+            narratorCharacterLorebooks: isNarratorMode ? cloneValue(deps.getNarratorCharacterLorebooks?.() || {}) : {},
             branchMarker: cloneValue(stmbData[BRANCH_LOREBOOK_METADATA_KEY] || null),
         };
     }

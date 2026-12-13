@@ -583,3 +583,20 @@ test('does not save failure state when the active chat changes during a failed l
     assert.equal(harness.notifications.at(-1).level, 'warning');
     assert.match(harness.notifications.at(-1).message, /active chat changed/i);
 });
+
+test('ordinary branch snapshots never initialize or save narrator settings', () => {
+    let reads = 0;
+    let narrator = false;
+    const controller = createBranchLorebookController({
+        getCurrentChatId: () => 'chat',
+        isNarratorMode: () => narrator,
+        getNarratorCharacterLorebooks: () => { reads++; return { a: 'Book' }; },
+    });
+    controller.initialize();
+    assert.equal(reads, 0);
+    assert.deepEqual(controller.getPreviousSnapshot().narratorCharacterLorebooks, {});
+    narrator = true;
+    controller.initialize();
+    assert.equal(reads, 1);
+    assert.deepEqual(controller.getPreviousSnapshot().narratorCharacterLorebooks, { a: 'Book' });
+});

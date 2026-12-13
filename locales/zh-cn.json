@@ -15,6 +15,7 @@
     "STMemoryBooks_Workshop_KeysConfirm": "请选择要删除的关键词。仅删除选中的辅助关键词。",
     "STMemoryBooks_Workshop_KeysEdit": "每行编辑一个短语。生成时最多六个。",
     "STMemoryBooks_Workshop_PartialPreview": "部分项目未翻译，显示原文。仅保存原文。",
+    "STMemoryBooks_Workshop_Translating": "正在翻译…",
     "STMemoryBooks_Workshop_TranslateProposals": "翻译提案",
     "STMemoryBooks_Workshop_AwaitReview": "正在等待选择或确认。",
     "STMemoryBooks_Workshop_ProtectedScope": "请检查排序设置和重复的场景标识。未做更改。",

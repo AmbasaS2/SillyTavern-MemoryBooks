@@ -15,6 +15,7 @@
     "STMemoryBooks_Workshop_KeysConfirm": "請選擇要刪除的關鍵字。僅刪除選取的輔助關鍵字。",
     "STMemoryBooks_Workshop_KeysEdit": "每行編輯一個短語。產生時最多六個。",
     "STMemoryBooks_Workshop_PartialPreview": "部分項目未翻譯，顯示原文。僅儲存原文。",
+    "STMemoryBooks_Workshop_Translating": "正在翻譯…",
     "STMemoryBooks_Workshop_TranslateProposals": "翻譯提案",
     "STMemoryBooks_Workshop_AwaitReview": "正在等待選擇或確認。",
     "STMemoryBooks_Workshop_ProtectedScope": "請檢查排序設定和重複的場景識別碼。未做變更。",

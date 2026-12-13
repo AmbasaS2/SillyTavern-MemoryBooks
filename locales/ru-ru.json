@@ -15,6 +15,7 @@
     "STMemoryBooks_Workshop_KeysConfirm": "Выберите слова для удаления. Дополнительные слова удаляются только при выборе.",
     "STMemoryBooks_Workshop_KeysEdit": "Одна фраза на строку. При генерации допускается до шести фраз.",
     "STMemoryBooks_Workshop_PartialPreview": "Часть текста не переведена. Сохраняются только оригиналы.",
+    "STMemoryBooks_Workshop_Translating": "Перевод…",
     "STMemoryBooks_Workshop_TranslateProposals": "Перевести предложения",
     "STMemoryBooks_Workshop_AwaitReview": "Ожидание выбора или одобрения.",
     "STMemoryBooks_Workshop_ProtectedScope": "Проверьте сортировку и повторяющиеся номера сцен. Изменений нет.",

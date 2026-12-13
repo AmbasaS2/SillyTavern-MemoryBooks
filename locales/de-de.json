@@ -15,6 +15,7 @@
     "STMemoryBooks_Workshop_KeysConfirm": "Wählen Sie die zu löschenden Schlüsselwörter aus. Sekundäre werden nur bei Auswahl entfernt.",
     "STMemoryBooks_Workshop_KeysEdit": "Ein Ausdruck pro Zeile. Bei der Erstellung sind höchstens sechs zulässig.",
     "STMemoryBooks_Workshop_PartialPreview": "Einige Texte bleiben unübersetzt. Nur Originale werden gespeichert.",
+    "STMemoryBooks_Workshop_Translating": "Übersetzung läuft…",
     "STMemoryBooks_Workshop_TranslateProposals": "Vorschläge übersetzen",
     "STMemoryBooks_Workshop_AwaitReview": "Auswahl oder Bestätigung ausstehend.",
     "STMemoryBooks_Workshop_ProtectedScope": "Sortiereinstellungen und doppelte Szenen-IDs prüfen. Nichts geändert.",
