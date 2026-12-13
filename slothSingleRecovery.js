@@ -65,6 +65,7 @@ function objectEnd(input,start) {
     }
     return -1;
 }
+export {objectEnd,parseCollectionJson};
 function readRows(input,start) {
     const rows=[];
     let i=start,invalid=0;

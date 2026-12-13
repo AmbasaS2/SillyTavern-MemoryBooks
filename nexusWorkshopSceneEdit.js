@@ -27,11 +27,18 @@ export function validateStoredMergeCandidates(memory,catalog,raw){
     const allowed=new Set(catalog.map(e=>e.uid)),out=[],seen=new Set();
     for(const candidate of raw.candidates){
         const uids=Array.isArray(candidate?.uids)?candidate.uids.map(x=>typeof x==='string'&&/^\d+$/.test(x)?Number(x):x):[];
+        assert(uids.length>0,'Invalid Scene candidates.');
         assert(uids.every(uid=>allowed.has(uid)),'Unknown Scene UID.');
+        // Never infer membership from prose or substitute a visible Scene number.
+        const evidence=Array.isArray(candidate.evidence)?candidate.evidence.filter(x=>typeof x==='string'):[];
+        for(const line of evidence){
+            const citation=line.match(/^\s*\[?uid\s*[:#=]?\s*(\d+)\b/i);
+            if(citation&&!uids.includes(Number(citation[1])))throw Object.assign(new Error('Evidence cites a different Scene.'),{code:'STMB_SLOTH_WORKSHOP_EVIDENCE'});
+        }
         const plan=inspectStoredSceneSelection(memory,uids),key=plan.sourceUids.join(':');
         if(seen.has(key))continue;seen.add(key);
         const displayTitle=typeof candidate.displayTitle==='string'?candidate.displayTitle.trim():'';
-        out.push({displayTitle,sourceUids:plan.sourceUids,titles:plan.sourceEntries.map(e=>e.comment),reason:String(candidate.reason??''),evidence:Array.isArray(candidate.evidence)?candidate.evidence.filter(x=>typeof x==='string'):[],plan});
+        out.push({displayTitle,sourceUids:plan.sourceUids,titles:plan.sourceEntries.map(e=>e.comment),reason:String(candidate.reason??''),evidence,plan});
     }
     return out;
 }

@@ -42,7 +42,9 @@ import { getActiveNexusRoleContext, getNexusRoleResolutionForChatRef } from './n
 import { parseReviewedSegments, fingerprintSlothChat, fingerprintSlothReviewedRanges, stageNexusEdits, stageMemoryScenes, stageWholeSlothNexus,
     listSlothUntrackedScenes, findSlothLegacyEvidence,
     getSlothHideRanges, normalizeSlothVisibleTail, slothSourceRanges, stageNexusRecallSettings, getNexusRecallModes, getSlothInsertionPositions, slothDisplayAnchorTitle } from './nexusCollectionPolicy.js';
-import { composeWholeSlothCollection, composeSlothScene,
+import { keywordKinds, keywordCatalog, eligibleKeywords, cleanLiterals, editableKeys, editLiterals, lockedKeyword,
+    keywordDiff, changedKeys, stageKeywordPlans, keywordLanguageHint, planKeywordBatches, keywordPrompt, parseKeywordPlans } from './slothWorkshopKeywords.js';
+import { requestWorkshopKeywords, composeWholeSlothCollection, composeSlothScene,
     suggestSlothSceneMerges, composeSlothMergedScene, suggestStoredSlothSceneSplit, suggestSlothSplitCandidates, compressSlothScene, suggestSlothNexusHealthReview, translateSlothSideDraft, translateSlothWorkshopDrafts, translateSlothWorkshopEdits, suggestSlothRetcon } from './nexusCollectionAI.js';
 import { workshopSceneBatches, workshopRecallMode, workshopRecallRows, workshopBulkRecallModes, stageWorkshopBulkSceneRecall, stageWorkshopRecallEntries, workshopHistoryKey, makeWorkshopRecord, readWorkshopHistory, appendWorkshopHistory, inspectWorkshopRecord } from './slothWorkshopMaintenance.js';
 import { getCompressibleScene, SLOTH_COMPRESSION_AMOUNTS, stageSlothCompressionReview } from './nexusSceneCompression.js';
@@ -1941,7 +1943,7 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
     const key=getStmbChatKey(ref);
     const verify=()=>{if(getStmbChatKey()!==key)throw slothWriteConflict();verifyOrigin();};
     const locale=getCurrentLocale(),workshop=!!popup.dlg.querySelector('.stmb-workshop-dialog');
-    const proposal=workshop&&!!popup.dlg.querySelector('.stmb-sloth-side-draft,.stmb-npc-adopt-list,.stmb-merge-choice,.stmb-workshop-batch-review,.stmb-retcon-review,[data-health-review-plan],[data-workshop-split-proposal]');
+    const proposal=workshop&&!!popup.dlg.querySelector('.stmb-sloth-side-draft,.stmb-npc-adopt-list,.stmb-merge-choice,.stmb-workshop-batch-review,.stmb-retcon-review,[data-health-review-plan],[data-workshop-split-proposal],[data-key-review]');
     const translationProfile=()=>{
         verify();
         const settings=extension_settings.STMemoryBooks;
@@ -2807,10 +2809,11 @@ async function withSlothRetconScope(options,task){
             await assertInheritedSlothUndoClear(ref,getSceneMarkers());
             await verifyDisk();
         };
-        const loadScope=async()=>{
+        const loadScope=async(includeRole=null)=>{
             await verifyRecovery();
             const states=[];
             for(const spec of specs){
+                if(includeRole&&!includeRole(spec.role))continue;
                 const original=await loadServerWorld(spec.name,signal);
                 assertReviewedCache(spec.name,original);verifyOrigin();
                 states.push({...spec,original});
@@ -2854,6 +2857,7 @@ async function withSlothRetconScope(options,task){
 // The common history owns only the books actually changed, and stores the
 // inverse before any write. Old revision records remain readable.
 const workshopOperationLabel=kind=>({
+    'keys-generate':keyTitle('generate'),'keys-clean':keyTitle('clean'),'keys-delete':keyTitle('delete'),
     merge:t('Merge Scenes','STMemoryBooks_SlothMergeButton'),
     split:t('Split a Scene','STMemoryBooks_SlothSplitButton'),
     compress:t('Shorten an event','STMemoryBooks_SlothCompress'),
@@ -2947,8 +2951,8 @@ async function commitWorkshopBooks(ref,roles,operation,states,{verifyOrigin=()=>
         },{equals:(a,b)=>canonicalSlothWriteSnapshot(a)===canonicalSlothWriteSnapshot(b),label:'Workshop '+operation});
     },verify);
 }
-async function commitSlothRetconWithUndo(states,staged,storyKey,ref,commit,verifyOrigin){
-    const roles=Object.fromEntries(states.filter(s=>['nexus','memory'].includes(s.role)).map(s=>[s.role,s.name]));
+async function commitSlothRetconWithUndo(states,staged,storyKey,ref,commit,verifyOrigin,operation='retcon',specs=states){
+    const roles=Object.fromEntries(specs.filter(s=>['nexus','memory'].includes(s.role)).map(s=>[s.role,s.name]));
     if(slothSideStoryKey(ref,roles)!==storyKey)throw retconError();
     // Do not discard an unfinished old-format revision recovery.
     const oldKey=slothRetconUndoKey(storyKey);
@@ -2956,15 +2960,21 @@ async function commitSlothRetconWithUndo(states,staged,storyKey,ref,commit,verif
     try{old=await slothRecoveryStore.read(oldKey);}
     catch(error){historyError=error;}
     if(old?.record){
+        const historyStates=states.slice();
+        for(const spec of specs){
+            if(historyStates.some(s=>s.name===spec.name))continue;
+            historyStates.push({...spec,original:await loadServerWorld(spec.name)});
+            verifyOrigin();
+        }
         let pending;
         try{
             const h=JSON.parse(old.record.raw);
-            const inverse=stageSlothRetconUndo(h,states,storyKey,ref,sha256);
+            const inverse=stageSlothRetconUndo(h,historyStates,storyKey,ref,sha256);
             pending=inverse.length>0&&inverse.length<h.books.length;
         }catch{}
         if(pending)throw Error(workshopText('HistoryPending','Finish the interrupted Workshop change first.'));
     }
-    return persistWorkshopChange(ref,roles,'retcon',staged,()=>commit(states,staged),verifyOrigin,historyError);
+    return persistWorkshopChange(ref,roles,operation,staged,()=>commit(states,staged),verifyOrigin,historyError);
 }
 
 const retconLabel=(key,source)=>t(source,'STMemoryBooks_SlothRetcon'+key);
@@ -2994,7 +3004,7 @@ export async function runSlothRetcon(options={}){
         const instruction=field.value.trim(),states=await loadScope();
         const catalog=buildSlothRetconCatalog(states,storyKey,ref);
         const changes=await runWorkshopModelTask({ref,kind:'retcon',signal,verifyOrigin,onBackground:options.onBackground},
-            onPhase=>workshopRequest({kind:'retcon',signal,verifyOrigin},()=>suggestSlothRetcon({onPhase,catalog,instruction,profile,settings,signal,verifyOrigin})));
+            onPhase=>workshopRequest({kind:'retcon',signal,verifyOrigin},progress=>suggestSlothRetcon({onPhase:progress,catalog,instruction,profile,settings,signal,verifyOrigin}),onPhase));
         await verifySnapshots(states);
         if(!changes.length){return {saved:false,reason:'no-candidates'};}
         const excluded=catalog.excluded.length?'<details><summary>'+html(tr('Excluded','Excluded records (unchanged)'))+' · '+catalog.excluded.length+'</summary><ul>'+
@@ -3242,7 +3252,7 @@ export async function runSlothNexusHealthReview({profileIndex,stConnectionProfil
             return {saved:false,reason:'no-candidates'};
         }
         const review=await runWorkshopModelTask({ref,kind:'cleanup',signal,verifyOrigin,onBackground},
-            onPhase=>workshopRequest({kind:'cleanup',signal,verifyOrigin},()=>suggestSlothNexusHealthReview({onPhase,catalog,profile,settings,signal,verifyOrigin})));
+            onPhase=>workshopRequest({kind:'cleanup',signal,verifyOrigin},progress=>suggestSlothNexusHealthReview({onPhase:progress,catalog,profile,settings,signal,verifyOrigin}),onPhase));
         verifyOrigin();
         if(canonicalSlothWriteSnapshot(await loadServerWorld(roles.nexus,signal))!==canonicalSlothWriteSnapshot(original))
             throw new Error(tr('Stale','Nexus changed during the review. Nothing was saved.'));
@@ -4150,6 +4160,220 @@ export async function runSlothSceneCompression({ profileIndex, stConnectionProfi
 }
 
 const workshopText=(key,fallback)=>t(fallback,'STMemoryBooks_Workshop_'+key);
+const keyText=(key,fallback)=>workshopText('Keys'+key,fallback);
+function keyTitle(mode){
+    if(mode==='generate')return keyText('Generate','Generate keywords');
+    if(mode==='clean')return keyText('Clean','Clean up keywords');
+    return keyText('Delete','Delete keywords');
+}
+const keyKindNames={scene:'Scene',core:'Core Memory',continuity:'Current Continuity',lt:'Anchor / LT',npc:'NPC'};
+const keyLabel=row=>row.title===keyKindNames[row.kind]?row.title:keyKindNames[row.kind]+' · '+row.title;
+const keyList=keys=>keys.map(k=>k.trim()?k:'""').join(' · ')||'—';
+function keywordTools(){
+    return '<div class="stmb-workshop-batch-actions"><button type="button" class="menu_button" data-key-all>'+
+        html(workshopText('BatchAll','Select all'))+'</button><button type="button" class="menu_button" data-key-none>'+
+        html(workshopText('BatchNone','Clear selection'))+'</button><span data-key-count role="status"></span></div>';
+}
+function bindKeywordTools(popup){
+    const root=popup.dlg,items=[...root.querySelectorAll('[data-key-select]')];
+    const note=root.querySelector('[data-key-count]'),ok=root.querySelector('.popup-button-ok');
+    let count=items.filter(item=>item.checked).length;
+    const refresh=()=>{
+        note.textContent=workshopText('Selected','Selected: {{count}}').replace('{{count}}',String(count))+' / '+items.length;
+        setSidePromptConfirmationAvailable(ok,!!count);
+    };
+    root.addEventListener('change',event=>{
+        if(!event.target.matches('[data-key-select]'))return;
+        count+=event.target.checked?1:-1;
+        refresh();
+    });
+    for(const flag of [true,false])root.querySelector(flag?'[data-key-all]':'[data-key-none]').addEventListener('click',()=>{
+        for(const item of items)item.checked=flag;
+        count=flag?items.length:0;refresh();
+    });
+    refresh();
+    return items;
+}
+async function chooseKeywordScope(mode,heading,signal){
+    const auto=mode!=='delete';
+    const popup=workshopDialog(heading+(auto?'<div class="stmb-workshop-batch-actions">'+
+        '<label class="checkbox_label"><input type="radio" name="key-mode" value="auto" checked>'+html(workshopText('Automatic','Automatic'))+'</label>'+
+        '<label class="checkbox_label"><input type="radio" name="key-mode" value="manual">'+html(workshopText('Manual','Manual selection'))+'</label></div>':'')+
+        (mode==='generate'?'<small>'+html(keyText('Missing','Automatic selection includes only memories without primary keywords.'))+'</small>':'')+
+        (mode==='clean'?'<label class="checkbox_label"><input type="checkbox" data-key-semantic>'+
+            html(keyText('Semantic','Also review meaning with AI. Otherwise only empty and duplicate keys are removed.'))+'</label>':'')+
+        keywordTools()+keywordKinds.map(kind=>'<label class="checkbox_label"><input type="checkbox" data-key-select value="'+kind+'" checked>'+
+            html(keyKindNames[kind])+'</label>').join(''),t('Next','STMemoryBooks_SlothTutorialNext'));
+    const items=bindKeywordTools(popup);
+    if(await showCollectionPopup(popup,signal)!==POPUP_RESULT.AFFIRMATIVE)return null;
+    return {kinds:new Set(items.filter(el=>el.checked).map(el=>el.value)),automatic:!!popup.dlg.querySelector('[value="auto"]:checked'),
+        semantic:!!popup.dlg.querySelector('[data-key-semantic]:checked')};
+}
+async function pickKeywordRows(rows,heading,scope,mode,signal){
+    const ai=mode==='generate'||scope.semantic;
+    const popup=workshopDialog(heading+keywordTools()+'<div class="stmb-workshop-selection-list">'+rows.map(row=>
+        '<article class="stmb-workshop-selection"><label class="checkbox_label"><input type="checkbox" data-key-select '+
+        (scope.automatic?'checked':'')+'><span class="stmb-workshop-list-title">'+html(keyLabel(row))+
+        '<br><small>'+html(keyList(row.keywords))+'</small></span></label></article>').join('')+'</div>',
+        ai?t('Start analysis','STMemoryBooks_SlothHealthReviewAnalyze'):workshopText('ReviewChanges','Review changes'),{wide:true});
+    const items=bindKeywordTools(popup);
+    if(await showCollectionPopup(popup,signal)!==POPUP_RESULT.AFFIRMATIVE)return null;
+    return rows.filter((_,i)=>items[i].checked);
+}
+
+function keywordReviewMarkup(plan,mode,index){
+    const {row,keys,reason}=plan;
+    const title='<label class="checkbox_label"><input type="checkbox" data-key-select checked><strong class="stmb-workshop-list-title">'+html(keyLabel(row))+'</strong></label>';
+    const warning='<small class="stmb-sloth-warning" data-key-warning hidden>'+
+        html(keyText('Inactive','Without primary keywords this memory may no longer activate by keyword.'))+'</small>';
+    const secondary=keyText('Secondary','Secondary keywords');
+    const conditions=row.secondaryKeywords.length?'<small>'+html(secondary+' · '+keyList(row.secondaryKeywords))+'</small>':'';
+    const wrap=body=>'<article data-key-index="'+index+'" class="stmb-workshop-selection stmb-workshop-full-entry" data-stmb-workshop-translation-group>'+title+body+warning+'</article>';
+    if(mode==='delete'){
+        const boxes=(list,which,label)=>list.length?'<strong>'+html(label)+'</strong>'+list.map((k,i)=>
+            '<label class="checkbox_label"><input type="checkbox" data-key-remove="'+which+'" value="'+i+'" '+
+            (which==='primary'?'checked':'')+'><span class="stmb-workshop-list-title">'+html(k.trim()?k:'""')+'</span></label>').join(''):'';
+        return wrap(boxes(row.keywords,'primary',keyText('Primary','Primary keywords'))+
+            boxes(row.secondaryKeywords,'secondary',secondary)+(row.secondaryKeywords.length?
+            '<small class="stmb-sloth-warning">'+html(keyText('Conditions','Removing secondary keywords may change activation conditions.'))+'</small>':''));
+    }
+    const fixed=keys.filter(lockedKeyword);
+    return wrap('<div>'+html(t('Before','STMemoryBooks_SlothHealthReviewBefore'))+' · <span data-stmb-workshop-translate>'+html(keyList(row.keywords))+'</span></div>'+
+        '<label>'+html(t('After','STMemoryBooks_SlothHealthReviewAfter'))+
+        '<textarea class="text_pole" rows="4" data-key-edit data-stmb-workshop-translate>'+html(editableKeys(keys).join('\n'))+'</textarea></label>'+
+        (fixed.length?'<small>'+html(keyText('Fixed','Preserved')+' · '+keyList(fixed))+'</small>':'')+conditions+
+        '<small data-key-diff></small><small '+(reason?'data-stmb-workshop-translate':'')+'>'+
+        html(reason||keyText('Local','Removed empty or duplicate keywords.'))+'</small>'+
+        '<small class="stmb-sloth-warning" data-key-error role="alert" hidden>'+html(keyText('Invalid','Check duplicates, length and syntax. Use one literal phrase per line.'))+'</small>');
+}
+
+async function reviewKeywordPlans(plans,mode,heading,options){
+    const deleting=mode==='delete';
+    const intro=deleting?keyText('Confirm','Check the keywords to delete. Secondary keywords are kept unless selected.'):
+        keyText('Edit','Edit one phrase per line. Generation allows up to six keywords.');
+    const popup=workshopDialog(heading+'<small>'+html(intro)+'</small>'+keywordTools()+
+        '<div class="stmb-workshop-recall-book-list" data-key-review>'+plans.map((plan,i)=>keywordReviewMarkup(plan,mode,i)).join('')+'</div>',
+        t('Apply selected changes','STMemoryBooks_SlothHealthReviewApply'),{wide:true});
+    const root=popup.dlg,articles=[...root.querySelectorAll('[data-key-index]')];
+    const selections=bindKeywordTools(popup);
+    const read=article=>{
+        const i=Number(article.dataset.keyIndex),plan=plans[i],{row}=plan;
+        let keys=plan.keys,secondary=row.secondaryKeywords;
+        if(deleting){
+            const keep=(list,which)=>{
+                const removed=new Set([...article.querySelectorAll('[data-key-remove="'+which+'"]:checked')].map(el=>Number(el.value)));
+                return list.filter((_,j)=>!removed.has(j));
+            };
+            keys=keep(row.keywords,'primary');secondary=keep(secondary,'secondary');
+        }else{
+            const field=article.querySelector('[data-key-edit]'),error=article.querySelector('[data-key-error]');
+            try{
+                if(field.value!==field.defaultValue)keys=editLiterals(row,mode,field.value.split(/\r?\n/u).filter(v=>v.trim()));
+                error.hidden=true;
+            }catch{
+                error.hidden=false;
+                article.querySelector('[data-key-diff]').textContent='';
+                return null;
+            }
+            const {added,removed}=keywordDiff(row.keywords,keys);
+            article.querySelector('[data-key-diff]').textContent='+ '+keyList(added)+'   /   − '+keyList(removed);
+        }
+        article.querySelector('[data-key-warning]').hidden=!row.keywordOnly||!row.keywords.some(k=>k.trim())||keys.some(k=>k.trim());
+        return {row,keys,secondary};
+    };
+    const current=articles.map(read);
+    root.addEventListener('input',event=>{
+        if(!event.target.matches('[data-key-edit],[data-key-remove]'))return;
+        const article=event.target.closest('[data-key-index]');
+        current[Number(article.dataset.keyIndex)]=read(article);
+    });
+    let approved;
+    popup.onClosing=self=>{
+        if(self.result!==POPUP_RESULT.AFFIRMATIVE)return true;
+        approved=[];
+        for(let i=0;i<current.length;i++){
+            if(!selections[i].checked)continue;
+            if(!current[i]){articles[i].querySelector('[data-key-edit]').focus();return false;}
+            if(changedKeys(current[i]))approved.push(current[i]);
+        }
+        return true;
+    };
+    const result=deleting?await showCollectionPopup(popup,options.signal):
+        await showWorkshopPopup(popup,{...options,storedBookNames:[]});
+    return result===POPUP_RESULT.AFFIRMATIVE?approved:null;
+}
+
+export async function runSlothKeywords(mode,options={}){
+    return withSlothRetconScope(options,async({ref,storyKey,specs,settings,verifyOrigin,loadScope,commit})=>{
+        const {signal,onBackground}=options;
+        const heading=workshopHeader(keyTitle(mode),mode==='delete'?'eraser':mode==='clean'?'broom':'key');
+        const cancelled={saved:false,reason:'cancelled'},none={saved:false,reason:'no-candidates'};
+        const report=await onBackground?.();
+        const waiting=()=>report?.(workshopText('AwaitReview','Waiting for your selection or confirmation.'));
+        waiting();
+        const scope=await chooseKeywordScope(mode,heading,signal);
+        if(!scope)return cancelled;
+        verifyOrigin();
+        report?.(t('Preparing','STMemoryBooks_SlothMiniPreparing'));
+        const states=await loadScope(role=>role==='memory'?scope.kinds.has('scene'):
+            role==='npc'?scope.kinds.has('npc'):[...scope.kinds].some(k=>k!=='scene'));
+        const rows=keywordCatalog(states,storyKey,ref,{
+            caseSensitive:worldInfoHost.world_info_case_sensitive,wholeWords:worldInfoHost.world_info_match_whole_words,
+        })
+            .filter(row=>scope.kinds.has(row.kind)&&eligibleKeywords(row,mode,scope.automatic));
+        if(!rows.length)return none;
+        waiting();
+        const selected=await pickKeywordRows(rows,heading,scope,mode,signal);
+        if(!selected?.length)return cancelled;
+        verifyOrigin();
+        const work={ref,kind:'keywords',verifyOrigin,signal,onBackground};
+        const pending=mode==='generate'?selected:scope.semantic?selected.filter(row=>editableKeys(cleanLiterals(row)).length):[];
+        const proposals=new Map();
+        if(pending.length){
+            const profile=collectionProfile(settings,options.profileIndex,options.stConnectionProfileId);
+            if(!profile)throw new Error(t('Missing connection profile','STMemoryBooks_MissingConnectionProfile'));
+            const scripts=keywordLanguageHint(chat);
+            await runWorkshopModelTask(work,async onPhase=>{
+                const analyze=async batch=>{
+                    onPhase?.();
+                    try{
+                        const answers=await workshopRequest(work,async progress=>{
+                            const raw=await requestWorkshopKeywords({prompt:keywordPrompt(batch,mode,scripts),profile,settings,signal,verifyOrigin,onPhase:progress});
+                            return parseKeywordPlans(batch,mode,raw);
+                        },onPhase);
+                        for(const plan of answers)proposals.set(plan.row,plan);
+                    }catch(error){
+                        if(batch.length<2||error?.code!=='STMB_SLOTH_INPUT_BUDGET')throw error;
+                        const mid=Math.ceil(batch.length/2);
+                        await analyze(batch.slice(0,mid));await analyze(batch.slice(mid));
+                    }
+                };
+                for(const batch of planKeywordBatches(pending,getSlothMaxResponseTokens(settings)))await analyze(batch);
+            });
+        }
+        verifyOrigin();
+        const plans=selected.map(row=>proposals.get(row)??{row,keys:mode==='clean'?cleanLiterals(row):row.keywords})
+            .filter(plan=>mode==='delete'||changedKeys(plan));
+        if(!plans.length)return none;
+        waiting();
+        const approved=await reviewKeywordPlans(plans,mode,heading,work);
+        if(!approved)return cancelled;
+        verifyOrigin();
+        const staged=stageKeywordPlans(states,approved);
+        if(!staged.length)return none;
+        try{
+            const result=await commitSlothRetconWithUndo(states,staged,storyKey,ref,commit,verifyOrigin,'keys-'+mode,specs);
+            if(result?.success===false)return cancelled;
+        }catch(error){
+            if(typeof error?.partialRecovery!=='boolean')throw error;
+            throw new Error(formatWholeSlothFailure(error),{cause:error});
+        }
+        const message=t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks');
+        if(!options.onComplete?.(message))toastr.success(message,'STMemoryBooks');
+        return {saved:true,changed:approved.length};
+    });
+}
+
 function workshopHeader(title,icon){
     return '<header class="stmb-workshop-heading"><i class="fa-solid fa-'+icon+'" aria-hidden="true"></i><h3>'+html(title)+'</h3></header>';
 }
@@ -4292,17 +4516,37 @@ function bindWorkshopBatchPicker(popup,rows,keys,{limit=rows.length,valid=items=
 }
 // Preserve the request scope and previous successful items. A second
 // request always requires a separate affirmative choice.
-async function workshopRequest(options,request){
+async function workshopRequest(options,request,report){
+    let retryFormat=false;
     for(;;){
         options.signal?.throwIfAborted();options.verifyOrigin();
-        try{return await request();}
+        const progress=(...args)=>report?.(...args);
+        progress.diagnostic={operation:options.kind,requestStatus:'failed'};
+        progress.retryFormat=retryFormat;
+        try{return await request(progress);}
         catch(error){
             options.signal?.throwIfAborted();options.verifyOrigin();
             if(['STMB_SLOTH_INPUT_BUDGET','STMB_SLOTH_PROVIDER_CONTEXT'].includes(error?.code))throw error;
-            if(typeof slothDebug!=='undefined')slothDebug.error('workshop.failed',error,{operation:options.kind});
-            const message=error?.code==='STMB_SLOTH_MALFORMED_JSON'
-                ?t('The model returned invalid or incomplete JSON. No records were changed.','STMemoryBooks_SlothWorkshopMergeJSON')
-                :workshopText('DraftRetry','The draft failed. Check the response and connection, then retry the selection.');
+            const info=progress.diagnostic;
+            // Parsing and the per-operation validators run in the same attempt.
+            if(error?.name==='Error'&&!error.code&&info.phase==='review'){
+                error.code=/unknown (Scene )?UID|Invalid Scene selection|missing, disabled or protected|split evidence/i.test(error.message)
+                    ?'STMB_SLOTH_WORKSHOP_EVIDENCE':'STMB_SLOTH_WORKSHOP_SCHEMA';
+            }
+            if(typeof slothDebug!=='undefined')slothDebug.error('workshop.failed',error,info);
+            retryFormat=['STMB_SLOTH_MALFORMED_JSON','STMB_SLOTH_WORKSHOP_EXTRACTION','STMB_SLOTH_WORKSHOP_SCHEMA','STMB_SLOTH_WORKSHOP_INCOMPLETE'].includes(error.code);
+            let message;
+            switch(error.code){
+                case 'STMB_SLOTH_MALFORMED_JSON':message=workshopText('JsonSyntax','Invalid JSON syntax. Retry the selection.');break;
+                case 'STMB_SLOTH_WORKSHOP_INCOMPLETE':message=workshopText('JsonIncomplete','The JSON ends early. Check the output limit or select fewer memories.');break;
+                case 'STMB_SLOTH_WORKSHOP_EXTRACTION':message=workshopText('JsonExtraction','Could not isolate one JSON object. Check the model output format.');break;
+                case 'STMB_SLOTH_WORKSHOP_SCHEMA':message=workshopText('JsonSchema','The response fields do not match this task. Retry the selection.');break;
+                case 'STMB_SLOTH_WORKSHOP_EVIDENCE':message=workshopText('EvidenceInvalid','The proposed sources or evidence could not be verified. Check the selected memories.');break;
+                case 'STMB_SLOTH_OUTPUT_TRUNCATED':
+                case 'STMB_SLOTH_OUTPUT_LIMIT_SUSPECTED':
+                case 'STMB_SLOTH_EMPTY_RESPONSE':message=formatSlothException(error);break;
+                default:message=workshopText('DraftRetry','The draft failed. Check the response and connection, then retry the selection.');
+            }
             const popup=workshopDialog(workshopHeader(workshopText('Failed','Failed'),'triangle-exclamation')+
                 '<p role="alert">'+html(message)+'</p>',t('Retry','STMemoryBooks_Jobs_Retry'));
             if(await showCollectionPopup(popup,options.signal)!==POPUP_RESULT.AFFIRMATIVE)
@@ -4311,7 +4555,7 @@ async function workshopRequest(options,request){
     }
 }
 async function runWorkshopDraftBatch(rows,options,generate){
-    return runWorkshopModelTask(options,onPhase=>collectWorkshopDrafts(rows,{generate:row=>workshopRequest(options,()=>{onPhase?.();return generate(row,onPhase);}),signal:options.signal,verify:options.verifyOrigin,
+    return runWorkshopModelTask(options,onPhase=>collectWorkshopDrafts(rows,{generate:row=>workshopRequest(options,progress=>{progress();return generate(row,progress);},onPhase),signal:options.signal,verify:options.verifyOrigin,
         onProgress:(i,total)=>setSlothCollectionProgress(getStmbChatKey(options.ref),
             workshopText('Drafting','Writing memory drafts…')+' '+(i+1)+'/'+total,{kind:options.kind,completed:i,total}),
     }),'draft');
@@ -4440,7 +4684,7 @@ async function runWorkshopScan(plan,options,scan){
             options.signal?.throwIfAborted();options.verifyOrigin();
             setSlothCollectionProgress(getStmbChatKey(options.ref),workshopText('Scanning','Analyzing candidates…')+' '+(++done)+'/'+plan.batches.length,
                 {kind:options.kind,completed:done-1,total:plan.batches.length});
-            results.push(...await workshopRequest(options,()=>{onPhase?.();return scan(batch,onPhase);}));
+            results.push(...await workshopRequest(options,progress=>{progress();return scan(batch,progress);},onPhase));
         }
         options.verifyOrigin();
         return {results,failed};

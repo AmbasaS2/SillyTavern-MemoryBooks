@@ -3,6 +3,7 @@ const MAX_RECORDS = 200;
 const MAX_CHARS = 96 * 1024;
 // Only closed vocabularies may cross into the log or persisted run history.
 const FAILURE_CODES = new Set([
+    'STMB_SLOTH_WORKSHOP_SCHEMA','STMB_SLOTH_WORKSHOP_EXTRACTION','STMB_SLOTH_WORKSHOP_INCOMPLETE','STMB_SLOTH_WORKSHOP_EVIDENCE',
     'STMB_PROVIDER_REQUEST_FAILED','STMB_AI_CONNECTION_REQUIRED','STMB_AI_MODEL_REQUIRED','STMB_METADATA_REPLACED',
     'STMB_SLOTH_INPUT_BUDGET','STMB_SLOTH_PROVIDER_CONTEXT','STMB_SLOTH_OUTPUT_TRUNCATED',
     'STMB_SLOTH_OUTPUT_LIMIT_SUSPECTED','STMB_SLOTH_EMPTY_RESPONSE','STMB_SLOTH_MALFORMED_JSON',
@@ -16,8 +17,9 @@ const failureFields = {
     phase: ['prepare','request','response','review','stage','side','save','receipt','hide','finalize'],
     errorName: ['Error','TypeError','ReferenceError','SyntaxError','RangeError','NetworkError','TimeoutError','AbortError','NotAllowedError','QuotaExceededError','SecurityError'],
     operation: ['collect','partial','home-partial','catchup','side','boundary-set','boundary-clear','nexus-health','nexus-health-review',
-        'retcon','retcon-restore','collection-stats','recent-result','legacy-coverage','npc-migrate','undo-latest','merge','split','compress','reverse','translation'],
-    requestPhase: ['collection','review','side'],
+        'retcon','retcon-restore','collection-stats','recent-result','legacy-coverage','npc-migrate','undo-latest','merge','split','compress','cleanup','keywords','reverse','translation'],
+    requestPhase: ['collection','review','side','Workshop keywords','Nexus health review','Memory revision','Existing Scene merge candidates',
+        'Combined Scene draft','Workshop Scene split discovery','Workshop Scene split draft','Workshop Scene draft','Scene causal split plan','Shorten saved Scene'],
     requestStatus: ['response','failed','cancelled','blocked'],
     finishReason: ['stop','end_turn','length','max_tokens','max_output_tokens','content_filter','tool_calls','error','other'],
     recovery: ['restored-or-unchanged','unverified'],
@@ -42,6 +44,11 @@ function safeDetails(input) {
     const out = {};
     if (!input || typeof input !== 'object') return out;
     for (const [key, value] of Object.entries(input).slice(0, 48)) {
+        if (key === 'model') {
+            // Never log custom profile names, endpoints or arbitrary provider strings.
+            if (typeof value==='string' && /^(?:(?:z-ai|qwen|deepseek|openai|google|anthropic)\/)?(?:glm-\d+(?:\.\d+)?|Qwen3-4B-Instruct-2507|deepseek-(?:v\d+(?:\.\d+)?|chat|reasoner)|gpt-\d+(?:\.\d+)?|gemini-\d+\.\d+-(?:flash|pro))$/i.test(value)) out.model=value;
+            continue;
+        }
         if (!SAFE_FIELD.test(key)) continue;
         if (typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) out[key] = value;
         else if (typeof value === 'string' && REASONS.has(value)) out[key] = value;

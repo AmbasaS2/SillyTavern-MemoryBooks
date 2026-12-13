@@ -86,7 +86,7 @@ import {
   moveNexusChatRoleOverrides, removeNexusChatRoleOverrides,
 } from './nexusChatRoleOverrides.js';
 import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCollector, runNexusSceneMerge, runNexusSceneSplit,
-  runNexusSidePromptFollowup, runSlothSceneCompression, queueSlothSideRename, retrySlothSideRenames, applySlothNexusRecallSettings, reviewSlothLegacyCoverage, showSlothNexusHealth, runSlothNexusHealthReview, runSlothRetcon, runSlothRetconRestore,
+  runNexusSidePromptFollowup, runSlothKeywords, runSlothSceneCompression, queueSlothSideRename, retrySlothSideRenames, applySlothNexusRecallSettings, reviewSlothLegacyCoverage, showSlothNexusHealth, runSlothNexusHealthReview, runSlothRetcon, runSlothRetconRestore,
   beginSlothLorebookDeletion, clearSlothLorebookDeletionIntents, reconcileSlothDeletedBooks, hasSlothDeletionWork,
   beginSlothLorebookRename, observeSlothLorebookSave, finishSlothLorebookRename, finishPendingSlothLorebookRenames, hasPendingSlothLorebookRenames,
   hasPendingSlothSideRename, SLOTH_RENAME_RETRIED_EVENT,
@@ -12450,7 +12450,7 @@ async function runCancellableSlothButton(button, start, labels={}) {
     status.textContent=progress?.text??'';
   };
   const unsubscribe=run.action==='collect'||run.action==='partial'?subscribeSlothCollectionProgress(updateProgress):null;
-  const workshop=['retcon','merge','split','compress','nexus-health','nexus-health-review'].includes(action);
+  const workshop=['retcon','merge','split','compress','keys-generate','keys-clean','keys-delete','nexus-health','nexus-health-review'].includes(action);
   const report=(message,error=false)=>workshop&&run.chatKey===getStmbChatKey()&&showWorkshopStatus(run.owner,message,error);
   report(translate('Preparing','STMemoryBooks_SlothMiniPreparing'));
   const glyph = button.querySelector('i');
@@ -12785,6 +12785,9 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   let notified=false;
   const onNotice=message=>(notified=showWorkshopStatus(popupElement,message));
   const maintenanceProfile=action==='home-partial'?null:getSlothProfileConfiguration(settings,true);
+  const runKeys=()=>runCancellableSlothButton(button,
+    controls=>runSlothKeywords(action.slice('keys-'.length),{...maintenanceProfile,...controls}),
+    {cancel:translate('Cancel','STMemoryBooks_Cancel')});
   const standaloneSide=()=>runSlothMiniAction('side','',{onBackground:async()=>{
     if(currentPopupInstance?.dlg===popupElement&&popupElement.open)await currentPopupInstance.completeCancelled();
   }});
@@ -12816,6 +12819,9 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     'npc-migrate': () => migrateSlothNpcBook({...maintenanceProfile,onNotice,onBackground:async()=>popupElement?.open?
       message=>showWorkshopStatus(popupElement,message):null}),
     'undo-latest': () => runSlothUndoLatest({onNotice}),
+    'keys-generate':runKeys,
+    'keys-clean':runKeys,
+    'keys-delete':runKeys,
     merge: () => runCancellableSlothButton(button, controls => runNexusSceneMerge({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),
     split: () => runCancellableSlothButton(button, controls => runNexusSceneSplit({...maintenanceProfile,...controls}),{cancel:translate('Cancel memory analysis','STMemoryBooks_SlothHealthReviewCancel')}),
     'home-side': standaloneSide,
@@ -12828,7 +12834,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
   // sibling (or an old NodeList) as the operation lock.
   slothSettingsActionActive=true;
   const collection=action==='collect'||action==='home-partial';
-  const cancellable=collection||['nexus-health-review','retcon','merge','split','compress'].includes(action);
+  const cancellable=collection||['nexus-health-review','retcon','merge','split','compress','keys-generate','keys-clean','keys-delete'].includes(action);
   if(!cancellable)button.disabled=true;
   try {
     const managing=!cancellable&&action!=='nexus-health'&&popupElement?.hasAttribute?.('data-stmb-workshop-view');

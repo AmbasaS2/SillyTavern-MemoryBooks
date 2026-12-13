@@ -394,7 +394,7 @@ test('a requested retry uses one request with only the missing scenes’ source 
     const helpersStart = source.indexOf('const SCENE_LIST_SCHEMA');
     const helpersEnd = source.indexOf('\n/**',helpersStart);
     const begin = source.indexOf('async function retryApprovedSlothScenes(');
-    const end = source.indexOf('\nexport async function compressSlothScene(',begin);
+    const end = source.indexOf('\nexport async function requestWorkshopKeywords(',begin);
     const calls = [];
     const run = vm.runInNewContext(source.slice(helpersStart,helpersEnd)+'\n'+source.slice(begin,end)+'\nretryApprovedSlothScenes',{
         SCENE_KEYWORD_GUIDANCE:'Recall guidance', getActiveSlothSummaryPreset:()=>({text:'Summary guidance'}),

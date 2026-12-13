@@ -168,7 +168,8 @@ test('health analysis uses exactly one guarded request; opening the original hea
     });
     const result=await analyze({catalog:buildSlothHealthCatalog(mk()),verifyOrigin:()=>{}});
     assert.equal(calls,1);assert.equal(result.findings.length,1);
-    assert.match(ai,/\['Single collection','Summary review','Nexus health review'\]\.includes\(phase\)/);
+    assert.match(ai,/const workshop=[^\n]*'Nexus health review'[^;]*\.includes\(phase\)/);
+    assert.match(ai,/const beforeRequest=\(workshop\|\|[^;]*preflightSingleSlothCollection\(/);
     const ordinary=readSlice(source,'export async function showSlothNexusHealth(','export async function applySlothNexusRecallSettings(');
     assert.doesNotMatch(ordinary,/suggestSlothNexusHealthReview|commitSlothNexusMigration|requestCompletion/);
     const dialog=readFileSync(new URL('./slothNexusHealthReviewDialog.js',import.meta.url),'utf8');
