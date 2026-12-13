@@ -273,7 +273,7 @@ test('v6 ignores optional closure metadata while preserving invalid source range
     assert.deepEqual(plan.events[0].messageIds,[0,1]);
 });
 
-import {parseWholeSlothCollection,prepareWholeSlothScenes} from './slothSingleRecovery.js';
+import {parseCompleteSlothObject,parseWholeSlothCollection,prepareWholeSlothScenes} from './slothSingleRecovery.js';
 
 test('an explicit deferred-only response is valid and never hides unfinished messages',()=>{
     const parsed=parseWholeSlothCollection('{"deferred":[{"segments":[[0,1]],"title":"Unfinished"}]}');
@@ -305,4 +305,28 @@ test('collection wrappers preserve literal thought tags and refuse ambiguous bod
     assert.throws(()=>parseWholeSlothCollection(raw+raw));
     assert.throws(()=>parseWholeSlothCollection('['+raw+']'));
     assert.throws(()=>parseWholeSlothCollection('<think>'+raw));
+});
+
+test('collection prose brackets do not hide the answer or expose reasoning',()=>{
+    const value={events:[{title:'[12, 18]',scene:'"quoted" [text] \\ <think>literal</think> <analysis>원문</analysis> {x}'}],edits:[]};
+    const raw=JSON.stringify(value);
+    for(const wrapper of [
+        'Messages [12, 18] (range): '+raw+' (see [12, 18])',
+        '범위 [12, 18\n'+raw+' [끝',
+        '[참고: 범위 확인\n<analysis>{"events":[]}</analysis>\n[answer] '+raw+' [done]',
+        'Numbers [1, 2] <reasoning>{"events":[]}</reasoning>\n~~~json\n'+raw+'\n~~~',
+    ]){
+        assert.deepEqual(parseCompleteSlothObject(wrapper),value);
+        assert.equal(parseWholeSlothCollection(wrapper).events[0].scene,value.events[0].scene);
+    }
+});
+
+test('collection prose handling cannot promote inner objects or resolve conflicting responses',()=>{
+    const raw='{"events":[],"edits":[]}';
+    for(const body of [
+        '['+raw+']','['+raw,'[12, 18, '+raw,'[true,null,-2.5e+1,'+raw+']',
+        '["note",'+raw+']','[[12,18],'+raw+']','{"draft":'+raw,
+        '{"events":[{"scene":"incomplete"},'+raw,'[12, 18] '+raw+' [done] {"events":[{}]}',
+        raw+' [note] {"events":[','[label <think>'+raw,'[12,18]',
+    ])assert.throws(()=>parseCompleteSlothObject(body),{code:'STMB_SLOTH_MALFORMED_JSON'});
 });

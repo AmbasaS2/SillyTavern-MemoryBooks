@@ -35,7 +35,7 @@ const create=book=>{let uid=0;while(Object.hasOwn(book.entries,uid))uid++;return
 const row=(segments,title='The letter')=>({title,complete:true,reason:'Distinct completed incident',segments,
     timeline:'Unknown',scene:'The letter was delivered.',result:'The letter arrived.',keywords:['letter']});
 
-function harness({onSaved=null,initialLength=15,reply=null,openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
+function harness({frame=raw=>raw,onSaved=null,initialLength=15,reply=null,openTail=false,brokenScene=false,editOnResponse=false,editAfterBookCommit=false,extraHidden=false,
     failUpload=false,failRead=false,legacyDraft=false,invalidUid=false,cancelRange=false,deletionCheck=null,hideAfter=true,keepRecent=0,
     oneTimeRequest='',selectedRange=null,failModel=false,failResultDialog=false,truncated=false,noComplete=false,
     failBook='',sideFailure=false,sideEnabled=false,failHide=false,signalController=null,cancelDuringBookRead=false,initial=false,initialEdits=null,allocatorFailure=false,sideDestinationMissing=false,sideTargetFailure=false,summaryReviewResponse=null,missingReviewProfile=false,olderMode="vector",recallModes=null,insertionPositions=null,initialScenes=null,realSide=false,legacySwipeDefaults=false,externalSwipeEdit=false,cancelReview=false,editDuringReview=false,undoEnabled=false,nexusOnly=false}={}) {
@@ -102,7 +102,7 @@ function harness({onSaved=null,initialLength=15,reply=null,openTail=false,broken
             if(phase==='Single collection')onPhase?.('Processing response','STMemoryBooks_SlothMiniProcessingResponse');
             if(phase==='Summary review')return summaryReviewResponse;
             const raw=JSON.stringify(reply?reply(calls):response);
-            return parse(truncated?raw.slice(0,-2):raw,phase);
+            return parse(frame(truncated?raw.slice(0,-2):raw),phase);
         },
         getTokenCountAsync:async()=>123,console:{warn(){}},
     });
@@ -249,6 +249,26 @@ test('whole collection stores every prepared Scene and Nexus body in a single op
     assert.equal(h.metadataWrites,1);assert.ok(h.chat.every(m=>m.is_system));
     assert.equal(h.recent.recovery,undefined);assert.deepEqual(h.successes,['Saved to lorebooks']);
 });
+test('bracketed provider prose preserves Scene, Nexus, history and Hide with one request',async()=>{
+    const h=harness({frame:raw=>'[note\n<think>{"events":[]}</think>\nMessages [0, 1]\n'+raw+' [0, 1]'});
+    const result=await h.run({presentResult:true});
+    assert.equal(result.saved,true);assert.equal(h.calls,1);
+    assert.equal(Object.keys(h.books.M.entries).length,1);
+    assert.equal(h.books.N.entries[1].content,'The gate was closed.');
+    assert.equal(h.books.N.entries[2].content,'The letter was received.');
+    assert.equal(h.metadataWrites,1);assert.ok(h.chat.every(m=>m.is_system));
+});
+
+test('conflicting or nested truncated collection answers cannot write or hide',async()=>{
+    for(const frame of [raw=>'[0, 1] '+raw+' {"events":[]}',raw=>'{"partial":'+raw,raw=>'[0, '+raw]){
+        const h=harness({frame}),before=clone(h.books);
+        const result=await h.run({presentResult:true});
+        assert.equal(result.saved,false);assert.equal(h.calls,1);assert.equal(h.bookWrites,0);
+        assert.equal(h.metadataWrites,0);assert.deepEqual(h.books,before);
+        assert.ok(h.chat.every(m=>!m.is_system));
+    }
+});
+
 test('malformed or truncated response, invalid UID, and invalid range each fail before the first book write',async()=>{
     for(const settings of [{truncated:true},{invalidUid:true},{brokenScene:true}]){
         const h=harness(settings);const original=clone(h.books);

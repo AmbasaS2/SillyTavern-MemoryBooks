@@ -155,6 +155,16 @@ export function normalizeSlothCollectionFormat(raw,{manualApproval=false}={}) {
     return next;
 }
 
+// Prose labels and numeric citations (even unfinished ones) are not
+// response containers. Keep a possible JSON wrapper intact, including
+// arrays with scalar prefixes such as [12, {"events": ...}].
+function proseBracket(input,start){
+    if(input[start]!=='[')return false;
+    const arrayPayload=/\s*(?:(?:-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)\s*,\s*)*["[{]/uy;
+    arrayPayload.lastIndex=start+1;
+    return !arrayPayload.test(input);
+}
+
 // Skip outer reasoning only. A tag inside a JSON string is user data.
 function collectionAnswer(raw){
     const input=String(raw??'').trim();
@@ -170,6 +180,7 @@ function collectionAnswer(raw){
             out+=input.slice(start,match.index);
             start=token.lastIndex=end+close.length;
         }else{
+            if(proseBracket(input,match.index))continue;
             const end=objectEnd(input,match.index);
             if(end<0)break;
             token.lastIndex=end;
@@ -185,11 +196,11 @@ export function parseCompleteSlothObject(raw){
     const invalid=()=>{throw Object.assign(new Error("The AI response was incomplete or unreadable."),{code:"STMB_SLOTH_MALFORMED_JSON"});};
     const open=/[{\[]/g;
     for(let m;(m=open.exec(input));){
+        if(proseBracket(input,m.index))continue;
         const end=objectEnd(input,m.index);
         if(end<0)return invalid();
         const part=input.slice(m.index,end);
         open.lastIndex=end;
-        if(/^\[[\p{L}\s_-]+\]$/u.test(part))continue;
         let parsed;
         try{parsed=parseCollectionJson(part);}catch{
             if(!/^\{[\p{L}\s_-]+\}$/u.test(part))return invalid();
