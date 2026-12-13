@@ -15,6 +15,7 @@
     "STMemoryBooks_Workshop_KeysConfirm": "Selecione as palavras a excluir. As secundárias só serão removidas se forem selecionadas.",
     "STMemoryBooks_Workshop_KeysEdit": "Edite uma expressão por linha. A geração permite até seis.",
     "STMemoryBooks_Workshop_PartialPreview": "Alguns textos não foram traduzidos. Apenas os originais são salvos.",
+    "STMemoryBooks_Workshop_Translating": "Traduzindo…",
     "STMemoryBooks_Workshop_TranslateProposals": "Traduzir propostas",
     "STMemoryBooks_Workshop_AwaitReview": "Aguardando seleção ou aprovação.",
     "STMemoryBooks_Workshop_ProtectedScope": "Verifique a ordenação e os IDs de cena duplicados. Nada foi alterado.",

@@ -15,6 +15,7 @@
     "STMemoryBooks_Workshop_KeysConfirm": "Sélectionnez les mots-clés à supprimer. Les mots-clés secondaires ne sont supprimés que si vous les cochez.",
     "STMemoryBooks_Workshop_KeysEdit": "Modifiez une expression par ligne. La génération est limitée à six.",
     "STMemoryBooks_Workshop_PartialPreview": "Certains textes restent en langue originale. Seuls les originaux sont enregistrés.",
+    "STMemoryBooks_Workshop_Translating": "Traduction en cours…",
     "STMemoryBooks_Workshop_TranslateProposals": "Traduire les propositions",
     "STMemoryBooks_Workshop_AwaitReview": "En attente de sélection ou de validation.",
     "STMemoryBooks_Workshop_ProtectedScope": "Vérifiez le tri et les identifiants de scène en double. Aucun changement.",

@@ -1967,6 +1967,7 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
         else toastr.warning(message,'STMemoryBooks');
     };
     const translationStatus=proposal?document.createElement('small'):null;
+    let showProposalProgress;
     const collectionReview=!!popup.dlg.querySelector('.stmb-collection-result');
     const renderMarkdown=(workshop||collectionReview)?createSlothHealthMarkdownRenderer(showdown.Converter,(value,options)=>DOMPurify.sanitize(value,{
         ...options,ALLOW_DATA_ATTR:false,ALLOW_ARIA_ATTR:false,FORBID_ATTR:[...options.FORBID_ATTR,'id','class','name'],
@@ -1989,8 +1990,11 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
             original:t('Original','STMemoryBooks_SlothHealthViewOriginal'),
             edit:t('Edit','STMemoryBooks_Edit'),done:t('Done editing','STMemoryBooks_Workshop_EditDone'),
             discard:t('Discard translation edits','STMemoryBooks_Workshop_DiscardTranslationEdits')},
-        request:(sources,requestSignal,onTranslated)=>translateSlothWorkshopDrafts({
-            sources,locale,...translationProfile(),signal:requestSignal,verifyOrigin:verify,onTranslated,allowPartial:proposal}),
+        request:(sources,requestSignal,onTranslated)=>{
+            showProposalProgress?.();
+            return translateSlothWorkshopDrafts({
+                sources,locale,...translationProfile(),signal:requestSignal,verifyOrigin:verify,onTranslated,allowPartial:proposal});
+        },
         reverseRequest:workshop?(tasks,requestSignal)=>translateSlothWorkshopEdits({
             tasks,...translationProfile(),signal:requestSignal,verifyOrigin:verify}):undefined,
         onError:translationError,
@@ -2040,15 +2044,29 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
             update(false);
             translationStatus.setAttribute('role','status');translationStatus.hidden=true;
             const heading=popup.dlg.querySelector('.stmb-workshop-heading');
-            if(heading){heading.append(button);heading.after(translationStatus);}
-            else popup.dlg.querySelector('.stmb-workshop-dialog').prepend(button,translationStatus);
+            const progress=document.createElement('span'),icon=button.firstElementChild;
+            progress.className='stmb-workshop-translation-progress';
+            progress.setAttribute('role','status');
+            progress.hidden=true;
+            if(heading){heading.append(progress,button);heading.after(translationStatus);}
+            else popup.dlg.querySelector('.stmb-workshop-dialog').prepend(progress,button,translationStatus);
+            showProposalProgress=()=>{
+                if(!progress.hidden||closed)return;
+                progress.hidden=false;
+                progress.textContent=workshopText('Translating','Translating…');
+                heading?.classList.add('stmb-workshop-translating');
+                icon.className='fa-solid fa-spinner fa-spin fa-fw';
+                button.setAttribute('aria-busy','true');
+                label(progress.textContent);
+            };
             button.addEventListener('click',async()=>{
                 if(button.disabled||closed)return;
                 button.disabled=true;translationStatus.hidden=true;
-                button.setAttribute('aria-busy','true');
-                label(t('Preparing','STMemoryBooks_SlothMiniPreparing'));
                 try{
+                    // Show the initial lookup immediately. Later cached switches
+                    // bypass both this branch and the actual request callback.
                     if(!storedReady){
+                        showProposalProgress();
                         storedReady=loadWorkshopStoredLookup(ref,translationCache,storedBooks,storedBookNames);
                         const lookup=await storedReady;
                         if(closed||signal?.aborted)return;
@@ -2066,7 +2084,16 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
                 }catch(error){
                     update(false);
                     if(!closed&&!signal?.aborted)translationError(error,'translation');
-                }finally{button.disabled=false;button.removeAttribute('aria-busy');}
+                }finally{
+                    if(!progress.hidden){
+                        progress.hidden=true;
+                        progress.textContent='';
+                        heading?.classList.remove('stmb-workshop-translating');
+                        icon.className='fa-solid fa-language';
+                        button.removeAttribute('aria-busy');
+                    }
+                    button.disabled=false;
+                }
             });
         }
     };
