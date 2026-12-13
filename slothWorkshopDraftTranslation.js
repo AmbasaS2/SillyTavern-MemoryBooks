@@ -40,17 +40,18 @@ export function isClearlyInWorkshopTarget(source,locale){
     return false;
 }
 
-export function validateSlothWorkshopTranslations(raw,count){
-    if(!raw||!Array.isArray(raw.translations)||raw.translations.length!==count)
-        throw Object.assign(new Error('Incomplete Workshop translation.'),{code:'STMB_SLOTH_TRANSLATION_INVALID'});
+export function validateSlothWorkshopTranslations(raw,count,allowPartial=false){
     const results=new Map();
-    for(const item of raw.translations){
-        if(!Number.isSafeInteger(item?.id)||item.id<1||item.id>count||results.has(item.id)||
-            typeof item.text!=='string'||!item.text.trim())
-            throw Object.assign(new Error('Invalid Workshop translation mapping.'),{code:'STMB_SLOTH_TRANSLATION_INVALID'});
-        results.set(item.id,item.text);
+    for(const item of Array.isArray(raw?.translations)?raw.translations:[]){
+        const id=item?.id;
+        if(!Number.isSafeInteger(id)||id<1||id>count)continue;
+        const text=typeof item.text==='string'&&item.text.trim()?item.text:null;
+        results.set(id,results.has(id)&&results.get(id)!==text?null:text);
     }
-    return Array.from({length:count},(_,index)=>results.get(index+1));
+    const values=Array.from({length:count},(_,index)=>results.get(index+1)??null);
+    if(!values.some(Boolean)||(!allowPartial&&values.includes(null)))
+        throw Object.assign(new Error('Invalid Workshop translation mapping.'),{code:'STMB_SLOTH_TRANSLATION_INVALID'});
+    return values;
 }
 export function estimateWorkshopTranslationOutput(sources){
     // Deliberately approximate; leave space for language expansion and JSON
@@ -78,11 +79,11 @@ export async function requestSlothWorkshopTranslationParts(sources,request,signa
     }
 }
 
-export async function resolveSlothWorkshopTranslations(sources,{locale,cache,request,signal}){
+export async function resolveSlothWorkshopTranslations(sources,{locale,cache,request,signal,page}){
     signal?.throwIfAborted();
     const values=new Map(),missing=[];
     for(const source of new Set(sources)){
-        const cached=cache.get(locale,source);
+        const cached=page?.get(source)??cache.get(locale,source);
         if(cached!==undefined)values.set(source,cached);
         else if(!source.trim()||isClearlyInWorkshopTarget(source,locale))values.set(source,source);
         else missing.push(source);
@@ -90,14 +91,25 @@ export async function resolveSlothWorkshopTranslations(sources,{locale,cache,req
     if(missing.length){
         const remember=(parts,translated)=>{
             signal?.throwIfAborted();
-            if(!Array.isArray(translated)||translated.length!==parts.length||translated.some(v=>typeof v!=='string'||!v.trim()))return;
-            parts.forEach((source,i)=>cache.set(locale,source,translated[i]));
+            if(!Array.isArray(translated)||translated.length!==parts.length)return;
+            parts.forEach((source,i)=>{
+                if(typeof translated[i]!=='string'||!translated[i].trim())return;
+                if(values.has(source))return;
+                values.set(source,translated[i]);
+                cache.set(locale,source,translated[i]);
+            });
         };
-        const result=await request(missing,signal,remember);
-        signal?.throwIfAborted();
-        if(!Array.isArray(result)||result.length!==missing.length||result.some(v=>typeof v!=='string'||!v.trim()))
+        try{
+            const result=await request(missing,signal,remember);
+            signal?.throwIfAborted();
+            if(!Array.isArray(result)||result.length!==missing.length)
+                throw Object.assign(new Error('Invalid Workshop translation.'),{code:'STMB_SLOTH_TRANSLATION_INVALID'});
+            remember(missing,result);
+        }catch(error){
+            if(!page||signal?.aborted||!values.size&&!page.size)throw error;
+        }
+        if(!page&&missing.some(source=>!values.has(source)))
             throw Object.assign(new Error('Invalid Workshop translation.'),{code:'STMB_SLOTH_TRANSLATION_INVALID'});
-        missing.forEach((source,i)=>{values.set(source,result[i]);cache.set(locale,source,result[i]);});
     }
     return sources.map(source=>values.get(source));
 }
@@ -196,45 +208,58 @@ export function createSlothWorkshopTranslationSession({labels,request,proposal=f
     }
 
     // The proposal preview never writes into editable originals or reverse translates.
-    let translated=false,pendingPage=false;
-    async function togglePage(){
+    let translated=false,pendingPage=false,page=null,partial=false;
+    function preview(field){
+        const original=field.read(),value=page?.get(original);
+        if(field.displayOnly){field.displayTranslation=value??null;return;}
+        if(value==null){field.translation?.remove();field.translation=null;return;}
+        if(!field.translation){
+            const node=field.source.ownerDocument.createElement(field.source.tagName);
+            node.className='text_pole stmb-workshop-translated-text';
+            node.readOnly=true;
+            node.setAttribute('aria-label',labels.translate);
+            if(field.editor)node.classList.add('stmb-workshop-edit-input');
+            else if(field.source.rows)node.rows=field.source.rows;
+            field.source.after(node);field.translation=node;
+        }
+        field.translation.value=value;
+    }
+    async function togglePage(extraSources){
         if(pendingPage||controller.signal.aborted)return translated;
         if(translated){
             translated=false;
             for(const state of groups)if(state.group.isConnected)state.view(false);
             return false;
         }
-        const jobs=[];
-        for(const state of groups){
-            if(!state.group.isConnected)continue;
-            for(const field of state.fields){
-                if(field.storedTranslation)continue;
-                const original=field.read()??'';
-                if(original.trim())jobs.push({field,original});
-            }
-        }
         pendingPage=true;
         try{
             verifyOrigin();
-            const values=await resolveSlothWorkshopTranslations(jobs.map(job=>job.original),{locale,cache,request,signal:controller.signal});
+            const originals=new Map(),sources=new Set(extraSources?.()??[]);
+            for(const state of groups)if(state.group.isConnected)for(const field of state.fields){
+                const original=field.read()??'';
+                if(field.editable)originals.set(field,original);
+                if(original.trim())sources.add(original);
+            }
+            const next=new Map(),missing=[];
+            for(const source of sources){
+                if(!source?.trim())continue;
+                const saved=storedLookup?.(source);
+                if(saved)next.set(source,saved);
+                else missing.push(source);
+            }
+            const values=await resolveSlothWorkshopTranslations(missing,{locale,cache,request,signal:controller.signal,page:page??next});
             controller.signal.throwIfAborted();verifyOrigin();
-            if(jobs.some(({field,original})=>!field.source.isConnected||field.read()!==original))return false;
-            jobs.forEach(({field,original},i)=>{
-                if(field.displayOnly)field.displayTranslation=values[i]===original?null:values[i];
-                else{
-                    if(!field.translation){
-                        const node=field.source.ownerDocument.createElement(field.source.tagName);
-                        node.className='text_pole stmb-workshop-translated-text';
-                        node.readOnly=true;
-                        node.setAttribute('aria-label',labels.translate);
-                        if(field.editor)node.classList.add('stmb-workshop-edit-input');
-                        else if(field.source.rows)node.rows=field.source.rows;
-                        field.source.after(node);field.translation=node;
-                    }
-                    field.translation.value=values[i];
-                }
+            for(const [field,original] of originals)if(!field.source.isConnected||field.read()!==original)return false;
+            partial=false;
+            missing.forEach((source,i)=>{
+                if(values[i]===undefined)partial=true;
+                else next.set(source,values[i]);
             });
-            for(const state of groups)if(state.group.isConnected)state.view(true);
+            page=next;
+            for(const state of groups)if(state.group.isConnected){
+                for(const field of state.fields)preview(field);
+                state.view(true);
+            }
             return translated=true;
         }finally{pendingPage=false;}
     }
@@ -359,7 +384,8 @@ export function createSlothWorkshopTranslationSession({labels,request,proposal=f
                 button.hidden=fields.every(field=>!!field.storedTranslation);
                 return fields.some(field=>!!field.storedTranslation);
             };
-            view(false);
+            if(proposal&&translated)for(const field of fields)preview(field);
+            view(proposal&&translated);
             for(const field of fields)if(field.editable)field.source.addEventListener('input',()=>{
                 if(applying)return;
                 field.baseline=null;
@@ -369,7 +395,6 @@ export function createSlothWorkshopTranslationSession({labels,request,proposal=f
                 view(false);
             });
             if(proposal){
-                if(storedLookup)addedStored=state.refreshStored()||addedStored;
                 continue;
             }
             button.addEventListener('click',async event=>{
@@ -436,6 +461,6 @@ export function createSlothWorkshopTranslationSession({labels,request,proposal=f
         }
         if(addedStored)onStoredAvailability?.(true);
     }
-    return {mount,flush,togglePage,setStoredLookup(lookup){storedLookup=lookup;refreshStored();},setShowStored(show){showStored=show;refreshStored();},hasDirty:()=>dirty().length>0,get reverseBusy(){return reverseBusy;},abort,
-        dispose(){abort();groups.clear();if(ownsCache)cache.clear();signal?.removeEventListener('abort',abort);}};
+    return {mount,flush,togglePage,get partial(){return partial;},setStoredLookup(lookup){storedLookup=lookup;if(!proposal)refreshStored();},setShowStored(show){showStored=show;refreshStored();},hasDirty:()=>dirty().length>0,get reverseBusy(){return reverseBusy;},abort,
+        dispose(){abort();page=null;groups.clear();if(ownsCache)cache.clear();signal?.removeEventListener('abort',abort);}};
 }

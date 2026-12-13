@@ -1294,14 +1294,14 @@ export async function translateSlothSideDraft({source,locale,profile,settings,si
 
 // Explicit grouped preview. Capacity rejection can split fields before sending;
 // a paid failed response is never retried automatically.
-export async function translateSlothWorkshopDrafts({sources,locale,profile,settings,signal,verifyOrigin=()=>{},onTranslated}){
+export async function translateSlothWorkshopDrafts({sources,locale,profile,settings,signal,verifyOrigin=()=>{},onTranslated,allowPartial=false}){
     verifyOrigin();
     const ask=requester(profile,settings,signal,true,()=>{},verifyOrigin);
     return requestSlothWorkshopTranslationParts(sources,async parts=>{
         verifyOrigin();
         const raw=await ask(buildWorkshopDraftTranslationPrompt(parts,locale),'Workshop draft translation',parseStrictJSON,parts);
         signal?.throwIfAborted();verifyOrigin();
-        return validateSlothWorkshopTranslations(raw,parts.length);
+        return validateSlothWorkshopTranslations(raw,parts.length,allowPartial);
     },signal,onTranslated);
 }
 

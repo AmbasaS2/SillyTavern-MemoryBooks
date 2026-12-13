@@ -14,6 +14,7 @@
     "STMemoryBooks_Workshop_KeysInvalid": "중복, 길이, 형식을 확인해 주세요. 일반 문구를 한 줄에 하나씩 입력해 주세요.",
     "STMemoryBooks_Workshop_KeysConfirm": "삭제할 키워드를 선택해 주세요. 보조 키워드는 선택한 경우에만 삭제합니다.",
     "STMemoryBooks_Workshop_KeysEdit": "한 줄에 한 문구씩 수정해 주세요. 생성 시 최대 6개까지 가능합니다.",
+    "STMemoryBooks_Workshop_PartialPreview": "일부 항목은 번역하지 못해 원문으로 표시합니다. 저장에는 원문만 사용됩니다.",
     "STMemoryBooks_Workshop_TranslateProposals": "제안 번역",
     "STMemoryBooks_Workshop_AwaitReview": "선택 또는 승인을 기다리고 있습니다.",
     "STMemoryBooks_Workshop_ProtectedScope": "지원하지 않는 정렬 설정이나 중복된 Scene 식별자가 있는지 기억 로어북을 확인해 주세요. 변경 사항은 없습니다.",

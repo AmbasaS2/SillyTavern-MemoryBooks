@@ -14,6 +14,7 @@
     "STMemoryBooks_Workshop_KeysInvalid": "Semak pendua, panjang dan format. Masukkan satu frasa literal setiap baris.",
     "STMemoryBooks_Workshop_KeysConfirm": "Pilih kata kunci untuk dipadam. Kata kunci sekunder hanya dipadam jika dipilih.",
     "STMemoryBooks_Workshop_KeysEdit": "Sunting satu frasa setiap baris. Maksimum enam semasa penjanaan.",
+    "STMemoryBooks_Workshop_PartialPreview": "Sesetengah teks belum diterjemahkan. Hanya teks asal disimpan.",
     "STMemoryBooks_Workshop_TranslateProposals": "Terjemah cadangan",
     "STMemoryBooks_Workshop_AwaitReview": "Menunggu pilihan atau kelulusan.",
     "STMemoryBooks_Workshop_ProtectedScope": "Semak susunan dan ID babak berulang. Tiada perubahan.",

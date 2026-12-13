@@ -120,30 +120,50 @@ export function keywordPrompt(rows,mode,scripts){
     ].join('\n');
 }
 
-export function parseKeywordPlans(rows,mode,response){
+export function parseKeywordPlans(rows,mode,response,onSkipped){
     const results=response?.results;
-    requireValid(Array.isArray(results)&&results.length===rows.length);
-    const byId=new Map(results.map(item=>[item?.id,item]));
-    return rows.map(row=>{
-        const answer=byId.get(row.id);
-        requireValid(answer);
-        const reason=typeof answer.reason==='string'?answer.reason.trim().slice(0,800):'';
-        let keys;
-        if(mode==='generate'){
-            requireValid(Array.isArray(answer.keys));
-            keys=answer.keys.length?editLiterals(row,mode,answer.keys):row.keywords;
-        }else{
-            const cleaned=cleanLiterals(row),allowed=new Set(editableKeys(cleaned)),changes=new Map();
-            requireValid(Array.isArray(answer.changes));
-            for(const {from,to} of answer.changes){
-                requireValid(allowed.has(from)&&!changes.has(from)&&typeof to==='string'&&!lockedKeyword(to)&&to.length<=96);
-                changes.set(from,to.trim());
-            }
-            keys=cleaned.flatMap(k=>!changes.has(k)?[k]:changes.get(k)?[changes.get(k)]:[]);
-            requireValid(cleanLiterals({...row,keywords:keys}).length===keys.length);
+    requireValid(Array.isArray(results));
+    const byId=new Map(),field=mode==='generate'?'keys':'changes';
+    for(const answer of results){
+        const id=answer?.id;
+        const prev=byId.get(id);
+        if(!byId.has(id))byId.set(id,answer);
+        else if(JSON.stringify(prev?.[field])!==JSON.stringify(answer?.[field]))byId.set(id,null);
+    }
+    const plans=[];
+    for(const row of rows){
+        try{plans.push(keywordPlan(row,mode,byId.get(row.id)));}
+        catch(error){
+            if(!onSkipped||error.message!=='Invalid Workshop keyword proposal.')throw error;
+            onSkipped(row);
         }
-        return {row,keys,reason};
-    });
+    }
+    return plans;
+}
+
+function keywordPlan(row,mode,answer){
+    requireValid(answer);
+    const reason=typeof answer.reason==='string'?answer.reason.trim().slice(0,800):'';
+    let keys;
+    if(mode==='generate'){
+        requireValid(Array.isArray(answer.keys));
+        requireValid(answer.keys.every(value=>typeof value==='string'));
+        const unique=cleanLiterals({...row,keywords:answer.keys});
+        keys=answer.keys.length?editLiterals(row,mode,unique):row.keywords;
+    }else{
+        const cleaned=cleanLiterals(row),allowed=new Set(editableKeys(cleaned)),changes=new Map();
+        requireValid(Array.isArray(answer.changes));
+        for(const change of answer.changes){
+            requireValid(change);
+            const {from,to}=change;
+            if(typeof to==='string'&&changes.get(from)===to.trim())continue;
+            requireValid(allowed.has(from)&&!changes.has(from)&&typeof to==='string'&&!lockedKeyword(to)&&to.length<=96);
+            changes.set(from,to.trim());
+        }
+        keys=cleaned.flatMap(k=>!changes.has(k)?[k]:changes.get(k)?[changes.get(k)]:[]);
+        requireValid(cleanLiterals({...row,keywords:keys}).length===keys.length);
+    }
+    return {row,keys,reason};
 }
 
 export function changedKeys({row,keys,secondary=row.secondaryKeywords}){

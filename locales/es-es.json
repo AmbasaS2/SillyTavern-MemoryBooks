@@ -14,6 +14,7 @@
     "STMemoryBooks_Workshop_KeysInvalid": "Revise el formato, la longitud y los duplicados. Escriba una frase literal por línea.",
     "STMemoryBooks_Workshop_KeysConfirm": "Seleccione las palabras que desea eliminar. Las secundarias solo se eliminan si las selecciona.",
     "STMemoryBooks_Workshop_KeysEdit": "Edite una frase por línea. Puede generar hasta seis.",
+    "STMemoryBooks_Workshop_PartialPreview": "Algunos textos se muestran sin traducir. Solo se guardan los originales.",
     "STMemoryBooks_Workshop_TranslateProposals": "Traducir propuestas",
     "STMemoryBooks_Workshop_AwaitReview": "Esperando selección o aprobación.",
     "STMemoryBooks_Workshop_ProtectedScope": "Revisa el orden y los identificadores de escena duplicados. No hubo cambios.",

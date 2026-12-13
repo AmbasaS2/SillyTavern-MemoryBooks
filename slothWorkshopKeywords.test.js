@@ -94,3 +94,11 @@ test('approved plans change only keys, keep all role identities and enter the ex
     assert.equal(inspectWorkshopRecord(record,saved,hash).status,'blocked');
     assert.deepEqual(stageKeywordPlans(states,[{row:rows[0],keys:[]}]),[]);
 });
+
+test('independent keyword answers retain exact IDs and collapse only equivalent literals',()=>{
+    const rows=[row([],{id:'e1'}),row([],{id:'e2'})],skipped=[];
+    const answers=parseKeywordPlans(rows,'generate',{results:[{id:'e1',keys:['Moon','moon','']},{id:'e2',keys:['/x/i']}]},r=>skipped.push(r.id));
+    assert.deepEqual(answers.map(p=>p.keys),[['Moon']]);
+    assert.deepEqual(skipped,['e2']);
+    assert.deepEqual(answer(row(['A','B']),'clean',{changes:[{from:'B',to:''},{from:'B',to:''}]}).keys,['A']);
+});
