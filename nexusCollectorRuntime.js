@@ -1943,7 +1943,7 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
     const key=getStmbChatKey(ref);
     const verify=()=>{if(getStmbChatKey()!==key)throw slothWriteConflict();verifyOrigin();};
     const locale=getCurrentLocale(),workshop=!!popup.dlg.querySelector('.stmb-workshop-dialog');
-    const proposal=workshop&&!!popup.dlg.querySelector('.stmb-sloth-side-draft,.stmb-npc-adopt-list,.stmb-merge-choice,.stmb-workshop-batch-review,.stmb-retcon-review,[data-health-review-plan],[data-workshop-split-proposal],[data-key-review]');
+    const proposal=workshop&&!!popup.dlg.querySelector('.stmb-sloth-side-draft,.stmb-npc-adopt-list,.stmb-merge-choice,.stmb-workshop-batch-review,.stmb-retcon-review,[data-health-review-plan],[data-workshop-split-proposal],[data-key-review],[data-held-review]');
     const translationProfile=()=>{
         verify();
         const settings=extension_settings.STMemoryBooks;
@@ -2257,16 +2257,28 @@ async function readReviewedChat(ref, sourceIds, fingerprint, fingerprintOptions,
 
 // Review copies live outside lorebook entries, prompts and collection coverage.
 // Retain only the proposed prose and addressing information, never the AI envelope.
-function appendNexusHolds(markers,held,ref,roles,undoId){
+function appendNexusHolds(markers,held,ref,roles,undoId,unbound=false){
     const items=[...(markers.slothNexusHolds??[])],chatKey=getStmbChatKey(ref);
-    const key=({chatKey,nexus,memory,reason,uid,kind,title,content})=>JSON.stringify([chatKey,nexus,memory,reason,uid,kind,title,content]);
+    const key=({chatKey,nexus,memory,reason,uid,kind,title,content,keywords})=>JSON.stringify([chatKey,nexus,memory,reason,uid,kind,title,content,keywords]);
     const seen=new Set(items.map(key));
     for(const proposal of held){
-        const item={...proposal,chatKey,nexus:roles.nexus,memory:roles.memory,undoId};
+        const item={...proposal,chatKey,nexus:unbound?'':roles.nexus,memory:unbound?'':roles.memory,undoId};
+        if(unbound)item.unbound=true;
         const signature=key(item);
         if(!seen.has(signature)){items.push(item);seen.add(signature);}
     }
     return {...markers,slothNexusHolds:items};
+}
+async function patchNexusHolds(ref,patch){
+    let expected;
+    await patchVerifiedSlothMetadata(ref,markers=>{
+        const next=patch(markers);
+        expected=next.slothNexusHolds??[];
+        return next;
+    });
+    const stored=await readCurrentSlothChatForWrite(ref);
+    if(canonicalSlothWriteSnapshot(stored[0].chat_metadata.STMemoryBooks?.slothNexusHolds??[])!==canonicalSlothWriteSnapshot(expected))
+        throw slothWriteConflict();
 }
 async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, fingerprint, autoWindow, fingerprintOptions, sourceThrough, undoId='', freshPair=false, held=[]) {
     const allRanges=[...(prior.savedRanges||[])];
@@ -3043,18 +3055,59 @@ async function commitSlothRetconWithUndo(states,staged,storyKey,ref,commit,verif
 const retconLabel=(key,source)=>t(source,'STMemoryBooks_SlothRetcon'+key);
 const retconError=()=>new Error(retconLabel('Changed','The memory scope or saved books changed. Start a new review.'));
 
-// A held proposal is never replayed as a collection. Require an explicit
-// destination and a reviewed full replacement, with the regular Workshop undo.
+// No book exists yet when every proposal in a first collection was held.
+// Allocate nothing until a user approves creation. Reuse setup and Workshop undo.
+async function withInitialHeldScope(ref,settings,task){
+    if(collectorBusy||isSlothRoleSyncPending())throw slothWriteConflict();
+    collectorBusy=true;
+    try{
+        const character=getActiveNexusRoleContext(settings).character,context=initialCharacterContext(character);
+        let linked=false;
+        const verifyOrigin=()=>{
+            if(linked)return assertSlothBookRoles(ref,roles);
+            if(getStmbChatKey()!==getStmbChatKey(ref)||extension_settings.STMemoryBooks!==settings||
+                !canStartNexusSetup(ref,settings)||initialCharacterContext(getActiveNexusRoleContext(settings).character)!==context||
+                hasLocalSlothUndoPending(getSceneMarkers(),ref))throw slothWriteConflict();
+        };
+        await assertInheritedSlothUndoClear(ref,getSceneMarkers());
+        verifyOrigin();
+        const roles=await proposeNexusBookNames(character,ref.avatarUrl);
+        verifyOrigin();
+        const specs=['nexus','memory'].map(role=>({role,name:roles[role]}));
+        const empty=role=>({entries:{},extensions:{stmbNexusSetup:{version:1,avatar:ref.avatarUrl,role,
+            pairedBook:roles[role==='nexus'?'memory':'nexus']}}});
+        const loadScope=async()=>[{...specs[0],original:empty('nexus')}];
+        const commit=async(_states,changes)=>{
+            await assertInheritedSlothUndoClear(ref,getSceneMarkers());
+            verifyOrigin();
+            const pair=[{...specs[1],original:{entries:{}},staged:empty('memory'),isNew:true},
+                {...changes[0],original:{entries:{}},isNew:true}];
+            await savePreparedSlothOperation(pair,{ref,settings,initial:true,roleNames:roles,verifyOrigin,
+                verifyLinked:()=>assertSlothBookRoles(ref,roles)});
+            linked=true;
+            verifyOrigin();
+        };
+        return await task({ref,specs,settings,storyKey:slothSideStoryKey(ref,roles),verifyOrigin,loadScope,commit,initial:true});
+    }finally{collectorBusy=false;}
+}
+
 export async function reviewHeldNexus(){
-    return withSlothRetconScope({},async({ref,storyKey,specs,verifyOrigin,loadScope,verifySnapshots,commit})=>{
+    const ref=structuredClone(getCurrentStmbChatRef()),settings=extension_settings.STMemoryBooks;
+    const translationCache=createSlothWorkshopTranslationCache();
+    const review=async({ref,storyKey,specs,settings,verifyOrigin,loadScope,verifySnapshots,commit,initial=false})=>{
         const key=getStmbChatKey(ref),name=role=>specs.find(s=>s.role===role).name;
-        const scoped=item=>item.chatKey===key&&item.nexus===name('nexus')&&item.memory===name('memory');
+        const scoped=item=>item.chatKey===key&&(item.unbound===true||!initial&&item.nexus===name('nexus')&&item.memory===name('memory'));
         const rows=(getSceneMarkers().slothNexusHolds??[]).filter(scoped);
         if(!rows.length)return {saved:false};
         const header=workshopHeader(workshopOperationLabel('nexus-held'),'clock');
-        const picker=workshopDialog(header+rows.map((item,i)=>'<label class="checkbox_label"><input name="stmb-held" type="radio" value="'+i+'" '+(!i?'checked':'')+'>'+html(nexusHoldReason(item))+'</label>').join(''),
+        const view={ref,verifyOrigin,translationCache,storedBookNames:initial?[]:[name('nexus')]};
+        const reason=item=>'<span data-stmb-workshop-translate>'+html(item.title||item.kind)+'</span> '+
+            html(nexusHoldReason({...item,title:'',kind:''}));
+        const picker=workshopDialog(header+'<div data-held-review data-stmb-workshop-translation-group>'+
+            rows.map((item,i)=>'<label class="checkbox_label"><input name="stmb-held" type="radio" value="'+i+'" '+(!i?'checked':'')+'>'+reason(item)+'</label>'+
+                '<details><summary>'+html(t('After','STMemoryBooks_SlothHealthReviewAfter'))+'</summary><pre data-stmb-workshop-translate>'+html(item.content)+'</pre></details>').join('')+'</div>',
             workshopText('ReviewChanges','Review changes'));
-        if(await picker.show()!==POPUP_RESULT.AFFIRMATIVE)return {saved:false,reason:'cancelled'};
+        if(await showWorkshopPopup(picker,view)!==POPUP_RESULT.AFFIRMATIVE)return {saved:false,reason:'cancelled'};
         const item=rows[Number(picker.dlg.querySelector('[name="stmb-held"]:checked').value)];
         const match=row=>scoped(row)&&canonicalSlothWriteSnapshot(row)===canonicalSlothWriteSnapshot(item);
         const verify=()=>{
@@ -3067,49 +3120,81 @@ export async function reviewHeldNexus(){
             const info=describeNexusCollectionEntry(entry,{ignoreManagedInjection:true});
             return !info.protected&&(!info.roles.length||info.roles.some(k=>['core','continuity','lt'].includes(k)));
         });
-        const dialog=workshopDialog(header+'<p>'+html(nexusHoldReason(item))+'</p><p>'+html(t('Choose the entry to replace. Check the full text and any prerequisites before saving.','STMemoryBooks_NexusHoldReview'))+'</p>'+
+        const kinds={core:'Core Memory',continuity:'Current Continuity',lt:'Anchor'};
+        const create=t('New entry','STMemoryBooks_SlothSideNewEntry');
+        const dialog=workshopDialog(header+'<div data-held-review data-stmb-workshop-translation-group><p>'+reason(item)+'</p><p>'+
+            html(t('Choose an existing entry or explicitly create a new one. Check prerequisites and the full text before saving.','STMemoryBooks_NexusHoldReview'))+'</p>'+
+            (initial?'<p>'+html(t('Create new lorebook','STMemoryBooks_SlothNpcWorkshopCreate'))+' · '+html(name('nexus'))+' + '+html(name('memory'))+'</p>':'<p>Nexus · '+html(state.name)+'</p>')+
             '<select class="text_pole" data-held-target><option value="">—</option>'+
             targets.map((entry,i)=>'<option value="'+i+'">'+html(entry.comment)+' · UID '+html(entry.uid)+'</option>').join('')+
+            Object.entries(kinds).map(([kind,label])=>'<option value="'+kind+'">'+html(create)+' · '+label+'</option>').join('')+
             '<option value="discard">'+html(t('Discard this proposal only','STMemoryBooks_NexusHoldDiscard'))+'</option></select>'+
-            '<h4>'+html(t('Before','STMemoryBooks_SlothHealthReviewBefore'))+'</h4><pre data-held-before></pre>'+
-            '<h4>'+html(t('After','STMemoryBooks_SlothHealthReviewAfter'))+'</h4><textarea rows="9" class="text_pole" data-held-body>'+html(item.content)+'</textarea>'+
-            '<p role="alert" hidden></p>',t('Save','STMemoryBooks_Save'),{onClosing:({result})=>{
+            '<div data-held-original hidden><h4>'+html(t('Before','STMemoryBooks_SlothHealthReviewBefore'))+'</h4><textarea rows="5" class="text_pole" readonly data-stmb-workshop-translate data-held-before></textarea></div>'+
+            '<label hidden data-held-anchor>'+html(t('Title','STMemoryBooks_Title'))+' · Anchor - <input type="text" class="text_pole" data-held-title data-stmb-workshop-translate></label>'+
+            '<h4>'+html(t('After','STMemoryBooks_SlothHealthReviewAfter'))+'</h4><textarea rows="9" class="text_pole" data-stmb-workshop-translate data-held-body>'+html(item.content)+'</textarea>'+
+            '<p role="alert" hidden></p></div>',t('Save','STMemoryBooks_Save'),{onClosing:({result})=>{
                 if(result!==POPUP_RESULT.AFFIRMATIVE||target.value==='discard')return true;
-                if(!target.value||!body.value.trim())return false;
-                stage=stageWholeSlothNexus(state.original,[{action:'update',uid:targets[Number(target.value)].uid,content:body.value}],()=>{throw slothWriteConflict();});
+                if(!canSave())return false;
+                const creating=Object.hasOwn(kinds,target.value);
+                const edit=creating?{action:'create',kind:target.value,title:title.value,keywords:item.keywords,content:body.value}:
+                    {action:'update',uid:targets[Number(target.value)].uid,content:body.value};
+                const options=settings.moduleSettings;
+                stage=stageWholeSlothNexus(state.original,[edit],book=>createWorldInfoEntry(state.name,book),{
+                    detailRecallMode:options?.nexusDetailRecallMode,recallModes:options?.nexusRecallModes,
+                    position:getSlothInsertionPositions(options).nexus});
                 if(!stage.held.length)return true;
                 const alert=dialog.dlg.querySelector('[role="alert"]');
                 alert.hidden=false;alert.textContent=nexusHoldReason(stage.held[0]);return false;
             }});
         let stage;
-        const target=dialog.dlg.querySelector('[data-held-target]'),body=dialog.dlg.querySelector('[data-held-body]');
-        const ok=dialog.dlg.querySelector('.popup-button-ok');
-        const refresh=()=>setSidePromptConfirmationAvailable(ok,!!target.value&&(body.readOnly||!!body.value.trim()));
+        const find=selector=>dialog.dlg.querySelector(selector);
+        const target=find('[data-held-target]'),body=find('[data-held-body]'),title=find('[data-held-title]');
+        title.value=(item.title||'').replace(/^(?:anchor|lt)\s*\d*\s*[-–—:|]\s*/iu,'');
+        const ok=find('.popup-button-ok');
+        const canSave=()=>target.value==='discard'||!!(target.value&&body.value.trim()&&
+            (target.value!=='lt'||title.value.trim())&&(Object.hasOwn(kinds,target.value)||targets[Number(target.value)]));
+        const refresh=()=>setSidePromptConfirmationAvailable(ok,canSave());
         target.addEventListener('change',()=>{
-            dialog.dlg.querySelector('[data-held-before]').textContent=target.value?targets[Number(target.value)]?.content??'':'';
+            // A previous destination's translated text must not stay visible.
+            find('[data-workshop-translate-all][aria-pressed="true"]')?.click();
+            const before=target.value&&targets[Number(target.value)];
+            find('[data-held-original]').hidden=!before;
+            find('[data-held-before]').value=before?.content??'';
+            find('[data-held-anchor]').hidden=target.value!=='lt';
             body.readOnly=target.value==='discard';
-            dialog.dlg.querySelector('[role="alert"]').hidden=true;
+            find('[role="alert"]').hidden=true;
             refresh();
         });
-        body.addEventListener('input',refresh);refresh();
-        if(await dialog.show()!==POPUP_RESULT.AFFIRMATIVE)return {saved:false,reason:'cancelled'};
+        body.addEventListener('input',refresh);title.addEventListener('input',refresh);refresh();
+        if(await showWorkshopPopup(dialog,{...view,verifyOrigin:verify,storedBooks:states})!==POPUP_RESULT.AFFIRMATIVE)return {saved:false,reason:'cancelled'};
         verify();
         if(target.value!=='discard'){
             if(!stage||stage.held.length)throw slothWriteConflict();
+            const stored=await readCurrentSlothChatForWrite(ref);
+            if(!stored[0].chat_metadata.STMemoryBooks?.slothNexusHolds?.some(match))throw slothWriteConflict();
+            verify();
             if(!stage.changes.length)await verifySnapshots(states);
             else{
                 const changes=[{...state,staged:stage.staged}];
                 if((await commitSlothRetconWithUndo(states,changes,storyKey,ref,commit,verify,'nexus-held',specs))?.success===false)return {saved:false};
             }
         }
-        await patchVerifiedSlothMetadata(ref,markers=>{
+        await patchNexusHolds(ref,markers=>{
             verify();
-            const next={...markers,slothNexusHolds:markers.slothNexusHolds.filter(row=>!match(row))};
+            const remaining=markers.slothNexusHolds.filter(row=>!match(row));
+            const next={...markers,slothNexusHolds:remaining.map(row=>{
+                if(target.value==='discard'||row.chatKey!==key||!row.unbound)return row;
+                const {unbound,...rest}=row;
+                return {...rest,nexus:name('nexus'),memory:name('memory')};
+            })};
             if(!next.slothNexusHolds.length)delete next.slothNexusHolds;
             return next;
         });
         return {saved:true};
-    });
+    };
+    try{
+        return await (canStartNexusSetup(ref,settings)?withInitialHeldScope(ref,settings,review):withSlothRetconScope({},review));
+    }finally{translationCache.clear();}
 }
 
 export async function runSlothRetcon(options={}){
@@ -3891,10 +3976,10 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         if(!scenes.length&&!edits.length&&!approvedSidePresets.length){
             if(heldNexus.length)Object.assign(runMetric.counts,{sceneAccepted:0,nexusAccepted:0});
             const message=t('There are no completed events or Nexus changes to save.','STMemoryBooks_SlothNoCompleted');
-            if(heldNexus.length&&!initial){
-                await patchVerifiedSlothMetadata(ref,markers=>{
+            if(heldNexus.length){
+                await patchNexusHolds(ref,markers=>{
                     checkBeforeSave();
-                    return appendNexusHolds(markers,heldNexus,ref,roleNames,'');
+                    return appendNexusHolds(markers,heldNexus,ref,roleNames,'',initial);
                 });
             }
             if(!automatic&&!presentResult)toastr.info(message,'STMemoryBooks');
@@ -4051,6 +4136,12 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             hiddenMessages:hideAfter?null:0,...coverageSummary()};
 
         let receiptVerified=!scenes.length&&!edits.length;
+        if(receiptVerified&&heldNexus.length){
+            await patchNexusHolds(ref,markers=>{
+                checkBeforeSave();
+                return appendNexusHolds(markers,heldNexus,ref,roleNames,'',initial);
+            });
+        }
         if(scenes.length||edits.length){
             try {
                 await updateCollectedLedger(prior,scenes,ref,roleNames,sourceIds,fingerprint,autoWindow,fingerprintOptions,edits.length?currentChunk.at(-1)?.id:undefined,undoHistory?.journal?.id,createMain,heldNexus);
@@ -4137,7 +4228,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             if(completion)fallbackSaveWarning=postSaveWarning;
             else toastr.warning(postSaveWarning,'STMemoryBooks');
         }
-        if(heldNexus.length&&!completion&&!postSaveWarning)toastr.warning(t('Review held Nexus proposals in Memory Workshop.','STMemoryBooks_NexusHoldHint'),'STMemoryBooks');
+        if(heldNexus.length&&!completion&&!postSaveWarning)toastr.warning(t('Review held Nexus proposals in Memory Books.','STMemoryBooks_NexusHoldHint'),'STMemoryBooks');
         if(!automatic&&!postSaveWarning&&!heldNexus.length)toastr.success(t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks'),'STMemoryBooks');
         if(completion)Object.assign(completion,{status:runMetric.status,hiddenMessages,
             hiddenRanges:hiddenMessages?hideRanges:[],message:postSaveWarning,canRetry:false});

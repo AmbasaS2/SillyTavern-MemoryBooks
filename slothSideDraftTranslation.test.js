@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {buildSideDraftTranslationPrompt,wireSideDraftTranslation} from './slothSideDraftTranslation.js';
+import {buildSideDraftTranslationPrompt,buildWorkshopDraftTranslationPrompt,wireSideDraftTranslation} from './slothSideDraftTranslation.js';
 
 function element(tag='textarea'){
     const listeners={};
@@ -89,4 +89,18 @@ test('Side Prompt translation uses the same progress and read-only preview notic
     await failed.button.fire('click');
     assert.deepEqual(events.slice(-2),['failed-start','failed-finish']);
     assert.equal(failed.state.errors,1);
+});
+
+test('both translation prompts keep factual voice separate from dialogue and preserve the source envelope',()=>{
+    const text='A: Sumimasen. 1/3 cup. {{user}}\n**Already here**';
+    for(const locale of ['ko','ko-KR','ko_kr']){
+        for(const prompt of [buildSideDraftTranslationPrompt(text,locale),buildWorkshopDraftTranslationPrompt([text],locale)]){
+            assert.match(prompt,/neutral written plain style/);
+            assert.match(prompt,/actual speaker and addressee/);
+            assert.match(prompt,/mixed languages/);assert.match(prompt,/fractions, units/);
+        }
+    }
+    const other=buildWorkshopDraftTranslationPrompt([text],'ja');
+    assert.doesNotMatch(other,/banmal|In Korean/);
+    assert.deepEqual(JSON.parse(other.split('=== NUMBERED SOURCE TEXTS ===\n')[1]),[{id:1,text}]);
 });

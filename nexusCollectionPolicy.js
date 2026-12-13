@@ -575,6 +575,8 @@ export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMod
     for(const {row,body,creating,role,uid,prior,reason} of proposals){
         if(reason){
             const item={reason,uid:creating?null:uid,kind:role??str(row.kind),title:str(prior?.comment)||str(row.title),content:body||str(row.text)};
+            const retained=keywords(row);
+            if(retained.length)item.keywords=retained;
             const key=JSON.stringify(item);
             if(!seenHeld.has(key)){held.push(item);seenHeld.add(key);}
             continue;

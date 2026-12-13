@@ -82,6 +82,7 @@ export const settingsTemplate = Handlebars.compile(`
           <div class="stmb-sloth-home-card">
             <div class="stmb-sloth-home-section-title">
               <h3 data-i18n="STMemoryBooks_SlothHomeCurrent">Current memory</h3>
+              <button type="button" class="stmb-sloth-home-link" id="stmb-sloth-initial-held" data-stmb-sloth-action="nexus-held" hidden><i class="fa-solid fa-clock" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_NexusHoldTitle">Held Nexus proposals</span></button>
               <button type="button" class="stmb-sloth-home-link" id="stmb-sloth-home-workshop" data-stmb-sloth-drawer="stmb-manage-memories" {{#unless slothRoleActive}}hidden{{/unless}}><i class="fa-solid fa-wrench" aria-hidden="true"></i> <span data-i18n="STMemoryBooks_SlothManageBooks">Memory Workshop</span> <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
             </div>
             <dl class="stmb-sloth-home-facts">
