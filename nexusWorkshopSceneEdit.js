@@ -22,23 +22,33 @@ export function inspectStoredSceneSelection(memory,uids,{split=false}={}){
     const sourceEntries=selected.map(e=>structuredClone(Object.values(memory.entries).find(x=>x.uid===e.uid)));
     return {sourceUids:selected.map(e=>e.uid),sourceUid:selected[0].uid,sourceTitle:selected[0].title,sourceContent:selected[0].content,sourceEntries};
 }
-export function validateStoredMergeCandidates(memory,catalog,raw){
+export function validateStoredMergeCandidates(memory,catalog,raw,onSkipped){
     assert(Array.isArray(raw?.candidates),'Invalid Scene candidates.');
     const allowed=new Set(catalog.map(e=>e.uid)),out=[],seen=new Set();
+    let rejected=0,firstError;
     for(const candidate of raw.candidates){
         const uids=Array.isArray(candidate?.uids)?candidate.uids.map(x=>typeof x==='string'&&/^\d+$/.test(x)?Number(x):x):[];
-        assert(uids.length>0,'Invalid Scene candidates.');
-        assert(uids.every(uid=>allowed.has(uid)),'Unknown Scene UID.');
+        const invalid=uids.length<2||uids.length>16||new Set(uids).size!==uids.length;
+        const unknown=uids.some(uid=>!allowed.has(uid));
         // Never infer membership from prose or substitute a visible Scene number.
-        const evidence=Array.isArray(candidate.evidence)?candidate.evidence.filter(x=>typeof x==='string'):[];
-        for(const line of evidence){
+        const evidence=Array.isArray(candidate?.evidence)?candidate.evidence.filter(x=>typeof x==='string'):[];
+        const conflict=evidence.some(line=>{
             const citation=line.match(/^\s*\[?uid\s*[:#=]?\s*(\d+)\b/i);
-            if(citation&&!uids.includes(Number(citation[1])))throw Object.assign(new Error('Evidence cites a different Scene.'),{code:'STMB_SLOTH_WORKSHOP_EVIDENCE'});
+            return citation&&!uids.includes(Number(citation[1]));
+        });
+        if(invalid||unknown||conflict){
+            firstError??=conflict?Object.assign(new Error('Evidence cites a different Scene.'),{code:'STMB_SLOTH_WORKSHOP_EVIDENCE'})
+                :Error(unknown?'Unknown Scene UID.':'Invalid Scene candidates.');
+            rejected++;continue;
         }
         const plan=inspectStoredSceneSelection(memory,uids),key=plan.sourceUids.join(':');
         if(seen.has(key))continue;seen.add(key);
         const displayTitle=typeof candidate.displayTitle==='string'?candidate.displayTitle.trim():'';
         out.push({displayTitle,sourceUids:plan.sourceUids,titles:plan.sourceEntries.map(e=>e.comment),reason:String(candidate.reason??''),evidence,plan});
+    }
+    if(rejected){
+        if(onSkipped)onSkipped(rejected);
+        else if(!out.length)throw firstError;
     }
     return out;
 }

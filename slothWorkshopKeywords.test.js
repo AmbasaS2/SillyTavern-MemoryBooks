@@ -68,6 +68,8 @@ test('bounded batches cover every selected row once. Missing, extra and repeated
     const batches=planKeywordBatches(rows,950);
     assert.deepEqual(batches.flat(),rows);assert.ok(batches.length>1&&batches.length<rows.length/2);
     const a={id:'e0',keys:['Maple Wharf'],reason:'Delivery.'};
+    const [withoutComment]=parseKeywordPlans([rows[0]],'generate',{results:[{id:'e0',keys:['Maple Wharf']}]});
+    assert.deepEqual(withoutComment.keys,['Maple Wharf']);assert.equal(withoutComment.reason,'');
     for(const results of [[a],[a,a],[a,{...a,id:'foreign'}],[a,a,a]]){
         assert.throws(()=>parseKeywordPlans(rows.slice(0,2),'generate',{results}));
     }

@@ -29,6 +29,7 @@
     "STMemoryBooks_Workshop_MergeCandidates": "Calon gabungan",
     "STMemoryBooks_Workshop_SplitCandidates": "Calon pemisahan",
     "STMemoryBooks_Workshop_Selected": "{{count}} dipilih",
+    "STMemoryBooks_Workshop_SkippedGroups": "{{count}} kumpulan cadangan yang tidak dapat disahkan dilangkau. Ingatan tersebut tidak diubah.",
     "STMemoryBooks_Workshop_ScanPartial": "Analisis tidak lengkap. Pilih ingatan berkenaan secara manual dan cuba lagi.",
     "STMemoryBooks_Workshop_ReviewLocale": "Bahasa Melayu",
     "STMemoryBooks_Workshop_ScanSummary": "{{done}} ingatan dianalisis / {{count}} calon",

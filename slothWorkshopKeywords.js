@@ -123,10 +123,11 @@ export function keywordPrompt(rows,mode,scripts){
 export function parseKeywordPlans(rows,mode,response){
     const results=response?.results;
     requireValid(Array.isArray(results)&&results.length===rows.length);
-    const byId=new Map(results.map(item=>[item.id,item]));
+    const byId=new Map(results.map(item=>[item?.id,item]));
     return rows.map(row=>{
         const answer=byId.get(row.id);
-        requireValid(answer&&typeof answer.reason==='string'&&answer.reason.length<=800);
+        requireValid(answer);
+        const reason=typeof answer.reason==='string'?answer.reason.trim().slice(0,800):'';
         let keys;
         if(mode==='generate'){
             requireValid(Array.isArray(answer.keys));
@@ -141,8 +142,7 @@ export function parseKeywordPlans(rows,mode,response){
             keys=cleaned.flatMap(k=>!changes.has(k)?[k]:changes.get(k)?[changes.get(k)]:[]);
             requireValid(cleanLiterals({...row,keywords:keys}).length===keys.length);
         }
-        requireValid(same(keys,row.keywords)||answer.reason.trim()||mode==='clean'&&!answer.changes.length);
-        return {row,keys,reason:answer.reason};
+        return {row,keys,reason};
     });
 }
 

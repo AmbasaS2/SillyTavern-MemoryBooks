@@ -29,6 +29,7 @@
     "STMemoryBooks_Workshop_MergeCandidates": "Propuestas de fusión",
     "STMemoryBooks_Workshop_SplitCandidates": "Propuestas de división",
     "STMemoryBooks_Workshop_Selected": "Selección {{count}}",
+    "STMemoryBooks_Workshop_SkippedGroups": "Se omitieron {{count}} grupos no verificables. Esos recuerdos no se modificarán.",
     "STMemoryBooks_Workshop_ScanPartial": "El análisis quedó incompleto. Selecciona manualmente los recuerdos afectados y vuelve a intentarlo.",
     "STMemoryBooks_Workshop_ReviewLocale": "español",
     "STMemoryBooks_Workshop_ScanSummary": "{{done}} recuerdos analizados / {{count}} propuestas",

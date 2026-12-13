@@ -4242,8 +4242,8 @@ function keywordReviewMarkup(plan,mode,index){
         '<label>'+html(t('After','STMemoryBooks_SlothHealthReviewAfter'))+
         '<textarea class="text_pole" rows="4" data-key-edit data-stmb-workshop-translate>'+html(editableKeys(keys).join('\n'))+'</textarea></label>'+
         (fixed.length?'<small>'+html(keyText('Fixed','Preserved')+' · '+keyList(fixed))+'</small>':'')+conditions+
-        '<small data-key-diff></small><small '+(reason?'data-stmb-workshop-translate':'')+'>'+
-        html(reason||keyText('Local','Removed empty or duplicate keywords.'))+'</small>'+
+        '<small data-key-diff></small>'+(reason?'<small data-stmb-workshop-translate>'+html(reason)+'</small>':
+            reason===undefined?'<small>'+html(keyText('Local','Removed empty or duplicate keywords.'))+'</small>':'')+
         '<small class="stmb-sloth-warning" data-key-error role="alert" hidden>'+html(keyText('Invalid','Check duplicates, length and syntax. Use one literal phrase per line.'))+'</small>');
 }
 
@@ -4677,27 +4677,31 @@ async function chooseWorkshopScenes(catalog,{title,icon,profile,merge,options}){
 }
 async function runWorkshopScan(plan,options,scan){
     return runWorkshopModelTask(options,async onPhase=>{
-        const results=[],failed=[];
+        const results=[];
+        let skipped=0;
         // Explicitly triggered, sequential requests. No recurring polling or timers.
         let done=0;
         for(const batch of plan.batches){
             options.signal?.throwIfAborted();options.verifyOrigin();
             setSlothCollectionProgress(getStmbChatKey(options.ref),workshopText('Scanning','Analyzing candidates…')+' '+(++done)+'/'+plan.batches.length,
                 {kind:options.kind,completed:done-1,total:plan.batches.length});
-            results.push(...await workshopRequest(options,progress=>{progress();return scan(batch,progress);},onPhase));
+            const rows=await workshopRequest(options,progress=>{
+                progress();
+                return scan(batch,progress,(count=1)=>{skipped+=count;});
+            },onPhase);
+            results.push(...rows);
         }
         options.verifyOrigin();
-        return {results,failed};
+        return {results,skipped};
     });
 }
-function scanReport(plan,failed,total,count){
-    const failedIds=new Set(failed.flat());
+function scanReport(plan,skipped,total,count){
     const excluded=Math.max(0,total-plan.count);
     const summary=workshopText('ScanSummary','{{done}} memories analyzed / {{count}} candidates')
-        .replace('{{done}}',plan.count-failedIds.size).replace('{{count}}',count);
-    return '<p>'+html([summary,excluded&&workshopText('Excluded','Excluded')+' '+excluded,
-        failed.length&&workshopText('Failed','Failed')+' '+failed.length].filter(Boolean).join(' · '))+'</p>'+workshopExcerptNotice(plan)+
-        (failedIds.size?'<p class="stmb-sloth-warning">'+html(workshopText('ScanPartial','Some requests failed; this is not a complete analysis. Try manual selection for those records.'))+'</p>':'');
+        .replace('{{done}}',plan.count).replace('{{count}}',count);
+    const partial=skipped?workshopText('SkippedGroups','Unverified proposal groups omitted: {{count}}. No changes were made to them.').replace('{{count}}',skipped):'';
+    return '<p>'+html([summary,excluded&&workshopText('Excluded','Excluded')+' '+excluded].filter(Boolean).join(' · '))+'</p>'+workshopExcerptNotice(plan)+
+        (partial?'<p class="stmb-sloth-warning">'+html(partial)+'</p>':'');
 }
 async function showWorkshopEmpty(title,report,options){
     const merge=options.kind==='merge';
@@ -4874,12 +4878,13 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId,si
         assertReviewedCache(names.memory,original);
         if(canonicalSlothWriteSnapshot(await loadServerWorld(names.memory))!==canonicalSlothWriteSnapshot(original))throw slothWriteConflict();
         phase='scan';
-        const {results,failed}=await runWorkshopScan(plan,translationOptions,(batch,onPhase)=>suggestSlothSceneMerges({onPhase,
+        const {results,skipped}=await runWorkshopScan(plan,translationOptions,(batch,onPhase,onSkipped)=>suggestSlothSceneMerges({onPhase,onSkipped,
             memory:original,storedOnly:true,profile,settings,signal,verifyOrigin:translationOptions.verifyOrigin,selectedUids:batch.map(x=>x.uid),
             excerptLimit:batch.find(row=>row.excerpt===true)?.excerptLimit??null,
         }));
         const candidates=[...new Map(results.map(c=>[c.sourceUids.join(':'),c])).values()];
-        const report=scanReport(plan,failed,total,candidates.length);
+        const report=scanReport(plan,skipped,total,candidates.length);
+        if(!candidates.length&&skipped)throw Object.assign(new Error('No verifiable candidate group.'),{code:'STMB_SLOTH_WORKSHOP_EVIDENCE'});
         if(!candidates.length){await showWorkshopEmpty(workshopText('MergeCandidates','Merge candidates'),report,translationOptions);return {saved:false,reason:'no-candidates'};}
         const selected=await chooseSlothMergeCandidates(candidates,translationOptions,report);
         if(!selected)return {saved:false,reason:'pair-cancelled'};
@@ -4995,9 +5000,10 @@ export async function runNexusSceneSplit({profileIndex, stConnectionProfileId,si
             }
         }
         if(!selected){
-            const {results,failed}=await runWorkshopScan(scanPlan,options,(batch,onPhase)=>suggestSlothSplitCandidates({onPhase,catalog:batch,profile,settings,signal,verifyOrigin:options.verifyOrigin}));
+            const {results,skipped}=await runWorkshopScan(scanPlan,options,(batch,onPhase,onSkipped)=>suggestSlothSplitCandidates({onPhase,onSkipped,catalog:batch,profile,settings,signal,verifyOrigin:options.verifyOrigin}));
             const candidates=[...new Map(results.map(c=>[c.uid,c])).values()];
-            const report=scanReport(scanPlan,failed,total,candidates.length);
+            const report=scanReport(scanPlan,skipped,total,candidates.length);
+            if(!candidates.length&&skipped)throw Object.assign(new Error('No verifiable candidate group.'),{code:'STMB_SLOTH_WORKSHOP_EVIDENCE'});
             if(!candidates.length){await showWorkshopEmpty(workshopText('SplitCandidates','Split candidates'),report,options);return {saved:false,reason:'no-candidates'};}
             selected=await chooseWorkshopSplitCandidates(candidates,catalog,report,options);
             if(!selected)return {saved:false};

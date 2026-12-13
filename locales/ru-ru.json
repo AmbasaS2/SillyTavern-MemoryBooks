@@ -29,6 +29,7 @@
     "STMemoryBooks_Workshop_MergeCandidates": "Кандидаты на объединение",
     "STMemoryBooks_Workshop_SplitCandidates": "Кандидаты на разделение",
     "STMemoryBooks_Workshop_Selected": "Выбрано {{count}}",
+    "STMemoryBooks_Workshop_SkippedGroups": "Пропущено групп предложений без подтверждения — {{count}}. Эти воспоминания не изменены.",
     "STMemoryBooks_Workshop_ScanPartial": "Анализ не завершён. Выберите нужные воспоминания вручную и повторите попытку.",
     "STMemoryBooks_Workshop_ReviewLocale": "русский",
     "STMemoryBooks_Workshop_ScanSummary": "Проанализировано воспоминаний {{done}} / кандидатов {{count}}",

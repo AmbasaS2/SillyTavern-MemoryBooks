@@ -29,6 +29,7 @@
     "STMemoryBooks_Workshop_MergeCandidates": "Vorschläge zum Zusammenführen",
     "STMemoryBooks_Workshop_SplitCandidates": "Vorschläge zum Teilen",
     "STMemoryBooks_Workshop_Selected": "{{count}} ausgewählt",
+    "STMemoryBooks_Workshop_SkippedGroups": "{{count}} nicht überprüfbare Vorschlagsgruppen ausgelassen. Diese Erinnerungen bleiben unverändert.",
     "STMemoryBooks_Workshop_ScanPartial": "Die Analyse ist unvollständig. Wählen Sie die betroffenen Erinnerungen manuell aus und versuchen Sie es erneut.",
     "STMemoryBooks_Workshop_ReviewLocale": "Deutsch",
     "STMemoryBooks_Workshop_ScanSummary": "{{done}} Erinnerungen analysiert / {{count}} Vorschläge",

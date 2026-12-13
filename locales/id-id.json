@@ -29,6 +29,7 @@
     "STMemoryBooks_Workshop_MergeCandidates": "Kandidat penggabungan",
     "STMemoryBooks_Workshop_SplitCandidates": "Kandidat pemisahan",
     "STMemoryBooks_Workshop_Selected": "{{count}} dipilih",
+    "STMemoryBooks_Workshop_SkippedGroups": "{{count}} kelompok usulan yang tidak dapat diverifikasi dilewati. Ingatan terkait tidak diubah.",
     "STMemoryBooks_Workshop_ScanPartial": "Analisis belum lengkap. Pilih memori terkait secara manual dan coba lagi.",
     "STMemoryBooks_Workshop_ReviewLocale": "Bahasa Indonesia",
     "STMemoryBooks_Workshop_ScanSummary": "{{done}} memori dianalisis / {{count}} kandidat",
