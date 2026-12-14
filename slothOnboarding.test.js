@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {shouldShowSlothTutorial,slothBudgetRoleSnapshot} from "./slothOnboarding.js";
+import {slothBudgetRoleSnapshot} from "./slothOnboarding.js";
 const ref={type:"character",avatarUrl:"a.png",fileName:"branch"};
 test("only an absent Memory Books settings root receives new recall defaults",()=>{
  const source=readFileSync(new URL("./index.js",import.meta.url),"utf8");
@@ -28,11 +28,11 @@ test("only an absent Memory Books settings root receives new recall defaults",()
  assert.equal(defaults.moduleSettings.nexusOlderSceneMode,"vector");
 });
 
-test("only pending fresh installs with an active Sloth chat auto-open",()=>{
- assert.equal(shouldShowSlothTutorial({slothTutorialPending:true},ref,"sloth"),true);
- for(const settings of [{},{slothTutorialPending:false}])assert.equal(shouldShowSlothTutorial(settings,ref,"sloth"),false);
- assert.equal(shouldShowSlothTutorial({slothTutorialPending:true},ref,"original"),false);
- assert.equal(shouldShowSlothTutorial({slothTutorialPending:true},{type:"group"},"sloth"),false);
+test("the quick guide opens only on explicit help and reads the active section",()=>{
+ const source=readFileSync(new URL("./index.js",import.meta.url),"utf8");
+ assert.equal(source.match(/await showSlothTutorial\(/g)?.length,1);
+ assert.match(source,/#stmb-sloth-tutorial.*await showSlothTutorial\(popupElement\)/);
+ assert.doesNotMatch(source,/slothTutorialPending/);
 });
 test("companion resolves only ready roles for the explicitly queried branch",()=>{
  const input={ref,mode:"sloth",chatKey:"branch-key",resolveRole:role=>({state:"ready",name:role+" branch"})};
