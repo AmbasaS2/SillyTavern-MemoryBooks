@@ -11,6 +11,10 @@ Based on [Memory Books by Aiko Hanasaki](https://github.com/aikohanasaki/SillyTa
 
 [Four-extension guide](https://ambasas2.github.io/en/sloth-guide.html) | [기억 확장 4종 연동](https://ambasas2.github.io/ko/sloth-guide.html)
 
+Select the question mark in Memory Books to start the guide at the open settings section or Memory Workshop.
+
+메모리북에서 물음표를 누르면 열어 둔 설정이나 기억 정비소부터 안내합니다.
+
 ## Installation / 설치
 
 Back up your chats, lorebooks and settings. In SillyTavern, open Install extension, paste the URL, install and reload.
