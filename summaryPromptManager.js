@@ -390,7 +390,7 @@ export async function importFromJSON(jsonString) {
         
         // Validate structure using the validation function
         if (!validatePromptsFile(data)) {
-            throw new Error('Invalid prompts file structure - see console for details');
+            throw new Error('Invalid prompts file structure. Check the Memory Books debug log in Advanced settings.');
         }
         
         await documentStore.replace(data);

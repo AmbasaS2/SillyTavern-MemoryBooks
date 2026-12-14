@@ -36,12 +36,12 @@ test('all severities, native receiver, toast handle, onclick and clear options a
 
 test('exception formatting follows the registered host locale and preserves localized messages',()=>{
     let locale='ko-KR';const warnings=[];
-    const fmt=createSlothExceptionFormatter(()=>locale,(text,key)=>key==='STMemoryBooks_SlothOperationError'?'작업을 완료하지 못했습니다. 콘솔을 확인하십시오.':text,error=>warnings.push(error));
+    const fmt=createSlothExceptionFormatter(()=>locale,(text,key)=>key==='STMemoryBooks_SlothOperationError'?'작업을 완료하지 못했습니다. 메모리북 디버그 로그를 확인해 주세요.':text,error=>warnings.push(error));
     fmt.register(locale,{known:'기억을 저장했습니다.',template:'로어북 {{book}} 저장 실패.'},{known:'Memory saved.'});
     assert.equal(fmt.format(new Error('기억을 저장했습니다.')),'기억을 저장했습니다.');
     assert.equal(fmt.format(new Error('Memory saved.')),'기억을 저장했습니다.');
     assert.equal(fmt.format(new Error('로어북 Nexus 저장 실패.')),'로어북 Nexus 저장 실패.');
-    assert.match(fmt.format(new Error('Provider failed HTTP 503')),/콘솔.*HTTP 503/);
+    assert.match(fmt.format(new Error('Provider failed HTTP 503')),/디버그 로그.*HTTP 503/);
     assert.equal(warnings.length,1);
     locale='en-US';assert.equal(fmt.format(new Error('Provider failed')),'Provider failed');
 });

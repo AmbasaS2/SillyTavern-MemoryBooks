@@ -100,7 +100,7 @@ import { mountSlothCollectionPrompts, mountSlothSidePromptSettings } from './slo
 import { getSlothTrackerInterval, normalizeSlothTrackerInterval } from './slothSharedSideLibrary.js';
 import { showSlothCollectionStats } from './slothCollectionStatsDialog.js';
 import { DEFAULT_SLOTH_VISIBLE_TAIL, normalizeSlothVisibleTail, getNexusRecallModes, getSlothInsertionPositions, fingerprintSlothReviewedRanges } from './nexusCollectionPolicy.js';
-import { createSlothBoundaryResolver, countSlothUncollectedMessages, summarizeSlothUncollectedMessages } from './slothMemoryBoundary.js';
+import { slothConflictRanges, createSlothBoundaryResolver, countSlothUncollectedMessages, summarizeSlothUncollectedMessages } from './slothMemoryBoundary.js';
 import { getSlothSourceConflict, inspectSlothSourceMutation, makeSlothDeletionRebase } from './slothSourceIntegrity.js';
 import { SLOTH_AUTOMATIC_DEFAULTS, getSlothAutomaticSettings } from './slothAutomaticCollection.js';
 import { setSharedMemorySetting, isSharedAutomaticSetting } from './sharedMemorySettings.js';
@@ -13440,7 +13440,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
       if (currentPopupInstance?.dlg === popupElement) await refreshSlothRoleControls();
     }
   } catch (error) {
-    if(typeof slothDebug!=='undefined')slothDebug.error('settings.failed',error,{operation:action});
+    if(typeof slothDebug!=='undefined')slothDebug.error('settings.failed',error,{operation:action,phase:error?.undoPhase});
     if(!showWorkshopStatus(popupElement,formatSlothException(error),true))
       toastr.error(formatSlothException(error), 'STMemoryBooks', { timeOut: 10000 });
   } finally {
@@ -13481,7 +13481,7 @@ function recordSlothSourceMutation(change){
   let changed=false;
   if(conflict&&JSON.stringify(prior)!==JSON.stringify(conflict)){
     markers.slothSourceConflict=conflict;changed=true;
-    if(!prior)toastr.warning(translate('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict'),'STMemoryBooks',{preventDuplicates:true});
+    if(!prior)toastr.warning(translate('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict'),'STMemoryBooks',{preventDuplicates:true});
   }
   const attempt=markers.slothAutomatic;
   if(attempt?.chatKey===context.chatKey&&Number.isSafeInteger(attempt.through)&&attempt.through>=change.start){
@@ -13547,10 +13547,14 @@ function syncSlothHomeStatus(panel,{settings,ref,nexus,memory,automatic,automati
     setText('stmb-sloth-branch-memory',memory.name || none);
   }
   const receipt = markers?.slothCollection;
+  const history=conflict&&context?slothConflictRanges(context):null;
+  const showRanges=pairs=>pairs.map(([a,b])=>a===b?'#'+a:'#'+a+'–#'+b).join(', ');
   const lastSaved = !conflict && context && receipt?.chatKey === key && Array.isArray(receipt.savedRanges) &&
     receipt.books?.nexus === nexus.name && receipt.books?.memory === memory.name ?
     receipt.savedRanges?.at(-1)?.[1] : null;
-  setText('stmb-sloth-home-receipt',Number.isSafeInteger(lastSaved) && lastSaved >= 0 && lastSaved < chat.length ? '#'+lastSaved : none);
+  const conflictSummary=history?translate('Unchanged ranges {{ok}} / Review {{check}}','STMemoryBooks_SlothConflictRanges')
+    .replace('{{ok}}',showRanges(history.confirmed)||none).replace('{{check}}',showRanges(history.review)||'#'+history.from):'';
+  setText('stmb-sloth-home-receipt',conflictSummary || (Number.isSafeInteger(lastSaved) && lastSaved >= 0 && lastSaved < chat.length ? '#'+lastSaved : none));
   const recent = !conflict && !undoPending && getSlothRecentCollectionResult(key);
   setState(home.querySelector('#stmb-sloth-home-history-stats'),'hidden',Boolean(recent));
   setState(home.querySelector('#stmb-sloth-home-history-result'),'hidden',!recent);
@@ -13601,6 +13605,7 @@ function syncSlothHomeStatus(panel,{settings,ref,nexus,memory,automatic,automati
     setState(workshop.querySelector('[data-stmb-sloth-action="nexus-held"]'),'hidden',
       !markers?.slothNexusHolds?.some(item=>item.chatKey===key&&(item.unbound===true||item.memory===memory.name&&item.nexus===nexus.name)));
     setState(workshop.querySelector('#stmb-sloth-workshop-conflict'),'hidden',!conflict);
+    if(conflict)setText('stmb-sloth-workshop-conflict',conflictSummary+' '+translate('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict'));
     setState(workshop.querySelector('#stmb-sloth-workshop-undo'),'hidden',!undoPending);
   }
   let warning = '', action = '', drawer = '';
@@ -13608,7 +13613,7 @@ function syncSlothHomeStatus(panel,{settings,ref,nexus,memory,automatic,automati
     warning = translate('Open an individual character chat.','STMemoryBooks_SlothAutoOpenChat');
   } else if (undoPending || conflict) {
     warning = undoPending ? translate('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending') :
-      translate('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict');
+      translate('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict');
     drawer = context ? 'stmb-manage-memories' : 'stmb-sloth-lorebooks';
     action = context ? translate('Memory Workshop','STMemoryBooks_SlothManageBooks') : translate('Lorebook setup','STMemoryBooks_SlothRolesTitle');
   } else if (!setup && (nexus.state === 'branch-pending' || memory.state === 'branch-pending') && !getSlothCompanion(ref,settings)) {
@@ -13673,7 +13678,7 @@ function syncSlothAutomaticStatus() {
         : translate('Messages','STMemoryBooks_SlothAutoMessageUnit');
       const attempt=getSceneMarkers()?.slothAutomatic;
       if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey(ref))){
-        message=translate('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict');
+        message=translate('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict');
         reading=null;
       } else if (attempt?.chatKey===getStmbChatKey(ref)&&attempt.status==='failed'&&!reading) {
         message=translate('The last automatic attempt failed; uncollected messages are still available.',

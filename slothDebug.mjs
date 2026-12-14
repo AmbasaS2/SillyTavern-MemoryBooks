@@ -3,6 +3,8 @@ const MAX_RECORDS = 200;
 const MAX_CHARS = 96 * 1024;
 // Only closed vocabularies may cross into the log or persisted run history.
 const FAILURE_CODES = new Set([
+    'STMB_SLOTH_SOURCE_CONFLICT','STMB_SLOTH_UNDO_SOURCE','STMB_SLOTH_UNDO_VISIBILITY',
+    'STMB_SLOTH_UNDO_BOOK','STMB_SLOTH_UNDO_HISTORY','STMB_SLOTH_UNDO_BOUNDARY','STMB_SLOTH_UNDO_MISSING',
     'STMB_SLOTH_WORKSHOP_SCHEMA','STMB_SLOTH_WORKSHOP_EXTRACTION','STMB_SLOTH_WORKSHOP_INCOMPLETE','STMB_SLOTH_WORKSHOP_EVIDENCE',
     'STMB_PROVIDER_REQUEST_FAILED','STMB_AI_CONNECTION_REQUIRED','STMB_AI_MODEL_REQUIRED','STMB_METADATA_REPLACED',
     'STMB_SLOTH_INPUT_BUDGET','STMB_SLOTH_PROVIDER_CONTEXT','STMB_SLOTH_OUTPUT_TRUNCATED',
@@ -311,4 +313,4 @@ export function mountSlothDebugPanel(host,log,{getPopup,getLocale,beforeOpen}={}
     return button;
 }
 
-export const slothDebug = createSlothDebugLog("Memory Books", "9.5.0-ambasa.103");
+export const slothDebug = createSlothDebugLog("Memory Books", "9.5.0-ambasa.104");

@@ -14,7 +14,7 @@ import { slothManagedDeletionNames,planSlothBookDeletion,planSlothChatDeletionRe
 import { rememberNexusChatWorlds,isAssignedToAnotherNexusCharacter } from './nexusWorldInfoScope.js';
 import { getMemoryBooksMode } from './memoryBooksMode.js';
 import { resolveSlothReviewProfile, resolveSlothTranslationProfile, getSlothProfileChoice, resolveSlothProfileChoice } from './slothProfileSelection.js';
-import { readSlothBookCoverage, mergeSlothCoverageRanges } from './slothMemoryBoundary.js';
+import { readSlothBookCoverage, mergeSlothCoverageRanges, slothConflictRanges } from './slothMemoryBoundary.js';
 import { getSlothSourceConflict, sourceReferenceRanges, stageSlothSourceRepair, repairSlothSourceMarkers, verifiedSlothDeletionRebase } from './slothSourceIntegrity.js';
 import { stableHashString } from './clipReviewPolicy.js';
 import { cancelDebouncedChatSave, chat, chat_metadata, eventSource, event_types, getRequestHeaders, menu_type, saveSettings, main_api } from '../../../../script.js';
@@ -1679,7 +1679,7 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
             throw new Error(t('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'));
         signal?.throwIfAborted();
         if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey(ref)))
-            throw new Error(t('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict'));
+            throw Object.assign(new Error(t('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict')),{code:'STMB_SLOTH_SOURCE_CONFLICT'});
         const availablePresets=()=>requestedPresetIds===null
             ?getStandaloneSlothSidePresets(settings,ref):pickSlothSidePresets(settings,requestedPresetIds,ref);
         let runnable=availablePresets();
@@ -2359,6 +2359,7 @@ export async function setSlothCollectionBoundary(start, expectedRef=getCurrentSt
         throw new Error(t('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'));
     if(hasLocalSlothUndoPending(getSceneMarkers(),ref))throw new Error(t('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'));
     if(start!==null&&(!Number.isSafeInteger(start)||start<0||!chat.length||start>chat.length))throw new Error(t('Invalid collection start.','STMemoryBooks_Runtime_InvalidCollectionStart'));
+    if(start!==null&&getSlothSourceConflict(getSceneMarkers(),key))throw Object.assign(new Error(t('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict')),{code:'STMB_SLOTH_SOURCE_CONFLICT'});
     const current=getSceneMarkers()?.slothManualBoundary??null;
     // The original command may set the last existing message as its
     // checkpoint. Anchor the next (not yet existing) message to its predecessor.
@@ -2371,6 +2372,7 @@ export async function setSlothCollectionBoundary(start, expectedRef=getCurrentSt
         await patchVerifiedSlothMetadata(ref,markers=>{
             if(getStmbChatKey()!==key||getMemoryBooksMode(extension_settings.STMemoryBooks,ref,key)!=='sloth'||
                 stringify(markers.slothManualBoundary??null)!==stringify(current))throw slothWriteConflict();
+            if(next&&getSlothSourceConflict(markers,key))throw Object.assign(new Error(t('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict')),{code:'STMB_SLOTH_SOURCE_CONFLICT'});
             if(next&&(start>chat.length||fingerprintSlothReviewedRanges(chat,[[anchor,anchor]])!==next.fingerprint))throw slothWriteConflict();
             const updated={...markers};
             if(next)updated.slothManualBoundary=next;
@@ -2406,8 +2408,48 @@ export async function reviewSlothLegacyCoverage() {
         if(conflict&&(conflict.books?.nexus!==roles.nexus||conflict.books?.memory!==roles.memory))
             throw new Error(t('Return to the original lorebook pair before reviewing source ranges.','STMemoryBooks_SlothSourcePairChanged'));
         const chatIds=[String(ref.fileName||''),String(ref.chatId||'')].filter(Boolean);
+        // An explicit range review can retain the original receipt after a
+        // swipe back. Never use text similarity or an index alone as proof.
+        const history=conflict?slothConflictRanges({markers:getSceneMarkers(),chatKey,roles,chat,
+            bookRanges:readSlothBookCoverage(memory,chatIds)}):null;
+        if(conflict?.reason==='edit'&&getSceneMarkers()?.slothCollection?.undoTransactionId){
+            let journal;
+            try{
+                const handle=await readUndoHistory(ref);
+                if(handle.journal?.phase==='ready'){
+                    validateSlothUndoOrigin(handle.journal,{chatKey,roles,markers:getSceneMarkers(),chat,editMode:'verify'},sha256);
+                    journal=handle.journal;
+                }
+            }catch{/* Missing or changed evidence goes through explicit range review below. */}
+            if(journal){
+                const popup=markStmbPopup(new Popup('<p>'+html(t('The original messages match the last collection again. Keep the saved memories and ranges and clear the warning?','STMemoryBooks_SlothSourceMatched'))+'</p>',POPUP_TYPE.CONFIRM,'',{
+                    okButton:t('Confirm','STMemoryBooks_Confirm'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
+                if(await popup.show()!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
+                try{
+                    const books=new Map();
+                    for(const {name} of journal.books){
+                        const book=await loadServerWorld(name);
+                        assertReviewedCache(name,book);
+                        books.set(name,book);
+                    }
+                    stageSlothUndoBooks(journal,books,sha256);
+                }catch{ journal=null; } // Later book changes require manual range review.
+            }
+            if(journal){
+                await patchVerifiedSlothMetadata(ref,markers=>{
+                    assertSlothBookRoles(ref,roles);
+                    if(stringify(getSlothSourceConflict(markers,chatKey))!==stringify(conflict))throw slothWriteConflict();
+                    validateSlothUndoOrigin(journal,{chatKey,roles,markers,chat,editMode:'verify'},sha256);
+                    const next={...markers};
+                    delete next.slothSourceConflict;
+                    return next;
+                });
+                invalidateSlothAutomaticProgress();
+                return {saved:true};
+            }
+        }
         const affected=conflict?Object.values(memory.entries).filter(entry=>chatIds.includes(String(entry.STMB_chatId||''))&&
-            !entry.disable&&sourceReferenceRanges(entry).some(([,end])=>end>=conflict.from)):[];
+            sourceReferenceRanges(entry).some(([,end])=>end>=conflict.from)):[];
         const untracked=[...new Map([...listSlothUntrackedScenes(memory,ref,chat.length),...affected].map(entry=>[entry.uid,entry])).values()];
         const previous = getSlothLegacyCoverage(getSceneMarkers(), chatKey, roles);
         const reviewSnapshot=conflict?canonicalSlothWriteSnapshot(chat):null;
@@ -2415,6 +2457,9 @@ export async function reviewSlothLegacyCoverage() {
         const instructions = t('Enter only message ranges already covered by the selected Memory book. Use chat message numbers, for example 0-18, 22-25. Leave blank to clear these ranges.', 'STMemoryBooks_SlothLegacyCoverageInstructions');
         let review;
         const popup = markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-workshop-compact">'+workshopHeader(title,'list-check')+
+            (history?'<p>'+html(t('Unchanged ranges {{ok}} / Review {{check}}','STMemoryBooks_SlothConflictRanges')
+                .replace('{{ok}}',readableSegments(history.confirmed)||t('None','STMemoryBooks_None'))
+                .replace('{{check}}',readableSegments(history.review)||'#'+history.from))+'</p>':'')+
             (conflict?'<p class="stmb-sloth-warning">'+html(t('Some saved source indices are no longer reliable. Review affected memory text, Nexus and Side Prompts yourself. Enter only ranges you can verify in the current chat. Saving removes invalid index associations, not memory text.','STMemoryBooks_SlothSourceRepairHelp'))+'</p><label class="checkbox_label"><input type="checkbox" id="stmb-source-repair-ack">'+html(t('I reviewed the affected memories and want to repair their source ranges.','STMemoryBooks_SlothSourceRepairAck'))+'</label>':'')+
             '<label for="stmb-legacy-coverage-ranges">' + html(instructions) +
             '</label><input id="stmb-legacy-coverage-ranges" class="text_pole" type="text">' +
@@ -2457,7 +2502,11 @@ export async function reviewSlothLegacyCoverage() {
         });
         const input = popup.dlg.querySelector('#stmb-legacy-coverage-ranges');
         const preview = popup.dlg.querySelector('.stmb-legacy-coverage-preview');
-        input.value = conflict?'':readableSegments(Array.isArray(previous?.ranges) ? previous.ranges : []);
+        let retainReviewed=!conflict;
+        if(conflict&&Array.isArray(previous?.ranges)&&previous.ranges.every(pair=>Array.isArray(pair)&&pair[1]<conflict.from)){
+            try{assertSlothLegacyCoverage(previous);retainReviewed=true;}catch{/* Require a fresh review. */}
+        }
+        input.value = retainReviewed&&Array.isArray(previous?.ranges)?readableSegments(previous.ranges):'';
         const updatePreview = () => {
             review = null;
             preview.replaceChildren();
@@ -3644,7 +3693,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         }
         if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey(ref))){
             if(automatic)return {saved:false,reason:'source-conflict'};
-            throw new Error(t('Review invalid source ranges in Memory Workshop before continuing.','STMemoryBooks_SlothSourceConflict'));
+            throw Object.assign(new Error(t('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict')),{code:'STMB_SLOTH_SOURCE_CONFLICT'});
         }
         if(hasPendingSlothSideRename(ref)){
             if(automatic)return {saved:false,reason:'rename-pending'};
@@ -5311,6 +5360,7 @@ export async function runSlothUndoLatest({onNotice,automatic=false,expectedId=''
     const ref=structuredClone(getCurrentStmbChatRef()),key=getStmbChatKey(ref),settings=extension_settings.STMemoryBooks;
     if(ref.type!=='character'||getMemoryBooksMode(settings,ref,key)!=='sloth'||(automatic&&settings.moduleSettings?.slothAutoRollbackEnabled!==true))return {saved:false};
     if(automatic&&!getSceneMarkers()?.slothCollection?.undoTransactionId)return {saved:false};
+    let undoPhase='prepare';
     collectorBusy=true;
     try{
         const roles={nexus:getNexusRoleResolutionForChatRef('nexus',ref,settings).name,memory:getNexusRoleResolutionForChatRef('memory',ref,settings).name};
@@ -5320,6 +5370,7 @@ export async function runSlothUndoLatest({onNotice,automatic=false,expectedId=''
         if(!journal||!markers?.slothCollection?.undoTransactionId||
             journal.id!==markers.slothCollection.undoTransactionId||!['ready','undoing','prepared'].includes(journal.phase)){
             if(!automatic){
+                if(typeof slothDebug!=='undefined')slothDebug.record('settings.failed',{operation:'undo-latest',phase:undoPhase,errorCode:'STMB_SLOTH_UNDO_MISSING'},'warning');
                 const message=t('No undo record is available for the latest collection. Older versions may not have created one.','STMemoryBooks_SlothUndoNoRecord');
                 if(!onNotice?.(message))toastr.info(message,'STMemoryBooks');
             }
@@ -5331,13 +5382,14 @@ export async function runSlothUndoLatest({onNotice,automatic=false,expectedId=''
         if(journal.phase==='prepared')journal=readySlothUndoJournal(journal,markers.slothCollection,sha256);
         if(expectedId&&(journal.id!==expectedId||journal.phase!=='ready'))throw slothWriteConflict();
         if(automatic&&!conflict)return {saved:false};
+        const editMode=!automatic&&conflict?.reason==='edit'?'undo':null;
         const proof=conflict?verifiedSlothDeletionRebase(conflict,chat,sha256):null;
         if(automatic&&(!proof||chat.length!==proof.currentLength))return {saved:false,reason:'unverified-tail'};
         const verifySource=()=>{
             const live=getSceneMarkers(),now=getSlothSourceConflict(live,key);
             if(canonicalSlothWriteSnapshot(now??null)!==canonicalSlothWriteSnapshot(conflict??null)||
                 (now&&canonicalSlothWriteSnapshot(verifiedSlothDeletionRebase(now,chat,sha256))!==canonicalSlothWriteSnapshot(proof)))throw slothWriteConflict();
-            return validateSlothUndoOrigin(journal,{chatKey:key,roles,markers:live,chat,deletion:proof},sha256);
+            return validateSlothUndoOrigin(journal,{chatKey:key,roles,markers:live,chat,deletion:proof,editMode},sha256);
         };
         const verifyPersisted=async()=>{
             const stored=await readCurrentSlothChatForWrite(ref);
@@ -5346,12 +5398,12 @@ export async function runSlothUndoLatest({onNotice,automatic=false,expectedId=''
             return stored;
         };
         verifySource();
+        let snapshot=canonicalSlothWriteSnapshot(chat);
         if(!automatic){
-            const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-confirm-review"><h3>'+html(t('Undo latest verified collection','STMemoryBooks_SlothUndoLatest'))+'</h3><p>'+html(t('Restore the books, collection checkpoint and message visibility changed by the latest collection? Changed sources or later edits block undo.','STMemoryBooks_SlothUndoConfirm'))+'</p></div>',POPUP_TYPE.CONFIRM,'',{
+            const popup=markStmbPopup(new Popup('<div class="stmb-sloth-review stmb-workshop-dialog stmb-sloth-confirm-review"><h3>'+html(t('Undo latest verified collection','STMemoryBooks_SlothUndoLatest'))+'</h3><p>'+html(editMode?t('Keep the current chat text and undo only the latest collection, including its lorebook changes and Hide actions?','STMemoryBooks_SlothUndoEditConfirm'):t('Restore the books, collection checkpoint and message visibility changed by the latest collection? Changed sources or later edits block undo.','STMemoryBooks_SlothUndoConfirm'))+'</p></div>',POPUP_TYPE.CONFIRM,'',{
                 okButton:t('Confirm','STMemoryBooks_Confirm'),cancelButton:t('Cancel','STMemoryBooks_Cancel')}));
             if(await popup.show()!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
         }
-        let snapshot=canonicalSlothWriteSnapshot(chat);
         const verify=()=>{
             assertSlothBookRoles(ref,roles,true);assertSideRenameReady(ref);
             if(automatic&&extension_settings.STMemoryBooks.moduleSettings?.slothAutoRollbackEnabled!==true)throw Error(t('Automatic rollback was disabled.','STMemoryBooks_Runtime_AutomaticRollbackWasDisabled'));
@@ -5360,14 +5412,16 @@ export async function runSlothUndoLatest({onNotice,automatic=false,expectedId=''
         };
         verify();
         await verifyPersisted();
+        undoPhase='stage';
         const names=new Set((await listSlothSideBooks()).map(book=>book.file_id));
-        if(journal.books.some(book=>!names.has(book.name)))throw Error(t('An undo lorebook is missing.','STMemoryBooks_Runtime_AnUndoLorebookIsMissing'));
+        if(journal.books.some(book=>!names.has(book.name)))throw Object.assign(Error(t('An undo lorebook is missing.','STMemoryBooks_Runtime_AnUndoLorebookIsMissing')),{code:'STMB_SLOTH_UNDO_BOOK'});
         const fresh=new Map();
         for(const book of journal.books)fresh.set(book.name,await loadServerWorld(book.name));
         const states=stageSlothUndoBooks(journal,fresh,sha256);
         verify();await verifyPersisted();
         // Durable intent precedes the first inverse write. A retry may see
         // already restored books, but never a third, externally edited state.
+        undoPhase='save';
         await writeUndoHistory(handle,{...journal,phase:'undoing'});
         journal=handle.journal;
         const pending={version:1,chatKey:key,id:journal.id};
@@ -5385,7 +5439,8 @@ export async function runSlothUndoLatest({onNotice,automatic=false,expectedId=''
             resetCache:(name,book)=>worldInfoCache.set(name,structuredClone(book)),
         },{equals:(a,b)=>canonicalSlothWriteSnapshot(a)===canonicalSlothWriteSnapshot(b),label:'Sloth collection undo'});
         if(journal.hiddenIds?.length){
-            const remaining=journal.hiddenIds.filter(id=>chat[id]?.is_system===true);
+            undoPhase='hide';
+            const remaining=journal.hiddenIds.filter(id=>(!proof||id<proof.start)&&chat[id]?.is_system===true);
             for(const [start,end] of slothSourceRanges(remaining)){
                 verify();await verifyPersisted();verify();
                 const restored=canonicalSlothWriteSnapshot(chat.map((message,id)=>id>=start&&id<=end
@@ -5396,6 +5451,7 @@ export async function runSlothUndoLatest({onNotice,automatic=false,expectedId=''
                 await verifyPersisted();verify();
             }
         }
+        undoPhase='receipt';
         await patchVerifiedSlothMetadata(ref,async markers=>{
             verify();
             for(const state of states){
@@ -5418,6 +5474,9 @@ export async function runSlothUndoLatest({onNotice,automatic=false,expectedId=''
         const message=t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks');
         if(!onNotice?.(message))toastr.success(message,'STMemoryBooks');
         return {saved:true,receiptVerified:true};
+    }catch(error){
+        if(error&&typeof error==='object'&&Object.isExtensible(error))error.undoPhase=undoPhase;
+        throw error;
     }finally{collectorBusy=false;}
 }
 
