@@ -12,12 +12,16 @@ test('provider ceilings use only matching catalog records and documented exact m
     assert.equal(resolveSlothCapacity({model:'other',catalog,catalogMatches:false}).limit,null);
     assert.equal(isSlothGemma31('other/gemma-4-31b-it'),false);
 });
-test('whole request reserves output and overhead; the long Nexus repro is blocked',()=>{
+test('only measured input plus requested output exceeding a known ceiling blocks dispatch',()=>{
     assert.equal(assessSlothCapacity({inputTokens:78244,outputTokens:10000,limit:256000}).blocked,false);
     assert.equal(assessSlothCapacity({inputTokens:678914,outputTokens:10000,limit:256000}).blocked,true);
-    assert.equal(assessSlothCapacity({inputTokens:100000,outputTokens:20000,limit:128000}).blocked,true);
+    assert.equal(assessSlothCapacity({inputTokens:100000,outputTokens:20000,limit:128000}).blocked,false);
+    assert.equal(assessSlothCapacity({inputTokens:108000,outputTokens:20000,limit:128000}).blocked,false);
+    assert.equal(assessSlothCapacity({inputTokens:108001,outputTokens:20000,limit:128000}).blocked,true);
+    assert.equal(assessSlothCapacity({inputTokens:108001,outputTokens:20000,limit:128000,matched:false}).blocked,false);
+    assert.equal(assessSlothCapacity({prompt:'가'.repeat(33000),outputTokens:950,limit:32000}).blocked,false);
     assert.equal(assessSlothCapacity({inputTokens:1000,outputTokens:1000}).blocked,false);
-    assert.equal(assessSlothCapacity({inputTokens:78244,outputTokens:10000}).blocked,true);
+    assert.equal(assessSlothCapacity({inputTokens:78244,outputTokens:10000}).blocked,false);
     assert.equal(assessSlothCapacity({prompt:'가나',inputTokens:0,outputTokens:1000,limit:10000}).input,6);
 });
 test('preflight uses selected model count, not the RP context, and stops before dispatch',async()=>{
@@ -41,6 +45,30 @@ test('preflight uses selected model count, not the RP context, and stops before 
     state.count=678914;
     await assert.rejects(run(request),e=>e.code==='STMB_SLOTH_INPUT_BUDGET'&&e.budget.input===678914);
     assert.equal(state.fetches,2);
+    sandbox.guesstimate=()=>state.count;
+    assert.equal((await run(request)).blocked,false);
+    let fallback=0;
+    sandbox.fetch=async()=>({ok:false});
+    sandbox.getTokenCountAsync=async()=>{fallback++;return 300000;};
+    const foreign=await run(request);
+    assert.equal(foreign.estimated,'fallback');assert.equal(foreign.blocked,false);
+    assert.equal(fallback,1);
+    const controller=new AbortController();
+    sandbox.fetch=async()=>{controller.abort();throw Error('aborted');};
+    await assert.rejects(run(request,controller.signal),{name:'AbortError'});
+    assert.equal(fallback,1);
+    sandbox.getTokenizerModel=()=>'gpt-4o';
+    sandbox.getUIModelSettings=()=>({model:'gpt-4o'});
+    sandbox.guesstimate=()=>5;
+    const selected={...request,api:'openai',model:'gpt-4o'};
+    state.presetLimit=64000;
+    await assert.rejects(run(selected),e=>e.budget?.limit===64000);
+    selected.connection.profile.exclude=['preset'];
+    assert.equal((await run(selected)).limit,null);
+    sandbox.model_list.push({id:'gpt-4o',properties:[{property_id:'context_window',value:'128000'}]});
+    await assert.rejects(run(selected),e=>e.budget?.limit===128000);
+    selected.body.reverse_proxy='different';
+    assert.equal((await run(selected)).limit,null);
     const transport=readFileSync(new URL('./stmemory.js',import.meta.url),'utf8');
     assert.ok(transport.indexOf('await beforeRequest({api,model:effectiveModel')<transport.indexOf('const serviceAttempt = await sendViaChatCompletionService'));
     assert.ok(transport.indexOf('await beforeRequest({api,model:effectiveModel')<transport.indexOf('res = await fetch(url,'));

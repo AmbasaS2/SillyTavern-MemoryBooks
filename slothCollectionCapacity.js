@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A preflight estimate, not provider usage or a guarantee of admission.
 const positive=value=>{
+    if(typeof value!=='number'&&typeof value!=='string')return null;
     const n=Number(value);
     return Number.isSafeInteger(n)&&n>0?n:null;
 };
@@ -15,8 +16,9 @@ export function resolveSlothCapacity({model,catalog=[],catalogMatches=false,conf
     if(known)ceilings.push(known);
     if(catalogMatches&&Array.isArray(catalog)){
         for(const row of catalog){
-            if(String(row?.id||'')!==String(model||''))continue;
-            for(const value of [row.context_length,row.max_model_len,row.context_window]){
+            if(!model||row?.id!==model)continue;
+            const property=Array.isArray(row.properties)?row.properties.find(p=>p?.property_id==='context_window'):null;
+            for(const value of [row.context_length,row.max_model_len,row.context_window,row.max_context_length,row.info?.contextLength,property?.value]){
                 const n=positive(value);if(n)ceilings.push(n);
             }
         }
@@ -25,19 +27,16 @@ export function resolveSlothCapacity({model,catalog=[],catalogMatches=false,conf
     const configured=positive(configuredLimit);
     return {limit:configured,source:configured?'configured':'unknown'};
 }
-export function assessSlothCapacity({prompt,inputTokens,outputTokens,limit}){
-    // When counting fails, deliberately use a conservative UTF-8 byte
-    // estimate. It is not a provider tokenizer or an exact token bound.
+export function assessSlothCapacity({prompt,inputTokens,outputTokens,limit,matched=true}){
     const measured=positive(inputTokens);
     const input=measured??Math.max(1,new TextEncoder().encode(String(prompt||'')).length);
-    const output=positive(outputTokens)??10000;
+    const requested=positive(outputTokens);
+    const output=requested??10000;
     const capacity=positive(limit);
-    // Leave extra space for tokenizer differences, message framing and
-    // provider/preset overhead. Never silently cut the prompt to fit.
-    const reserve=capacity?Math.max(2048,Math.ceil(capacity*.1)):2048;
-    const total=input+output+reserve;
-    // With no reliable ceiling, retain existing smaller requests; refuse
-    // large ones rather than inventing another model's context setting.
-    const blocked=capacity?total>capacity:input+output>62000;
-    return {input,output,reserve,total,limit:capacity,blocked,estimated:measured===null?'bytes':'tokenizer'};
+    // Estimates and planning headroom cannot establish a context overflow.
+    // Only a known input + requested output may stop dispatch.
+    const blocked=!!capacity&&matched&&measured!==null&&measured+(requested??0)>capacity;
+    const reserve=blocked?0:capacity?Math.max(2048,Math.ceil(capacity*.1)):2048;
+    return {input,output,reserve,total:input+output+reserve,limit:capacity,blocked,
+        estimated:measured===null?'bytes':matched?'tokenizer':'fallback'};
 }
