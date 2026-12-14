@@ -11890,16 +11890,14 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false, includ
 // Build only when opened. No lorebook reads, runtime listeners or AI work.
 async function showSlothTutorial(workspace) {
   const ko = /^ko/i.test(getCurrentLocale());
+  // Nested drawers keep their own open flag when the parent collapses.
   const sections = [
-    ["stmb-sloth-collection-settings","start"],
-    ["stmb-sloth-lorebooks","start"],
-    ["stmb-sloth-injection-settings","recall"],
-    ["stmb-sloth-side-prompts","auto"],
-    ["stmb-sloth-auto","auto"],
-    ["stmb-manage-memories","workshop"],
+    ["#stmb-manage-memories[open]", "workshop"],
+    ["#stmb-sloth-lorebooks[open] #stmb-sloth-injection-settings[open]", "recall"],
+    ["#stmb-sloth-advanced[open] #stmb-sloth-advanced-chat[open]", "links"],
+    ["#stmb-sloth-side-prompts[open], #stmb-sloth-auto[open]", "auto"],
   ];
-  const topic = workspace.querySelector("#stmb-manage-memories[open]") ? "workshop" :
-    sections.find(([id])=>workspace.querySelector("#"+id+"[open]"))?.[1] || "start";
+  const topic = sections.find(([selector]) => workspace.querySelector(selector))?.[1] || "start";
   const panel = buildAmbasaGuide(document, {
   "title": [
     "게으름뱅이 메모리북 사용 안내",
@@ -12493,6 +12491,8 @@ function buildAmbasaGuide(doc, guide, ko, topic, slug, options = {}) {
         }
         if(p.demo)renderDemo(body,p.demo);
         previous.disabled=index===0;next.disabled=index===pages.length-1;count.textContent=(index+1)+" / "+pages.length;
+        const scroller = panel.closest(".popup-content, .lm-popup-body, dialog");
+        if (scroller) scroller.scrollTop = 0;
     }
     show(active);
     return panel;
