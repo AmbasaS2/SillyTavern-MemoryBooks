@@ -11889,37 +11889,615 @@ async function buildSettingsTemplateData({ includeSidePromptSets = false, includ
  */
 // Build only when opened. No lorebook reads, runtime listeners or AI work.
 async function showSlothTutorial(workspace) {
-  const t=(fallback,key)=>translate(fallback,"STMemoryBooks_SlothTutorial"+key);
-  const pages = [
-    [t("Collection AI and summary length","AiTitle"),t("Choose the AI that writes memories. Select a summary prompt according to the length you prefer.","AiBody")],
-    [t("Lorebook setup","BooksTitle"),t("On the first collection, saving creates and links Nexus and Memory if neither has been assigned. You may also choose existing books.","BooksBody")],
-    [t("Memory recall","RecallTitle"),t("On new installs, Core Memory, Current Continuity and the latest three Scenes are always on. Older Scenes, Anchors and NPCs use keywords. For vector recall, configure SillyTavern Vector Storage. With Jev all-entry review, keep the default recall types. Do not make every memory always on.","RecallBody")],
-    [t("Side Prompts","SideTitle"),t("The main collection already covers major relationships, promises, people and events. Use Side Prompts for additional detail or reading enjoyment, if you wish.","SideBody")],
-    [t("Automatic and range collection","AutoTitle"),t("Automatic collection is optional. Choose a token or message interval; long manual collections can be split into safe input ranges. Review the result before saving when collecting manually.","AutoBody")],
-    [t("Memory Workshop","WorkshopTitle"),t("Choose Scenes yourself to draft a merge, or let automatic search suggest related Scenes. Review the draft before saving. Use Undo to reverse supported changes.","WorkshopBody")],
+  const ko = /^ko/i.test(getCurrentLocale());
+  const sections = [
+    ["stmb-sloth-collection-settings","start"],
+    ["stmb-sloth-lorebooks","start"],
+    ["stmb-sloth-injection-settings","recall"],
+    ["stmb-sloth-side-prompts","auto"],
+    ["stmb-sloth-auto","auto"],
+    ["stmb-manage-memories","workshop"],
   ];
-  const panel=document.createElement("section"); panel.className="stmb-tutorial";
-  const heading=document.createElement("h3"), count=document.createElement("small"), title=document.createElement("h4"), body=document.createElement("p"), nav=document.createElement("div");
-  heading.textContent=t("Sloth quick guide","Label"); count.setAttribute("role","status");
-  nav.className="flex-container justifySpaceBetween";
-  const previous=document.createElement("button"), next=document.createElement("button");
-  for(const button of [previous,next]) { button.type="button"; button.className="menu_button"; }
-  previous.textContent=t("Previous","Previous"); nav.append(previous,next); panel.append(heading,count,title,body,nav);
-  const manual=document.createElement("a");
-  const ko=/^ko/i.test(getCurrentLocale());
-  manual.href="https://ambasas2.github.io/"+(ko?"ko":"en")+"/memory-books.html";
-  manual.textContent=ko?"사용 설명서":"User guide";
-  manual.target="_blank"; manual.rel="noopener noreferrer";
-  panel.append(manual);
-  const sections=["stmb-sloth-collection-settings","stmb-sloth-lorebooks","stmb-sloth-injection-settings","stmb-sloth-side-prompts","stmb-sloth-auto","stmb-manage-memories"];
-  let page=workspace.querySelector("#stmb-manage-memories[open]")?5:Math.max(0,sections.findIndex(id=>workspace.querySelector("#"+id+"[open]")));
-  const popup=markStmbPopup(new Popup(panel,POPUP_TYPE.TEXT,"",{allowVerticalScrolling:true,okButton:false,cancelButton:translate("Close","STMemoryBooks_Close")}));
-  const render=()=>{ count.textContent=(page+1)+" / "+pages.length; title.textContent=pages[page][0]; body.textContent=pages[page][1]; previous.disabled=page===0; next.textContent=page===pages.length-1?translate("Close","STMemoryBooks_Close"):t("Next","Next"); };
-  previous.onclick=()=>{if(page>0){page--;render();}};
-  next.onclick=()=>{if(page+1===pages.length)void popup.completeCancelled();else{page++;render();}};
-  render();
+  const topic = workspace.querySelector("#stmb-manage-memories[open]") ? "workshop" :
+    sections.find(([id])=>workspace.querySelector("#"+id+"[open]"))?.[1] || "start";
+  const panel = buildAmbasaGuide(document, {
+  "title": [
+    "게으름뱅이 메모리북 사용 안내",
+    "Sloth Memory Books guide"
+  ],
+  "starts": {
+    "ai": "start",
+    "books": "start",
+    "recall": "recall",
+    "side": "auto",
+    "auto": "auto",
+    "workshop": "workshop",
+    "mb": "workshop"
+  },
+  "pages": [
+    {
+      "key": "start",
+      "nav": [
+        "처음 설정",
+        "Setup"
+      ],
+      "heading": [
+        "Nexus와 Memory, 두 권이면 시작할 수 있어요",
+        "Start with Nexus and Memory"
+      ],
+      "lead": [
+        "1:1 채팅에서는 For 게으름뱅이 모드를 사용하세요. 책이 없다면 첫 수집 결과를 저장할 때 만들 수 있습니다.",
+        "Use For Sloth mode for one-to-one chats. If the books do not exist, create them when saving your first collection."
+      ],
+      "steps": [
+        {
+          "icon": "book",
+          "label": [
+            "Nexus",
+            "Nexus"
+          ],
+          "body": [
+            "핵심 사실, 관계, 현재 상태와 NPC 등 지금의 설정을 담습니다.",
+            "Holds core facts, relationships, current continuity and NPC information."
+          ]
+        },
+        {
+          "icon": "book-open",
+          "label": [
+            "Memory",
+            "Memory"
+          ],
+          "body": [
+            "이미 끝난 사건을 Scene으로 남깁니다. 두 책을 서로 다른 로어북으로 지정하세요.",
+            "Keeps completed events as Scenes. Assign two different lorebooks."
+          ]
+        },
+        {
+          "icon": "brain",
+          "label": [
+            "수집에 사용할 AI",
+            "Collection AI"
+          ],
+          "body": [
+            "수집 설정에서 연결 프로필이나 메모리북 AI 프로필을 지정합니다. RP 모델은 그대로 써도 됩니다.",
+            "Choose a connection or Memory Books AI profile under collection settings. Your RP model can stay unchanged."
+          ]
+        },
+        {
+          "icon": "file-lines",
+          "label": [
+            "요약 프롬프트",
+            "Summary prompt"
+          ],
+          "body": [
+            "처음에는 기본형을 사용하세요. 감정과 대사를 더 남기려면 밀도형, 짧게 기록하려면 압축형이나 핵심형을 선택합니다.",
+            "Start with the default. Choose Dense for more detail, or Compact or Essential for a shorter record."
+          ]
+        }
+      ]
+    },
+    {
+      "key": "collect",
+      "nav": [
+        "기억 수집",
+        "Collect"
+      ],
+      "heading": [
+        "롤플하다가 끝난 사건을 기억으로 남기기",
+        "Collect completed episodes during RP"
+      ],
+      "lead": [
+        "입력창 옆 메모리북 아이콘에서 기억 수집을 실행하세요. 직접 수집할 때는 결과를 읽고 저장 여부를 결정합니다.",
+        "Open the Memory Books icon near the input and collect. For manual collection, review the result before deciding to save."
+      ],
+      "steps": [
+        {
+          "icon": "list",
+          "label": [
+            "구간 수집",
+            "Range collection"
+          ],
+          "body": [
+            "필요한 메시지 범위를 지정해 오래된 구간이나 긴 채팅을 나누어 처리할 수 있습니다.",
+            "Choose a message range to collect older sections or divide a long chat."
+          ]
+        },
+        {
+          "icon": "file-lines",
+          "label": [
+            "결과 확인",
+            "Review"
+          ],
+          "body": [
+            "완결된 Scene, Nexus 변경안과 원문 범위를 확인합니다. 보존할 내용이 맞는지 읽어 보세요.",
+            "Review completed Scenes, proposed Nexus changes and their source ranges."
+          ]
+        },
+        {
+          "icon": "floppy-disk",
+          "label": [
+            "저장과 Hide",
+            "Save and Hide"
+          ],
+          "body": [
+            "저장한 기억의 원문은 Hide 설정에 따라 숨겨집니다. 모델이 미완결로 판정한 메시지는 다음 수집 대상으로 남습니다.",
+            "Saved sources follow the Hide setting. Messages marked unfinished by the model remain available for the next collection."
+          ]
+        },
+        {
+          "icon": "clock",
+          "label": [
+            "최근 메시지 남기기",
+            "Keep recent messages"
+          ],
+          "body": [
+            "고급 설정의 채팅 및 기억 관리에서 수집 후에도 화면에 남길 최근 메시지 수를 지정합니다.",
+            "Set how many recently collected messages stay visible under Advanced settings, Chat and memory management."
+          ]
+        }
+      ]
+    },
+    {
+      "key": "recall",
+      "nav": [
+        "기억 호출",
+        "Recall"
+      ],
+      "heading": [
+        "모든 기억을 파란불로 만들 필요는 없어요",
+        "Not every memory needs to be always on"
+      ],
+      "lead": [
+        "신규 설치 기본값은 Core, Current와 최근 Scene 3개는 상시, 이전 Scene, Anchor와 NPC는 키워드입니다. 기존 사용자 설정은 유지됩니다.",
+        "New installations use Always on for Core, Current and the latest three Scenes; older Scenes, Anchors and NPCs use Keywords. Existing settings are preserved."
+      ],
+      "steps": [
+        {
+          "icon": "circle",
+          "label": [
+            "상시와 키워드",
+            "Always on and Keywords"
+          ],
+          "body": [
+            "상시는 매번 후보가 됩니다. 오래된 사건은 키워드나 다른 호출 방식으로 두어도 원문은 줄어들지 않습니다.",
+            "Always-on entries are candidates every time. Older events can use keywords or another recall mode without shortening their saved text."
+          ],
+          "color": "#5995ed"
+        },
+        {
+          "icon": "link",
+          "label": [
+            "벡터",
+            "Vector"
+          ],
+          "body": [
+            "벡터로 불러오려면 실리태번에서 벡터 저장소를 설정해야 합니다.",
+            "Set up SillyTavern Vector Storage before using vector recall."
+          ]
+        },
+        {
+          "icon": "brain",
+          "label": [
+            "Jev를 함께 쓴다면",
+            "Using Jev"
+          ],
+          "body": [
+            "예산관리기의 전체 항목 검토를 사용하면 키워드가 맞지 않는 기억도 Jev 후보가 됩니다. 모든 기억을 상시로 바꿀 필요는 없습니다.",
+            "STLO's all-entry review can consider memories without a keyword match. There is no need to make every memory always on."
+          ]
+        },
+        {
+          "icon": "ban",
+          "label": [
+            "주입 안 함",
+            "No injection"
+          ],
+          "body": [
+            "기억을 지우지 않고 보관할 때 사용합니다. 주입 방식 변경은 정비소에서 할 수 있습니다.",
+            "Keep a record without normal injection. Change recall modes in the Memory Workshop."
+          ]
+        }
+      ],
+      "demo": {
+        "type": "choices",
+        "title": [
+          "주입 방식 체험",
+          "Try recall modes"
+        ],
+        "options": [
+          {
+            "label": [
+              "상시",
+              "Always on"
+            ],
+            "body": [
+              "매번 호출 후보가 됩니다. 실제 주입은 예산과 다른 주입 조건도 적용됩니다.",
+              "Considered every time. The final injection still follows budget and other injection conditions."
+            ],
+            "icon": "circle",
+            "color": "#5995ed"
+          },
+          {
+            "label": [
+              "키워드",
+              "Keywords"
+            ],
+            "body": [
+              "등록된 키워드에 따라 실리태번이 발동시킵니다. 모드를 바꿔도 키워드가 자동 생성되지는 않습니다.",
+              "SillyTavern triggers the entry using its existing keys. Changing modes does not create keys."
+            ],
+            "icon": "circle",
+            "color": "#36a269"
+          },
+          {
+            "label": [
+              "벡터",
+              "Vector"
+            ],
+            "body": [
+              "실리태번의 벡터 저장소와 검색 설정이 필요합니다.",
+              "Requires SillyTavern Vector Storage and its search settings."
+            ],
+            "icon": "link"
+          },
+          {
+            "label": [
+              "주입 안 함",
+              "No injection"
+            ],
+            "body": [
+              "기억 원문은 남고 일반 주입 대상에서는 제외됩니다.",
+              "Keeps the original entry while excluding it from normal injection."
+            ],
+            "icon": "ban"
+          }
+        ]
+      }
+    },
+    {
+      "key": "workshop",
+      "nav": [
+        "기억 정비소",
+        "Workshop"
+      ],
+      "heading": [
+        "무엇을 정리하고 싶은지 먼저 고르세요",
+        "Choose what you want to tidy up"
+      ],
+      "lead": [
+        "정비소에서 변경안을 확인하고 원하는 결과만 저장하세요. 병합과 줄이기는 목적이 서로 다릅니다.",
+        "Review drafts in the Workshop and save the changes you want. Merging and shortening serve different purposes."
+      ],
+      "steps": [
+        {
+          "icon": "code-merge",
+          "label": [
+            "병합",
+            "Merge"
+          ],
+          "body": [
+            "관련 Scene을 직접 선택하거나 자동 탐색으로 후보를 찾습니다. 겹치는 내용은 통합하고 고유한 사건은 남기는 기능입니다.",
+            "Select related Scenes or find candidates automatically. Integrate overlap while retaining distinct events."
+          ]
+        },
+        {
+          "icon": "scissors",
+          "label": [
+            "분할",
+            "Split"
+          ],
+          "body": [
+            "독립적인 사건이 한 기억에 섞여 있다면 별도로 나눕니다.",
+            "Separate genuinely independent events in one memory."
+          ]
+        },
+        {
+          "icon": "compress",
+          "label": [
+            "사건 줄이기",
+            "Shorten"
+          ],
+          "body": [
+            "75%는 군더더기 위주, 55%는 주요 전개 위주, 35%는 핵심 기억 위주로 줄이도록 요청합니다. 실제 분량은 모델에 따라 달라집니다.",
+            "75% targets incidental detail, 55% focuses on major developments, and 35% focuses on core continuity. Actual length varies by model."
+          ]
+        },
+        {
+          "icon": "pen",
+          "label": [
+            "기억 조작과 Nexus 분석",
+            "Edit and Nexus review"
+          ],
+          "body": [
+            "기억 조작으로 내용을 변경하거나 명시적으로 새 엔트리를 제안할 수 있습니다. Nexus 분석은 현재 설정의 중복이나 충돌을 정리합니다.",
+            "Edit memories or explicitly propose new entries. Nexus review helps organize overlapping or conflicting current facts."
+          ]
+        },
+        {
+          "icon": "arrow-rotate-left",
+          "label": [
+            "되돌리기",
+            "Undo"
+          ],
+          "body": [
+            "지원되는 수집 및 정비 저장 작업은 되돌리기를 통해 복원할 수 있습니다.",
+            "Undo supported collection and Workshop saves."
+          ]
+        }
+      ],
+      "demo": {
+        "type": "choices",
+        "title": [
+          "Scene 정비 방식 비교",
+          "Compare Scene tools"
+        ],
+        "options": [
+          {
+            "label": [
+              "병합",
+              "Merge"
+            ],
+            "body": [
+              "같은 약속을 두 번 기록했다면 하나로 통합합니다. 서로 다른 사건까지 무조건 줄이는 기능은 아닙니다.",
+              "Integrate two records of the same promise. Distinct events do not need to be shortened."
+            ],
+            "icon": "code-merge"
+          },
+          {
+            "label": [
+              "분할",
+              "Split"
+            ],
+            "body": [
+              "데이트 기록에 별개의 구조 사건이 섞였다면 독립된 기억으로 나눕니다.",
+              "Separate an independent rescue incident from a date record."
+            ],
+            "icon": "scissors"
+          },
+          {
+            "label": [
+              "사건 줄이기",
+              "Shorten"
+            ],
+            "body": [
+              "긴 사건의 의미와 주요 결과를 남기면서 분량을 줄입니다.",
+              "Shorten a long event while preserving its meaning and major outcomes."
+            ],
+            "icon": "compress"
+          }
+        ]
+      }
+    },
+    {
+      "key": "auto",
+      "nav": [
+        "자동 수집",
+        "Automation"
+      ],
+      "heading": [
+        "필요할 때만 자동 기능을 켜세요",
+        "Enable automation only when useful"
+      ],
+      "lead": [
+        "수동 수집만 사용해도 됩니다. 자동 수집과 사이드 프롬프트, NPC 관리는 별도로 조절할 수 있어요.",
+        "Manual collection is enough to start. Automatic collection, Side Prompts and NPC management are separate options."
+      ],
+      "steps": [
+        {
+          "icon": "clock",
+          "label": [
+            "자동 기억 수집",
+            "Automatic collection"
+          ],
+          "body": [
+            "메시지 수나 토큰 기준의 수집 간격을 설정합니다. 현재 메시지부터 다시 계산하면 간격 기준이 새로 시작됩니다.",
+            "Set a message or token interval. Recalculating from the current message restarts the interval."
+          ]
+        },
+        {
+          "icon": "pen",
+          "label": [
+            "사이드 프롬프트",
+            "Side Prompts"
+          ],
+          "body": [
+            "일기, 명대사 등 별도 기록을 만들 때 사용합니다. 일반 자동 기억 수집이 사이드 프롬프트를 자동 후속 실행하는 것은 아닙니다.",
+            "Use for separate records such as diaries or quotations. Normal automatic memory collection does not run Side Prompts afterward."
+          ]
+        },
+        {
+          "icon": "users",
+          "label": [
+            "NPC 관리",
+            "NPC management"
+          ],
+          "body": [
+            "별도의 NPC 책을 지정하거나 정비소에서 인물별 정리 제안을 확인합니다. NPC 책 없이도 기억 수집은 가능합니다.",
+            "Assign an NPC book or review per-character proposals in the Workshop. Collection works without an NPC book."
+          ]
+        }
+      ]
+    },
+    {
+      "key": "links",
+      "nav": [
+        "연동과 복구",
+        "Links and recovery"
+      ],
+      "heading": [
+        "기억은 보존하고 필요한 연결만 사용하세요",
+        "Preserve memories and choose useful connections"
+      ],
+      "lead": [
+        "메모리북은 다른 확장 없이도 사용할 수 있습니다. 연동은 고급 설정에서 원하는 것만 켜세요.",
+        "Memory Books works on its own. Enable only the integrations you want in Advanced settings."
+      ],
+      "steps": [
+        {
+          "icon": "scale-balanced",
+          "label": [
+            "예산관리기 연동",
+            "STLO integration"
+          ],
+          "body": [
+            "채팅 및 기억 관리의 권장 설정 자동 적용은 지정하지 않은 Nexus와 Memory 예산에 최초 한 번 적용됩니다. 수동 변경은 유지됩니다.",
+            "Automatic recommended settings apply once to unconfigured Nexus and Memory budgets. Manual changes are preserved."
+          ]
+        },
+        {
+          "icon": "language",
+          "label": [
+            "로북매 번역 연동",
+            "Lorebook Manager translation"
+          ],
+          "body": [
+            "수집된 기억 자동 번역 연동을 켜면 저장한 기억의 번역을 로북매에서 볼 수 있습니다. 원문은 보존됩니다.",
+            "Enable the integration to read translations of collected memories in Lorebook Manager. Originals are kept."
+          ]
+        },
+        {
+          "icon": "code-branch",
+          "label": [
+            "채팅별 로어북과 분기",
+            "Chat books and branches"
+          ],
+          "body": [
+            "AU나 분기 채팅은 독립 책을 지정할 수 있습니다. 기존 기록을 옮기기 전에는 원본 책과 연결 상태를 확인하세요.",
+            "Assign independent books to AUs and branches. Check the original books and links before moving records."
+          ]
+        },
+        {
+          "icon": "arrow-rotate-left",
+          "label": [
+            "복구",
+            "Recovery"
+          ],
+          "body": [
+            "정비소 또는 수집의 되돌리기 기능을 확인하세요. 저장되지 않은 제안은 원본을 변경하지 않습니다.",
+            "Check Undo in the Workshop or collection. Unsaved proposals do not change the original."
+          ]
+        }
+      ]
+    }
+  ]
+}, ko, topic, 'memory-books');
+  const popup = markStmbPopup(new Popup(panel, POPUP_TYPE.TEXT, "", {
+    leftAlign:true, allowVerticalScrolling:true, okButton:false,
+    cancelButton:translate("Close","STMemoryBooks_Close"),
+  }));
   return popup.show();
 }
+
+function buildAmbasaGuide(doc, guide, ko, topic, slug, options = {}) {
+    const lang = ko ? 0 : 1, tr = pair => pair[lang], pages = guide.pages;
+    const start = guide.starts?.[topic] || topic;
+    let active = Math.max(0, pages.findIndex(p => p.key === start));
+    const panel = doc.createElement("section");
+    panel.dataset.quickGuide = slug;
+    panel.className = "ambasa-guide";
+    const add = (parent, tag, cls, text) => {
+        const el = doc.createElement(tag);
+        if (cls) el.className = cls;
+        if (text != null) el.textContent = text;
+        if (parent) parent.append(el);
+        return el;
+    };
+    const btn = (parent, label, cls, action) => {
+        const b = add(parent, "button", cls, label); b.type = "button"; b.addEventListener("click", action); return b;
+    };
+    const icons = {"wand-magic-sparkles":"\ue2ca","book-open":"\uf518","book":"\uf02d","brain":"\uf5dc","sliders":"\uf1de","circle-info":"\uf05a","magnifying-glass":"\uf002","link":"\uf0c1","circle":"\uf111","ban":"\uf05e","code-merge":"\uf387","scissors":"\uf0c4","compress":"\uf066","pen":"\uf304","floppy-disk":"\uf0c7","arrow-rotate-left":"\uf2ea","clock":"\uf017","file-lines":"\uf15c","users":"\uf0c0","user":"\uf007","user-plus":"\uf234","globe":"\uf0ac","language":"\uf1ab","calendar-days":"\uf073","comment":"\uf075","comments":"\uf086","shuffle":"\uf074","map-location-dot":"\uf5a0","location-dot":"\uf3c5","rotate":"\uf2f1","list":"\uf03a","tag":"\uf02b","thumbtack":"\uf08d","gear":"\uf013","display":"\ue163","shield-halved":"\uf3ed","bars":"\uf0c9","calculator":"\uf1ec","chart-simple":"\ue473","scale-balanced":"\uf24e","plug":"\uf1e6","code-branch":"\uf126","gift":"\uf06b","eye":"\uf06e","font":"\uf031","sort":"\uf0dc","external-link":"\uf35d","chevron-left":"\uf053","chevron-right":"\uf054"};
+    const icon = (parent, name, color) => {
+        if (!name) return;
+        const i = add(parent, options.web ? "span" : "i", options.web ? "ag-glyph" : "fa-solid fa-" + name);
+        if (options.web) i.textContent = icons[name] || "\uf05a";
+        i.setAttribute("aria-hidden", "true"); if (color) i.style.color = color;
+        return i;
+    };
+    const style = add(panel, "style");
+    style.textContent = (options.web ? "@font-face{font-family:AmbasaGuideGlyphs;src:url('../assets/iriver-native/webfonts/fa-solid-900.woff2') format('woff2');font-weight:900}.ambasa-guide .ag-glyph{font-family:AmbasaGuideGlyphs;font-weight:900;font-style:normal}" : "") +
+        `.ambasa-guide{width:100%;max-width:36rem;box-sizing:border-box;margin:0 auto;text-align:start;line-height:1.5;overflow-wrap:anywhere;--ag-line:color-mix(in srgb,currentColor 20%,transparent);--ag-soft:color-mix(in srgb,currentColor 6%,transparent)}
+        .ambasa-guide *{box-sizing:border-box}
+        .ambasa-guide :is(h3,h4,p){margin:0}
+        .ambasa-guide .ag-title{font-size:1.13em;font-weight:650;text-align:start;margin:0 0 .6em}
+        .ambasa-guide .ag-nav{display:flex;flex-wrap:wrap;gap:3px 5px;border-bottom:1px solid var(--ag-line);padding-bottom:7px;margin-bottom:12px}
+        .ambasa-guide .ag-button{appearance:none;font:inherit;color:inherit;background:transparent;border:1px solid transparent;box-shadow:none;border-radius:5px;padding:4px 8px;min-height:30px;min-width:30px;max-width:100%;cursor:pointer;text-align:center}
+        .ambasa-guide .ag-nav .ag-button,.ambasa-guide .ag-demo-choices .ag-button{font-size:.88em;line-height:1.3;white-space:normal}
+        .ambasa-guide .ag-button:is(:hover,:focus-visible){background:var(--ag-soft);border-color:var(--ag-line)}
+        .ambasa-guide .ag-button[aria-pressed=true]{background:var(--ag-soft);border-color:var(--ag-line);font-weight:650}
+        .ambasa-guide .ag-button:disabled{opacity:.35;cursor:default}
+        .ambasa-guide .ag-body{display:grid;gap:10px;min-width:0}
+        .ambasa-guide .ag-body h4{font-size:1.06em;line-height:1.35;font-weight:650}
+        .ambasa-guide .ag-lead{opacity:.87;font-size:.94em}
+        .ambasa-guide .ag-steps{display:grid;gap:0;min-width:0}
+        .ambasa-guide .ag-step{display:grid;grid-template-columns:27px minmax(0,1fr);align-items:start;gap:8px;padding:9px 0;border-top:1px solid var(--ag-line)}
+        .ambasa-guide .ag-step:first-child{border-top:0}
+        .ambasa-guide .ag-step-icon{display:grid;place-items:center;border-radius:5px;background:var(--ag-soft);height:27px}
+        .ambasa-guide .ag-step strong{display:block;font-weight:650;font-size:.95em;margin:0 0 2px}
+        .ambasa-guide .ag-step p{font-size:.92em;line-height:1.48}
+        .ambasa-guide .ag-demo{border:1px solid var(--ag-line);padding:10px;border-radius:7px;display:grid;gap:8px;min-width:0}
+        .ambasa-guide .ag-demo strong{font-size:.93em}
+        .ambasa-guide .ag-demo-choices{display:flex;flex-wrap:wrap;gap:4px}
+        .ambasa-guide .ag-demo-choices i,.ambasa-guide .ag-demo-choices .ag-glyph{margin-inline-end:5px}
+        .ambasa-guide .ag-example{white-space:pre-line;background:var(--ag-soft);padding:8px;border-radius:5px;font-size:.92em;line-height:1.5;min-width:0}
+        .ambasa-guide .ag-demo-note{font-size:.79em;opacity:.68}
+        .ambasa-guide .ag-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:12px;border-top:1px solid var(--ag-line);padding-top:9px}
+        .ambasa-guide .ag-manual{display:inline-flex;align-items:center;gap:5px;color:inherit;font-size:.87em;text-decoration:underline;text-underline-offset:2px}
+        .ambasa-guide .ag-controls{display:flex;align-items:center;gap:4px;margin-inline-start:auto;flex-shrink:0}
+        .ambasa-guide .ag-count{font-size:.82em;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:center;opacity:.8}
+        .ambasa-guide .ag-budget-bar{height:12px;border-radius:4px;display:flex;overflow:hidden;background:var(--ag-soft)}
+        .ambasa-guide .ag-budget-bar>span:first-child{background:#5995ed}
+        .ambasa-guide .ag-budget-bar>span:last-child{flex:1;background:#36a269}
+        .ambasa-guide input[type=range]{width:100%;max-width:100%;margin:0}
+        .ambasa-guide .ag-budget-caption{font-variant-numeric:tabular-nums;font-size:.88em;white-space:pre-line}
+        @media(max-width:360px){.ambasa-guide .ag-button{padding:4px 6px}.ambasa-guide .ag-step{grid-template-columns:24px minmax(0,1fr);gap:6px}.ambasa-guide .ag-step-icon{height:24px}}`;
+    add(panel,"h3","ag-title",tr(guide.title));
+    const nav = add(panel,"nav","ag-nav"); nav.setAttribute("aria-label",ko?"사용 안내 목차":"Guide contents");
+    const body = add(panel,"div","ag-body");
+    const footer = add(panel,"div","ag-footer");
+    const manual = add(footer,"a","ag-manual");
+    manual.href = "https://ambasas2.github.io/"+(ko?"ko":"en")+"/"+slug+".html";
+    manual.target="_blank"; manual.rel="noopener noreferrer"; icon(manual,"external-link");
+    manual.append(doc.createTextNode(ko?"사용설명서 바로가기":"Open user guide"));
+    const controls = add(footer,"div","ag-controls");
+    const previous = btn(controls,"","ag-button",()=>show(active-1)); icon(previous,"chevron-left"); previous.setAttribute("aria-label",ko?"이전 페이지":"Previous page");
+    const count = add(controls,"span","ag-count"); count.setAttribute("role","status");
+    const next = btn(controls,"","ag-button",()=>show(active+1)); icon(next,"chevron-right"); next.setAttribute("aria-label",ko?"다음 페이지":"Next page");
+    const tabs = pages.map((p,i)=>{const b=btn(nav,tr(p.nav),"ag-button",()=>show(i)); b.dataset.guidePage=p.key; return b;});
+    function renderDemo(parent,demo) {
+        const sample=add(parent,"section","ag-demo"); add(sample,"strong","",tr(demo.title));
+        if(demo.type==="choices"){
+            const group=add(sample,"div","ag-demo-choices"); group.setAttribute("role","group"); group.setAttribute("aria-label",tr(demo.title));
+            const example=add(sample,"div","ag-example"); example.setAttribute("aria-live","polite");
+            const buttons=demo.options.map((o,i)=>{const b=btn(group,"","ag-button",()=>select(i)); b.dataset.guideDemoChoice=String(i); icon(b,o.icon,o.color); b.append(doc.createTextNode(tr(o.label))); return b;});
+            function select(i){buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));example.textContent=tr(demo.options[i].body);}
+            select(0);
+        } else if(demo.type==="budget"){
+            add(sample,"p","ag-lead",tr(demo.lead));
+            const range=add(sample,"input"); range.type="range";range.min="2000";range.max="6000";range.step="500";range.value="3000";range.setAttribute("aria-label",ko?"책별 예산 예시":"Example book cap");
+            const bar=add(sample,"div","ag-budget-bar"); bar.setAttribute("aria-hidden","true"); const used=add(bar,"span"); add(bar,"span");
+            const caption=add(sample,"p","ag-budget-caption"); caption.setAttribute("aria-live","polite");
+            const render=()=>{const n=Number(range.value);used.style.width=(2000/n*100)+"%";caption.textContent=ko?`최대 ${n.toLocaleString("ko-KR")}토큰\n상시 2,000 / 추가 가능 ${(n-2000).toLocaleString("ko-KR")}`:`Cap ${n.toLocaleString("en-US")} tokens\nAlways on 2,000 / Remaining ${(n-2000).toLocaleString("en-US")}`;};
+            range.addEventListener("input",render);render();
+        }
+        add(sample,"small","ag-demo-note",ko?"연습용 예시입니다. 실제 설정이나 데이터는 바뀌지 않습니다.":"Practice example. No actual settings or data are changed.");
+    }
+    function show(index){
+        if(index<0||index>=pages.length)return;
+        active=index;const p=pages[index];panel.dataset.guideActive=p.key;
+        tabs.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
+        body.replaceChildren();add(body,"h4","",tr(p.heading));add(body,"p","ag-lead",tr(p.lead));
+        const steps=add(body,"div","ag-steps");
+        for(const step of p.steps){
+            const item=add(steps,"div","ag-step");icon(add(item,"span","ag-step-icon"),step.icon,step.color);
+            const text=add(item,"div");add(text,"strong","",tr(step.label));add(text,"p","",tr(step.body));
+        }
+        if(p.demo)renderDemo(body,p.demo);
+        previous.disabled=index===0;next.disabled=index===pages.length-1;count.textContent=(index+1)+" / "+pages.length;
+    }
+    show(active);
+    return panel;
+}
+
 
 function getSlothBudgetRoleRecommendation() {
   const settings=extension_settings.STMemoryBooks, ref=getCurrentStmbChatRef();
