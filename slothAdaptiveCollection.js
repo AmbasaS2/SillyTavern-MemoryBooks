@@ -162,15 +162,18 @@ export function isSlothProviderContextRejection(error){
         detail.push(String(part.message||''));
     }
     if(!provider||status!==null&&![400,413,422].includes(status))return false;
-    return knownCode||([400,413,422].includes(status)&&/context[_ -]length[_ -]exceeded|maximum context length|context window (?:limit|exceeded|is too small)|prompt (?:is )?too long|input (?:token count |length )?exceeds[^.]*limit|too many input tokens|(?:input|prompt) tokens[^.]*exceed[^.]*context/iu.test(detail.join(' ')));
+    // ST's non-streaming ChatCompletionService forwards the provider message
+    // but drops status and error.code. Require explicit overflow wording here.
+    if(status===null)return knownCode||/context[_ -](?:length|window)[_ -]exceeded|max(?:imum)? context length (?:is |of )?\d+ tokens|too many input tokens|input_too_long/iu.test(detail.join(' '));
+    return knownCode||(/context[_ -]length[_ -]exceeded|maximum context length|context window (?:limit|exceeded|is too small)|prompt (?:is )?too long|input (?:token count |length )?exceeds[^.]*limit|too many input tokens|(?:input|prompt) tokens[^.]*exceed[^.]*context/iu.test(detail.join(' ')));
 }
 export const slothCapacityRejected=(error,phase)=>error?.slothCollectionPhase===phase&&
-    (error.code==='STMB_SLOTH_INPUT_BUDGET'||error.code==='STMB_SLOTH_PROVIDER_CONTEXT');
+    error.code==='STMB_SLOTH_INPUT_BUDGET';
 const preflightBlocked = error => slothCapacityRejected(error,'Single collection');
-const fitsNothing = ({code,budget}={}) => code==='STMB_SLOTH_INPUT_BUDGET'&&budget && budget.output + budget.reserve >= (budget.limit ?? (62000 + budget.reserve));
+const fitsNothing = ({code,budget}={}) => code==='STMB_SLOTH_INPUT_BUDGET'&&budget?.limit && budget.output >= budget.limit;
 function smaller(count,error) {
     const b=error?.budget;
-    const fraction=error?.code==='STMB_SLOTH_PROVIDER_CONTEXT'?0.5:b?.input>0 ? (b.limit ? b.limit-b.output-b.reserve : 62000-b.output)/b.input : 0.5;
+    const fraction=b?.input>0&&b.limit ? (b.limit-b.output-b.reserve)/b.input : 0.5;
     return Math.max(1,Math.min(count-1,Math.floor(count*Math.min(.8,Math.max(.1,fraction*.85)))));
 }
 const coveredIds = scenes => {
@@ -181,8 +184,8 @@ const coveredIds = scenes => {
 };
 
 /**
- * Long source is partitioned before dispatch. A local capacity block or explicit
- * provider context rejection permits smaller windows; never replay paid responses.
+ * Only a local preflight block permits smaller windows. A provider rejection
+ * has already crossed the dispatch boundary and must reach the user.
  * Each successful window stages its own Nexus changes against the preceding in-memory draft.
  * No caller-visible writes occur here; the ordinary approval/commit still owns all persistence.
  */

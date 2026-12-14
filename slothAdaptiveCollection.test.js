@@ -102,14 +102,17 @@ test('long source still splits when its actual request exceeds context capacity'
  }});
  assert.equal(attempts[0],30);assert.deepEqual(paid,rows.map(m=>m.id));assert.deepEqual(r.pendingRanges,[]);
 });
-test('explicit provider context rejection shrinks only the rejected window',async()=>{
- const rejected=Object.assign(Error('context rejected'),{code:'STMB_SLOTH_PROVIDER_CONTEXT',slothCollectionPhase:'Single collection'});
- const rows=msg(860),paid=[];
- const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
-   if(window.length>80)throw rejected;
-   const ids=window.map(m=>m.id);paid.push(...ids);return result(ids);
- }});
- assert.deepEqual(paid,rows.map(m=>m.id));assert.deepEqual(r.pendingRanges,[]);
+test('provider context refusals stop both collection and review after one request',async()=>{
+ const refusal=phase=>Object.assign(Error('context rejected'),{code:'STMB_SLOTH_PROVIDER_CONTEXT',slothCollectionPhase:phase});
+ let calls=0;
+ const rows=msg(10);
+ await assert.rejects(collectWithAdaptiveSource({messages:rows,initialState:empty,advance:()=>assert.fail('staged'),
+   run:async()=>{calls++;throw refusal('Single collection');}}),{code:'STMB_SLOTH_PROVIDER_CONTEXT'});
+ assert.equal(calls,1);
+ await assert.rejects(reviewSlothDraftGroups([scene([0]),scene([1])],rows,async()=>{
+   calls++;throw refusal('Summary review');
+ }),{code:'STMB_SLOTH_PROVIDER_CONTEXT'});
+ assert.equal(calls,2);
 });
 test('provider context recognition excludes paid truncation, auth, throttling and generic errors',()=>{
  const http=(status,body)=>Object.assign(Error('request failed'),{code:'STMB_PROVIDER_REQUEST_FAILED',status,providerBody:body});
@@ -118,6 +121,11 @@ test('provider context recognition excludes paid truncation, auth, throttling an
  assert.equal(isSlothProviderContextRejection(http(429,'maximum context length exceeded')),false);
  assert.equal(isSlothProviderContextRejection(http(500,'maximum context length exceeded')),false);
  assert.equal(isSlothProviderContextRejection(http(400,'invalid api key')),false);
+ const service=message=>Object.assign(Error(message),{code:'STMB_PROVIDER_REQUEST_FAILED'});
+ assert.equal(isSlothProviderContextRejection(service('maximum context length exceeded')),true);
+ assert.equal(isSlothProviderContextRejection(service('maximum context length is 8192 tokens')),true);
+ assert.equal(isSlothProviderContextRejection(service('Response not OK')),false);
+ assert.equal(isSlothProviderContextRejection(Error('maximum context length exceeded')),false);
  assert.equal(isSlothProviderContextRejection(Object.assign(Error('context length exceeded'),{code:'STMB_SLOTH_OUTPUT_TRUNCATED'})),false);
 });
 test('unclassified isolated turn remains pending and is distinct from open incident',async()=>{
@@ -238,15 +246,16 @@ test('uneven message sizes balance token pressure without exceeding either ceili
  assert.deepEqual(calls.map(ids=>countWeights(ids.map(id=>rows[id].mes).join('\n'))),[40000,50000]);
  assert.deepEqual(calls.flat(),rows.map(m=>m.id));assert.deepEqual(r.pendingRanges,[]);
 });
-test('context rejection replans balanced remaining source without replaying successful windows',async()=>{
- const rows=msg(60),attempts=[],paid=[];
- const rejected=Object.assign(Error('context rejected'),{code:'STMB_SLOTH_PROVIDER_CONTEXT',slothCollectionPhase:'Single collection'});
- const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async window=>{
-   attempts.push(window.length);if(window.length>15)throw rejected;
-   paid.push(window.map(m=>m.id));return result(window.map(m=>m.id));
- }});
- assert.equal(attempts[0],30);assert.deepEqual(paid.map(ids=>ids.length),[12,12,12,12,12]);
- assert.deepEqual(paid.flat(),rows.map(m=>m.id));assert.deepEqual(r.pendingRanges,[]);
+test('provider refusal on a later window leaves earlier work staged but never resends a request',async()=>{
+ const attempts=[],staged=[];
+ await assert.rejects(collectWithAdaptiveSource({messages:msg(60),initialState:empty,advance:(state,r)=>{
+   staged.push(r.scenes[0].messageIds);return advance(state,r);
+ },run:async window=>{
+   attempts.push(window.length);
+   if(attempts.length===2)throw Object.assign(Error('context rejected'),{code:'STMB_SLOTH_PROVIDER_CONTEXT',slothCollectionPhase:'Single collection'});
+   return result(window.map(m=>m.id));
+ }}),{code:'STMB_SLOTH_PROVIDER_CONTEXT'});
+ assert.deepEqual(attempts,[30,30]);assert.equal(staged.length,1);
 });
 
 test('exact unchanged source counts are reused across replans only for a stable tokenizer',async()=>{

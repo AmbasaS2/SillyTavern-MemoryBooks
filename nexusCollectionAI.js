@@ -16,7 +16,7 @@ import { getMaxContextSize, getRequestHeaders } from '../../../../script.js';
 import { translate } from '../../../i18n.js';
 import { resolveSlothCapacity, assessSlothCapacity, isSlothGemma31 } from './slothCollectionCapacity.js';
 import { isSlothProviderContextRejection, reviewSlothDraftGroups } from './slothAdaptiveCollection.js';
-import { getTokenCountAsync } from '../../../tokenizers.js';
+import { getTokenCountAsync, getTokenizerModel, guesstimate } from '../../../tokenizers.js';
 import { getContext } from '../../../extensions.js';
 import { getSelectedConnectionProfile } from './connectionProfileRequest.js';
 import { normalizeSlothCollectionDraft, recoverSlothCollectionDraft } from './nexusCollectionDraft.js';
@@ -87,43 +87,59 @@ async function preflightSingleSlothCollection(request,signal){
     const customUrl=connection?.profile?.['custom-connection']?.settings?.custom_url||
         connection?.profile?.['api-url']||selectedCustomConnection?.customUrl||body.custom_url;
     const catalogMatches=api===activeApi&&api!=='full-manual'&&
-        (api!=='custom'||cleanUrl(customUrl)===cleanUrl(oai_settings.custom_url))&&
+        (api!=='custom'||(cleanUrl(customUrl)&&cleanUrl(customUrl)===cleanUrl(oai_settings.custom_url)))&&
         !connection?.profile?.proxy&&!body.reverse_proxy;
-    const presetName=connection?.profile?.preset||chatCompletionPreset;
+    const presetName=connection?.profile?.exclude?.includes('preset')?'':connection?.profile?.preset||chatCompletionPreset;
     let configuredLimit;
     if(presetName){
         try{configuredLimit=getContext()?.getPresetManager?.('openai')?.getCompletionPresetByName?.(presetName)?.openai_max_context;}
         catch{/* No unrelated RP context fallback for a distinct profile. */}
     }else if(!connection&&catalogMatches&&model===activeModel){
-        configuredLimit=getMaxContextSize();
+        configuredLimit=oai_settings.openai_max_context;
     }
     const {limit}=resolveSlothCapacity({model,catalog:model_list,catalogMatches,configuredLimit});
     const prompt=body.messages.map(message=>String(message.content||'')).join('\n\n');
     const outputTokens=Math.max(...['max_tokens','max_completion_tokens','max_output_tokens','max_new_tokens']
         .map(key=>Number(body[key])||0));
-    let inputTokens;
+    // Use the selected model's ST tokenizer when it differs from the RP
+    // tokenizer. Never treat a count from an unrelated model as a hard limit.
+    const target=isSlothGemma31(model)?'gemma':
+        /^(?:deepseek\/)?deepseek-/iu.test(model)?'deepseek':null;
+    let host;
+    try{host=getTokenizerModel();}catch{/* No active tokenizer. */}
+    const sameTokenizer=target?host===target:!!host&&catalogMatches&&activeModel===model&&
+        (host!=='gpt-3.5-turbo'||model.includes(host));
+    let serialized;
+    const localCount=async()=>{
+        serialized=JSON.stringify(body.messages);
+        const response=await fetch('/api/tokenizers/openai/count?model='+target,{
+            method:'POST',headers:getRequestHeaders(),body:serialized,signal});
+        if(response.ok)return (await response.json()).token_count;
+    };
+    const useLocal=target&&!sameTokenizer;
+    let inputTokens,matched=!!useLocal||sameTokenizer;
     try{
-        if(isSlothGemma31(model)){
-            // Local ST count endpoint, not a generation call. It returns a
-            // single count rather than a potentially enormous token array.
-            const response=await fetch('/api/tokenizers/openai/count?model=gemma',{
-                method:'POST',headers:getRequestHeaders(),body:JSON.stringify(body.messages),signal});
-            if(response.ok)inputTokens=(await response.json()).token_count;
-        }else{
-            inputTokens=await getTokenCountAsync(prompt);
-        }
-    }catch{/* Fall back to the conservative estimate. */}
+        inputTokens=useLocal?await localCount():await getTokenCountAsync(prompt);
+    }catch{/* An unavailable tokenizer is not a provider refusal. */}
     signal?.throwIfAborted();
-    const budget=assessSlothCapacity({prompt,inputTokens,outputTokens,limit});
+    if(useLocal&&(!Number.isSafeInteger(inputTokens)||inputTokens<=0)){
+        matched=false;
+        try{inputTokens=await getTokenCountAsync(prompt);}catch{/* Estimate for statistics only. */}
+        signal?.throwIfAborted();
+    }
+    // ST can return HTTP 200 with its byte estimate after a tokenizer error.
+    // Only check ambiguous counts when they would actually block the request.
+    if(matched&&limit&&inputTokens+outputTokens>limit&&typeof guesstimate==='function'){
+        const counted=serialized??JSON.stringify([{content:prompt}]);
+        if(inputTokens===guesstimate(counted)||(!useLocal&&inputTokens===guesstimate(prompt)))matched=false;
+    }
+    const budget=assessSlothCapacity({prompt,inputTokens,outputTokens,limit,matched});
     if(budget.blocked){
-        const source=limit?
-            'Estimated collection (input {{input}} + output {{output}} + reserve {{reserve}}) exceeds the safe context limit of {{limit}} tokens. No AI request was sent. Select a larger-context model or reduce the collection range.':
-            'The selected collection model has an unknown context limit. The large request (about {{input}} input tokens) was not sent. Select a model with a known limit or a connection profile with an appropriate context setting.';
-        const key=limit?'STMemoryBooks_SlothCapacityExceeded':'STMemoryBooks_SlothCapacityUnknown';
+        const source='Estimated collection (input {{input}} + output {{output}} + reserve {{reserve}}) exceeds the safe context limit of {{limit}} tokens. No AI request was sent. Select a larger-context model or reduce the collection range.';
+        const key='STMemoryBooks_SlothCapacityExceeded';
         const message=translate(source,key).replace(/\{\{(input|output|reserve|limit)\}\}/gu,(_,field)=>Number(budget[field]).toLocaleString());
         throw Object.assign(new Error(message),{code:'STMB_SLOTH_INPUT_BUDGET',budget});
     }
-    if(!limit)console.warn('🦥 STMemoryBooks','Collection model context limit is unknown; input is estimated.');
     return budget;
 }
 
