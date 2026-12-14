@@ -100,3 +100,14 @@ test('only known nested failure codes, phases and status values survive',()=>{
     assert.equal(log.get()[0].data.statusCode,429);
     assert.doesNotMatch(log.dump(),/secret/i);
 });
+
+test('collection source and undo failures retain only safe stages and codes',()=>{
+    const log=createSlothDebugLog('Memory Books','test');
+    for(const [operation,phase,code] of [['collect','prepare','SOURCE_CONFLICT'],['undo-latest','stage','UNDO_BOOK'],['undo-latest','prepare','UNDO_SOURCE']]){
+        const errorCode='STMB_SLOTH_'+code;
+        log.error(operation==='collect'?'collection.failed':'settings.failed',
+            Object.assign(Error('private source'),{code:errorCode}),{operation,phase,book:'private title',key:'private key'});
+        assert.deepEqual(log.get().at(-1).data,{operation,phase,errorCode,errorName:'Error'});
+    }
+    assert.doesNotMatch(log.dump(),/private/);
+});

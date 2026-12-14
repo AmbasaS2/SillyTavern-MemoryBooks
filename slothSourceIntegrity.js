@@ -173,12 +173,16 @@ export function repairSlothSourceMarkers(markers,conflict,roles,review,proof=nul
             .map(pair=>{
                 if(!validPair(pair))return null;
                 if(pair[1]<conflict.from)return [...pair];
+                // Consecutive saves coalesce in the receipt. An in-place
+                // edit cannot move the untouched prefix to a new index.
+                if(conflict.reason==='edit'&&pair[0]<conflict.from)return [pair[0],conflict.from-1];
                 const shifted=unchanged?rebasePair(pair,proof):null;
                 // A stale receipt alone is never evidence for a shifted
                 // range. Require actual matching rebased Scene coverage.
                 return shifted&&coveredBy(shifted,verifiedRanges)?shifted:null;
             }).filter(Boolean)};
         delete next.slothCollection.sourceThrough;
+        delete next.slothCollection.undoTransactionId;
     }
     const pair=JSON.stringify([roles.nexus,roles.memory]),coverage={...markers.slothLegacyCoverage};
     if(review?.ranges?.length)coverage[pair]=review;

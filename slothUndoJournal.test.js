@@ -69,3 +69,22 @@ test('pending undo marker must identify this journal and is cleared only with re
  assert.throws(()=>validateSlothUndoOrigin(j,{chatKey,roles,markers:{...m,slothUndoPending:{...pending,id:'different'}},chat},hash),/different undo/);
  assert.deepEqual(restoreSlothUndoMarkers(m,j),markers);
 });
+
+test('only an explicit latest edit undo accepts a mismatch and keeping the original requires exact source proof',()=>{
+ const j=journal(),conflict={version:1,reason:'edit',chatKey,books:roles,from:5};
+ const m={...markers,slothCollection:current,slothSourceConflict:conflict};
+ const ctx={chatKey,roles,markers:m,chat};
+ const changed={...ctx,chat:chat.map((msg,i)=>i===5?{...msg,mes:'swipe',swipe_id:1}:msg)};
+ assert.throws(()=>validateSlothUndoOrigin(j,changed,hash));
+ assert.throws(()=>validateSlothUndoOrigin(j,{...changed,editMode:'verify'},hash));
+ assert.equal(validateSlothUndoOrigin(j,{...ctx,editMode:'verify'},hash),true);
+ const undo={...changed,editMode:'undo'};
+ assert.equal(validateSlothUndoOrigin(j,undo,hash),true);
+ const damaged=structuredClone(j);damaged.source.at(-1)[1]=null;
+ assert.throws(()=>validateSlothUndoOrigin(damaged,undo,hash),{code:'STMB_SLOTH_UNDO_SOURCE'});
+ assert.throws(()=>validateSlothUndoOrigin(j,{...undo,markers:{...m,slothManualBoundary:{start:4}}},hash),{code:'STMB_SLOTH_UNDO_BOUNDARY'});
+ for(const patch of [{chatKey:'branch'},{from:1},{from:6},{books:{...roles,nexus:'other'}},{reason:'delete'}])
+  assert.throws(()=>validateSlothUndoOrigin(j,{...undo,markers:{...m,slothSourceConflict:{...conflict,...patch}}},hash));
+ for(const altered of [chat.slice(0,5),chat.map((msg,i)=>i===5?{...msg,is_system:true}:msg)])
+  assert.throws(()=>validateSlothUndoOrigin(j,{...undo,chat:altered},hash),{code:'STMB_SLOTH_UNDO_VISIBILITY'});
+});

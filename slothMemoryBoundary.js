@@ -39,6 +39,23 @@ export function mergeSlothCoverageRanges({chatLength,chatKey,roles,receipt,revie
     return merged;
 }
 
+// Display only. A stale receipt is history, never permission to collect or
+// hide. Keep the original numbers even if the last turn has been deleted.
+export function slothConflictRanges({chatKey,roles,markers,chat,bookRanges=[]}){
+    const conflict=getSlothSourceConflict(markers,chatKey);
+    if(!conflict||conflict.books?.nexus!==roles.nexus||conflict.books?.memory!==roles.memory)return null;
+    const reviewed=markers.slothLegacyCoverage?.[JSON.stringify([roles.nexus,roles.memory])];
+    const reviewedRanges=reviewed?.chatKey===chatKey&&Array.isArray(reviewed.ranges)?reviewed.ranges:EMPTY_RANGES;
+    const ranges=mergeSlothCoverageRanges({chatLength:Number.MAX_SAFE_INTEGER,chatKey,roles,receipt:markers.slothCollection,reviewedRanges,bookRanges});
+    const confirmed=[],review=[];
+    const from=Math.min(conflict.from,chat.length);
+    for(const [a,b] of ranges){
+        if(a<from)confirmed.push([a,Math.min(b,from-1)]);
+        if(b>=from)review.push([Math.max(a,from),b]);
+    }
+    return {confirmed,review,from:conflict.from};
+}
+
 // The visible divider always starts at 0 and represents real evidence.
 // An explicit command checkpoint can query from a verified manual start.
 export function resolveSlothMemoryBoundary({chatLength,chatKey,roles,receipt,reviewedRanges=[],bookRanges=[],startAt=0}){

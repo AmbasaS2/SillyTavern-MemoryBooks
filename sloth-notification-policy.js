@@ -36,7 +36,7 @@ const escapePattern=value=>value.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
 export function createSlothExceptionFormatter(getLocale,translate,warn=()=>{}) {
     let catalog=null;
     const fallbackKey='STMemoryBooks_SlothOperationError';
-    const fallbackText='The Memory Books operation could not be completed. See the browser console for details.';
+    const fallbackText='The Memory Books operation could not be completed. Check the debug log in Memory Books under Advanced settings.';
     function register(locale, dictionary, english={}) {
         const exact=new Set(), patterns=[], fromEnglish=new Map();
         for(const [key,value] of Object.entries(dictionary||{})){
@@ -52,6 +52,12 @@ export function createSlothExceptionFormatter(getLocale,translate,warn=()=>{}) {
     }
     function format(error,fallback) {
         const code=error?.code;
+        if(code==='STMB_SLOTH_UNDO_BOOK')
+            return translate('A lorebook changed or is missing. Restore the matching book or check the ranges in Register ranges to skip.','STMemoryBooks_SlothUndoBookChanged');
+        if(code==='STMB_SLOTH_UNDO_BOUNDARY')
+            return translate('The collection start changed. Restore the previous start or clear the new one, then try undo again.','STMemoryBooks_SlothUndoBoundary');
+        if(['STMB_SLOTH_UNDO_HISTORY','STMB_SLOTH_UNDO_VISIBILITY','STMB_SLOTH_UNDO_SOURCE'].includes(code))
+            return translate('The latest collection cannot be isolated safely. Check the messages and saved memories in Register ranges to skip.','STMemoryBooks_SlothUndoUnsafe');
         if(code==='STMB_SLOTH_OUTPUT_TRUNCATED')
             return translate('The provider cut off the AI response at its output limit. Increase Max response tokens in Advanced settings > AI settings, or choose a model with a higher output limit. Nothing was saved.','STMemoryBooks_SlothOutputTruncated');
         if(code==='STMB_SLOTH_OUTPUT_LIMIT_SUSPECTED')

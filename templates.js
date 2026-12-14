@@ -635,6 +635,7 @@ Does not call AI.</small>
                 </span>
                 <i class="fa-solid fa-chevron-right stmb-workshop-arrow" aria-hidden="true"></i>
               </button>
+              <p id="stmb-sloth-workshop-conflict" class="stmb-sloth-warning" hidden></p>
               <p data-stmb-workshop-status role="status" hidden></p>
               <div class="stmb-workshop-grid">
               <section class="stmb-workshop-tools" aria-labelledby="stmb-workshop-ai-heading">

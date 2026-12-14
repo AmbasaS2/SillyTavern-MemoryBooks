@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {inspectSlothSourceMutation,stageSlothSourceRepair,repairSlothSourceMarkers,makeSlothDeletionRebase,verifiedSlothDeletionRebase} from './slothSourceIntegrity.js';
-import {createSlothBoundaryResolver} from './slothMemoryBoundary.js';
+import {createSlothBoundaryResolver,slothConflictRanges} from './slothMemoryBoundary.js';
 const chatKey='a',roles={nexus:'N',memory:'M'};
 const book={entries:{
   1:{uid:1,STMB_chatId:'a',STMB_start:0,STMB_end:2,content:'first'},
@@ -108,4 +108,17 @@ test('new or edited entries after deletion cannot inherit a stale proof',()=>{
  assert.equal(result.staged.entries[4].content,'new entry');
  const huge={entries:Object.fromEntries(Array.from({length:257},(_,uid)=>[uid,{uid,STMB_chatId:'a',STMB_sourceRanges:[[5,6]],content:'x'}]))};
  assert.equal(makeSlothDeletionRebase(deletion,surviving,hash,'cap',{...context,memoryBook:huge}),null);
+});
+
+test('conflict history splits a merged receipt for display without granting operational coverage',()=>{
+ const conflict={version:1,reason:'edit',from:5,chatKey,books:roles};
+ const blocked={slothSourceConflict:conflict,slothCollection:{chatKey,books:roles,savedRanges:[[0,5]],undoTransactionId:'latest'}};
+ const args={markers:blocked,chatKey,roles,chat:Array(6)};
+ assert.deepEqual(slothConflictRanges(args),{confirmed:[[0,4]],review:[[5,5]],from:5});
+ assert.equal(slothConflictRanges({...args,roles:{...roles,nexus:'other'}}),null);
+ const repaired=repairSlothSourceMarkers(blocked,conflict,roles,null);
+ assert.deepEqual(repaired.slothCollection.savedRanges,[[0,4]]);
+ assert.equal(repaired.slothCollection.undoTransactionId,undefined);
+ assert.deepEqual(blocked.slothCollection.savedRanges,[[0,5]]);
+ assert.deepEqual(slothConflictRanges({...args,chat:Array(4)}).review,[[4,5]]);
 });

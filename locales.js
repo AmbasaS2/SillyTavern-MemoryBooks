@@ -198,7 +198,7 @@ export const localeData_en = {
 
     'STMemoryBooks_SlothReviewAI': 'Summary review AI',
     'STMemoryBooks_SlothSideTranslationAI': 'Draft translation AI',
-    'STMemoryBooks_SlothOperationError': 'The Memory Books operation could not be completed. See the browser console for details.',
+    'STMemoryBooks_SlothOperationError': 'The Memory Books operation could not be completed. Check the debug log in Memory Books under Advanced settings.',
     'STMemoryBooks_Progress_ChatBusy': 'The chat is busy or changed. Wait for the save to finish and try again.',
 
     'STMemoryBooks_SidePromptPreviewNotApproved': 'Side prompt preview could not be approved. Nothing was saved.',

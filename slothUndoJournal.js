@@ -36,13 +36,13 @@ export function bookInverse(state,hash){
     return {name,before:digest(hash,original),after:digest(hash,staged),entries};
 }
 export function invert(book,record,hash){
-    if(!isBook(book)||digest(hash,book)!==record.after)throw Error('A lorebook changed after collection: '+record.name);
+    if(!isBook(book)||digest(hash,book)!==record.after)throw undoError('BOOK','A lorebook changed after collection: '+record.name);
     const staged=structuredClone(book);
     for(const [key,exists,entry] of record.entries){
         if(exists)Object.defineProperty(staged.entries,key,{value:structuredClone(entry),enumerable:true,writable:true,configurable:true});
         else delete staged.entries[key];
     }
-    if(digest(hash,staged)!==record.before)throw Error('Undo baseline could not be verified: '+record.name);
+    if(digest(hash,staged)!==record.before)throw undoError('HISTORY','Undo baseline could not be verified: '+record.name);
     return staged;
 }
 function bounded(journal){
@@ -89,24 +89,35 @@ export function readySlothUndoJournal(journal,receipt,hash){
         receipt.chatKey!==journal.chatKey||!same(receipt.books,journal.roles))throw Error('Collection receipt could not be bound to undo history.');
     return bounded({...journal,phase:'ready',afterReceipt:structuredClone(receipt)});
 }
-export function validateSlothUndoOrigin(journal,{chatKey,roles,markers,chat,deletion=null},hash){
+const undoError=(reason,message)=>Object.assign(new Error(message),{code:'STMB_SLOTH_UNDO_'+reason});
+export function validateSlothUndoOrigin(journal,{chatKey,roles,markers,chat,deletion=null,editMode=null},hash){
     if(journal?.version!==1||!['ready','undoing'].includes(journal.phase)||journal.chatKey!==chatKey||
         !same(journal.roles,roles)||!same(journal.afterReceipt,markers?.slothCollection)||
         digest(hash,markers?.slothLegacyCoverage)!==journal.legacyGuard||
-        digest(hash,markers?.slothManualBoundary)!==journal.boundaryGuard||
         !Array.isArray(journal.books)||journal.books.length<2||new Set(journal.books.map(b=>b.name)).size!==journal.books.length||
         ![roles.nexus,roles.memory].every(n=>journal.books.some(b=>b.name===n))||
-        !Array.isArray(journal.source)||!journal.source.length)throw Error('No matching verified collection history.');
+        !Array.isArray(journal.source)||!journal.source.length)throw undoError('HISTORY','No matching verified collection history.');
+    if(digest(hash,markers?.slothManualBoundary)!==journal.boundaryGuard)
+        throw undoError('BOUNDARY','Collection start changed after collection.');
     const pending=markers?.slothUndoPending;
     if(pending&&(journal.phase!=='undoing'||pending.version!==1||pending.chatKey!==chatKey||pending.id!==journal.id))throw Error('A different undo is pending.');
     const conflict=markers?.slothSourceConflict;
-    if(conflict){
+    // Only a manual undo may discard the latest transaction after a reported
+    // in-place change. No shifted indices, older coverage or unrelated turns.
+    const edited=conflict?.reason==='edit' && (editMode==='undo'||editMode==='verify');
+    if(edited){
+        if(deletion||conflict.version!==1||conflict.chatKey!==chatKey||!same(conflict.books,roles)||
+            !Number.isSafeInteger(conflict.from)||conflict.from<0||!Number.isSafeInteger(journal.priorThrough)||
+            journal.priorThrough < -1||journal.priorThrough>=conflict.from||!journal.id||journal.afterReceipt?.undoTransactionId!==journal.id||
+            !journal.source.some(([id,proof])=>id===conflict.from&&typeof proof==='string'&&/^[a-f0-9]{64}$/i.test(proof)))
+            throw undoError('SOURCE','Edit is not isolated to this collection.');
+    }else if(conflict){
         if(!deletion||conflict.chatKey!==chatKey||conflict.reason!=='delete'||!same(conflict.books,roles)||
             deletion.start!==conflict.from||deletion.end!==deletion.previousLength-1||deletion.currentLength!==deletion.start||
             chat.length<deletion.currentLength||journal.priorThrough>=deletion.start||
             (markers?.slothManualBoundary?.anchor??-1)>=deletion.start||
             deletion.receiptDigest!==hash(JSON.stringify(markers.slothCollection??null))||
-            !journal.source.some(([id])=>id>=deletion.start&&id<=deletion.end))throw Error('The deleted source cannot be rolled back safely.');
+            !journal.source.some(([id])=>id>=deletion.start&&id<=deletion.end))throw undoError('SOURCE','The deleted source cannot be rolled back safely.');
     }else if(deletion)throw Error('Deletion proof does not match current source state.');
     const hiddenIds=new Set(journal.hiddenIds??[]);
     const sourceIds=new Set(journal.source.map(([id])=>id));
@@ -115,17 +126,19 @@ export function validateSlothUndoOrigin(journal,{chatKey,roles,markers,chat,dele
     for(const [id,proof] of journal.source){
         if(deletion&&id>=deletion.start&&id<=deletion.end)continue;
         const message=chat[id],hiddenByCollection=hiddenIds.has(id);
-        if(!message||(!hiddenByCollection&&message.is_system)||
-            (hiddenByCollection&&journal.phase==='ready'&&message.is_system!==true)||
-            messageDigest(hash,hiddenByCollection?{...message,is_system:false}:message)!==proof)
-            throw Error('Collection source changed or its visibility was modified.');
+        if(!message||typeof message.mes!=='string'||(!hiddenByCollection&&message.is_system)||
+            (hiddenByCollection&&journal.phase==='ready'&&message.is_system!==true))
+            throw undoError('VISIBILITY','Collection source changed or its visibility was modified.');
+        const actual=messageDigest(hash,hiddenByCollection?{...message,is_system:false}:message);
+        if(actual!==proof&&!(edited&&editMode==='undo'&&id===conflict.from))
+            throw undoError('SOURCE','Collection source changed or its visibility was modified.');
     }
     return true;
 }
 export function stageSlothUndoBooks(journal,freshBooks,hash){
     return journal.books.map(record=>{
         const original=freshBooks.get(record.name);
-        if(!isBook(original))throw Error('Undo lorebook is missing: '+record.name);
+        if(!isBook(original))throw undoError('BOOK','Undo lorebook is missing: '+record.name);
         const actual=digest(hash,original);
         if(journal.phase==='undoing'&&actual===record.before)return {name:record.name,original,staged:structuredClone(original)};
         return {name:record.name,original,staged:invert(original,record,hash)};

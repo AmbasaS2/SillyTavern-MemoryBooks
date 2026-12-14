@@ -54,6 +54,12 @@ function fixture({automatic=false,failReceipt=false,cancel=false,hide=false,fail
     };
     const run=runInNewContext(runtime+'\nrunSlothUndoLatest;',env);
     return {run:()=>run({automatic}),get books(){return books;},get markers(){return markers;},get journal(){return journal;},
+        change:(id,from=id)=>{
+            chat[id].mes=storedChat[id].mes='revised '+id;
+            markers.slothSourceConflict={version:1,chatKey,from,reason:'edit',books:roles};
+            persisted=clone(markers);
+        },
+        get text(){return storedChat.map(message=>message.mes);},
         hidden:()=>storedChat.flatMap((message,id)=>message.is_system?[id]:[]),
         original,after,writes,events,edit:()=>{books.S.entries[7].content='external';},stale:()=>{storedChat[0].mes='external';},setLocalConflict:()=>{localConflict=true;},failForward:()=>{failAfterFirst=true;}};
 }
@@ -89,4 +95,35 @@ test('verified prepared inverse can finish undo; a missing historical record is 
     const prepared=fixture({prepared:true});
     assert.equal((await prepared.run()).saved,true);assert.deepEqual(prepared.books,prepared.original);
     const missing=fixture({missing:true});assert.equal((await missing.run()).reason,'no-undo-record');assert.equal(missing.writes.length,0);
+});
+
+test('manual undo of one changed turn restores Memory, Nexus and Side without undoing the edit or earlier Hide',async()=>{
+    for(const id of [2,5]){
+        const f=fixture({hide:true});
+        f.change(id);
+        assert.equal((await f.run()).saved,true);
+        assert.equal(f.text[id],'revised '+id);
+        assert.deepEqual(f.books,f.original);
+        assert.deepEqual(f.hidden(),[1]);
+        assert.deepEqual(f.markers.slothCollection.savedRanges,[[0,1]]);
+        assert.equal(f.markers.slothSourceConflict,undefined);
+    }
+});
+test('a changed turn does not bypass earlier source, second mismatch, book, cancel or interrupted write checks',async()=>{
+    const early=fixture();early.change(1);
+    const extra=fixture();extra.change(5);extra.change(3);
+    for(const f of [early,extra]){
+        await assert.rejects(f.run(),{code:'STMB_SLOTH_UNDO_SOURCE',undoPhase:'prepare'});
+        assert.equal(f.writes.length,0);
+    }
+    const external=fixture();external.change(5);external.edit();
+    await assert.rejects(external.run(),{code:'STMB_SLOTH_UNDO_BOOK',undoPhase:'stage'});
+    assert.equal(external.writes.length,0);
+    const cancel=fixture({cancel:true});cancel.change(5);
+    assert.equal((await cancel.run()).saved,false);assert.equal(cancel.writes.length,0);
+    const retry=fixture({failReceipt:true});retry.change(5);
+    await assert.rejects(retry.run(),/receipt save failed/);
+    assert.equal((await retry.run()).saved,true);
+    assert.deepEqual(retry.books,retry.original);
+    assert.equal(retry.text[5],'revised 5');
 });
