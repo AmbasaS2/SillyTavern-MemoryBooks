@@ -246,12 +246,21 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
 
     const track=collection&&!!previousMemory;
     const {numbered,originalByUid}=recallRotationOrder(memory,{collection,includeUninjected:track||includeUninjected,storedOnly});
-    const recentUids = numbered.slice(-keepRecent).map(x => x.uid);
-    const recent = new Set(recentUids);
     // Compute the old order before newly created/replaced Scenes enter it.
     // This is pure, on-demand, and does not watch World Info or make requests.
     const previous=previousMemory?new Map(Object.values(previousMemory.entries||{}).map(entry=>[entry.uid,entry])):null;
     const previousRecent=track?new Set(recallRotationOrder(previousMemory,{collection:true,storedOnly}).numbered.slice(-keepRecent).map(row=>row.uid)):null;
+    // Manual choices retain their place in the story, but do not consume
+    // automatic slots. Use the same pre-edit decision here and when applying
+    // the flags, including native World Info edits without an override marker.
+    const manualMode = uid => track ? preservedRecall(previous.get(uid),previousRecent.has(uid),olderMode) : null;
+    const recentUids = [];
+    for(let i=numbered.length-1;i>=0 && recentUids.length<keepRecent;i--){
+        const {uid}=numbered[i];
+        if(!manualMode(uid))recentUids.push(uid);
+    }
+    recentUids.reverse();
+    const recent = new Set(recentUids);
     const staged = structuredClone(memory);
     const changes = [],keywordless=[];
     for (const entry of Object.values(staged.entries)) {
@@ -267,7 +276,7 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
         }
         if(collection&&entry.disable&&!track)continue;
         const prior=previous?.get(uid);
-        const manual=track?preservedRecall(prior,previousRecent.has(uid),olderMode):null;
+        const manual=manualMode(uid);
         const override=manual??entry.STMB_slothSceneRecallOverride;
         const effective=['vector','keyword'].includes(override)?override:olderMode;
         if(track&&manual){
@@ -313,7 +322,7 @@ export function planNexusSceneRotation(memory, { olderMode = 'vector', keepRecen
     return {
         proposedMemory: staged,
         recentUids,
-        olderUids: numbered.slice(0, -keepRecent).map(x => x.uid),
+        olderUids: numbered.filter(x=>!recent.has(x.uid)).map(x=>x.uid),
         changes,
         ...(collection?{keywordless}:{}),
     };

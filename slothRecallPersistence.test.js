@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {createHash} from 'node:crypto';
+import {stageStoredSceneEdit} from './nexusWorkshopSceneEdit.js';
+import {stageSlothSceneCompression,stageSlothCompressionReview} from './nexusSceneCompression.js';
 import {readFileSync} from 'node:fs';
 import {stageMemoryScenes,stageWholeSlothNexus,describeNexusCollectionEntry} from './nexusCollectionPolicy.js';
 import {sceneRecallMode,isSlothRecallScene,readSlothRecallOrder} from './nexusSceneRotation.js';
-import {stageWorkshopBulkSceneRecall,stageWorkshopRecallEntries,workshopRecallRows} from './slothWorkshopMaintenance.js';
+import {makeWorkshopRecord,inspectWorkshopRecord,stageWorkshopBulkSceneRecall,stageWorkshopRecallEntries,workshopRecallRows} from './slothWorkshopMaintenance.js';
 import {readSlothBookCoverage} from './slothMemoryBoundary.js';
 const create=book=>{
     const uid=Math.max(-1,...Object.values(book.entries).map(e=>e.uid))+1;
@@ -22,8 +25,10 @@ test('normal collection honors native World Info mode changes and rotates only a
     old.entries[4].disable=true;
     const before=structuredClone(old),next=collect(old,[5,6]);
     assert.deepEqual(old,before);
-    assert.deepEqual(Object.values(next.entries).map(sceneRecallMode),['constant','vector','vector','keyword','disabled','constant','constant']);
+    assert.deepEqual(Object.values(next.entries).map(sceneRecallMode),['constant','vector','constant','keyword','disabled','constant','constant']);
+    // Chronology still includes manual choices. Automatic slots skip them.
     assert.deepEqual(readSlothRecallOrder(next).recentUids,[4,5,6]);
+    assert.deepEqual(Object.values(next.entries).filter(e=>!e.disable&&e.constant&&!e.STMB_slothSceneRecallOverride).map(e=>e.uid),[2,5,6]);
     for(const [id,mode] of [[0,'constant'],[3,'keyword'],[4,'disabled']]){
         assert.equal(next.entries[id].STMB_slothSceneRecallOverride,mode);
         assert.deepEqual(next.entries[id].STMB_sourceRanges,before.entries[id].STMB_sourceRanges);
@@ -125,4 +130,42 @@ test('normal collection gives Core and Continuity independent soft role-wide tar
     assert.deepEqual(result.staged.entries[0],{...nexus.entries[0],content:'## Promises\n- A keeps a promise.\n## Knowledge\n- B knows a secret.'});
     assert.deepEqual(result.staged.entries[1],{...nexus.entries[1],content:'## Present Handoff\nAt the clinic.\n## Active Conditions\n- A is awaiting discharge.'});
     assert.deepEqual(result.staged.entries[2],nexus.entries[2]);
+});
+
+test('Workshop fills automatic slots around manual modes and restores exact pre-edit snapshots',()=>{
+    const hash=s=>createHash('sha256').update(s).digest('hex');
+    const automatic=book=>Object.values(book.entries)
+        .filter(e=>!e.disable&&e.constant&&!e.STMB_slothSceneRecallOverride).map(e=>e.uid);
+    const part=i=>({...scene(i),content:body(i).replace('Scene body','A long scene. '.repeat(20))});
+    for(const mode of ['keyword','vector','disabled','constant']){
+        const book=collect({entries:{}},[0,1,2,3,4,5,6,7]);
+        // Same flags/markers as a mode picked in the independent library.
+        Object.assign(book.entries[4],{constant:mode==='constant',vectorized:mode==='vector',disable:mode==='disabled',
+            STMB_slothSceneRecallApplied:mode,STMB_slothSceneRecallOverride:mode});
+        const edit=(memory,sourceUids,parts)=>stageStoredSceneEdit(memory,{
+            sourceUids,parts,split:parts.length>1,createEntry:create,
+        }).proposedMemory;
+        const merged=edit(book,[6,7],[part(8)]);
+        assert.deepEqual(automatic(merged),[3,5,8]);
+        for(const uid of [6,7])assert.ok(merged.entries[uid].disable&&merged.entries[uid].STMB_slothWorkshopReplaced);
+        const rows=workshopRecallRows([{name:'Memory',role:'memory',original:merged}],'story');
+        assert.deepEqual(rows.find(r=>r.uid===3).bulkKinds,[]);
+        assert.deepEqual(stageWorkshopBulkSceneRecall(merged,'keyword').staged.entries[3],merged.entries[3]);
+        const compressed=structuredClone(merged);
+        const draft=stageSlothSceneCompression(merged.entries[8],{scene:'A shorter scene.'});
+        compressed.entries[8]=stageSlothCompressionReview(draft,draft.content);
+        assert.equal(compressed.entries[8].uid,8);
+        assert.deepEqual(automatic(compressed),[3,5,8]);
+        const split=edit(compressed,[8],[part(9),part(10)]);
+        assert.deepEqual(automatic(split),[5,9,10]);
+        assert.equal(sceneRecallMode(split.entries[3]),'vector');
+        assert.deepEqual(automatic(collect(split,[11])),[9,10,11]);
+        for(const [operation,original,staged] of [['split',compressed,split],['compress',merged,compressed],['merge',book,merged]]){
+            assert.equal(sceneRecallMode(staged.entries[4]),mode);
+            const name='Memory',record=makeWorkshopRecord('story',operation,[{name,original,staged}],hash,{id:operation,at:1});
+            const undo=inspectWorkshopRecord(record,[{name,original:JSON.parse(JSON.stringify(staged))}],hash);
+            assert.equal(undo.status,'ready');
+            assert.deepEqual(undo.states[0].staged,original);
+        }
+    }
 });

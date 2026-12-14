@@ -117,6 +117,10 @@ export function workshopRecallMode(entry){
     if(entry.vectorized)return 'vector';
     return 'keyword';
 }
+// A manual choice can move an automatic constant outside the last three
+// chronological positions. Keep it out of both the older-role preview and edit.
+const automaticConstant = entry => entry.STMB_slothSceneRecallApplied==='constant' &&
+    entry.STMB_slothSceneRecallOverride==null && !entry.disable && entry.constant===true;
 export function workshopRecallRows(states,storyKey){
     const rows=[];
     for(const state of states){
@@ -143,12 +147,12 @@ export function workshopRecallRows(states,storyKey){
                     if(info.roles.length===1)allowed=[...modes];
                 }
             }else if(!protectedEntry&&state.role==='memory'&&isSlothRecallScene(entry)){
-                allowed=[...modes];if(older.has(entry.uid))bulkKinds=['older'];
+                allowed=[...modes];if(older.has(entry.uid)&&!automaticConstant(entry))bulkKinds=['older'];
             }else if(!protectedEntry&&state.role==='npc'&&ownedNpc.has(entry.uid)){
                 allowed=[...modes];bulkKinds=['npcBook'];
             }
             const needsKeywords=allowed.includes('keyword')&&!(Array.isArray(entry.key)&&entry.key.some(k=>typeof k==='string'&&k.trim()));
-            rows.push({book:state.name,role:state.role,uid:entry.uid,title:String(entry.comment||'#'+entry.uid),current,allowed,bulkKinds,needsKeywords,recent:recent.has(entry.uid)});
+            rows.push({book:state.name,role:state.role,uid:entry.uid,title:String(entry.comment||'#'+entry.uid),current,allowed,bulkKinds,needsKeywords,recent:recent.has(entry.uid)||(older.has(entry.uid)&&automaticConstant(entry))});
         }
     }
     return rows;
@@ -169,7 +173,7 @@ export function stageWorkshopBulkSceneRecall(memory,mode){
     // A bulk change applies to the existing older Scenes, not future defaults.
     // Persist the actual choice, including when the flag already matches.
     for(const entry of Object.values(staged.entries)){
-        if(!older.has(entry.uid)||!isSlothRecallScene(entry))continue;
+        if(!older.has(entry.uid)||!isSlothRecallScene(entry)||automaticConstant(entry))continue;
         if(mode==='keyword'&&!(Array.isArray(entry.key)&&entry.key.some(key=>typeof key==='string'&&key.trim()))){skipped.push(entry.uid);continue;}
         entry.disable=false;entry.constant=false;entry.vectorized=mode==='vector';entry.selective=true;
         entry.STMB_slothSceneRecallOverride=mode;entry.STMB_slothSceneRecallApplied=mode;
