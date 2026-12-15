@@ -1679,7 +1679,7 @@ export async function runNexusSidePromptFollowup({ profileIndex, stConnectionPro
             throw new Error(t('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'));
         signal?.throwIfAborted();
         if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey(ref)))
-            throw Object.assign(new Error(t('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict')),{code:'STMB_SLOTH_SOURCE_CONFLICT'});
+            throw Object.assign(new Error(t('After deleting messages, set the collection start again. For edits, review the source ranges in Memory Workshop.','STMemoryBooks_SlothSourceConflict')),{code:'STMB_SLOTH_SOURCE_CONFLICT'});
         const availablePresets=()=>requestedPresetIds===null
             ?getStandaloneSlothSidePresets(settings,ref):pickSlothSidePresets(settings,requestedPresetIds,ref);
         let runnable=availablePresets();
@@ -2410,7 +2410,6 @@ export async function setSlothCollectionBoundary(start, expectedRef=getCurrentSt
         throw new Error(t('Choose Sloth mode in Memory Books settings first.','STMemoryBooks_ModeSlothRequired'));
     if(hasLocalSlothUndoPending(getSceneMarkers(),ref))throw new Error(t('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'));
     if(start!==null&&(!Number.isSafeInteger(start)||start<0||!chat.length||start>chat.length))throw new Error(t('Invalid collection start.','STMemoryBooks_Runtime_InvalidCollectionStart'));
-    if(start!==null&&getSlothSourceConflict(getSceneMarkers(),key))throw Object.assign(new Error(t('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict')),{code:'STMB_SLOTH_SOURCE_CONFLICT'});
     const current=getSceneMarkers()?.slothManualBoundary??null;
     // The original command may set the last existing message as its
     // checkpoint. Anchor the next (not yet existing) message to its predecessor.
@@ -2420,11 +2419,13 @@ export async function setSlothCollectionBoundary(start, expectedRef=getCurrentSt
     collectorBusy=true;
     try {
         await waitForProgressChatSave(ref);
-        if(start!==null&&await checkSlothReceiptSource(ref))throw Object.assign(new Error(t('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict')),{code:'STMB_SLOTH_SOURCE_CONFLICT'});
-        await patchVerifiedSlothMetadata(ref,markers=>{
+        const conflict=next?await checkSlothReceiptSource(ref):null;
+        if(conflict?.reason==='delete'){
+            await saveSlothBoundaryAfterDeletion(ref,conflict,current,next);
+        }else await patchVerifiedSlothMetadata(ref,markers=>{
             if(getStmbChatKey()!==key||getMemoryBooksMode(extension_settings.STMemoryBooks,ref,key)!=='sloth'||
                 stringify(markers.slothManualBoundary??null)!==stringify(current))throw slothWriteConflict();
-            if(next&&getSlothSourceConflict(markers,key))throw Object.assign(new Error(t('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict')),{code:'STMB_SLOTH_SOURCE_CONFLICT'});
+            if(next&&getSlothSourceConflict(markers,key))throw Object.assign(new Error(t('After deleting messages, set the collection start again. For edits, review the source ranges in Memory Workshop.','STMemoryBooks_SlothSourceConflict')),{code:'STMB_SLOTH_SOURCE_CONFLICT'});
             if(next&&(start>chat.length||fingerprintSlothReviewedRanges(chat,[[anchor,anchor]])!==next.fingerprint))throw slothWriteConflict();
             const updated={...markers};
             if(next)updated.slothManualBoundary=next;
@@ -2434,11 +2435,63 @@ export async function setSlothCollectionBoundary(start, expectedRef=getCurrentSt
             return updated;
         });
         const stored=await readStoredSlothChat(ref);
-        if(stringify(stored[0].chat_metadata.STMemoryBooks?.slothManualBoundary??null)!==stringify(next))
+        if((next&&getSlothSourceConflict(stored[0].chat_metadata.STMemoryBooks,key))||
+            stringify(stored[0].chat_metadata.STMemoryBooks?.slothManualBoundary??null)!==stringify(next))
             throw new Error(t('The collection start did not persist.','STMemoryBooks_Runtime_TheCollectionStartDidNotPersist'));
         invalidateSlothAutomaticProgress();
         return {saved:true};
     } finally {collectorBusy=false;}
+}
+
+// A selected start is a filter, never evidence that earlier turns were collected.
+// Reconcile only this chat's invalid source links, using the same guarded writes
+// as Workshop. Keep the conflict until the new start and receipt save together.
+async function saveSlothBoundaryAfterDeletion(ref,conflict,current,next) {
+    const key=next.chatKey,roles=conflict.books;
+    if(!roles?.memory||!roles?.nexus||roles.memory===roles.nexus)throw slothWriteConflict();
+    const snapshot=canonicalSlothWriteSnapshot(chat);
+    const original=canonicalSlothWriteSnapshot(normalizeSlothWriteMarkers(getSceneMarkers()));
+    const verify=()=>{
+        assertSlothBookRoles(ref,roles);
+        assertSideRenameReady(ref);
+        const live=getSceneMarkers();
+        if(getStmbChatKey()!==key||getMemoryBooksMode(extension_settings.STMemoryBooks,ref,key)!=='sloth'||
+            canonicalSlothWriteSnapshot(chat)!==snapshot||
+            canonicalSlothWriteSnapshot(normalizeSlothWriteMarkers(live))!==original||
+            stringify(getSlothSourceConflict(live,key))!==stringify(conflict)||
+            stringify(live.slothManualBoundary??null)!==stringify(current)||
+            !manualSlothBoundary({slothManualBoundary:next},ref)?.valid)throw slothWriteConflict();
+    };
+    verify();
+    const memory=await loadServerWorld(roles.memory);
+    await readCurrentSlothChatForWrite(ref);
+    verify();
+    assertReviewedCache(roles.memory,memory);
+    const ids=[ref.fileName,ref.chatId].filter(Boolean).map(String);
+    const proof=verifiedSlothDeletionRebase(conflict,chat,sha256);
+    const repair=stageSlothSourceRepair(memory,ids,conflict.from,proof,sha256);
+    const previous=getSlothLegacyCoverage(getSceneMarkers(),key,roles);
+    let review=null;
+    if(previous?.ranges?.length&&previous.ranges.every(pair=>pair[1]<conflict.from)){
+        assertSlothLegacyCoverage(previous);
+        review=previous;
+    }
+    if(repair.changed.length){
+        await commitSlothNexusMigration({name:roles.memory,original:memory,staged:repair.staged},{
+            loadFresh:loadServerWorld,save:(name,book)=>saveWorldInfo(name,book,true),
+            withLock:(name,task)=>withStmbWriteLane({type:'lorebook',name},task),verifyOrigin:verify,
+            verifyBeforeWrite:assertReviewedCache,resetCache:(name,book)=>worldInfoCache.set(name,structuredClone(book)),
+            operation:'Source range repair',
+        });
+    }
+    await patchVerifiedSlothMetadata(ref,markers=>{
+        verify();
+        if(canonicalSlothWriteSnapshot(normalizeSlothWriteMarkers(markers))!==original)throw slothWriteConflict();
+        const result=repairSlothSourceMarkers(markers,conflict,roles,review,proof,sha256,repair.verifiedRanges);
+        result.slothManualBoundary=next;
+        return result;
+    });
+    if(repair.changed.length)try{await Promise.resolve(reloadEditor(roles.memory));}catch{}
 }
 
 export async function reviewSlothLegacyCoverage() {
@@ -3746,7 +3799,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         }
         if(await checkSlothReceiptSource(ref)){
             if(automatic)return {saved:false,reason:'source-conflict'};
-            throw Object.assign(new Error(t('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict')),{code:'STMB_SLOTH_SOURCE_CONFLICT'});
+            throw Object.assign(new Error(t('After deleting messages, set the collection start again. For edits, review the source ranges in Memory Workshop.','STMemoryBooks_SlothSourceConflict')),{code:'STMB_SLOTH_SOURCE_CONFLICT'});
         }
         if(hasPendingSlothSideRename(ref)){
             if(automatic)return {saved:false,reason:'rename-pending'};
