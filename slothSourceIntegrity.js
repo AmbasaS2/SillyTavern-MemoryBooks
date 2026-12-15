@@ -181,6 +181,7 @@ export function repairSlothSourceMarkers(markers,conflict,roles,review,proof=nul
                 // range. Require actual matching rebased Scene coverage.
                 return shifted&&coveredBy(shifted,verifiedRanges)?shifted:null;
             }).filter(Boolean)};
+        delete next.slothCollection.sourceAnchor;
         delete next.slothCollection.sourceThrough;
         delete next.slothCollection.undoTransactionId;
     }

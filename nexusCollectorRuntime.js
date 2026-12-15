@@ -2280,6 +2280,52 @@ async function patchNexusHolds(ref,patch){
     if(canonicalSlothWriteSnapshot(stored[0].chat_metadata.STMemoryBooks?.slothNexusHolds??[])!==canonicalSlothWriteSnapshot(expected))
         throw slothWriteConflict();
 }
+// Message numbers can be reused after a prefix deletion outside the loaded tab.
+// Use the last covered message as a cheap witness. Hide changes visibility only.
+function slothReceiptAnchor(messages,id,hash) {
+    const m=messages[id];
+    if(typeof m?.mes!=='string')return null;
+    return hash(JSON.stringify([m.name,m.mes,m.is_user,false,m.send_date,m.swipe_id??null]));
+}
+
+function slothReceiptMismatch(receipt,messages,journal,hash) {
+    const ranges=receipt?.savedRanges;
+    if(!Array.isArray(ranges)||!ranges.length)return false;
+    const last=ranges.at(-1)?.[1];
+    if(!Number.isSafeInteger(last)||last<0)return false;
+    if(last>=messages.length)return true;
+    if(receipt.sourceAnchor?.id===last&&typeof receipt.sourceAnchor.digest==='string')
+        return slothReceiptAnchor(messages,last,hash)!==receipt.sourceAnchor.digest;
+    // Older versions stored source hashes only in the local undo journal.
+    if(!receipt.undoTransactionId||journal?.phase!=='ready'||journal.id!==receipt.undoTransactionId||
+        journal.chatKey!==receipt.chatKey||journal.roles?.memory!==receipt.books?.memory||
+        journal.roles?.nexus!==receipt.books?.nexus||!Array.isArray(journal.source))return false;
+    return journal.source.some(item=>Array.isArray(item)&&Number.isSafeInteger(item[0])&&
+        typeof item[1]==='string'&&/^[a-f0-9]{64}$/.test(item[1])&&
+        ranges.some(pair=>pair?.[0]<=item[0]&&pair[1]>=item[0])&&
+        slothReceiptAnchor(messages,item[0],hash)!==item[1]);
+}
+
+async function checkSlothReceiptSource(ref) {
+    const key=getStmbChatKey(ref),markers=getSceneMarkers(),receipt=markers?.slothCollection;
+    const existing=getSlothSourceConflict(markers,key);
+    if(existing||!receipt||receipt.chatKey!==key||!receipt.books?.memory||!receipt.books?.nexus)return existing;
+    let history;
+    if(!receipt.sourceAnchor&&receipt.undoTransactionId){
+        try{history=(await readUndoHistory(ref)).journal;}catch{/* Local history may be unavailable on another device. */}
+    }
+    if(getStmbChatKey()!==key||getSceneMarkers()?.slothCollection!==receipt)throw slothWriteConflict();
+    if(!slothReceiptMismatch(receipt,chat,history,sha256))return getSlothSourceConflict(getSceneMarkers(),key);
+    const conflict={version:1,chatKey:key,books:{...receipt.books},from:0,reason:'delete'};
+    await patchVerifiedSlothMetadata(ref,live=>{
+        if(getStmbChatKey()!==key||stringify(live.slothCollection)!==stringify(receipt)||
+            getSlothSourceConflict(live,key)||!slothReceiptMismatch(receipt,chat,history,sha256))throw slothWriteConflict();
+        return {...live,slothSourceConflict:conflict};
+    });
+    invalidateSlothAutomaticProgress();
+    return conflict;
+}
+
 async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, fingerprint, autoWindow, fingerprintOptions, sourceThrough, undoId='', freshPair=false, held=[]) {
     const allRanges=[...(prior.savedRanges||[])];
     for(const event of events)for(const range of event.collectedRanges??event.segments)allRanges.push([...range]);
@@ -2294,6 +2340,11 @@ async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, f
         books:{nexus:roleNames.nexus,memory:roleNames.memory}};
     const priorThrough=Number.isSafeInteger(prior.sourceThrough)?prior.sourceThrough:-1;
     const through=Math.max(Number.isSafeInteger(sourceThrough)?sourceThrough:-1,priorThrough);
+    const anchorId=savedRanges.at(-1)?.[1];
+    if(Number.isSafeInteger(anchorId)&&anchorId<chat.length){
+        const digest=slothReceiptAnchor(chat,anchorId,sha256);
+        if(digest)receipt.sourceAnchor={id:anchorId,digest};
+    }
     if(through>=0)receipt.sourceThrough=through;
     if(undoId)receipt.undoTransactionId=undoId;
     const previous = await readReviewedChat(ref, sourceIds, fingerprint, fingerprintOptions);
@@ -2369,6 +2420,7 @@ export async function setSlothCollectionBoundary(start, expectedRef=getCurrentSt
     collectorBusy=true;
     try {
         await waitForProgressChatSave(ref);
+        if(start!==null&&await checkSlothReceiptSource(ref))throw Object.assign(new Error(t('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict')),{code:'STMB_SLOTH_SOURCE_CONFLICT'});
         await patchVerifiedSlothMetadata(ref,markers=>{
             if(getStmbChatKey()!==key||getMemoryBooksMode(extension_settings.STMemoryBooks,ref,key)!=='sloth'||
                 stringify(markers.slothManualBoundary??null)!==stringify(current))throw slothWriteConflict();
@@ -2404,7 +2456,8 @@ export async function reviewSlothLegacyCoverage() {
         const memory=await loadServerWorld(roles.memory);
         assertSlothBookRoles(ref,roles);
         const memoryDigest=digestSlothSnapshot(memory);
-        const conflict=getSlothSourceConflict(getSceneMarkers(),chatKey);
+        const conflict=await checkSlothReceiptSource(ref);
+        assertSlothBookRoles(ref,roles);
         if(conflict&&(conflict.books?.nexus!==roles.nexus||conflict.books?.memory!==roles.memory))
             throw new Error(t('Return to the original lorebook pair before reviewing source ranges.','STMemoryBooks_SlothSourcePairChanged'));
         const chatIds=[String(ref.fileName||''),String(ref.chatId||'')].filter(Boolean);
@@ -3691,7 +3744,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             if(automatic)return {saved:false,reason:'undo-pending'};
             throw new Error(t('Finish the interrupted undo in Memory Workshop first.','STMemoryBooks_SlothUndoPending'));
         }
-        if(getSlothSourceConflict(getSceneMarkers(),getStmbChatKey(ref))){
+        if(await checkSlothReceiptSource(ref)){
             if(automatic)return {saved:false,reason:'source-conflict'};
             throw Object.assign(new Error(t('The collected source changed. In Memory Workshop, undo collection or review Register ranges to skip. Changing the start alone cannot repair the source.','STMemoryBooks_SlothSourceConflict')),{code:'STMB_SLOTH_SOURCE_CONFLICT'});
         }

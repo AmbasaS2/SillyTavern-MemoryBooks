@@ -1765,6 +1765,7 @@ async function handleChatChanged(chatId) {
   refreshNarratorCastDrawer();
   updateSceneStateCache();
   validateAndCleanupSceneMarkers();
+  detectTruncatedSlothReceipt();
   memoryRollbackDeletionTracker.snapshot(getStmbChatKey(), chat);
   queueDeletedMessageRollbackUnhideRecovery(getStmbChatKey(), getMemoryRollbackChatId());
   void refreshMemoryTierMacroCache();
@@ -13467,9 +13468,23 @@ function invalidateSlothStatusForMessageChange(ref = getCurrentStmbChatRef()) {
   }, 0);
 }
 
+function detectTruncatedSlothReceipt(){
+  if(!chat.length||isOriginalMemoryBooksChat())return;
+  const markers=getSceneMarkers(),key=getStmbChatKey(),receipt=markers?.slothCollection;
+  if(receipt?.chatKey===key&&!getSlothSourceConflict(markers,key)&&
+      Array.isArray(receipt.savedRanges)&&receipt.savedRanges.some(pair=>pair?.[1]>=chat.length))
+    recordSlothSourceMutation({kind:'delete',start:0});
+}
+
 function recordSlothSourceMutation(change){
   if(isOriginalMemoryBooksChat())return;
-  const context=getSlothCoverageContext();
+  let context=getSlothCoverageContext();
+  if(!context&&change.kind==='delete'){
+    // Role resolution may still be loading while the host removes messages.
+    const markers=getSceneMarkers(),chatKey=getStmbChatKey(),receipt=markers?.slothCollection;
+    if(receipt?.chatKey===chatKey&&receipt?.books)
+      context={markers,chatKey,chat,roles:receipt.books};
+  }
   if(!context)return;
   const markers=context.markers,prior=getSlothSourceConflict(markers,context.chatKey);
   let conflict=inspectSlothSourceMutation({...context,change});
@@ -18109,6 +18124,7 @@ async function init() {
   }
 
   // Setup event listeners
+  detectTruncatedSlothReceipt();
   memoryRollbackDeletionTracker.snapshot(getStmbChatKey(), chat);
   setupEventListeners();
   queueDeletedMessageRollbackUnhideRecovery(getStmbChatKey(), getMemoryRollbackChatId());
