@@ -1,6 +1,6 @@
 import {storedSceneCatalog,inspectStoredSceneSelection,stageStoredSceneEdit} from './nexusWorkshopSceneEdit.js';
 import {parseWorkshopSelection,workshopSelectionOverlaps,selectAllWorkshopRows,collectWorkshopDrafts,stageWorkshopBatch} from './slothWorkshopBatch.js';
-import { notifyCollected } from './collectionCompanions.js';
+import { notifyCollected, createCollectionPreviewCache } from './collectionCompanions.js';
 import { slothDebug } from './slothDebug.mjs';
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
@@ -4202,6 +4202,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         }
 
         const states=[];
+        let collectionPreview;
         let savedEntries=[],nexusChanges=[],reusedScenes=0,keywordlessRotation=0;
         const createMain=initial&&(scenes.length>0||edits.length>0);
         if(scenes.length||createMain) {
@@ -4267,12 +4268,13 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         if(presentResult&&!automatic&&!batch&&(savedEntries.length||nexusChanges.length||reusedScenes)){
             await closeProgress();
             showProgress('Review collected memories','STMemoryBooks_SlothRunReviewTitle');
+            collectionPreview=createCollectionPreviewCache();
             const decision=await showSlothCollectionResult({
                 status:'review',scenes:savedEntries,reused:reusedScenes,nexusChanges,heldNexus,sideCount:sidePromptsSaved,
                 hideAfter,hiddenMessages:approval.hideRanges.reduce((n,[a,b])=>n+b-a+1,0),
                 hiddenRanges:approval.hideRanges,...coverageSummary(),
             },{
-                review:true,signal,show:popup=>showWorkshopPopup(popup,{ref,signal,
+                review:true,signal,show:popup=>showWorkshopPopup(popup,{ref,signal,translationCache:collectionPreview,
                     verifyOrigin:()=>{checkBeforeSave();verifySide();}}),
             });
             if(decision!=='save'){
@@ -4398,7 +4400,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         if(receiptVerified && (savedEntries.length||nexusChanges.length) &&
             (settings.moduleSettings?.applyStloBudget===true || settings.moduleSettings?.translateCollected===true)){
             try {
-                budgetChanges=await notifyCollected({options:settings.moduleSettings,roles:roleNames,states,scenes:savedEntries,edits:nexusChanges});
+                budgetChanges=await notifyCollected({options:settings.moduleSettings,roles:roleNames,states,scenes:savedEntries,edits:nexusChanges,preview:collectionPreview});
             }catch(error){slothDebug.error('companion.notify.failed',error);}
         }
         if(undoHistory?.journal.phase==='prepared'&&receiptVerified&&!reviewFailed&&hiddenMessages!==null){

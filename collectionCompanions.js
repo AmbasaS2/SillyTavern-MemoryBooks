@@ -12,6 +12,30 @@ function change(entry, old) {
     return {uid:String(entry.uid), fields:changed, version:parseInt(stableHashString(text),16).toString(36)+'_'+text.length};
 }
 
+// Scoped to one collection. Never write previews to chat metadata or books.
+export function createCollectionPreviewCache(){
+    const values=new Map();
+    return {
+        get(locale,source){return this.locale===locale?values.get(source):undefined;},
+        set(locale,source,text){
+            if(this.locale!==locale){values.clear();this.locale=locale;}
+            values.set(source,text);
+        },
+    };
+}
+
+function attachCollectionPreview(item,entry,row,preview){
+    if(!preview?.locale||!row)return;
+    const fields={};
+    for(const [key,shown] of [['comment',row.comment??row.title],['content',row.content??row.after]]){
+        const source=entry[key];
+        if(typeof source!=='string'||source!==shown||!source.trim())continue;
+        const text=preview.get(preview.locale,source.replace(/\r\n?/g,'\n'));
+        if(typeof text==='string'&&text.trim())fields[key]={source,text};
+    }
+    if(Object.keys(fields).length)item.preview={locale:preview.locale,fields};
+}
+
 // Direct notifications to optional versioned handlers. No load-order dependency,
 // event bus subscriptions, background worker or access to companion stores.
 function translate(books) {
@@ -21,7 +45,7 @@ function translate(books) {
     void Promise.resolve(api.onMemoriesSaved(books)).catch(error => slothDebug.error('companion.translation.failed',error));
 }
 
-export async function notifyCollected({options,roles,states,scenes,edits}) {
+export async function notifyCollected({options,roles,states,scenes,edits,preview}) {
     if (options.translateCollected === true && globalThis.__slbLoreLibraryBridge?.onMemoriesSaved) {
         try {
             const books = [];
@@ -29,9 +53,12 @@ export async function notifyCollected({options,roles,states,scenes,edits}) {
                 if (!rows.length) continue;
                 const state = states.find(s => s.name === name);
                 const changes = [];
-                for (const uid of new Set(rows.map(row => row.uid))) {
+                for (const [uid,row] of new Map(rows.map(row => [row.uid,row]))) {
                     const item = change(state.staged.entries[uid],state.original.entries[uid]);
-                    if (item) changes.push(item);
+                    if (item) {
+                        attachCollectionPreview(item,state.staged.entries[uid],row,preview);
+                        changes.push(item);
+                    }
                 }
                 if (changes.length) books.push({name,changes});
             }

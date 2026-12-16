@@ -85,7 +85,7 @@ export async function resolveSlothWorkshopTranslations(sources,{locale,cache,req
     for(const source of new Set(sources)){
         const cached=page?.get(source)??cache.get(locale,source);
         if(cached!==undefined)values.set(source,cached);
-        else if(!source.trim()||isClearlyInWorkshopTarget(source,locale))values.set(source,source);
+        else if(!source.trim()||isClearlyInWorkshopTarget(source,locale)){values.set(source,source);cache.set(locale,source,source);}
         else missing.push(source);
     }
     if(missing.length){
