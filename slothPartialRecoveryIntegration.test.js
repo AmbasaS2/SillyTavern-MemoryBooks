@@ -108,7 +108,7 @@ function harness({frame=raw=>raw,onSaved=null,initialLength=15,reply=null,openTa
         },
         getTokenCountAsync:async()=>123,console:{warn(){}},
     });
-    const makeRun=()=>vm.runInNewContext([
+    const makeRun=()=>{const baselineBookWrites=bookWrites,baselineMetadataWrites=metadataWrites,baselineHidden=chat.map(m=>!!m.is_system);return vm.runInNewContext([
         section(runtime,'const digestSlothSnapshot=','export function isSlothOperationBusy(').replace('export async','async'),
         section(runtime,'async function saveInitialNexusCollection(','export async function createSlothCompanion('),
         ...(realSide?[section(runtime,'async function prepareSlothSideDestinations(','export async function runNexusSidePromptFollowup(')]:[]),
@@ -176,8 +176,8 @@ function harness({frame=raw=>raw,onSaved=null,initialLength=15,reply=null,openTa
         createSlothWorkshopTranslationCache:()=>({clear(){}}),
         showSlothCollectionResult:async (result,options)=>{
             if(options?.review){
-                assert.equal(bookWrites,0);assert.equal(metadataWrites,0);
-                assert.ok(chat.every(m=>!m.is_system||extraHidden));
+                assert.equal(bookWrites,baselineBookWrites);assert.equal(metadataWrites,baselineMetadataWrites);
+                assert.ok(chat.every((m,i)=>!m.is_system||baselineHidden[i]||extraHidden));
                 reviews.push(clone(result));
                 if(editDuringReview)diskChat[0].mes='Changed during review.';
                 return cancelReview?'cancel':'save';
@@ -229,7 +229,7 @@ function harness({frame=raw=>raw,onSaved=null,initialLength=15,reply=null,openTa
         reloadEditor:()=>{},invalidateSlothAutomaticProgress:()=>{},settleSlothAutoAttempt:async()=>{},
         setSlothCollectionProgress:()=>{},t:s=>s,html:s=>s,toastr:{info:s=>logs.push(s),warning:s=>logs.push(s),success:s=>{logs.push(s);successes.push(s);}},console:{warn(){}},
         markStmbPopup:x=>x,Popup:class{async show(){return 1;}},POPUP_TYPE:{CONFIRM:1},POPUP_RESULT:{AFFIRMATIVE:1},getSlothRecentCollectionResult:()=>true,
-    });
+    });};
     const session=makeRun();
     return {slothDebug,bookReads,rangePreviewChecks,preparationEvents,get nameProposals(){return nameProposals;},savedSideBindings,get linked(){return linked;},isBusy:()=>session.isBusy(),chat,books,logs,stats,confirmedRanges,prompts,results,reviews,successes,
         run:async(options={})=>{const run=makeRun();const result=await run.run(options);recentResult=run.getRecent();return result;},
@@ -271,6 +271,21 @@ test('shared source is saved once and stays visible while the independent incide
         await h.run();
         assert.equal(h.calls,2);
     }
+});
+
+test('an omitted previously covered open turn stays visible but does not become uncollected again',async()=>{
+    const h=harness({reply:call=>({events:call===1?[row([0,1]),{complete:false,segments:[[1,1]]}]:[row([2,2],'Reply')],edits:[]})});
+    assert.equal((await h.run({presentResult:true})).saved,true);
+    const continuation={name:'A',mes:'Original 2',is_system:false};
+    h.chat.push(continuation);h.diskChat.push(clone(continuation));
+    const again=await h.run({presentResult:true});
+    assert.equal(again.saved,true,JSON.stringify(again));
+    assert.deepEqual(h.markers.slothCollection.savedRanges,[[0,2]]);
+    assert.deepEqual(h.markers.slothCollection.openRanges,[[1,1]]);
+    assert.equal(h.recent.remainingCount,0);
+    assert.deepEqual(h.recent.unclassifiedRanges,[]);
+    assert.deepEqual(h.recent.openRanges,[[1,1]]);
+    assert.deepEqual(h.chat.map(m=>m.is_system),[true,false,true]);
 });
 
 test('fully shared completed Scene does not require another collection and its raw messages stay visible',async()=>{
