@@ -787,7 +787,7 @@ function wholeSlothNexusGuidance({nexus,settings,initial,partialSource}){
 export async function composeWholeSlothCollection(options) {
     const {nexus,memory,messages,profile,settings,characterContext='',initial=false,
         partialSource=false,signal=null,verifyOrigin=()=>{},reviewSummaries=false,reviewProfile=profile,
-        onRequestMetric=null,onPhase=null,oneTimeRequest='',splitContinuation=false}=options;
+        onRequestMetric=null,onPhase=null,oneTimeRequest='',splitContinuation=false,revisitedOpen=[]}=options;
     if(reviewSummaries&&reviewProfile===null)throw new Error('Missing summary review profile.');
     const ids=messages.map(m=>m.id);
     const recent=Object.values(memory?.entries||{}).filter(isSlothRecallScene)
@@ -840,6 +840,7 @@ export async function composeWholeSlothCollection(options) {
         ['previousMemories',(useBuiltInWriting
             ? "Earlier Scene titles and outcomes (background reference; titles do not establish source coverage. Collect consequential episodes shown in the eligible original turns even if a recap overlaps): "
             : 'Recent saved Scene titles and outcomes (reference only; do not collect them again): ') + JSON.stringify(recent)],
+        ...(revisitedOpen.length?[['additionalContext','Previously collected source IDs shared with an unfinished incident: '+JSON.stringify(revisitedOpen)+'. Reconsider these turns only as evidence for the still-open incident or its actual later resolution. Do not create another memory for the already saved completed incident merely because these turns appear again. If still unfinished, explicitly mark its necessary ranges open.']]:[]),
         ['additionalContext',wholeSlothNexusGuidance({nexus,settings,initial,partialSource})],
         ['instructions',
         preset.boundedWriting ? 'Ground new memory claims and state changes in the actual story; ground relocation of existing information in the supplied memory bodies. Review every selected source ID and account for it with its true causal incident range. Return all completed events and genuinely open incidents. A full range is evidence coverage, not an instruction to retell every source turn. Keep materially consequential decisions, replies, and changes; summarize them together. Do not confuse an omitted incidental detail with an uncollected message, skip an independent incident, or invent closure. No separate proof quotations or patch instructions.' : 'Ground new memory claims and state changes in the actual story; ground relocation of existing information in the supplied memory bodies. Return all completed events and explicit open incidents in this response. No separate proof quotations or patch instructions. Consider every selected source message before answering; use real incident ranges and explicitly classify unfinished incidents. Do not stop after the first part of the supplied source. Before returning, check every original message ID against the event ranges. Do not skip isolated turns or bridge a missing consequential action with a broad range. Include its actual contribution in the Scene, or leave its incident explicitly open if unresolved. Preserve meaningful decisions and reactions even in a short exchange.',

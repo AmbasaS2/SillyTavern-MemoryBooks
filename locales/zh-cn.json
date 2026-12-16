@@ -2576,7 +2576,7 @@
     "STMemoryBooks_SlothSideGenerateDrafts": "生成草稿",
   "STMemoryBooks_SlothRunSource": "Messages to collect",
   "STMemoryBooks_SlothRunSourceCount": "{{count}} messages",
-  "STMemoryBooks_SlothRunRangeHelp": "Collected messages are skipped. Unfinished events stay in the chat.",
+  "STMemoryBooks_SlothRunRangeHelp": "已收集的消息会跳过，但重新检查未完成事件所需的消息除外。未完成事件的原文保持可见。",
   "STMemoryBooks_SlothRunPrepare": "Prepare source",
   "STMemoryBooks_SlothRunWrite": "Write memories",
   "STMemoryBooks_SlothRunVerify": "Save and verify results",
@@ -2663,5 +2663,11 @@
   "STMemoryBooks_SlothTutorialLabel": "Sloth 快速指南",
   "STMemoryBooks_SlothTutorialPrevious": "上一步",
   "STMemoryBooks_SlothTutorialNext": "下一步",
-  "STMemoryBooks_SlothTutorialWorkshopHelp": "缩短、合并和拆分 Scene，清理 Nexus，修订事件，检查记忆大小并撤销支持的变更。替代原有压缩与整合流程。"
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "缩短、合并和拆分 Scene，清理 Nexus，修订事件，检查记忆大小并撤销支持的变更。替代原有压缩与整合流程。",
+  "STMemoryBooks_Workshop_RemoveArchives": "清理已替换的原始条目",
+  "STMemoryBooks_Workshop_RemoveArchivesHelp": "从世界书删除所选合并或拆分前的原始条目。保留收集范围和维护撤销记录。",
+  "STMemoryBooks_Workshop_NoArchives": "没有可清理的原始条目。",
+  "STMemoryBooks_Workshop_DeleteOriginals": "删除原始条目（保留撤销）",
+  "STMemoryBooks_Workshop_ArchiveUndoRequired": "无法保存撤销记录，未删除原始条目。请减少所选条目或检查存储空间。",
+  "STMemoryBooks_SlothRunOpenSource": "未完成的事件（保持可见）"
 }

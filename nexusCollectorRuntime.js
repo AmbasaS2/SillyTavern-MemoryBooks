@@ -1,4 +1,4 @@
-import {storedSceneCatalog,inspectStoredSceneSelection,stageStoredSceneEdit} from './nexusWorkshopSceneEdit.js';
+import {storedSceneCatalog,inspectStoredSceneSelection,stageStoredSceneEdit,listStoredWorkshopArchives,stageStoredWorkshopArchiveCleanup} from './nexusWorkshopSceneEdit.js';
 import {parseWorkshopSelection,workshopSelectionOverlaps,selectAllWorkshopRows,collectWorkshopDrafts,stageWorkshopBatch} from './slothWorkshopBatch.js';
 import { notifyCollected, createCollectionPreviewCache } from './collectionCompanions.js';
 import { slothDebug } from './slothDebug.mjs';
@@ -14,7 +14,7 @@ import { slothManagedDeletionNames,planSlothBookDeletion,planSlothChatDeletionRe
 import { rememberNexusChatWorlds,isAssignedToAnotherNexusCharacter } from './nexusWorldInfoScope.js';
 import { getMemoryBooksMode } from './memoryBooksMode.js';
 import { resolveSlothReviewProfile, resolveSlothTranslationProfile, getSlothProfileChoice, resolveSlothProfileChoice } from './slothProfileSelection.js';
-import { readSlothBookCoverage, mergeSlothCoverageRanges, slothConflictRanges } from './slothMemoryBoundary.js';
+import { readSlothBookCoverage, mergeSlothCoverageRanges, slothConflictRanges, slothReceiptOpenRanges, nextSlothReceiptOpenRanges } from './slothMemoryBoundary.js';
 import { getSlothSourceConflict, sourceReferenceRanges, stageSlothSourceRepair, repairSlothSourceMarkers, verifiedSlothDeletionRebase } from './slothSourceIntegrity.js';
 import { stableHashString } from './clipReviewPolicy.js';
 import { cancelDebouncedChatSave, chat, chat_metadata, eventSource, event_types, getRequestHeaders, menu_type, saveSettings, main_api } from '../../../../script.js';
@@ -378,19 +378,30 @@ function activeSource(ref, memoryBook, roleNames, afterId = -1, selectedRange = 
     const boundary=selectedRange?null:manualSlothBoundary(markers,ref);
     if(boundary&&!boundary.valid)throw new Error(t('The collection start changed. Set or clear it again.','STMemoryBooks_SlothMiniBoundaryStale'));
     const source=[];
-    let rangeIndex=0;
+    // Reconsider previously covered turns that also supported unfinished
+    // events. Never count them as missing coverage or hide them by assumption.
+    const open=prior.openRanges?.length?slothReceiptOpenRanges(prior,chat.length):[];
+    let rangeIndex=0,openIndex=0,hasFreshSource=false;
     const lower=Math.max(0,afterId+1,selectedRange?.[0]??boundary?.start??0);
     const upper=Math.min(chat.length-1,selectedRange?.[1]??chat.length-1);
     for(let id=lower;id<=upper;id++){
         while(rangeIndex<merged.length&&merged[rangeIndex][1]<id)rangeIndex++;
         const range=merged[rangeIndex];
-        if(range&&id>=range[0]){id=range[1];continue;}
+        while(openIndex<open.length&&open[openIndex][1]<id)openIndex++;
+        const deferred=open[openIndex];
+        if(range&&id>=range[0]&&!(deferred&&id>=deferred[0]&&id<=deferred[1])){
+            // Skip large covered blocks, but never jump across an open span.
+            id=Math.min(range[1],deferred?deferred[0]-1:range[1]);continue;
+        }
         const entry=chat[id];
         if(!entry||entry.is_system||typeof entry.mes!=='string'||!entry.mes.trim())continue;
+        if(!(range&&id>=range[0]&&id<=range[1]))hasFreshSource=true;
         source.push({id,name:String(entry.name||''),mes:entry.mes,
             is_user:!!entry.is_user,send_date:entry.send_date||null});
     }
-    return {source,prior,reviewed};
+    // Do not pay to reanalyze the same completed/unfinished overlap without
+    // any new unsummarized evidence in the selected collection span.
+    return {source:hasFreshSource?source:[],prior,reviewed};
 }
 
 function readableSegments(segments) {
@@ -2382,7 +2393,7 @@ async function checkSlothReceiptSource(ref) {
     return conflict;
 }
 
-async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, fingerprint, autoWindow, fingerprintOptions, sourceThrough, undoId='', freshPair=false, held=[]) {
+async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, fingerprint, autoWindow, fingerprintOptions, sourceThrough, undoId='', freshPair=false, held=[], openRanges=[]) {
     const allRanges=[...(prior.savedRanges||[])];
     for(const event of events)for(const range of event.collectedRanges??event.segments)allRanges.push([...range]);
     const savedRanges=[];
@@ -2394,6 +2405,11 @@ async function updateCollectedLedger(prior, events, ref, roleNames, sourceIds, f
     }
     const receipt={chatKey:getStmbChatKey(ref),savedRanges,
         books:{nexus:roleNames.nexus,memory:roleNames.memory}};
+    if(prior.openRanges?.length||openRanges.length){
+        const accepted=events.flatMap(event=>event.collectedRanges??event.segments);
+        const unresolved=nextSlothReceiptOpenRanges(prior,accepted,openRanges,chat.length);
+        if(unresolved.length)receipt.openRanges=unresolved;
+    }
     const priorThrough=Number.isSafeInteger(prior.sourceThrough)?prior.sourceThrough:-1;
     const through=Math.max(Number.isSafeInteger(sourceThrough)?sourceThrough:-1,priorThrough);
     const anchorId=savedRanges.at(-1)?.[1];
@@ -3149,6 +3165,7 @@ const workshopOperationLabel=kind=>({
     retcon:t('Memory revision','STMemoryBooks_SlothRetconTitle'),
     'nexus-held':t('Held Nexus proposals','STMemoryBooks_NexusHoldTitle'),
     cleanup:t('Nexus analysis and cleanup','STMemoryBooks_SlothWorkshopCleanup'),
+    'archive-cleanup':workshopText('RemoveArchives','Remove replaced originals'),
     recall:t('Change memory injection','STMemoryBooks_SlothWorkshopRecall'),
 })[kind]||kind;
 function workshopEnvelope(key,history){
@@ -3171,7 +3188,11 @@ async function saveWorkshopWithoutUndo(error,commit,verifyOrigin){
     await commit();
     return {success:true,undoRecorded:false};
 }
-async function persistWorkshopChange(ref,roles,operation,states,commit,verifyOrigin,historyError){
+async function persistWorkshopChange(ref,roles,operation,states,commit,verifyOrigin,historyError,{requireUndo=false}={}){
+    const withoutUndo=error=>{
+        if(requireUndo)throw new Error(workshopText('ArchiveUndoRequired','Originals were not removed: undo history could not be saved. Try a smaller selection or check storage.'),{cause:error});
+        return saveWorkshopWithoutUndo(error,commit,verifyOrigin);
+    };
     const storyKey=slothSideStoryKey(ref,roles),key=workshopHistoryKey(storyKey);
     if(!storyKey)throw Error('Missing Workshop story identity.');
     return recoveryLane(key,async()=>{
@@ -3179,7 +3200,7 @@ async function persistWorkshopChange(ref,roles,operation,states,commit,verifyOri
         try{
             current=await slothRecoveryStore.read(key);
             history=readWorkshopHistory(current.record?.raw,storyKey);
-        }catch(error){return saveWorkshopWithoutUndo(error,commit,verifyOrigin);}
+        }catch(error){return withoutUndo(error);}
         verifyOrigin();
         const pending=history.records.filter(r=>r.phase!=='ready');
         if(pending.length){
@@ -3193,15 +3214,15 @@ async function persistWorkshopChange(ref,roles,operation,states,commit,verifyOri
                 else throw Error(workshopText('HistoryPending','Finish the interrupted Workshop change first.'));
             }
         }
-        if(historyError)return saveWorkshopWithoutUndo(historyError,commit,verifyOrigin);
+        if(historyError)return withoutUndo(historyError);
         let record,prepared,saved;
         try{
             record=makeWorkshopRecord(storyKey,operation,states,sha256,{id:globalThis.crypto?.randomUUID?.()||'workshop-'+Date.now(),at:Date.now()});
             prepared=appendWorkshopHistory(history,record);
-        }catch(error){return saveWorkshopWithoutUndo(error,commit,verifyOrigin);}
+        }catch(error){return withoutUndo(error);}
         verifyOrigin();
         try{saved=await slothRecoveryStore.replace(key,workshopEnvelope(key,prepared),current.revision);}
-        catch(error){return saveWorkshopWithoutUndo(error,commit,verifyOrigin);}
+        catch(error){return withoutUndo(error);}
         try{
             verifyOrigin();
             await commit();
@@ -3219,7 +3240,7 @@ async function persistWorkshopChange(ref,roles,operation,states,commit,verifyOri
         return {success:true};
     });
 }
-async function commitWorkshopBooks(ref,roles,operation,states,{verifyOrigin=()=>{},verifyForward,onSaveStart}={}){
+async function commitWorkshopBooks(ref,roles,operation,states,{verifyOrigin=()=>{},verifyForward,onSaveStart,requireUndo=false}={}){
     const allowed=workshopHistoryScope(ref,roles);
     const verify=()=>{
         verifyOrigin();assertSlothBookRoles(ref,roles);assertSideRenameReady(ref);
@@ -3235,7 +3256,7 @@ async function commitWorkshopBooks(ref,roles,operation,states,{verifyOrigin=()=>
             verifyOrigin:verify,verifyBeforeWrite:assertReviewedCache,verifyForward,
             resetCache:(name,book)=>worldInfoCache.set(name,structuredClone(book)),
         },{equals:(a,b)=>canonicalSlothWriteSnapshot(a)===canonicalSlothWriteSnapshot(b),label:'Workshop '+operation});
-    },verify);
+    },verify,undefined,{requireUndo});
 }
 async function commitSlothRetconWithUndo(states,staged,storyKey,ref,commit,verifyOrigin,operation='retcon',specs=states){
     const roles=Object.fromEntries(specs.filter(s=>['nexus','memory'].includes(s.role)).map(s=>[s.role,s.name]));
@@ -3554,6 +3575,44 @@ async function restoreLegacySlothRetcon({storyKey,ref,loadScope,commit,tr}){
         toastr.success(t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks'),'STMemoryBooks');
         return {saved:true};
 
+}
+
+// No model call. Save the exact inverse before removing any retired entry.
+export async function runSlothWorkshopArchiveCleanup(){
+    return withSlothRetconScope({},async({ref,specs,loadScope,commit,verifyOrigin})=>{
+        const states=await loadScope(role=>role==='memory'),state=states[0];
+        const originals=listStoredWorkshopArchives(state.original);
+        const title=workshopText('RemoveArchives','Remove replaced originals');
+        if(!originals.length){
+            toastr.info(workshopText('NoArchives','No removable originals.'),'STMemoryBooks');
+            return {saved:false};
+        }
+        const rows=originals.map(e=>'<label class="checkbox_label stmb-workshop-selection"><input type="checkbox" data-archive-uid="'+e.uid+'" checked><span>'+html(e.comment||'#'+e.uid)+'</span></label>').join('');
+        const popup=workshopDialog(workshopHeader(title,'trash')+
+            '<p>'+html(workshopText('RemoveArchivesHelp','Remove selected replaced originals from the lorebook. Collection ranges and Workshop undo are preserved.'))+'</p>'+
+            '<div class="stmb-workshop-batch-actions"><button type="button" class="menu_button" data-archive-all>'+html(workshopText('BatchAll','Select all'))+'</button><button type="button" class="menu_button" data-archive-none>'+html(workshopText('BatchNone','Clear selection'))+'</button><span role="status" data-archive-count></span></div>'+
+            '<div class="stmb-workshop-selection-list">'+rows+'</div>',
+            workshopText('RemoveArchives','Remove replaced originals'),{wide:true});
+        const checks=[...popup.dlg.querySelectorAll('[data-archive-uid]')];
+        const refresh=()=>{const count=checks.filter(e=>e.checked).length;
+            popup.dlg.querySelector('[data-archive-count]').textContent=workshopText('Selected','Selected: {{count}}').replace('{{count}}',count);
+            setSidePromptConfirmationAvailable(popup.dlg.querySelector('.popup-button-ok'),count>0);};
+        checks.forEach(e=>e.addEventListener('change',refresh));
+        popup.dlg.querySelector('[data-archive-all]').addEventListener('click',()=>{checks.forEach(e=>e.checked=true);refresh();});
+        popup.dlg.querySelector('[data-archive-none]').addEventListener('click',()=>{checks.forEach(e=>e.checked=false);refresh();});
+        refresh();
+        if(await showWorkshopPopup(popup,{ref,verifyOrigin})!==POPUP_RESULT.AFFIRMATIVE)return {saved:false};
+        verifyOrigin();
+        const uids=checks.filter(e=>e.checked).map(e=>Number(e.dataset.archiveUid));
+        if(!uids.length)return {saved:false};
+        const staged=stageStoredWorkshopArchiveCleanup(state.original,uids);
+        const changes=[{...state,staged}],roles=Object.fromEntries(specs.filter(e=>['nexus','memory'].includes(e.role)).map(e=>[e.role,e.name]));
+        const result=await persistWorkshopChange(ref,roles,'archive-cleanup',changes,()=>commit(states,changes),verifyOrigin,undefined,{requireUndo:true});
+        if(result?.success===false)return {saved:false};
+        invalidateSlothAutomaticProgress();
+        toastr.success(t('Saved to lorebooks','STMemoryBooks_SlothRunSavedToBooks'),'STMemoryBooks');
+        return {saved:true,changed:uids.length};
+    });
 }
 
 export async function runSlothRetconRestore(){
@@ -4139,6 +4198,9 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
             },
             run:(messages,books,window)=>composeWholeSlothCollection({nexus:books.nexus,memory:books.memory,
                 messages,profile,settings,characterContext,signal,...window,
+                revisitedOpen:(prior.openRanges?.length?messages.filter(message=>
+                    prior.openRanges.some(([a,b])=>a<=message.id&&message.id<=b)&&
+                    prior.savedRanges?.some(([a,b])=>a<=message.id&&message.id<=b)).map(message=>message.id):[]),
                 reviewSummaries,reviewProfile,verifyOrigin:checkBeforeSave,onRequestMetric,oneTimeRequest,
                 onPhase:(source,key)=>{
                     if(key==='STMemoryBooks_SlothMiniWaiting')failurePhase='request';
@@ -4173,14 +4235,17 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         const coverageSummary = () => {
             const stored = scenes.flatMap(scene => scene.collectedRanges ?? scene.segments).sort(([a],[b]) => a-b);
             const covered = [], remaining = [];
-            let i=0;
+            const previous=prior.savedRanges||[];
+            let i=0,j=0;
             for(const {id} of source){
                 while(i<stored.length&&stored[i][1]<id)i++;
-                (i<stored.length&&stored[i][0]<=id?covered:remaining).push(id);
+                while(j<previous.length&&previous[j][1]<id)j++;
+                if(i<stored.length&&stored[i][0]<=id)covered.push(id);
+                else if(!(j<previous.length&&previous[j][0]<=id))remaining.push(id);
             }
             const inChunk=new Set(currentChunk.map(message=>message.id));
             return {savedRanges:slothSourceRanges(covered),remainingRanges:slothSourceRanges(remaining),remainingCount:remaining.length,
-                remainingInRange:remaining.filter(id=>inChunk.has(id)).length,unclassifiedRanges:collection.unclassifiedRanges??[]};
+                remainingInRange:remaining.filter(id=>inChunk.has(id)).length,unclassifiedRanges:collection.unclassifiedRanges??[],openRanges:collection.openRanges??[]};
         };
 
         showProgress('Validating','STMemoryBooks_SlothValidating');
@@ -4357,7 +4422,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         }
         if(scenes.length||edits.length){
             try {
-                await updateCollectedLedger(prior,scenes,ref,roleNames,sourceIds,fingerprint,autoWindow,fingerprintOptions,edits.length?currentChunk.at(-1)?.id:undefined,undoHistory?.journal?.id,createMain,heldNexus);
+                await updateCollectedLedger(prior,scenes,ref,roleNames,sourceIds,fingerprint,autoWindow,fingerprintOptions,edits.length?currentChunk.at(-1)?.id:undefined,undoHistory?.journal?.id,createMain,heldNexus,collection.openRanges??[]);
                 receiptVerified=true;
                 if (!automatic || autoWindow) invalidateSlothAutomaticProgress();
             } catch (error) {
@@ -5014,7 +5079,7 @@ async function runWorkshopDraftBatch(rows,options,generate){
 }
 // All generated drafts share one review. Nothing is written until the user
 // approves a nonempty subset and the existing guarded transaction commits it.
-async function reviewWorkshopBatch({results,original,title,icon,options,keys,sources,parts,apply,note=()=>''}){
+async function reviewWorkshopBatch({results,original,title,icon,options,keys,sources,parts,apply,note=()=>'',allowDeleteOriginals=false}){
     const ready=results.filter(item=>item.draft&&!item.error&&!item.skipped).map(item=>({...item,parts:parts(item.draft).map(p=>({...p}))}));
     const failed=results.filter(item=>item.error||item.skipped);
     for(const item of failed)if(item.error)console.warn('Sloth Workshop draft failed',item.error);
@@ -5042,12 +5107,12 @@ async function reviewWorkshopBatch({results,original,title,icon,options,keys,sou
                 '<textarea class="text_pole" rows="8" data-stmb-workshop-translate data-stmb-workshop-editable data-batch-content aria-label="'+html(workshopDraftLabel())+'">'+html(part.content)+'</textarea></section>').join('')+'</details>'+
             '<small class="stmb-sloth-warning" role="alert" data-batch-error hidden></small></article>';
     }).join('');
-    let approved=null,proposedMemory=null;
+    let approved=null,proposedMemory=null,deleteOriginals=false;
     const popup=workshopDialog(workshopHeader(title,icon)+counts+failures+
         '<p>'+html(workshopText('BatchReviewHelp','Review or edit the drafts. Uncheck any result you do not want to save.'))+'</p>'+
         '<div class="stmb-workshop-batch-actions"><button type="button" class="menu_button" data-batch-review-all>'+html(workshopText('BatchAll','Select all'))+'</button>'+
         '<button type="button" class="menu_button" data-batch-review-none>'+html(workshopText('BatchNone','Clear selection'))+'</button><span role="status" data-batch-review-count></span></div>'+
-        '<div class="stmb-workshop-selection-list">'+rows+'</div><p>'+html(workshopText('ArchiveHelp','Original records are preserved in the archive and Workshop history. Chat messages are not changed.'))+'</p>'+
+        '<div class="stmb-workshop-selection-list">'+rows+'</div>'+(allowDeleteOriginals?'<label class="checkbox_label"><input type="checkbox" data-delete-workshop-originals><span>'+html(workshopText('DeleteOriginals','Remove original entries (keep undo)'))+'</span></label>':'<p>'+html(workshopText('ArchiveHelp','Original records are preserved in the archive and Workshop history. Chat messages are not changed.'))+'</p>')+
         '<small data-batch-save-error class="stmb-sloth-warning" role="alert" hidden></small>',
         workshopText('BatchSave','Save selected'),{wide:true,large:true,onClosing:({result})=>{
             if(result!==POPUP_RESULT.AFFIRMATIVE)return true;
@@ -5072,8 +5137,9 @@ async function reviewWorkshopBatch({results,original,title,icon,options,keys,sou
             if(!chosen.length)return false;
             try{
                 const selected=chosen.map(row=>row.item);
+                deleteOriginals=allowDeleteOriginals&&popup.dlg.querySelector('[data-delete-workshop-originals]')?.checked===true;
                 proposedMemory=stageWorkshopBatch(original,selected,item=>keys(item.row),(book,item)=>{
-                    try{return apply(book,item);}
+                    try{return apply(book,item,{deleteOriginals});}
                     catch(error){
                         const field=chosen.find(row=>row.item===item).element.querySelector('[data-batch-error]');
                         field.textContent=workshopText('BatchInvalidDraft','Check the title and body, or exclude this result.');field.hidden=false;
@@ -5102,7 +5168,7 @@ async function reviewWorkshopBatch({results,original,title,icon,options,keys,sou
     refresh();
     if(await showWorkshopPopup(popup,options)!==POPUP_RESULT.AFFIRMATIVE||!approved||!proposedMemory)return null;
     options.verifyOrigin();
-    return {approved,proposedMemory};
+    return {approved,proposedMemory,deleteOriginals};
 }
 
 function bindWorkshopLazyBodies(popup,rows){
@@ -5364,8 +5430,8 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId,si
         phase='review';
         const staged=await reviewWorkshopBatch({results:draftResults,original,title,icon,options:translationOptions,
             keys:candidate=>candidate.sourceUids,sources:candidate=>candidate.plan.sourceEntries,parts:draft=>[draft],
-            apply:(book,item)=>stageStoredSceneEdit(book,{
-                sourceUids:item.row.sourceUids,parts:item.parts,createEntry:next=>createWorldInfoEntry(names.memory,next),
+            allowDeleteOriginals:true,apply:(book,item,{deleteOriginals})=>stageStoredSceneEdit(book,{
+                sourceUids:item.row.sourceUids,parts:item.parts,deleteOriginals,position:getSlothInsertionPositions(settings.moduleSettings).memory,createEntry:next=>createWorldInfoEntry(names.memory,next),
                 olderMode:settings.moduleSettings?.nexusOlderSceneMode==='keyword'?'keyword':'vector',
             }).proposedMemory,
         });
@@ -5374,7 +5440,7 @@ export async function runNexusSceneMerge({profileIndex, stConnectionProfileId,si
         assertSlothBookRoles(ref,names);
         phase='save';
         const result=await commitWorkshopBooks(ref,names,'merge',[{name:names.memory,original,staged:staged.proposedMemory}],{
-            verifyOrigin:translationOptions.verifyOrigin,onSaveStart,
+            verifyOrigin:translationOptions.verifyOrigin,onSaveStart,requireUndo:staged.deleteOriginals,
         });
         if(result?.success===false)return {saved:false,reason:'save-cancelled'};
         try {await Promise.resolve(reloadEditor(names.memory));}
@@ -5484,8 +5550,8 @@ export async function runNexusSceneSplit({profileIndex, stConnectionProfileId,si
         verifyOrigin();
         const staged=await reviewWorkshopBatch({results,original,title,icon,options,
             keys:row=>[row.uid],sources:row=>plans.get(row.uid).sourceEntries,parts:drafts=>drafts,
-            apply:(book,item)=>stageStoredSceneEdit(book,{
-                sourceUids:[item.row.uid],parts:item.parts,split:true,
+            allowDeleteOriginals:true,apply:(book,item,{deleteOriginals})=>stageStoredSceneEdit(book,{
+                sourceUids:[item.row.uid],parts:item.parts,split:true,deleteOriginals,position:getSlothInsertionPositions(settings.moduleSettings).memory,
                 createEntry:next=>createWorldInfoEntry(names.memory,next),
                 olderMode:settings.moduleSettings?.nexusOlderSceneMode==='keyword'?'keyword':'vector',
             }).proposedMemory,
@@ -5493,7 +5559,7 @@ export async function runNexusSceneSplit({profileIndex, stConnectionProfileId,si
         if(staged?.unchanged)return {saved:false,reason:'no-candidates'};
         if(!staged)return {saved:false,reason:'save-cancelled'};
         verifyOrigin();
-        const result=await commitWorkshopBooks(ref,names,'split',[{name:names.memory,original,staged:staged.proposedMemory}],{verifyOrigin,onSaveStart});
+        const result=await commitWorkshopBooks(ref,names,'split',[{name:names.memory,original,staged:staged.proposedMemory}],{verifyOrigin,onSaveStart,requireUndo:staged.deleteOriginals});
         if(result?.success===false)return {saved:false,reason:'save-cancelled'};
         try{await Promise.resolve(reloadEditor(names.memory));}
         catch(error){console.warn('🦥 STMemoryBooks', 'Sloth Memory split editor refresh failed:',error);}

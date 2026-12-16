@@ -86,7 +86,7 @@ import {
   moveNexusChatRoleOverrides, removeNexusChatRoleOverrides,
 } from './nexusChatRoleOverrides.js';
 import { canStartNexusSetup, getSlothCompanion, createSlothCompanion, runNexusCollector, runNexusSceneMerge, runNexusSceneSplit,
-  runNexusSidePromptFollowup, runSlothKeywords, runSlothSceneCompression, queueSlothSideRename, retrySlothSideRenames, applySlothNexusRecallSettings, reviewSlothLegacyCoverage, showSlothNexusHealth, reviewHeldNexus, runSlothNexusHealthReview, runSlothRetcon, runSlothRetconRestore,
+  runNexusSidePromptFollowup, runSlothKeywords, runSlothSceneCompression, queueSlothSideRename, retrySlothSideRenames, applySlothNexusRecallSettings, reviewSlothLegacyCoverage, showSlothNexusHealth, reviewHeldNexus, runSlothNexusHealthReview, runSlothRetcon, runSlothRetconRestore, runSlothWorkshopArchiveCleanup,
   beginSlothLorebookDeletion, clearSlothLorebookDeletionIntents, reconcileSlothDeletedBooks, hasSlothDeletionWork,
   beginSlothLorebookRename, observeSlothLorebookSave, finishSlothLorebookRename, finishPendingSlothLorebookRenames, hasPendingSlothLorebookRenames,
   hasPendingSlothSideRename, SLOTH_RENAME_RETRIED_EVENT,
@@ -13403,6 +13403,7 @@ async function runSlothSettingsAction(button, popupElement, settings) {
     }),
     'nexus-held': () => reviewHeldNexus(),
     'retcon-restore': () => runSlothRetconRestore(),
+    'archive-cleanup': () => runSlothWorkshopArchiveCleanup(),
     'collection-stats': () => showSlothCollectionStats(),
     'recent-result': () => reopenSlothCollectionResult({profileIndex,stConnectionProfileId}),
     'boundary-set': () => runSlothMiniAction('boundary-set'),

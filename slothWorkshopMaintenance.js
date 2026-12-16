@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Pure, on-demand Workshop planning. No host I/O, listeners or timers.
 import {describeNexusCollectionEntry} from './nexusCollectionPolicy.js';
-import {isCompletedSceneEntry,planNexusSceneRotation,isProtectedWorkshopScene,isSlothRecallScene,readSlothRecallOrder} from './nexusSceneRotation.js';
+import {isCompletedSceneEntry,planNexusSceneRotation,isProtectedWorkshopScene,isSlothRecallScene,readSlothRecallOrder,sceneNumberFromTitle} from './nexusSceneRotation.js';
 import {listSlothNpcRecords} from './slothNpcRecords.js';
 import {MAX_UNDO_BYTES} from './slothUndoJournal.js';
 import {normalizeSlothSideKeywords} from './slothSidePrompts.js';
@@ -134,8 +134,10 @@ export function workshopRecallRows(states,storyKey){
         if(state.role==='npc'){
             try{ownedNpc=new Set(listSlothNpcRecords(state.original,storyKey).map(e=>e.uid));}catch{}
         }
-        for(const entry of Object.values(state.original.entries||{})){
+        for(const entry of (state.role==='memory'?[...all].sort((a,b)=>(sceneNumberFromTitle(a.comment)??Infinity)-(sceneNumberFromTitle(b.comment)??Infinity)||a.uid-b.uid):all)){
             if(!Number.isSafeInteger(entry.uid)||entry.uid<0)continue;
+            // The archived originals are not injectable or individually editable.
+            if(entry.STMB_slothLegacyArchive||entry.STMB_slothSceneMergedInto||entry.STMB_slothSceneSplitArchive||entry.STMB_slothWorkshopReplaced||entry.STMB_slothRetconRemoved)continue;
             let allowed=[],bulkKinds=[];
             const current=workshopRecallMode(entry);
             const protectedEntry=Number(entry.position)===7||!!entry.outletName||!!entry.group||!!entry.STMB_slothLegacyArchive||

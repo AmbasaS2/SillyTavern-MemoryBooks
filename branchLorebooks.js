@@ -1,3 +1,4 @@
+import {workshopCoverageRecords} from './slothWorkshopCoverage.js';
 // Copyright (C) 2024–2026 Aiko Hanasaki
 // SPDX-License-Identifier: AGPL-3.0-only
 
@@ -207,6 +208,9 @@ export function cloneLorebookForBranch(data, { parentChatId, branchChatId, copyN
             entry.STMB_canonicalLorebook = copyNameBySource.get(canonicalName);
         }
         remapSidePromptChatIdentity(entry, parentChatId, branchChatId, { snapshotWasCurrent });
+    }
+    for(const record of workshopCoverageRecords(copy)){
+        if(String(record.STMB_chatId)===String(parentChatId))record.STMB_chatId=String(branchChatId);
     }
     return copy;
 }

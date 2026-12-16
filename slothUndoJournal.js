@@ -1,6 +1,7 @@
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 // Latest-operation inverse journal. Never treats an unverified write as undoable.
+import {slothBookSourceEntries} from './slothWorkshopCoverage.js';
 import { sourceReferenceRanges } from './slothSourceIntegrity.js';
 
 export const MAX_UNDO_BYTES=2*1024*1024;
@@ -63,7 +64,7 @@ export function createSlothUndoJournal({id,chatKey,roles,states,chat,sourceIds,m
     const ids=new Set(chatIds.filter(Boolean).map(String));
     const oldMemory=states.find(s=>s.name===roles.memory).original;
     let priorThrough=Math.max(rangeEnd(receipt?.savedRanges),Number.isSafeInteger(receipt?.sourceThrough)?receipt.sourceThrough:-1);
-    for(const entry of Object.values(oldMemory.entries)){
+    for(const [,entry] of slothBookSourceEntries(oldMemory)){
         if(ids.has(String(entry?.STMB_chatId||'')))priorThrough=Math.max(priorThrough,rangeEnd(sourceReferenceRanges(entry)));
     }
     const review=markers?.slothLegacyCoverage?.[JSON.stringify([roles.nexus,roles.memory])];

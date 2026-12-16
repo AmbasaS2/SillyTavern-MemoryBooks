@@ -180,19 +180,20 @@ test('Memory Workshop groups existing actions and all settings drawers start clo
     const block=panel.slice(start,panel.indexOf('</details>',start));
     assert.match(block,/<summary><i class="fa-solid fa-wrench"[^>]*><\/i><span data-i18n="STMemoryBooks_SlothManageBooks">Memory Workshop<\/span><\/summary>/);
     assert.ok(start>panel.indexOf('<details id="stmb-sloth-advanced"'));
-    assert.equal((block.match(/class="stmb-workshop-action"/g)||[]).length,15);
+    assert.equal((block.match(/class="stmb-workshop-action"/g)||[]).length,16);
     assert.match(block,/hidden data-stmb-sloth-action="nexus-held"/);
     assert.equal((block.match(/class="stmb-workshop-overview"/g)||[]).length,1);
     assert.doesNotMatch(block,/id="stmb-sloth-workshop-recovery"/);
     assert.match(file('./index.js'),/replace\(oldMaintenance,newMaintenance,content\.querySelector\('#stmb-sloth-panel'\)\);/);
     assert.deepEqual([...block.matchAll(/data-stmb-sloth-action="([^"]+)"/g)].map(m=>m[1]),[
-        'nexus-health','nexus-held','nexus-health-review','retcon','merge','split','compress','keys-generate','keys-clean','keys-delete','recall-apply','legacy-coverage','npc-migrate','undo-latest','retcon-restore','collection-stats']);
+        'nexus-health','nexus-held','nexus-health-review','retcon','merge','split','compress','keys-generate','keys-clean','keys-delete','archive-cleanup','recall-apply','legacy-coverage','npc-migrate','undo-latest','retcon-restore','collection-stats']);
     assert.equal((block.match(/class="stmb-workshop-tools"/g)||[]).length,5);
     assert.doesNotMatch(block,/\bon(?:click|toggle)=|MutationObserver|ResizeObserver|setInterval|requestAnimationFrame/);
     const js=file('./index.js');
     const dispatcher=js.slice(js.indexOf('async function runSlothSettingsAction('),js.indexOf('let slothStatusRefreshTimer'));
     assert.match(dispatcher,/'nexus-health': async \(\) => \{\s+if \(await showSlothNexusHealth\(\)==='analyze'\) return actions\['nexus-health-review'\]\(\)/);
     assert.match(dispatcher,/'nexus-health-review': \(\) => runCancellableSlothButton/);
+    assert.match(dispatcher,/'archive-cleanup': \(\) => runSlothWorkshopArchiveCleanup\(\)/);
     assert.match(dispatcher,/'legacy-coverage': \(\) => reviewSlothLegacyCoverage\(\)/);
     assert.doesNotMatch(dispatcher,/MutationObserver|ResizeObserver|setInterval|requestAnimationFrame/);
     const css=file('./style.css');

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { isCompletedSceneEntry } from './nexusSceneRotation.js';
+import { slothBookSourceEntries } from './slothWorkshopCoverage.js';
 import { getSlothSourceConflict } from './slothSourceIntegrity.js';
 
 const EMPTY_RANGES=Object.freeze([]);
@@ -12,7 +13,7 @@ const validRange=(pair,length)=>Array.isArray(pair)&&pair.length===2&&
 export function readSlothBookCoverage(memoryBook, chatIds) {
     const ids=new Set((chatIds||[]).map(value=>String(value||'')).filter(Boolean));
     const ranges=[];
-    for(const entry of Object.values(memoryBook?.entries||{})){
+    for(const [,entry] of slothBookSourceEntries(memoryBook)){
         if(!ids.has(String(entry?.STMB_chatId||'')))continue;
         const legacy=entry.stmemorybooks===true&&(isCompletedSceneEntry(entry)||entry.STMB_slothRetconRemoved===true||entry.STMB_slothWorkshopReplaced===true)&&
             Number.isSafeInteger(entry.STMB_start)&&Number.isSafeInteger(entry.STMB_end)?
@@ -25,7 +26,7 @@ export function readSlothBookCoverage(memoryBook, chatIds) {
 }
 
 export function mergeSlothCoverageRanges({chatLength,chatKey,roles,receipt,reviewedRanges=[],bookRanges=[]}){
-    const matching=receipt?.chatKey===chatKey&&receipt.books?.nexus===roles?.nexus&&
+    const matching=!!receipt&&receipt.chatKey===chatKey&&receipt.books?.nexus===roles?.nexus&&
         receipt.books?.memory===roles?.memory;
     const saved=matching&&Array.isArray(receipt.savedRanges)?receipt.savedRanges:[];
     const ranges=[...saved,...reviewedRanges,...bookRanges].filter(pair=>validRange(pair,chatLength))
@@ -37,6 +38,30 @@ export function mergeSlothCoverageRanges({chatLength,chatKey,roles,receipt,revie
         else merged.push([...pair]);
     }
     return merged;
+}
+
+// Completed coverage and unresolved source are independent: the same turn can
+// support both. Keep the receipt truthful, but reconsider a shared open turn
+// until a later accepted completed Scene resolves it.
+export function slothReceiptOpenRanges(receipt,chatLength){
+    return mergeSlothCoverageRanges({chatLength,bookRanges:Array.isArray(receipt?.openRanges)?receipt.openRanges:[]});
+}
+export function nextSlothReceiptOpenRanges(prior,completed,open,chatLength){
+    const before=slothReceiptOpenRanges(prior,chatLength);
+    const accepted=mergeSlothCoverageRanges({chatLength,bookRanges:completed});
+    const remaining=[];
+    for(const [start,end] of before){
+        let cursor=start;
+        for(const [a,b] of accepted){
+            if(b<cursor)continue;
+            if(a>end)break;
+            if(a>cursor)remaining.push([cursor,Math.min(end,a-1)]);
+            cursor=Math.max(cursor,b+1);
+            if(cursor>end)break;
+        }
+        if(cursor<=end)remaining.push([cursor,end]);
+    }
+    return mergeSlothCoverageRanges({chatLength,bookRanges:[...remaining,...open]});
 }
 
 // Display only. A stale receipt is history, never permission to collect or

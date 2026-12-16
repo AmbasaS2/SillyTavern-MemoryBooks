@@ -2576,7 +2576,7 @@
     "STMemoryBooks_SlothSideGenerateDrafts": "Generar borradores",
   "STMemoryBooks_SlothRunSource": "Messages to collect",
   "STMemoryBooks_SlothRunSourceCount": "{{count}} messages",
-  "STMemoryBooks_SlothRunRangeHelp": "Collected messages are skipped. Unfinished events stay in the chat.",
+  "STMemoryBooks_SlothRunRangeHelp": "Se omiten mensajes recopilados salvo si son necesarios para revisar eventos pendientes. Sus fuentes siguen visibles.",
   "STMemoryBooks_SlothRunPrepare": "Prepare source",
   "STMemoryBooks_SlothRunWrite": "Write memories",
   "STMemoryBooks_SlothRunVerify": "Save and verify results",
@@ -2663,5 +2663,11 @@
   "STMemoryBooks_SlothTutorialLabel": "Guía rápida de Sloth",
   "STMemoryBooks_SlothTutorialPrevious": "Anterior",
   "STMemoryBooks_SlothTutorialNext": "Siguiente",
-  "STMemoryBooks_SlothTutorialWorkshopHelp": "Acorta, combina y divide Scenes, limpia Nexus, revisa eventos y tamaño, y deshaz cambios compatibles. Sustituye el flujo original de compresión y consolidación."
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Acorta, combina y divide Scenes, limpia Nexus, revisa eventos y tamaño, y deshaz cambios compatibles. Sustituye el flujo original de compresión y consolidación.",
+  "STMemoryBooks_Workshop_RemoveArchives": "Eliminar originales reemplazados",
+  "STMemoryBooks_Workshop_RemoveArchivesHelp": "Elimina del libro de lore los originales seleccionados de fusiones o divisiones. Se conservan los rangos recopilados y el historial de deshacer del taller.",
+  "STMemoryBooks_Workshop_NoArchives": "No hay originales que se puedan eliminar.",
+  "STMemoryBooks_Workshop_DeleteOriginals": "Eliminar originales (conservar deshacer)",
+  "STMemoryBooks_Workshop_ArchiveUndoRequired": "No se eliminaron los originales: no se pudo guardar el historial. Selecciona menos entradas o comprueba el almacenamiento.",
+  "STMemoryBooks_SlothRunOpenSource": "Eventos pendientes (visibles)"
 }

@@ -45,7 +45,7 @@ export async function showSlothCollectionPreflight(messages, {
             (markedRange ? '<button type="button" class="menu_button stmb-mini-marked" data-stmb-run-marked>' +
                 html(tr('SlothMiniMarked', 'Use marked scene') + ' ' + ranges([markedRange])) + '</button>' : '')
         : '') +
-        '<small>' + html(label('RangeHelp', 'Collected messages are skipped. Unfinished events stay in the chat.')) + '</small>' +
+        '<small>' + html(label('RangeHelp', 'Collected messages are skipped unless needed to revisit unfinished events. Unfinished source stays visible.')) + '</small>' +
         '</section>' +
         summary(pair(label('Destination', 'Save to'), createOnSave
             ? label('CreateDestination', 'Created and linked on the first save')
@@ -301,7 +301,7 @@ export function nexusHoldReason(item){
 }
 export async function showSlothCollectionResult(result, { review = false, signal, show = popup => popup.show() } = {}) {
     const { status, message, scenes = [], reused = 0, nexusChanges = [], heldNexus = [], savedRanges = [],
-        remainingRanges = [], remainingCount = 0, remainingInRange = remainingCount, unclassifiedRanges = [], hiddenMessages, hiddenRanges = [], hideAfter, elapsed,
+        remainingRanges = [], remainingCount = 0, remainingInRange = remainingCount, unclassifiedRanges = [], openRanges = [], hiddenMessages, hiddenRanges = [], hideAfter, elapsed,
         skippedScenes = 0, skippedNexusEdits = 0, undoId = '', canRetry = false, sideCount = 0 } = result;
     const title = review ? label('ReviewTitle', 'Review collected memories') : label('Result', 'Collection result');
     const statusText = review ? label('ReviewPending', 'Ready to save') : ({
@@ -346,6 +346,7 @@ export async function showSlothCollectionResult(result, { review = false, signal
                     ? tr('SlothStatsNotVerified', 'Not verified') : ranges(hiddenRanges))) +
             (remainingCount || hiddenMessages !== undefined
                 ? pair(label('Remaining', 'Messages left ({{count}})').replace('{{count}}', number(remainingCount)), ranges(remainingRanges)) : '') +
+            (openRanges.length ? pair(label('OpenSource', 'Unfinished events (kept visible)'), ranges(openRanges)) : '') +
             (unclassifiedRanges.length ? pair(label('Unclassified', 'Not classified by AI (still uncollected)'), ranges(unclassifiedRanges)) : '') +
             (review && sideCount ? pair(tr('SlothSidePromptAction', 'Run Side Prompts'), number(sideCount)) : '') +
             (!review ? pair(tr('SlothStatsElapsed', 'Total elapsed time'), (Math.round(elapsed / 100) / 10).toLocaleString() + ' s') : '')) +

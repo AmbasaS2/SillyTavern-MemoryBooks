@@ -1,3 +1,4 @@
+import {workshopCoverageRecords} from './slothWorkshopCoverage.js';
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 import { cloneLorebookForBranch } from './branchLorebooks.js';
@@ -99,6 +100,12 @@ export function stageSlothBranchBook(book,{parent,child,parentRoles,childRoles,m
                 throw new Error('The parent contains a memory beyond the branch.');
         }
     }
+    for(const record of workshopCoverageRecords(source)){
+        if(record.STMB_chatId!==parent.fileName)continue;
+        for(const r of [...(record.STMB_sourceRanges||[]),...(record.STMB_collectedRanges||[])])
+            if(!rangeValid(r,chatLength))throw new Error('The parent contains memory ranges beyond the branch.');
+        if(Number.isSafeInteger(record.STMB_end)&&record.STMB_end>=chatLength)throw new Error('The parent contains a memory beyond the branch.');
+    }
     const copy=cloneLorebookForBranch(source,{parentChatId:parent.fileName,branchChatId:child.fileName,copyNameBySource:mappings});
     for(const entry of Object.values(copy.entries)){
         if(!entry?.STMB_slothSideNote)continue;
@@ -136,6 +143,7 @@ export function stageSlothBranchMarkers(current,parentMarkers,{parentKey,childKe
         if(receipt){
             if(receipt.chatKey!==parentKey||receipt.books?.nexus!==parentRoles.nexus||receipt.books?.memory!==parentRoles.memory||
                 !Array.isArray(receipt.savedRanges)||receipt.savedRanges.some(r=>!rangeValid(r,chatLength))||
+                (receipt.openRanges!==undefined&&(!Array.isArray(receipt.openRanges)||receipt.openRanges.some(r=>!rangeValid(r,chatLength))))||
                 (receipt.sourceThrough!==undefined&&(!Number.isSafeInteger(receipt.sourceThrough)||receipt.sourceThrough>=chatLength)))
                 throw new Error('The parent collection receipt cannot be verified.');
             next.slothCollection={...structuredClone(receipt),chatKey:childKey,books:childRoles};delete next.slothCollection.undoTransactionId;
