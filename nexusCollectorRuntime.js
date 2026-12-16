@@ -4244,9 +4244,12 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
                 else if(!(j<previous.length&&previous[j][0]<=id))remaining.push(id);
             }
             const inChunk=new Set(currentChunk.map(message=>message.id));
+            const unclassified=remaining.filter(id=>(collection.unclassifiedRanges??[]).some(([a,b])=>a<=id&&id<=b));
+            const openRanges=prior.openRanges?.length?nextSlothReceiptOpenRanges(prior,stored,collection.openRanges??[],chat.length):collection.openRanges??[];
             return {savedRanges:slothSourceRanges(covered),remainingRanges:slothSourceRanges(remaining),remainingCount:remaining.length,
-                remainingInRange:remaining.filter(id=>inChunk.has(id)).length,unclassifiedRanges:collection.unclassifiedRanges??[],openRanges:collection.openRanges??[]};
+                remainingInRange:remaining.filter(id=>inChunk.has(id)).length,unclassifiedRanges:slothSourceRanges(unclassified),openRanges};
         };
+        runMetric.counts.pendingMessages=coverageSummary().remainingInRange;
 
         showProgress('Validating','STMemoryBooks_SlothValidating');
         if(!scenes.length&&!edits.length&&!approvedSidePresets.length){
