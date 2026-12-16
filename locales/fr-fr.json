@@ -2576,7 +2576,7 @@
     "STMemoryBooks_SlothSideGenerateDrafts": "Générer les brouillons",
   "STMemoryBooks_SlothRunSource": "Messages to collect",
   "STMemoryBooks_SlothRunSourceCount": "{{count}} messages",
-  "STMemoryBooks_SlothRunRangeHelp": "Collected messages are skipped. Unfinished events stay in the chat.",
+  "STMemoryBooks_SlothRunRangeHelp": "Les messages collectés sont ignorés sauf si nécessaires pour revoir les événements inachevés. Leurs sources restent visibles.",
   "STMemoryBooks_SlothRunPrepare": "Prepare source",
   "STMemoryBooks_SlothRunWrite": "Write memories",
   "STMemoryBooks_SlothRunVerify": "Save and verify results",
@@ -2663,5 +2663,11 @@
   "STMemoryBooks_SlothTutorialLabel": "Guide rapide Sloth",
   "STMemoryBooks_SlothTutorialPrevious": "Précédent",
   "STMemoryBooks_SlothTutorialNext": "Suivant",
-  "STMemoryBooks_SlothTutorialWorkshopHelp": "Raccourcir, fusionner et diviser les Scenes, nettoyer Nexus, réviser les événements, vérifier la taille et annuler les changements pris en charge. Remplace la compression et la consolidation d’origine."
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Raccourcir, fusionner et diviser les Scenes, nettoyer Nexus, réviser les événements, vérifier la taille et annuler les changements pris en charge. Remplace la compression et la consolidation d’origine.",
+  "STMemoryBooks_Workshop_RemoveArchives": "Supprimer les originaux remplacés",
+  "STMemoryBooks_Workshop_RemoveArchivesHelp": "Supprime du livre de lore les originaux sélectionnés avant fusion ou division. Les plages collectées et l’annulation de l’atelier sont conservées.",
+  "STMemoryBooks_Workshop_NoArchives": "Aucun original à supprimer.",
+  "STMemoryBooks_Workshop_DeleteOriginals": "Supprimer les originaux (conserver l’annulation)",
+  "STMemoryBooks_Workshop_ArchiveUndoRequired": "Les originaux n’ont pas été supprimés : impossible d’enregistrer l’historique. Réduisez la sélection ou vérifiez le stockage.",
+  "STMemoryBooks_SlothRunOpenSource": "Événements inachevés (visibles)"
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Message indices are not permanent identities. Never reuse a stale range
 // after deletion, swipe or edit without explicit source reconciliation.
+import {slothBookSourceEntries} from './slothWorkshopCoverage.js';
 const validPair=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isSafeInteger)&&p[0]>=0&&p[1]>=p[0];
 const exact=(value,ids)=>ids.has(String(value||''));
 const rangeFields=['STMB_start','STMB_end','STMB_sourceRanges','STMB_collectedRanges','STMB_discontiguous'];
@@ -34,7 +35,7 @@ export function makeSlothDeletionRebase(deletion,chat,hash,id,context){
         // Record bounded, exact-chat source baselines at the deletion event,
         // not at repair time. Newly added/edited entries must not be shifted.
         const entries=[];
-        for(const [key,entry] of Object.entries(context.memoryBook.entries)){
+        for(const [key,entry] of slothBookSourceEntries(context.memoryBook)){
             if(!exact(entry?.STMB_chatId,ids)||!sourceReferenceRanges(entry).some(([,end])=>end>=start))continue;
             if(entries.length>=MAX_REBASE_ENTRIES)return null;
             entries.push([key,entryDigest(key,entry,hash)]);
@@ -103,8 +104,9 @@ export function inspectSlothSourceMutation({markers,chatKey,roles,memoryBook,cha
     const ranges=[...(matching&&Array.isArray(receipt.savedRanges)?receipt.savedRanges:[]),
         ...(reviewed?.chatKey===chatKey&&Array.isArray(reviewed.ranges)?reviewed.ranges:[])].filter(validPair);
     const ids=new Set((chatIds||[]).map(String).filter(Boolean));
-    for(const entry of Object.values(memoryBook?.entries||{}))
+    for(const [,entry] of slothBookSourceEntries(memoryBook))
         if(exact(entry?.STMB_chatId,ids))ranges.push(...sourceReferenceRanges(entry));
+    if(matching&&change.kind==='delete'&&Array.isArray(receipt.openRanges))ranges.push(...receipt.openRanges.filter(validPair));
     const through=matching&&Number.isSafeInteger(receipt.sourceThrough)?receipt.sourceThrough:-1;
     // A deletion shifts all later indices; an edit/swipe changes only its turn.
     const impacted=through>=from||ranges.some(([a,b])=>change.kind==='delete'?b>=from:a<=from&&from<=b);
@@ -122,7 +124,7 @@ export function stageSlothSourceRepair(memory,chatIds,from,proof=null,hash=null)
         if(Array.isArray(entry.STMB_collectedRanges))for(const range of entry.STMB_collectedRanges)
             if(validPair(range))verifiedRanges.push([...range]);
     };
-    for(const [key,entry] of Object.entries(staged.entries)){
+    for(const [key,entry] of slothBookSourceEntries(staged)){
         if(!exact(entry?.STMB_chatId,ids)||!sourceReferenceRanges(entry).some(([,end])=>end>=from))continue;
         const prior=entry.STMB_slothSourceRebase;
         // If the book was saved but the chat receipt failed, a retry must
@@ -181,6 +183,15 @@ export function repairSlothSourceMarkers(markers,conflict,roles,review,proof=nul
                 // range. Require actual matching rebased Scene coverage.
                 return shifted&&coveredBy(shifted,verifiedRanges)?shifted:null;
             }).filter(Boolean)};
+        if(Array.isArray(receipt.openRanges)){
+            const open=receipt.openRanges.filter(validPair).map(pair=>{
+                if(pair[1]<conflict.from)return [...pair];
+                if(unchanged)return rebasePair(pair,proof);
+                return pair[0]<conflict.from?[pair[0],conflict.from-1]:null;
+            }).filter(Boolean);
+            if(open.length)next.slothCollection.openRanges=open;
+            else delete next.slothCollection.openRanges;
+        }
         delete next.slothCollection.sourceAnchor;
         delete next.slothCollection.sourceThrough;
         delete next.slothCollection.undoTransactionId;

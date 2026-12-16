@@ -2793,7 +2793,7 @@
     "STMemoryBooks_SlothSideGenerateDrafts": "초안 생성",
   "STMemoryBooks_SlothRunSource": "수집할 메시지",
   "STMemoryBooks_SlothRunSourceCount": "{{count}}개",
-  "STMemoryBooks_SlothRunRangeHelp": "이미 수집한 메시지는 제외되며, 미완결 사건이 포함된 메시지는 숨기지 않습니다.",
+  "STMemoryBooks_SlothRunRangeHelp": "이미 수집한 메시지는 제외하되 미완결 사건의 재검토에 필요한 메시지는 포함합니다. 미완결 사건은 숨기지 않습니다.",
   "STMemoryBooks_SlothRunPrepare": "원문 준비",
   "STMemoryBooks_SlothRunWrite": "기억 작성",
   "STMemoryBooks_SlothRunVerify": "저장 및 결과 확인",
@@ -2874,5 +2874,11 @@
   "STMemoryBooks_SlothTutorialLabel": "게으름뱅이 빠른 안내",
   "STMemoryBooks_SlothTutorialPrevious": "이전",
   "STMemoryBooks_SlothTutorialNext": "다음",
-  "STMemoryBooks_SlothTutorialWorkshopHelp": "Scene 압축·병합·분할, Nexus 중복·충돌 정리, 사건 수정, 기억 용량 확인, 지원되는 변경 되돌리기를 할 수 있습니다. 기존 압축·통합 기능을 대신하는 게으름뱅이 모드의 정비 기능입니다."
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Scene 압축·병합·분할, Nexus 중복·충돌 정리, 사건 수정, 기억 용량 확인, 지원되는 변경 되돌리기를 할 수 있습니다. 기존 압축·통합 기능을 대신하는 게으름뱅이 모드의 정비 기능입니다.",
+  "STMemoryBooks_Workshop_RemoveArchives": "정비소 원본 정리",
+  "STMemoryBooks_Workshop_RemoveArchivesHelp": "선택한 병합·분할 원본을 로어북에서 삭제합니다. 수집 범위와 정비 변경 되돌리기는 유지됩니다.",
+  "STMemoryBooks_Workshop_NoArchives": "정리할 원본이 없습니다.",
+  "STMemoryBooks_Workshop_DeleteOriginals": "원본 엔트리 삭제 (되돌리기 유지)",
+  "STMemoryBooks_Workshop_ArchiveUndoRequired": "되돌리기 기록을 저장하지 못해 원본을 삭제하지 않았습니다. 선택 수를 줄이거나 저장 공간을 확인해 주세요.",
+  "STMemoryBooks_SlothRunOpenSource": "미완결 사건 (숨기지 않음)"
 }

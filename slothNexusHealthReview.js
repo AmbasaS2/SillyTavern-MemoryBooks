@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Explicit semantic health review. Model output is advice, not an edit script.
 // Only exact duplicate removal and verbatim Core -> LT transfers can be staged.
-import {describeNexusCollectionEntry,stageNexusEdits,stageWholeSlothNexus,getNexusRecallModes} from './nexusCollectionPolicy.js';
+import {describeNexusCollectionEntry,stageNexusEdits,stageWholeSlothNexus,getSlothInsertionPositions,getNexusRecallModes} from './nexusCollectionPolicy.js';
 
 const requireSafe=(ok,message)=>{if(!ok)throw new Error(message);};
 const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -201,7 +201,7 @@ export function stageSlothHealthReviewChange(original,finding,{moduleSettings={}
                 names.add(title);bodies.add(body);
             }
         }
-        const {staged}=stageWholeSlothNexus(original,checked.edits,createEntry,{detailRecallMode:moduleSettings.nexusDetailRecallMode==='keyword'?'keyword':'vector',recallModes:moduleSettings.nexusRecallModes});
+        const {staged}=stageWholeSlothNexus(original,checked.edits,createEntry,{detailRecallMode:moduleSettings.nexusDetailRecallMode==='keyword'?'keyword':'vector',recallModes:moduleSettings.nexusRecallModes,position:getSlothInsertionPositions(moduleSettings).nexus});
         for(const id of checked.disableUids)staged.entries[id].disable=true;
         const changes=Object.values(staged.entries).filter(after=>JSON.stringify(after)!==JSON.stringify(original.entries[after.uid])).map(after=>({
             uid:after.uid,title:after.comment,before:original.entries[after.uid]?.content??null,after:after.content,
@@ -232,7 +232,7 @@ export function stageSlothHealthReviewChange(original,finding,{moduleSettings={}
             const mode=getNexusRecallModes(moduleSettings).lt;
             requireSafe(['keyword','vector'].includes(mode),'New Anchor must use the configured keyword or vector recall mode.');
             const result=stageNexusEdits(original,[{kind:'lt',action:'create',title:change.newTitle,content:change.paragraph,
-                keywords:change.keywords}],createEntry,{detailRecallMode:moduleSettings.nexusDetailRecallMode==='keyword'?'keyword':'vector',recallModes:moduleSettings.nexusRecallModes});
+                keywords:change.keywords}],createEntry,{detailRecallMode:moduleSettings.nexusDetailRecallMode==='keyword'?'keyword':'vector',recallModes:moduleSettings.nexusRecallModes,position:getSlothInsertionPositions(moduleSettings).nexus});
             staged=result.staged;
             note(null,entry(staged,result.changes[0].uid));
         }

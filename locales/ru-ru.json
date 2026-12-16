@@ -2576,7 +2576,7 @@
     "STMemoryBooks_SlothSideGenerateDrafts": "Создать черновики",
   "STMemoryBooks_SlothRunSource": "Messages to collect",
   "STMemoryBooks_SlothRunSourceCount": "{{count}} messages",
-  "STMemoryBooks_SlothRunRangeHelp": "Collected messages are skipped. Unfinished events stay in the chat.",
+  "STMemoryBooks_SlothRunRangeHelp": "Собранные сообщения пропускаются, если не нужны для повторной проверки незавершённых событий. Их исходные сообщения остаются видимыми.",
   "STMemoryBooks_SlothRunPrepare": "Prepare source",
   "STMemoryBooks_SlothRunWrite": "Write memories",
   "STMemoryBooks_SlothRunVerify": "Save and verify results",
@@ -2663,5 +2663,11 @@
   "STMemoryBooks_SlothTutorialLabel": "Краткое руководство Sloth",
   "STMemoryBooks_SlothTutorialPrevious": "Назад",
   "STMemoryBooks_SlothTutorialNext": "Далее",
-  "STMemoryBooks_SlothTutorialWorkshopHelp": "Сокращайте, объединяйте и разделяйте Scene, очищайте Nexus, исправляйте события, проверяйте объём и отменяйте поддерживаемые изменения. Заменяет исходное сжатие и консолидацию."
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Сокращайте, объединяйте и разделяйте Scene, очищайте Nexus, исправляйте события, проверяйте объём и отменяйте поддерживаемые изменения. Заменяет исходное сжатие и консолидацию.",
+  "STMemoryBooks_Workshop_RemoveArchives": "Удалить заменённые оригиналы",
+  "STMemoryBooks_Workshop_RemoveArchivesHelp": "Удаляет выбранные оригиналы после объединения или разделения из книги знаний. Диапазоны сбора и история отмены сохраняются.",
+  "STMemoryBooks_Workshop_NoArchives": "Нет оригиналов для удаления.",
+  "STMemoryBooks_Workshop_DeleteOriginals": "Удалить оригиналы (с возможностью отмены)",
+  "STMemoryBooks_Workshop_ArchiveUndoRequired": "Оригиналы не удалены: не удалось сохранить историю отмены. Уменьшите выбор или проверьте хранилище.",
+  "STMemoryBooks_SlothRunOpenSource": "Незавершённые события (видимы)"
 }

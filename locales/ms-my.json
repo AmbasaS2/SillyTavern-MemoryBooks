@@ -2576,7 +2576,7 @@
     "STMemoryBooks_SlothSideGenerateDrafts": "Jana draf",
   "STMemoryBooks_SlothRunSource": "Messages to collect",
   "STMemoryBooks_SlothRunSourceCount": "{{count}} messages",
-  "STMemoryBooks_SlothRunRangeHelp": "Collected messages are skipped. Unfinished events stay in the chat.",
+  "STMemoryBooks_SlothRunRangeHelp": "Mesej yang dikutip dilangkau kecuali diperlukan untuk menyemak peristiwa belum selesai. Sumbernya kekal kelihatan.",
   "STMemoryBooks_SlothRunPrepare": "Prepare source",
   "STMemoryBooks_SlothRunWrite": "Write memories",
   "STMemoryBooks_SlothRunVerify": "Save and verify results",
@@ -2663,5 +2663,11 @@
   "STMemoryBooks_SlothTutorialLabel": "Panduan ringkas Sloth",
   "STMemoryBooks_SlothTutorialPrevious": "Sebelumnya",
   "STMemoryBooks_SlothTutorialNext": "Seterusnya",
-  "STMemoryBooks_SlothTutorialWorkshopHelp": "Pendekkan, gabung dan pisah Scene, bersihkan Nexus, semak peristiwa dan saiz serta undur perubahan yang disokong. Menggantikan aliran pemampatan dan penyatuan asal."
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Pendekkan, gabung dan pisah Scene, bersihkan Nexus, semak peristiwa dan saiz serta undur perubahan yang disokong. Menggantikan aliran pemampatan dan penyatuan asal.",
+  "STMemoryBooks_Workshop_RemoveArchives": "Buang entri asal yang diganti",
+  "STMemoryBooks_Workshop_RemoveArchivesHelp": "Buang entri asal terpilih sebelum penggabungan atau pemisahan daripada lorebook. Julat kutipan dan sejarah buat asal dikekalkan.",
+  "STMemoryBooks_Workshop_NoArchives": "Tiada entri asal yang boleh dibuang.",
+  "STMemoryBooks_Workshop_DeleteOriginals": "Buang entri asal (kekalkan buat asal)",
+  "STMemoryBooks_Workshop_ArchiveUndoRequired": "Entri asal tidak dibuang kerana sejarah buat asal gagal disimpan. Kurangkan pilihan atau semak storan.",
+  "STMemoryBooks_SlothRunOpenSource": "Peristiwa belum selesai (kekal kelihatan)"
 }

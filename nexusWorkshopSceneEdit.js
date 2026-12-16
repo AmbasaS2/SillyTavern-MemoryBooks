@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Workshop edits depend on saved lore, never on the existence or identity of source chats.
-import {isSlothRecallScene,hasWorkshopSceneReference,sceneNumberFromTitle,readSlothRecallOrder,renumberWorkshopScenes,planNexusSceneRotation,normalizeWorkshopSceneBody,workshopSceneTitle} from './nexusSceneRotation.js';
+import {retainWorkshopSource} from './slothWorkshopCoverage.js';
+import {normalizeSlothInsertionPosition} from './nexusCollectionPolicy.js';
+import {isProtectedWorkshopScene,isSlothRecallScene,hasWorkshopSceneReference,sceneNumberFromTitle,readSlothRecallOrder,renumberWorkshopScenes,planNexusSceneRotation,normalizeWorkshopSceneBody,workshopSceneTitle} from './nexusSceneRotation.js';
 import {hasRecognizedNexusStloSettings} from './nexusStloSettings.js';
 const assert=(ok,message)=>{if(!ok)throw Error(message);};
 const safeUid=n=>Number.isSafeInteger(n)&&n>=0;
@@ -62,13 +64,33 @@ export function validateStoredSplitDraft(plan,raw){
         return {title:workshopSceneTitle(part.title,'Scene '+(i+1)),content:normalizeWorkshopSceneBody(part.content),keywords:Array.isArray(part.keywords)?part.keywords.filter(x=>typeof x==='string'):[],evidence:part.evidence,reason:String(part.reason??'')};
     });
 }
-// Original entries retain their exact text and source metadata in disabled records.
-// The collector already counts coverage in disabled records, so no source ranges
-// are fabricated, transferred between chats, or lost when the book is edited.
-export function stageStoredSceneEdit(memory,{sourceUids,parts,split=false,createEntry,olderMode='vector'}={}){
+// Only known replaced Workshop entries may be removed, never a user's manually
+// disabled entry or a legacy split/merge provenance dependency.
+export function listStoredWorkshopArchives(memory){
+    const entries=Object.values(memory?.entries||{});
+    return entries.filter(e=>e?.STMB_slothWorkshopReplaced===true&&e.disable===true&&safeUid(e.uid)&&
+        memory.entries[e.uid]===e&&!isProtectedWorkshopScene(e)&&!e.STMB_slothSceneMergedInto&&
+        !e.STMB_slothSceneMerge&&!e.STMB_slothSceneSplitArchive&&!e.STMB_slothSceneSplitFrom&&
+        !e.STMB_slothLegacyArchive&&!e.STMB_slothRetconRemoved&&!e.STMB_slothSideNote&&
+        !entries.some(other=>other.uid!==e.uid&&(hasWorkshopSceneReference(other,e.uid)||
+            other.STMB_slothSceneMergedInto?.targetUid===e.uid||other.STMB_slothSceneSplitFrom?.sourceUid===e.uid||
+            other.STMB_slothSceneSplitArchive?.children?.includes(e.uid))))
+        .sort((a,b)=>(sceneNumberFromTitle(a.comment)??Infinity)-(sceneNumberFromTitle(b.comment)??Infinity)||a.uid-b.uid);
+}
+export function stageStoredWorkshopArchiveCleanup(memory,uids){
+    assert(Array.isArray(uids)&&uids.length&&new Set(uids).size===uids.length,'Invalid archive selection.');
+    const allowed=new Set(listStoredWorkshopArchives(memory).map(e=>e.uid));
+    assert(uids.every(uid=>allowed.has(uid)),'An original is still active or protected.');
+    const staged=structuredClone(memory);
+    for(const uid of uids){retainWorkshopSource(staged,staged.entries[uid]);delete staged.entries[uid];}
+    return staged;
+}
+// New Scenes never pretend to own the old chat's message indices. Originals
+// can be kept, or their source metadata moved into a non-injectable ledger.
+export function stageStoredSceneEdit(memory,{sourceUids,parts,split=false,createEntry,olderMode='vector',position=0,deleteOriginals=false}={}){
     const plan=inspectStoredSceneSelection(memory,sourceUids,{split});
     assert(typeof createEntry==='function'&&Array.isArray(parts)&&(split?parts.length>=2&&parts.length<=16:parts.length===1),'Invalid Scene edit draft.');
-    const staged=structuredClone(memory),order=readSlothRecallOrder(memory,3,{storedOnly:true}),uids=[...order.olderUids,...order.recentUids];
+    let staged=structuredClone(memory);const order=readSlothRecallOrder(memory,3,{storedOnly:true}),uids=[...order.olderUids,...order.recentUids];
     const selected=new Set(plan.sourceUids),anchor=plan.sourceUids.at(-1);
     const seen=new Set(Object.values(staged.entries).map(e=>e.uid));
     const max=Math.max(0,...Object.values(staged.entries).map(e=>sceneNumberFromTitle(e.comment)||0));
@@ -83,7 +105,7 @@ export function stageStoredSceneEdit(memory,{sourceUids,parts,split=false,create
         entry.stmemorybooks=true;entry.STMB_collectedRanges=[];
         const keys=[...(split?[]:plan.sourceEntries.flatMap(e=>Array.isArray(e.key)?e.key:[])),...(Array.isArray(part.keywords)?part.keywords:[])];
         entry.key=[...new Set(keys.filter(k=>typeof k==='string').map(k=>k.trim()).filter(Boolean))].slice(0,64);
-        entry.disable=false;entry.constant=false;entry.vectorized=true;entry.selective=true;entry.position=0;entry.outletName='';
+        entry.disable=false;entry.constant=false;entry.vectorized=true;entry.selective=true;entry.position=normalizeSlothInsertionPosition(position);entry.outletName='';
         if(olderMode==='keyword'&&!entry.key.length)entry.key=[...new Set(plan.sourceEntries.flatMap(e=>Array.isArray(e.key)?e.key:[]).filter(k=>typeof k==='string'&&k.trim()))].slice(0,16);
         writes.push({uid:entry.uid,title:entry.comment,after:entry.content});
     }
@@ -92,6 +114,7 @@ export function stageStoredSceneEdit(memory,{sourceUids,parts,split=false,create
         entry.STMB_slothWorkshopReplaced=true;
         entry.disable=true;entry.constant=false;entry.vectorized=false;entry.selective=false;
     }
+    if(deleteOriginals)staged=stageStoredWorkshopArchiveCleanup(staged,plan.sourceUids);
     renumberWorkshopScenes(staged,uids.flatMap(uid=>uid===anchor?writes.map(w=>w.uid):selected.has(uid)?[]:[uid]),{storedOnly:true});
     for(const row of writes)row.title=staged.entries[row.uid].comment;
     const rotated=planNexusSceneRotation(staged,{olderMode,collection:true,previousMemory:memory,storedOnly:true});

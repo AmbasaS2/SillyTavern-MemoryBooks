@@ -2576,7 +2576,7 @@
     "STMemoryBooks_SlothSideGenerateDrafts": "Entwürfe erstellen",
   "STMemoryBooks_SlothRunSource": "Messages to collect",
   "STMemoryBooks_SlothRunSourceCount": "{{count}} messages",
-  "STMemoryBooks_SlothRunRangeHelp": "Collected messages are skipped. Unfinished events stay in the chat.",
+  "STMemoryBooks_SlothRunRangeHelp": "Gesammelte Nachrichten werden übersprungen, außer wenn sie für offene Ereignisse erneut benötigt werden. Offene Quellen bleiben sichtbar.",
   "STMemoryBooks_SlothRunPrepare": "Prepare source",
   "STMemoryBooks_SlothRunWrite": "Write memories",
   "STMemoryBooks_SlothRunVerify": "Save and verify results",
@@ -2663,5 +2663,11 @@
   "STMemoryBooks_SlothTutorialLabel": "Sloth-Kurzanleitung",
   "STMemoryBooks_SlothTutorialPrevious": "Zurück",
   "STMemoryBooks_SlothTutorialNext": "Weiter",
-  "STMemoryBooks_SlothTutorialWorkshopHelp": "Scenes kürzen, zusammenführen und teilen, Nexus bereinigen, Ereignisse und Größe prüfen sowie unterstützte Änderungen rückgängig machen. Ersatz für die ursprüngliche Komprimierung und Konsolidierung."
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Scenes kürzen, zusammenführen und teilen, Nexus bereinigen, Ereignisse und Größe prüfen sowie unterstützte Änderungen rückgängig machen. Ersatz für die ursprüngliche Komprimierung und Konsolidierung.",
+  "STMemoryBooks_Workshop_RemoveArchives": "Ersetzte Originale entfernen",
+  "STMemoryBooks_Workshop_RemoveArchivesHelp": "Ausgewählte Originale vor Zusammenführung oder Teilung aus dem Lorebook entfernen. Sammelbereiche und Werkstatt-Rückgängig bleiben erhalten.",
+  "STMemoryBooks_Workshop_NoArchives": "Keine entfernbaren Originale.",
+  "STMemoryBooks_Workshop_DeleteOriginals": "Originaleinträge entfernen (Rückgängig behalten)",
+  "STMemoryBooks_Workshop_ArchiveUndoRequired": "Originale wurden nicht entfernt: Der Rückgängig-Verlauf konnte nicht gespeichert werden. Kleinere Auswahl oder Speicher prüfen.",
+  "STMemoryBooks_SlothRunOpenSource": "Offene Ereignisse (sichtbar)"
 }

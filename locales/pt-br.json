@@ -2575,7 +2575,7 @@
     "STMemoryBooks_SlothSideGenerateDrafts": "Gerar rascunhos",
   "STMemoryBooks_SlothRunSource": "Messages to collect",
   "STMemoryBooks_SlothRunSourceCount": "{{count}} messages",
-  "STMemoryBooks_SlothRunRangeHelp": "Collected messages are skipped. Unfinished events stay in the chat.",
+  "STMemoryBooks_SlothRunRangeHelp": "Mensagens coletadas são ignoradas, exceto quando necessárias para revisar eventos inacabados. As fontes continuam visíveis.",
   "STMemoryBooks_SlothRunPrepare": "Prepare source",
   "STMemoryBooks_SlothRunWrite": "Write memories",
   "STMemoryBooks_SlothRunVerify": "Save and verify results",
@@ -2662,5 +2662,11 @@
   "STMemoryBooks_SlothTutorialLabel": "Guia rápido Sloth",
   "STMemoryBooks_SlothTutorialPrevious": "Anterior",
   "STMemoryBooks_SlothTutorialNext": "Próximo",
-  "STMemoryBooks_SlothTutorialWorkshopHelp": "Encurte, mescle e divida Scenes, limpe Nexus, revise eventos e tamanho, e desfaça alterações compatíveis. Substitui o fluxo original de compressão e consolidação."
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Encurte, mescle e divida Scenes, limpe Nexus, revise eventos e tamanho, e desfaça alterações compatíveis. Substitui o fluxo original de compressão e consolidação.",
+  "STMemoryBooks_Workshop_RemoveArchives": "Remover originais substituídos",
+  "STMemoryBooks_Workshop_RemoveArchivesHelp": "Remove do livro de lore os originais selecionados de fusões ou divisões. Os intervalos coletados e o histórico de desfazer são preservados.",
+  "STMemoryBooks_Workshop_NoArchives": "Nenhum original pode ser removido.",
+  "STMemoryBooks_Workshop_DeleteOriginals": "Remover originais (manter desfazer)",
+  "STMemoryBooks_Workshop_ArchiveUndoRequired": "Os originais não foram removidos: não foi possível salvar o histórico. Reduza a seleção ou verifique o armazenamento.",
+  "STMemoryBooks_SlothRunOpenSource": "Eventos inacabados (visíveis)"
 }

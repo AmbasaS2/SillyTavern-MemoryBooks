@@ -12,7 +12,7 @@ import { bookInverse, getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,creat
 import {stageMemoryScenes,stageNexusEdits,stageWholeSlothNexus,describeNexusCollectionEntry,getSlothHideRanges,normalizeSlothVisibleTail,
     fingerprintSlothChat,fingerprintSlothReviewedRanges,slothSourceRanges,getSlothInsertionPositions} from './nexusCollectionPolicy.js';
 import {isCompletedSceneEntry,sceneNumberFromTitle,isSlothRecallScene} from './nexusSceneRotation.js';
-import {readSlothBookCoverage,mergeSlothCoverageRanges} from './slothMemoryBoundary.js';
+import {readSlothBookCoverage,mergeSlothCoverageRanges,slothReceiptOpenRanges,nextSlothReceiptOpenRanges} from './slothMemoryBoundary.js';
 import {getSlothSourceConflict,verifiedSlothDeletionRebase} from './slothSourceIntegrity.js';
 import {validateSlothSceneResponse} from './nexusSlothScenePrompt.js';
 import {commitSlothBooks,commitVerifiedWorldInfoBooks,commitPreparedSlothBooks} from './nexusCollectionCommit.js';
@@ -212,7 +212,7 @@ function harness({frame=raw=>raw,onSaved=null,initialLength=15,reply=null,openTa
         ensureSlothSideBookLink:async(_ref,_name,verify)=>verify(),sameSlothBranchSideOwner:()=>false,
         persistSlothSavedSideBindings:async(_ref,candidates)=>{savedSideBindings.push(...clone(candidates));},
         ...(!undoEnabled?{readUndoHistory:async()=>{throw Error('Optional undo storage unavailable');}}:{}),
-        readSlothBookCoverage,mergeSlothCoverageRanges,getSlothSourceConflict,
+        readSlothBookCoverage,mergeSlothCoverageRanges,slothReceiptOpenRanges,nextSlothReceiptOpenRanges,getSlothSourceConflict,
         fingerprintSlothChat,fingerprintSlothReviewedRanges,getSlothHideRanges,normalizeSlothVisibleTail,
         getRunnableSlothSidePresets:()=>sideEnabled?(realSide?[{id:"diary",name:"Diary",text:"Write.",recall:"disabled",destination:{book:"",create:true}},{id:"quotes",name:"Quotes",text:"Quote.",recall:"disabled",destination:{book:"S",create:false}}]:[{id:"diary"}]):[],createWorldInfoEntry:(_name,book)=>allocatorFailure?undefined:Object.assign(create(book),{key:[],keysecondary:[],constant:false,vectorized:false,selective:true,disable:false,position:0,outletName:"",order:100,group:""}),
         saveWorldInfo:async(name,book)=>{
@@ -245,7 +245,7 @@ test('shared source is saved once and stays visible while the independent incide
     for(const hideAfter of [true,false]){
         const h=harness({hideAfter,reply:call=>({events:call===1
             ? [row([0,1]),{complete:false,segments:[[1,1]]}]
-            : [row([2,2],'Reply')],edits:[]})});
+            : [row([1,2],'Reply')],edits:[]})});
         const firstResult=await h.run({presentResult:true});
         assert.equal(firstResult.saved,true,JSON.stringify(firstResult));
         const first=clone(h.books.M.entries[0]);
@@ -258,13 +258,16 @@ test('shared source is saved once and stays visible while the independent incide
         const continuation={name:'A',mes:'Original 2',is_system:false};
         h.chat.push(continuation);h.diskChat.push(clone(continuation));
         assert.equal((await h.run()).saved,true);
-        assert.doesNotMatch(h.prompts[1],/Original [01]/);
+        assert.doesNotMatch(h.prompts[1],/Original 0/);
+        assert.match(h.prompts[1],/Original 1/);
+        assert.match(h.prompts[1],/Previously collected source IDs shared with an unfinished incident/);
         assert.match(h.prompts[1],/Original 2/);
         assert.deepEqual(h.books.M.entries[0],first);
         assert.equal(Object.keys(h.books.M.entries).length,2);
-        assert.deepEqual(h.books.M.entries[1].STMB_collectedRanges,[[2,2]]);
+        assert.deepEqual(h.books.M.entries[1].STMB_collectedRanges,[[1,2]]);
         assert.deepEqual(h.markers.slothCollection.savedRanges,[[0,2]]);
-        assert.deepEqual(h.chat.map(m=>m.is_system),[hideAfter,false,hideAfter]);
+        assert.equal(h.markers.slothCollection.openRanges,undefined);
+        assert.deepEqual(h.chat.map(m=>m.is_system),[hideAfter,hideAfter,hideAfter]);
         await h.run();
         assert.equal(h.calls,2);
     }

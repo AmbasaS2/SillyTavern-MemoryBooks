@@ -29,6 +29,10 @@ Open Memory Books from the Extensions menu. Choose your collection mode and conn
 
 확장 메뉴에서 메모리북을 열어 수집 모드와 연결 프로필을 설정합니다. 다른 게으름뱅이 확장은 필수가 아닙니다.
 
+In Memory Workshop, merge/split reviews offer **Remove original entries (keep undo)**. **Remove replaced originals** cleans up previously replaced Scenes; it does not delete manually disabled or protected entries. Collected source ranges are retained separately, and removal requires a saved undo record.
+
+기억 정비소의 병합·분할 검토에서 **원본 엔트리 삭제 (되돌리기 유지)**를 선택할 수 있습니다. **정비소 원본 정리**는 이미 쌓인 교체 원본을 정리하며, 직접 비활성화한 엔트리와 보호된 엔트리는 삭제하지 않습니다. 수집 범위는 별도로 보존하고 복구 기록을 저장한 경우에만 삭제합니다.
+
 Report bugs with the Debug logs button in advanced settings. 오류 제보 시 고급 설정의 디버그 로그를 복사해 주세요.
 
 ## Original documentation / 원본 기능 안내

@@ -2576,7 +2576,7 @@
     "STMemoryBooks_SlothSideGenerateDrafts": "下書きを生成",
   "STMemoryBooks_SlothRunSource": "Messages to collect",
   "STMemoryBooks_SlothRunSourceCount": "{{count}} messages",
-  "STMemoryBooks_SlothRunRangeHelp": "Collected messages are skipped. Unfinished events stay in the chat.",
+  "STMemoryBooks_SlothRunRangeHelp": "収集済みのメッセージは、未完了事件の再確認に必要なものを除きスキップします。未完了の原文は表示されたままです。",
   "STMemoryBooks_SlothRunPrepare": "Prepare source",
   "STMemoryBooks_SlothRunWrite": "Write memories",
   "STMemoryBooks_SlothRunVerify": "Save and verify results",
@@ -2663,5 +2663,11 @@
   "STMemoryBooks_SlothTutorialLabel": "Slothクイックガイド",
   "STMemoryBooks_SlothTutorialPrevious": "前へ",
   "STMemoryBooks_SlothTutorialNext": "次へ",
-  "STMemoryBooks_SlothTutorialWorkshopHelp": "Sceneの短縮・結合・分割、Nexusの整理、事件の修正、記憶容量の確認、対応する変更の取り消しができます。従来の圧縮・統合に代わるSlothモードの機能です。"
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Sceneの短縮・結合・分割、Nexusの整理、事件の修正、記憶容量の確認、対応する変更の取り消しができます。従来の圧縮・統合に代わるSlothモードの機能です。",
+  "STMemoryBooks_Workshop_RemoveArchives": "置換済みの原本を整理",
+  "STMemoryBooks_Workshop_RemoveArchivesHelp": "選択した統合・分割前の原本をロアブックから削除します。収集範囲と整備の取り消しは維持されます。",
+  "STMemoryBooks_Workshop_NoArchives": "整理できる原本はありません。",
+  "STMemoryBooks_Workshop_DeleteOriginals": "原本エントリを削除（取り消し可能）",
+  "STMemoryBooks_Workshop_ArchiveUndoRequired": "取り消し履歴を保存できなかったため、原本は削除されませんでした。選択数や保存容量を確認してください。",
+  "STMemoryBooks_SlothRunOpenSource": "未完了の事件（非表示にしない）"
 }

@@ -2576,7 +2576,7 @@
     "STMemoryBooks_SlothSideGenerateDrafts": "Buat draf",
   "STMemoryBooks_SlothRunSource": "Messages to collect",
   "STMemoryBooks_SlothRunSourceCount": "{{count}} messages",
-  "STMemoryBooks_SlothRunRangeHelp": "Collected messages are skipped. Unfinished events stay in the chat.",
+  "STMemoryBooks_SlothRunRangeHelp": "Pesan yang sudah dikumpulkan dilewati kecuali dibutuhkan untuk meninjau peristiwa yang belum selesai. Sumbernya tetap terlihat.",
   "STMemoryBooks_SlothRunPrepare": "Prepare source",
   "STMemoryBooks_SlothRunWrite": "Write memories",
   "STMemoryBooks_SlothRunVerify": "Save and verify results",
@@ -2663,5 +2663,11 @@
   "STMemoryBooks_SlothTutorialLabel": "Panduan singkat Sloth",
   "STMemoryBooks_SlothTutorialPrevious": "Sebelumnya",
   "STMemoryBooks_SlothTutorialNext": "Berikutnya",
-  "STMemoryBooks_SlothTutorialWorkshopHelp": "Ringkas, gabung, dan pisah Scene, bersihkan Nexus, revisi kejadian, periksa ukuran ingatan dan batalkan perubahan yang didukung. Menggantikan alur kompresi dan konsolidasi awal."
+  "STMemoryBooks_SlothTutorialWorkshopHelp": "Ringkas, gabung, dan pisah Scene, bersihkan Nexus, revisi kejadian, periksa ukuran ingatan dan batalkan perubahan yang didukung. Menggantikan alur kompresi dan konsolidasi awal.",
+  "STMemoryBooks_Workshop_RemoveArchives": "Hapus entri asli yang diganti",
+  "STMemoryBooks_Workshop_RemoveArchivesHelp": "Hapus entri asli terpilih sebelum penggabungan atau pemisahan dari lorebook. Rentang koleksi dan riwayat pembatalan tetap tersimpan.",
+  "STMemoryBooks_Workshop_NoArchives": "Tidak ada entri asli yang dapat dihapus.",
+  "STMemoryBooks_Workshop_DeleteOriginals": "Hapus entri asli (tetap bisa dibatalkan)",
+  "STMemoryBooks_Workshop_ArchiveUndoRequired": "Entri asli tidak dihapus karena riwayat pembatalan gagal disimpan. Kurangi pilihan atau periksa penyimpanan.",
+  "STMemoryBooks_SlothRunOpenSource": "Peristiwa belum selesai (tetap terlihat)"
 }
