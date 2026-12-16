@@ -1939,11 +1939,63 @@ async function loadWorkshopStoredLookup(ref,cache,loadedBooks=[],bookNames=null)
     if(cache)workshopStoredLookups.set(cache,{scope,pending});
     return pending;
 }
+function mountCollectionTranslation(root,session,status,signal,isClosed,onError,t,workshopText){
+    const title=root.querySelector('.stmb-collection-heading');
+    if(!title||root.querySelector('[data-collection-translate-all]'))return;
+    const doc=root.ownerDocument;
+    let heading=title.closest('.stmb-collection-review-heading');
+    if(!heading){
+        heading=doc.createElement('div');
+        heading.className='stmb-collection-review-heading';
+        title.before(heading);
+        heading.append(title);
+    }
+    const button=doc.createElement('button');
+    button.type='button';
+    button.className='menu_button whitespacenowrap stmb-workshop-translate-button';
+    button.dataset.collectionTranslateAll='';
+    status.setAttribute('role','status');
+    status.hidden=true;
+    title.after(button);
+    heading.after(status);
+    const update=show=>{
+        button.textContent=show?t('View original','STMemoryBooks_Workshop_ViewStoredOriginal'):
+            t('Translate all','STMemoryBooks_SlothRunTranslateAll');
+        button.setAttribute('aria-pressed',String(show));
+    };
+    update(false);
+    button.addEventListener('click',async()=>{
+        if(button.disabled||isClosed()||signal?.aborted)return;
+        button.disabled=true;
+        button.setAttribute('aria-busy','true');
+        status.hidden=true;
+        if(button.getAttribute('aria-pressed')!=='true')button.textContent=workshopText('Translating','Translating…');
+        try{
+            const show=await session.togglePage();
+            if(isClosed()||signal?.aborted)return;
+            update(show);
+            if(show&&session.partial){
+                status.textContent=workshopText('PartialPreview','Some items could not be translated and are shown in the original language. Only the originals will be saved.');
+                status.hidden=false;
+            }
+        }catch(error){
+            if(!isClosed()&&!signal?.aborted){
+                update(false);
+                onError(error,'translation');
+            }
+        }finally{
+            button.removeAttribute('aria-busy');
+            button.disabled=false;
+        }
+    });
+}
+
 async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin=()=>{},signal,translationCache,storedBookNames,storedBooks,prepare,translationSources}={}){
     const key=getStmbChatKey(ref);
     const verify=()=>{if(getStmbChatKey()!==key)throw slothWriteConflict();verifyOrigin();};
     const locale=getCurrentLocale(),workshop=!!popup.dlg.querySelector('.stmb-workshop-dialog');
-    const proposal=workshop&&!!popup.dlg.querySelector('.stmb-sloth-side-draft,.stmb-npc-adopt-list,.stmb-merge-choice,.stmb-workshop-batch-review,.stmb-retcon-review,[data-health-review-plan],[data-workshop-split-proposal],[data-key-review],[data-held-review]');
+    const collectionRoot=popup.dlg.querySelector('.stmb-collection-result');
+    const proposal=!!collectionRoot||workshop&&!!popup.dlg.querySelector('.stmb-sloth-side-draft,.stmb-npc-adopt-list,.stmb-merge-choice,.stmb-workshop-batch-review,.stmb-retcon-review,[data-health-review-plan],[data-workshop-split-proposal],[data-key-review],[data-held-review]');
     const translationProfile=()=>{
         verify();
         const settings=extension_settings.STMemoryBooks;
@@ -1968,7 +2020,7 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
     };
     const translationStatus=proposal?document.createElement('small'):null;
     let showProposalProgress;
-    const collectionReview=!!popup.dlg.querySelector('.stmb-collection-result');
+    const collectionReview=!!collectionRoot;
     const renderMarkdown=(workshop||collectionReview)?createSlothHealthMarkdownRenderer(showdown.Converter,(value,options)=>DOMPurify.sanitize(value,{
         ...options,ALLOW_DATA_ATTR:false,ALLOW_ARIA_ATTR:false,FORBID_ATTR:[...options.FORBID_ATTR,'id','class','name'],
         FORBID_TAGS:[...options.FORBID_TAGS,'img','video','audio','source','picture','svg','math'],
@@ -2031,6 +2083,10 @@ async function showWorkshopPopup(popup,{ref=getCurrentStmbChatRef(),verifyOrigin
         }
         session.mount(popup.dlg);
         if(proposal&&popup.dlg.querySelector('[data-stmb-workshop-translate]')){
+            if(collectionRoot){
+                mountCollectionTranslation(collectionRoot,session,translationStatus,signal,()=>closed,translationError,t,workshopText);
+                return;
+            }
             const button=document.createElement('button');
             button.type='button';button.className='stmb-sloth-info';
             button.innerHTML='<i class="fa-solid fa-language" aria-hidden="true"></i>';

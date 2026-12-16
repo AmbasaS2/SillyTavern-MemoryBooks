@@ -73,6 +73,7 @@
     "STMemoryBooks_SlothRunDiscardBody": "이번에 생성한 기억과 사이드 프롬프트 변경 내용은 저장되지 않습니다.",
     "STMemoryBooks_SlothRunDiscardHide": "채팅 원문은 그대로 유지되며 메시지에 Hide 처리가 적용되지 않습니다.",
     "STMemoryBooks_SlothRunContinueReview": "계속 검토",
+    "STMemoryBooks_SlothRunTranslateAll": "전체 번역",
     "STMemoryBooks_SlothRunReviewTitle": "수집 내용 확인",
     "STMemoryBooks_SlothRunReviewPending": "저장 전 확인",
     "STMemoryBooks_SlothRunReviewHelp": "아직 저장하지 않았습니다. 번역문은 확인용이며 원문으로 저장됩니다. 취소하면 이번 수집 결과를 저장하지 않습니다.",
