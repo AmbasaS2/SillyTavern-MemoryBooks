@@ -458,7 +458,7 @@ This switch adds automatic rollback after verified deletion at the end of the ch
               </label>
               <button type="button" class="stmb-sloth-info" aria-expanded="false" aria-controls="stmb-translate-collected-help" aria-label="Automatically translate collected memories" data-i18n="[aria-label]STMemoryBooks_TranslateCollected"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
             </div>
-            <small id="stmb-translate-collected-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_TranslateCollectedHelp" hidden>Use Lorebook Manager translation settings for new or changed memories. Originals are preserved. Additional AI usage may apply.</small>
+            <small id="stmb-translate-collected-help" class="stmb-sloth-help" data-i18n="STMemoryBooks_TranslateCollectedHelp" hidden>After saving, Lorebook Manager translates only selected fields. It reuses previews when the source text and target language match. Missing fields may require additional AI requests.</small>
             {{/if}}
             <div class="stmb-sloth-hide-setting">
               <div class="stmb-sloth-help-row">

@@ -328,7 +328,7 @@ export async function showSlothCollectionResult(result, { review = false, signal
     root.className = 'stmb-sloth-review stmb-mini-input stmb-collection-result';
     root.innerHTML = (review ? '<div class="stmb-collection-review-heading">' + heading(title, 'book') +
         '<details class="stmb-collection-review-help"><summary aria-label="' + html(statusText) + '">' + icon('circle-info') + '</summary><p>' +
-        html(label('ReviewHelp', 'Nothing has been saved yet. Translations are previews; the original text is saved. Cancel to discard this collection.')) + '</p></details></div>' :
+        html(label('ReviewHelp', 'Translate all previews new Scenes and Nexus changes together. Save keeps the original text. Cancel discards this collection.')) + '</p></details></div>' :
         heading(title, 'book') + '<div class="stmb-collection-result-state" data-status="' + html(status) + '"><strong>' +
         icon(review ? 'circle-info' : ['saved', 'recovered'].includes(status) ? 'circle-check' : ['empty', 'cancelled'].includes(status) ? 'circle-info' : 'triangle-exclamation') +
         html(statusText) + '</strong>' + (message ? '<p>' + html(message) + '</p>' : '') + '</div>') +
