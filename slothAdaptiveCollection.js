@@ -285,15 +285,15 @@ export async function collectWithAdaptiveSource({messages,initial,partialSource,
         if(carry.length)plan=[];
     }
     check();
-    // A carried open message is not consumed until a later completed incident covers it.
+    // The completed coverage remains valid even if an independent incident
+    // sharing that source is still open. Keep unresolved source visible instead
+    // of subtracting it from the saved collection receipt.
     const covered=coveredIds(scenes);
-    for(const m of carry)covered.delete(m.id);
-    for(const id of parkedOpen)covered.delete(id);
-    for(const scene of scenes)scene.collectedRanges=slothSourceRanges(scene.messageIds.filter(id=>
-        covered.has(id)&&(scene.collectedRanges??scene.segments).some(([a,b])=>a<=id&&id<=b)));
+    const openIds=new Set([...carry.map(m=>m.id),...parkedOpen]);
+    const openRanges=slothSourceRanges([...openIds].sort((a,b)=>a-b));
     scenes.sort((a,b)=>a.end-b.end||a.start-b.start);
     const changes=[...changesByUid.values()].filter(c=>c.action==='create'||c.before!==c.after);
-    return {scenes,edits:changes,preparedNexus:{staged:state.nexus,changes,held},pendingRanges:slothSourceRanges(sourceIds.filter(id=>!covered.has(id))),
+    return {scenes,edits:changes,preparedNexus:{staged:state.nexus,changes,held},pendingRanges:slothSourceRanges(sourceIds.filter(id=>!covered.has(id))),openRanges,
         unclassifiedRanges:slothSourceRanges(sourceIds.filter(id=>unclassified.has(id)&&!covered.has(id)&&!parkedOpen.has(id))),
         skippedScenes,skippedNexusEdits,reviewFailed,inputTokens,inputTokensExact:inputTokens!==null&&inputTokensExact,
         collectionProposals:{scenes:sceneProposed,nexusEdits:nexusProposed},splitBatches:rounds};

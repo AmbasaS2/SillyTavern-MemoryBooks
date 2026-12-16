@@ -68,10 +68,10 @@ export async function showSlothCollectionPreflight(messages, {
     let confirmed = null;
     const selectRange = range => range ? messages.slice(firstSourceIndexAtOrAfter(messages, range[0]),
         firstSourceIndexAtOrAfter(messages, range[1] + 1)) : [];
-    const display = (rows, note = '', first = null) => {
-        const count = first ? number(first[1] - first[0] + 1) : number(rows.length);
+    const display = (rows, note = '', knownRanges = null) => {
+        const count = number(rows.length);
         rangeSummary.innerHTML = '<div><small>' + html(label('Source', 'Messages to collect')+(localPreview?' ('+tr('Clip_FormatPreview','Preview')+')':'')) +
-            '</small><strong>' + html(first ? ranges([first]) : sourceRange(rows)) + '</strong></div>' +
+            '</small><strong>' + html(knownRanges ? ranges(knownRanges) : sourceRange(rows)) + '</strong></div>' +
             '<span class="stmb-collection-count">' + html(label('SourceCount', '{{count}} messages').replace('{{count}}', count)) + '</span>' +
             (note ? '<small class="stmb-collection-range-note">' + html(note) + '</small>' : '');
     };
@@ -124,12 +124,11 @@ export async function showSlothCollectionPreflight(messages, {
             html(label('Remaining', 'Messages left ({{count}})').replace('{{count}}', number(messages.length)) +
                 ' (' + tr('Clip_FormatPreview', 'Preview') + ')') + '</small><strong>' +
             html(ranges(remaining)) + '</strong></div>';
-        // The first contiguous segment is already known. Do not slice and
-        // regroup the whole chat again just to show the initial selection.
-        const first = remaining[0];
-        if (first) rangeInput.value = first.join('-');
-        setDisabled(!first);
-        display([], '', first);
+        // A gap in eligible source is not an incident boundary. Default to the
+        // full remaining span and show only the actual eligible messages.
+        if (remaining.length) rangeInput.value = remaining[0][0] + '-' + remaining.at(-1)[1];
+        setDisabled(!remaining.length);
+        display(messages, '', remaining);
         rangeInput.addEventListener('input', updateRange);
         root.querySelector('[data-stmb-run-marked]')?.addEventListener('click', () => {
             rangeInput.value = markedRange.join('-');

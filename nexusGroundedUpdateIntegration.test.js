@@ -101,7 +101,7 @@ test('Nexus-only collection stages the changed book and leaves Memory and Hide a
     assert.match(collector,/if\(scenes.length\|\|edits.length\)\{\s*try \{\s*await updateCollectedLedger\(prior,scenes,/);
     assert.match(collector,/await savePreparedSlothOperation/);
 
-    assert.match(collector,/slothHideAfter\s*===\s*true[\s\S]*hideAfter\?getSlothHideRanges\(scenes,chat,keepRecent\):\[\]/);
+    assert.match(collector,/slothHideAfter\s*===\s*true[\s\S]*hideAfter\?getSlothHideRanges\(scenes,chat,keepRecent,collection\.openRanges\):\[\]/);
     assert.doesNotMatch(collector,/await planApproval/);
     const prompt=readFileSync(new URL('./nexusCollectionAI.js',import.meta.url),'utf8');
     assert.match(prompt,/canonicalizeNewNexusTitles\(response.edits\)[\s\S]*stageNexusEdits\(staged, \[edit\]/);
@@ -112,5 +112,5 @@ test('approved collection can save Memory alone and hides only the saved scenes'
     const runtime=readFileSync(new URL('./nexusCollectorRuntime.js',import.meta.url),'utf8');
     assert.match(runtime,/const edits=nexusStage\?\.changes\?\?\[\],heldNexus=nexusStage\?\.held[\s\S]*if\(scenes.length\|\|createMain\)[\s\S]*if\(edits.length\|\|createMain\)/);
     assert.match(runtime,/commitSlothBooks/);
-    assert.match(runtime,/getSlothHideRanges\(scenes,chat,approval.keepRecent\)/);
+    assert.match(runtime,/getSlothHideRanges\(scenes,chat,approval\.keepRecent,collection\.openRanges\)/);
 });

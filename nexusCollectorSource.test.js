@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {fingerprintSlothChat,fingerprintSlothReviewedRanges} from './nexusCollectionPolicy.js';
 import {isCompletedSceneEntry} from './nexusSceneRotation.js';
@@ -84,7 +85,7 @@ test('the collection receipt is tied to persisted source and is reread after met
     let metadataWrites = 0;
     const checks = {
         stringify: JSON.stringify,
-        chat:turns,t:s=>s,getInheritedSlothUndoOrigin,
+        chat:turns,sha256:value=>createHash('sha256').update(value).digest('hex'),t:s=>s,getInheritedSlothUndoOrigin,
         fingerprintSlothChat,
         getRequestHeaders: () => ({}),
         getStmbChatKey: () => 'character:A.png:chat-a',

@@ -13,7 +13,7 @@ const advance=(state,r)=>{
  const x=stageWholeSlothNexus(state.nexus,r.edits,create);
  return {state:{nexus:x.staged,memory:state.memory},changes:x.changes};
 };
-test('split collection carries shared source to the next window and only claims it on closure',async()=>{
+test('split collection carries shared source to the next window without retracting completed coverage',async()=>{
  const calls=[];
  const r=await collectWithAdaptiveSource({messages:msg(52),initialState:empty,advance,
  run:async rows=>{
@@ -27,7 +27,8 @@ test('split collection carries shared source to the next window and only claims 
  const shared=calls[0].at(-1);
  assert.equal(calls[1][0],shared);
  assert.deepEqual(r.scenes.map(s=>s.segments),[[[0,shared]],[[shared,51]]]);
- assert.deepEqual(r.scenes.map(s=>s.collectedRanges),[[[0,shared-1]],[[shared,51]]]);
+ assert.deepEqual(r.scenes.map(s=>s.collectedRanges),[[[0,shared]],[[shared,51]]]);
+ assert.deepEqual(r.openRanges,[]);
  assert.deepEqual(r.pendingRanges,[]);
 });
 test('small input keeps one normal request and original result',async()=>{
@@ -284,4 +285,24 @@ test('exact unchanged source counts are reused across replans only for a stable 
   assert.equal(counts.length,scenario==='stable'?2:3,scenario);
   if(scenario==='source changed')assert.match(counts.at(-1),/edited/);
  }
+});
+
+test('regression: 51 completed turns with scattered shared-open IDs do not leave 47 uncollected',async()=>{
+ const excluded=new Set([326,351,362,367]);
+ const rows=Array.from({length:51},(_,n)=>({id:n+323,mes:'message '+n}));
+ const calls=[];
+ const r=await collectWithAdaptiveSource({messages:rows,initialState:empty,advance,run:async source=>{
+  const ids=source.map(m=>m.id);calls.push(ids);
+  const open=ids.filter(id=>!excluded.has(id));
+  const events=[{title:'Completed incident',complete:true,segments:slothSourceRanges(ids),
+   scene:'The action ended.',result:'They finished the action.'}];
+  if(open.length)events.push({complete:false,segments:slothSourceRanges(open)});
+  return {...prepareWholeSlothScenes({events},ids),edits:[]};
+ }});
+ assert.ok(calls.length>=2);
+ assert.deepEqual(slothSourceRanges([...new Set(r.scenes.flatMap(s=>s.collectedRanges.flatMap(([a,b])=>
+  Array.from({length:b-a+1},(_,i)=>a+i))))].sort((a,b)=>a-b)),[[323,373]]);
+ assert.deepEqual(r.pendingRanges,[]);
+ assert.deepEqual(r.openRanges,[[323,325],[327,350],[352,361],[363,366],[368,373]]);
+ assert.deepEqual(r.unclassifiedRanges,[]);
 });

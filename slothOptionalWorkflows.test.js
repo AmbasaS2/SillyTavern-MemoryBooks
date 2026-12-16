@@ -34,6 +34,7 @@ test('a saved partial window leaves the unread messages due without replacing a 
     const update=vm.runInNewContext(code.slice(start,end)+'\nupdateCollectedLedger',{
         getStmbChatKey:()=> 'chat',
         assertOrigin:()=>{},
+        chat:[],
         stringify:JSON.stringify,
         readReviewedChat:async()=>markers.slothCollection,
         patchVerifiedSlothMetadata:async (_ref,patch)=>{markers=patch(markers);},

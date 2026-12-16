@@ -1,4 +1,5 @@
 import { renderPromptBlocks } from './promptBlockOrder.js';
+import {createCollectionPreviewCache} from './collectionCompanions.js';
 // Copyright (C) 2026 AmbasaS2
 // SPDX-License-Identifier: AGPL-3.0-only
 import test from 'node:test';
@@ -124,7 +125,7 @@ function harness({frame=raw=>raw,onSaved=null,initialLength=15,reply=null,openTa
         slothDebug,...recovery,createSlothRecoveryStore,selectSlothRecoveryRecord,sha256,structuredClone:clone,chat,stableHashString,stringify:JSON.stringify,collectorBusy:false,isSlothRoleSyncPending,confirmedSlothDeletions:new Set(),
         hasSlothDeletionWork:()=>Boolean(deletionCheck),
         reconcileSlothDeletionQueue:async(nativeOnly,verify)=>{verify();return deletionCheck({nativeOnly,bookReads,legacyReads,calls});},
-        bookInverse,notifyCollected:onSaved,getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers,verifiedSlothDeletionRebase,
+        bookInverse,notifyCollected:onSaved,createCollectionPreviewCache,getInheritedSlothUndoOrigin,hasLocalSlothUndoPending,createSlothUndoJournal,appendSlothUndoBook,readySlothUndoJournal,validateSlothUndoOrigin,stageSlothUndoBooks,restoreSlothUndoMarkers,verifiedSlothDeletionRebase,
         getActiveSlothSummaryPreset:()=>({text:'Summary'}), recentSlothCollectionResult:null,
         createSlothCollectionRun,addSlothRequestMetric,recordSlothCollectionRun:run=>stats.push(clone(run)),
         getSceneMarkers:()=>markers,getStmbChatKey:()=>key,getCurrentStmbChatRef:()=>ref,
@@ -240,40 +241,46 @@ function harness({frame=raw=>raw,onSaved=null,initialLength=15,reply=null,openTa
         get legacyReads(){return legacyReads;},get fileWrites(){return fileWrites;},get bookWrites(){return bookWrites;},get markers(){return markers;},get calls(){return calls;},get dialogs(){return dialogs;}};
 }
 
-test('shared source stays eligible until its open incident closes, even with Hide disabled',async()=>{
+test('shared source is saved once and stays visible while the independent incident is open',async()=>{
     for(const hideAfter of [true,false]){
         const h=harness({hideAfter,reply:call=>({events:call===1
             ? [row([0,1]),{complete:false,segments:[[1,1]]}]
-            : [row([1,1],'Reply')],edits:[]})});
-        assert.equal((await h.run({presentResult:true})).saved,true);
+            : [row([2,2],'Reply')],edits:[]})});
+        const firstResult=await h.run({presentResult:true});
+        assert.equal(firstResult.saved,true,JSON.stringify(firstResult));
         const first=clone(h.books.M.entries[0]);
         assert.deepEqual(first.STMB_sourceRanges,[[0,1]]);
-        assert.deepEqual(first.STMB_collectedRanges,[[0,0]]);
-        assert.deepEqual(h.markers.slothCollection.savedRanges,[[0,0]]);
+        assert.deepEqual(first.STMB_collectedRanges,[[0,1]]);
+        assert.deepEqual(h.markers.slothCollection.savedRanges,[[0,1]]);
         assert.deepEqual(h.chat.map(m=>m.is_system),[hideAfter,false]);
+        await h.run();
+        assert.equal(h.calls,1);
+        const continuation={name:'A',mes:'Original 2',is_system:false};
+        h.chat.push(continuation);h.diskChat.push(clone(continuation));
         assert.equal((await h.run()).saved,true);
-        assert.doesNotMatch(h.prompts[1],/Original 0/);
-        assert.match(h.prompts[1],/Original 1/);
+        assert.doesNotMatch(h.prompts[1],/Original [01]/);
+        assert.match(h.prompts[1],/Original 2/);
         assert.deepEqual(h.books.M.entries[0],first);
         assert.equal(Object.keys(h.books.M.entries).length,2);
-        assert.deepEqual(h.books.M.entries[1].STMB_collectedRanges,[[1,1]]);
-        assert.deepEqual(h.markers.slothCollection.savedRanges,[[0,1]]);
-        assert.ok(h.chat.every(m=>m.is_system===hideAfter));
+        assert.deepEqual(h.books.M.entries[1].STMB_collectedRanges,[[2,2]]);
+        assert.deepEqual(h.markers.slothCollection.savedRanges,[[0,2]]);
+        assert.deepEqual(h.chat.map(m=>m.is_system),[hideAfter,false,hideAfter]);
         await h.run();
         assert.equal(h.calls,2);
     }
 });
 
-test('a fully shared completed Scene can be saved and replayed without duplication',async()=>{
-    const h=harness({reply:call=>({events:[row([0,1]),...(call===1?[{complete:false,segments:[[0,1]]}]:[])],edits:[]})});
-    assert.equal((await h.run({presentResult:true})).saved,true);
-    assert.deepEqual(h.books.M.entries[0].STMB_collectedRanges,[]);
-    assert.ok(h.chat.every(m=>!m.is_system));
-    assert.equal((await h.run()).saved,true);
-    assert.equal(h.calls,2);
-    assert.equal(Object.keys(h.books.M.entries).length,1);
+test('fully shared completed Scene does not require another collection and its raw messages stay visible',async()=>{
+    const h=harness({reply:()=>({events:[row([0,1]),{complete:false,segments:[[0,1]]}],edits:[]})});
+    const first=await h.run({presentResult:true});
+    assert.equal(first.saved,true,JSON.stringify(first));
     assert.deepEqual(h.books.M.entries[0].STMB_collectedRanges,[[0,1]]);
-    assert.ok(h.chat.every(m=>m.is_system));
+    assert.ok(h.chat.every(m=>!m.is_system));
+    await h.run();
+    assert.equal(h.calls,1);
+    assert.equal(Object.keys(h.books.M.entries).length,1);
+    assert.deepEqual(h.markers.slothCollection.savedRanges,[[0,1]]);
+    assert.ok(h.chat.every(m=>!m.is_system));
 });
 
 test('whole collection stores every prepared Scene and Nexus body in a single operation, never an AI response file',async()=>{

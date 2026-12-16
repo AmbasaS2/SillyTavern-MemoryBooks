@@ -37,14 +37,14 @@ export function normalizeSlothVisibleTail(value) {
     return Math.min(9999, Number(count));
 }
 
-export function getSlothHideRanges(events, messages, keepRecent) {
+export function getSlothHideRanges(events, messages, keepRecent, openRanges = []) {
     const collected = new Set(events.flatMap(event => Array.isArray(event.collectedRanges)
         ? event.messageIds.filter(id=>event.collectedRanges.some(([a,b])=>id>=a&&id<=b))
         : event.messageIds));
     const visible = messages.flatMap((message, id) =>
         collected.has(id) && message && !message.is_system && typeof message.mes === 'string' && message.mes.trim() ? [id] : []);
     const hideCount = Math.max(0, visible.length - normalizeSlothVisibleTail(keepRecent));
-    return slothSourceRanges(visible.slice(0, hideCount));
+    return slothSourceRanges(visible.slice(0, hideCount).filter(id=>!openRanges.some(([a,b])=>a<=id&&id<=b)));
 }
 
 export function includeDeepSeekTailEvent(draft, sourceIds, messages = []) {

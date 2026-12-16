@@ -443,3 +443,12 @@ test('new Scene placement survives rotation and replay without moving existing e
  assert.equal(replay.writes[0].reused,true);assert.equal(replay.staged.entries[uid].position,1);
  assert.equal(old.entries[uid].position,1);
 });
+
+test('Hide protects unresolved shared references independently from saved Scene coverage',()=>{
+ const messages=Array.from({length:8},()=>({mes:'msg',is_system:false}));
+ const scene={messageIds:[0,1,2,3,4,5,6],segments:[[0,6]],collectedRanges:[[0,6]]};
+ // 0-6 are saved, but 1, 4 and 6 belong to a still-open incident.
+ assert.deepEqual(getSlothHideRanges([scene],messages,0,[[1,1],[4,4],[6,7]]),[[0,0],[2,3],[5,5]]);
+ assert.deepEqual(getSlothHideRanges([scene],messages,2,[[1,1],[4,4],[6,7]]),[[0,0],[2,3]]);
+ assert.deepEqual(getSlothHideRanges([scene],messages,0),[[0,6]]);
+});
