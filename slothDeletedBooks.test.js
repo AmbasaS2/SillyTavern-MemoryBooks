@@ -282,6 +282,7 @@ test('fresh setup acknowledges past deletions before a reused book name gets a n
     let saved=newMarkers;
     const run=vm.runInNewContext(src.slice(a,b)+'\nupdateCollectedLedger',{
         extension_settings:{STMemoryBooks:s},getStmbChatKey:()=>otherKey,assertOrigin(){},
+        chat:[],
         readReviewedChat:async()=>saved.slothCollection,patchVerifiedSlothMetadata:async(_,patch)=>{saved=patch(saved);},
         stringify:JSON.stringify,legacyPairKey:p=>JSON.stringify([p.nexus,p.memory]),
     });

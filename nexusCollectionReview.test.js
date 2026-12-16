@@ -85,7 +85,7 @@ test('Sloth collection generates once without a plan approval and validates befo
     assert.match(collection,/showProgress\('Validating','STMemoryBooks_SlothValidating'\)/);
     assert.match(collection,/else if \(!presentResult\) \{\s*toastr\.info\(t\([^\n]*'STMemoryBooks_SlothAnalyzing'/);
     assert.doesNotMatch(collection,/draftApproval|download/);
-    assert.match(collection,/getSlothHideRanges\(scenes,chat,approval\.keepRecent\)[\s\S]*if \(!receiptVerified\)[\s\S]*await hideChatMessageRange/);
+    assert.match(collection,/getSlothHideRanges\(scenes,chat,approval\.keepRecent,collection\.openRanges\)[\s\S]*if \(!receiptVerified\)[\s\S]*await hideChatMessageRange/);
     assert.match(template,/id="stmb-sloth-tab" role="tab" aria-selected="true"/);
     assert.match(template,/id="stmb-original-panel"[^>]*role="tabpanel"[^>]*hidden/);
     assert.match(source,/getSceneData\(\{[^}]*warnOnHiddenMessages: false/);

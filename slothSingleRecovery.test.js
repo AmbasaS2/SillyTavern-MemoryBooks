@@ -282,25 +282,28 @@ test('an explicit deferred-only response is valid and never hides unfinished mes
     assert.deepEqual(result.pendingRanges,[[0,1]]);
 });
 
-test('live collection preserves complete Scenes but reserves every explicitly open ID',()=>{
+test('live collection records complete Scenes while protecting explicitly open source from Hide',()=>{
     const raw={events:[event([[0,3]],'First'),event([[3,4]],'Second'),open([[2,3]])],
         deferred:[{title:'Still open',segments:[[4,5]],reason:'Awaiting an answer.'}]};
     const out=prepareWholeSlothScenes(raw,[0,1,2,3,4,5]);
     assert.equal(out.scenes.length,2);
     assert.deepEqual(out.scenes.map(s=>s.segments),[[[0,3]],[[3,4]]]);
-    assert.deepEqual(out.scenes.map(s=>s.collectedRanges),[[[0,1]],[]]);
+    assert.deepEqual(out.scenes.map(s=>s.collectedRanges),[[[0,3]],[[3,4]]]);
     assert.deepEqual(out.plan.deferred.map(row=>row.segments),[[[2,3]],[[4,5]]]);
-    assert.deepEqual(out.pendingRanges,[[2,5]]);
+    assert.deepEqual(out.pendingRanges,[[5,5]]);
+    assert.deepEqual(out.openRanges,[[2,5]]);
     assert.deepEqual(out.unclassifiedRanges,[]);
     assert.equal(out.plan.fullyCollected,false);
     assert.deepEqual(raw.deferred[0].segments,[[4,5]]);
     const complete=prepareWholeSlothScenes({events:[event([[0,5]]),open([[4,5]])]},[0,1,2,3,4,5]);
-    assert.equal(complete.plan.fullyCollected,false);
-    assert.deepEqual(complete.scenes[0].collectedRanges,[[0,3]]);
-    assert.deepEqual(complete.pendingRanges,[[4,5]]);
+    assert.equal(complete.plan.fullyCollected,true);
+    assert.deepEqual(complete.scenes[0].collectedRanges,[[0,5]]);
+    assert.deepEqual(complete.pendingRanges,[]);
+    assert.deepEqual(complete.openRanges,[[4,5]]);
     const sparse=prepareWholeSlothScenes({events:[event([[0,2],[5,6]]),open([[1,1],[5,5]])]},[0,1,2,5,6,8]);
-    assert.deepEqual(sparse.scenes[0].collectedRanges,[[0,0],[2,2],[6,6]]);
-    assert.deepEqual(sparse.pendingRanges,[[1,1],[5,5],[8,8]]);
+    assert.deepEqual(sparse.scenes[0].collectedRanges,[[0,2],[5,6]]);
+    assert.deepEqual(sparse.pendingRanges,[[8,8]]);
+    assert.deepEqual(sparse.openRanges,[[1,1],[5,5]]);
     assert.deepEqual(sparse.unclassifiedRanges,[[8,8]]);
 });
 

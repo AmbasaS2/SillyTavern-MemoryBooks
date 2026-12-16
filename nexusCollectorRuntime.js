@@ -4169,7 +4169,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         if(heldNexus.length)runMetric.counts.nexusHeld=heldNexus.length;
         Object.assign(runMetric.counts,{sceneProposed:collection.collectionProposals?.scenes??null,nexusProposed:collection.collectionProposals?.nexusEdits??null,sceneAccepted:null,nexusAccepted:null,pendingMessages:collection.pendingRanges?.reduce((n,[start,end])=>n+end-start+1,0)??null,sideSaved:0});
         const {hideAfter,keepRecent}=confirmedHide??collectionHide();
-        const approval={hideRanges:hideAfter?getSlothHideRanges(scenes,chat,keepRecent):[],keepRecent};
+        const approval={hideRanges:hideAfter?getSlothHideRanges(scenes,chat,keepRecent,collection.openRanges):[],keepRecent};
         const coverageSummary = () => {
             const stored = scenes.flatMap(scene => scene.collectedRanges ?? scene.segments).sort(([a],[b]) => a-b);
             const covered = [], remaining = [];
@@ -4367,7 +4367,7 @@ export async function runNexusCollector({profileIndex, stConnectionProfileId, au
         }
         runMetric.receiptVerified=scenes.length||edits.length?receiptVerified:null;
         failurePhase='hide';
-        const hideRanges = approval.hideRanges.length ? getSlothHideRanges(scenes,chat,approval.keepRecent) : [];
+        const hideRanges = approval.hideRanges.length ? getSlothHideRanges(scenes,chat,approval.keepRecent,collection.openRanges) : [];
         let hiddenMessages=0;
         if (!receiptVerified) hiddenMessages=hideRanges.length?null:0;
         else if (hideRanges.length) {

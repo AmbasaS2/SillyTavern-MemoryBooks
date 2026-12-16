@@ -253,18 +253,18 @@ export function prepareWholeSlothScenes(raw,sourceIds) {
     raw.events.forEach((row,i)=>add(row,i,false));
     (raw.deferred??[]).forEach((row,i)=>add(row,raw.events.length+i,true));
     events.sort((a,b)=>a.end-b.end);scenes.sort((a,b)=>a.end-b.end);
-    // Keep the full Scene provenance. Only exclusive coverage can advance the
-    // receipt or Hide, even when every message is shared with an open incident.
+    // A validated completed Scene owns its source for collection progress.
+    // Open incidents keep their original references for continuation and Hide
+    // protection, but overlapping references must not requeue saved memories.
     const openIds=new Set(deferred.flatMap(row=>row.messageIds));
     const covered=new Set();
     for(const scene of scenes){
-        const ids=openIds.size?scene.messageIds.filter(id=>!openIds.has(id)):scene.messageIds;
-        scene.collectedRanges=collectionRanges(ids);
-        for(const id of ids)covered.add(id);
+        scene.collectedRanges=collectionRanges(scene.messageIds);
+        for(const id of scene.messageIds)covered.add(id);
     }
     const pending=sourceIds.filter(id=>!covered.has(id));
     return {plan:{events,deferred,sourceIds,start:sourceIds[0],end:sourceIds.at(-1),fullyCollected:!pending.length},
-        scenes,skippedScenes:0,pendingRanges:collectionRanges(pending),
+        scenes,skippedScenes:0,pendingRanges:collectionRanges(pending),openRanges:collectionRanges([...openIds]),
         unclassifiedRanges:collectionRanges(pending.filter(id=>!openIds.has(id)))};
 }
 

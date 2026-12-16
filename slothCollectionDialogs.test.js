@@ -43,7 +43,7 @@ test('review uses Save and Cancel with translatable titles, before/after bodies 
     assert.equal(await h.run(fixture,{review:true,show:popup=>{mounted++;return popup.show();}}),'save');
     assert.equal(mounted,1);assert.equal(h.type,1);assert.equal(h.options.okButton,'Save');assert.equal(h.options.cancelButton,'Cancel');
     assert.match(h.root.innerHTML,/<details class="stmb-collection-review-help">/);
-    assert.match(h.root.innerHTML,/Nothing has been saved yet/);
+    assert.match(h.root.innerHTML,/Cancel discards this collection/);
     assert.doesNotMatch(h.root.innerHTML,/class="stmb-collection-result-state"/);
     assert.equal((h.root.innerHTML.match(/class="stmb-collection-summary-inner"/g)||[]).length,2);
     assert.match(h.root.innerHTML,/Ranges to save/);
@@ -144,11 +144,11 @@ test('range picker is immediately editable and confirms local selection in one n
         slothSourceRanges,sourceRange:rows=>rows.map(x=>x.id).join(','),ranges:()=>'',setTimeout,
         parseSlothMiniRange:(value)=>value==='0-200'?[0,200]:null,
     });
-    const messages=Array.from({length:201},(_,id)=>({id}));let calls=0;
+    const messages=Array.from({length:201},(_,id)=>({id})).filter(({id})=>![3,28,39,44].includes(id));let calls=0;
     const pending=run(messages,{roleNames:{nexus:'N',memory:'M'},interactiveRange:true,chatLength:201,
-        prepareRange:(range,preview)=>{calls++;assert.equal(preview.length,201);return {range,selection:preview};},show:p=>p.show()});
+        prepareRange:(range,preview)=>{calls++;assert.equal(preview.length,197);return {range,selection:preview};},show:p=>p.show()});
     assert.ok(dialog.dlg.open);assert.match(root.innerHTML,/autofocus data-stmb-run-range/);
-    assert.equal(input.value,'0-200');assert.equal(ok.disabled,false);assert.equal(calls,0);
+    assert.equal(input.value,'0-200');assert.match(summary.innerHTML,/197 messages/);assert.equal(ok.disabled,false);assert.equal(calls,0);
     input.value='invalid';callbacks.input();assert.equal(ok.disabled,true);
     input.value='0-200';callbacks.input();assert.equal(ok.disabled,false);
     await dialog.complete(1);
