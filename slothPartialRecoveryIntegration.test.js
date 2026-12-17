@@ -23,6 +23,9 @@ import {createHash} from 'node:crypto';
 import {createSlothDebugLog} from './slothDebug.mjs';
 import {createSlothRecoveryStore,selectSlothRecoveryRecord,slothRecoveryFileName} from './slothRecoveryStore.js';
 import * as recovery from './slothSingleRecovery.js';
+import {storedSceneCatalog,stageStoredSceneEdit,listStoredWorkshopArchives,stageStoredWorkshopArchiveCleanup} from './nexusWorkshopSceneEdit.js';
+import {workshopRecallRows,stageWorkshopRecallEntries,makeWorkshopRecord,inspectWorkshopRecord,appendWorkshopHistory,readWorkshopHistory} from './slothWorkshopMaintenance.js';
+import {buildSlothRetconCatalog,validateSlothRetcon,stageSlothRetcon} from './slothWorkshopRetcon.js';
 import {assertSlothNexusEvidence} from './slothNexusEvidence.js';
 import {createSlothCollectionRun,addSlothRequestMetric,makeSlothRequestMetric} from './slothCollectionStats.js';
 import {getSlothAutomaticSettings,getAutomaticCheckpointThrough,automaticCollectionDue,createAutomaticTokenCounter} from './slothAutomaticCollection.js';
@@ -236,6 +239,13 @@ function harness({frame=raw=>raw,onSaved=null,initialLength=15,reply=null,openTa
         undo:()=>session.undo(),get recent(){return recentResult?.result;},
         get journal(){const raw=files.get(slothRecoveryFileName('sloth-undo:'+key,sha256));const record=raw&&JSON.parse(raw).record;return record?JSON.parse(record.raw):null;},
         nextCollection({events,edits=[],fail=''}){response.events=events;response.edits=edits;failBook=fail;},
+        appendTurns(count){for(let i=0;i<count;i++){const id=chat.length;chat.push({name:id%2?'A':'User',is_user:id%2===0,mes:'Original '+id+' — A journal entry and a reply.',is_system:false});}diskChat=clone(chat);},
+        reloadSavedState(){
+            assert.deepEqual(diskChat,chat,'live and persisted chat must agree before reload');
+            assert.deepEqual(diskMarkers,markers,'live and persisted metadata must agree before reload');
+            for(const name of Object.keys(books))books[name]=plain(books[name]);
+            markers=plain(diskMarkers);chat.splice(0,chat.length,...plain(diskChat));
+        },
         runAutomatic:()=>makeRun().run({automaticChatKey:key}),runSameSession:(options={})=>session.run(options),allowUpload:()=>{failUpload=false;},
         get diskChat(){return diskChat;},get metadataWrites(){return metadataWrites;},get recoveryRecord(){return recoveryRecord();},
         get legacyReads(){return legacyReads;},get fileWrites(){return fileWrites;},get bookWrites(){return bookWrites;},get markers(){return markers;},get calls(){return calls;},get dialogs(){return dialogs;}};
@@ -1065,3 +1075,198 @@ test('initial setup with only held proposals keeps a chat-local review without c
     assert.deepEqual(held.keywords,['river pier']);assert.equal(h.stats[0].counts.nexusEditsSaved,0);
     assert.ok(h.chat.every(m=>!m.is_system));
 });
+
+// Long-lived chats use an independent per-message oracle rather than the
+// collector's range utilities. Seeds make failures reproducible in CI.
+function lifecycleRng(seed){
+    let state=seed>>>0;
+    return n=>{state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)%n;};
+}
+function lifecycleRanges(ids){
+    const result=[];
+    for(const id of [...ids].sort((a,b)=>a-b)){
+        if(result.length&&result.at(-1)[1]===id-1)result.at(-1)[1]=id;
+        else result.push([id,id]);
+    }
+    return result;
+}
+function lifecycleEntryIds(book,chatId){
+    return new Set(readSlothBookCoverage(book,[chatId]).flatMap(([a,b])=>Array.from({length:b-a+1},(_,i)=>a+i)));
+}
+for(const [seed,target,olderMode] of [[0x5eed,1200,'vector'],[0x412,3000,'keyword']]){
+    test('long-lived collect/Workshop/reload/undo lifecycle seed '+seed+' ('+target+' turns, '+olderMode+')',{timeout:90000},async t=>{
+        const rng=lifecycleRng(seed),h=harness({undoEnabled:true,olderMode,insertionPositions:{nexus:1,memory:1}});
+        const covered=new Set(),open=new Set(),hidden=new Set();
+        const story='fixture-story',ref={avatarUrl:'A.png',fileName:'chat-a'},roles={nexus:'N',memory:'M'};
+        const counts={merge:0,split:0,cleanup:0,retcon:0,recall:0,workshopUndo:0,collectionUndo:0,failedSave:0,nexusEdit:0,auto:0,manual:0};
+        let history=readWorkshopHistory(null,story),serial=0,turn=0;
+        const bookState=()=>[{role:'memory',name:'M',original:h.books.M}];
+        const foreign={uid:9000,comment:'001 - Other story',content:'**Timeline**: Unknown\n\n**Scene**\nForeign story.\n\n**Result**\nFinished.',key:['foreign'],stmemorybooks:true,disable:true,constant:false,vectorized:false,selective:false,position:1,STMB_chatId:'other-chat',STMB_start:10,STMB_end:11,STMB_slothSceneRecallOverride:'disabled',STMB_slothSceneRecallApplied:'disabled'};
+        const protectedEntry={uid:9001,comment:'Panel assets',content:'Protected outlet',position:7,outletName:'assets',disable:false};
+        h.books.M.entries[foreign.uid]=clone(foreign);h.books.M.entries[protectedEntry.uid]=clone(protectedEntry);
+        // A previous-version Scene with only contiguous legacy bounds, no receipt.
+        const legacy={...clone(foreign),uid:9002,comment:'002 - First letter',content:'**Timeline**: Unknown\n\n**Scene**\nA letter was delivered.\n\n**Result**\nIt arrived.',key:['letter'],STMB_chatId:'chat-a',STMB_start:0,STMB_end:1,disable:false,constant:true,selective:false,STMB_slothSceneRecallOverride:undefined,STMB_slothSceneRecallApplied:undefined};
+        h.books.M.entries[legacy.uid]=plain(legacy);
+        for(const id of [0,1]){covered.add(id);hidden.add(id);h.chat[id].is_system=true;h.diskChat[id].is_system=true;}
+        h.reloadSavedState();
+        function check(label){
+            const where='seed '+seed+' step '+turn+' '+label;
+            assert.deepEqual(lifecycleEntryIds(h.books.M,'chat-a'),covered,where+' exact book coverage');
+            assert.deepEqual(lifecycleEntryIds(h.books.M,'other-chat'),new Set([10,11]),where+' other-chat coverage');
+            assert.deepEqual(new Set(h.chat.flatMap((m,i)=>m.is_system?[i]:[])),hidden,where+' Hide');
+            for(const i of open)assert.equal(h.chat[i].is_system,false,where+' unfinished visible');
+            assert.deepEqual(h.diskChat,h.chat,where+' persisted chat');
+            const all=Object.values(h.books.M.entries),rows=workshopRecallRows(bookState(),story);
+            assert.equal(new Set(all.map(e=>e.uid)).size,all.length,where+' unique UIDs');
+            assert.deepEqual(h.books.M.entries[protectedEntry.uid],protectedEntry,where+' outlet preserved');
+            const other=h.books.M.entries[foreign.uid];
+            assert.equal(other.disable,true,where+' manual disable');assert.equal(other.content,foreign.content,where+' other story');
+            assert.ok(all.filter(e=>e.STMB_slothWorkshopReplaced).every(e=>e.disable&&!e.constant&&!e.vectorized&&!e.selective),where+' original not injected');
+            assert.ok(!rows.some(r=>h.books.M.entries[r.uid].STMB_slothWorkshopReplaced),where+' archive absent from injection UI');
+            const numbered=rows.map(r=>sceneNumberFromTitle(r.title)).filter(n=>n!==null);
+            assert.deepEqual(numbered,[...numbered].sort((a,b)=>a-b),where+' sorted');
+            const active=storedSceneCatalog(h.books.M);
+            assert.equal(new Set(active.map(e=>e.number)).size,active.length,where+' unique active numbering');
+            assert.ok(active.every(e=>h.books.M.entries[e.uid].position===1),where+' position after World Info');
+            if(h.markers.slothCollection){
+                assert.deepEqual(h.markers.slothCollection.savedRanges,lifecycleRanges([...covered].filter(i=>i>=2)),where+' receipt (legacy bounds remain book-owned)');
+                assert.deepEqual(h.markers.slothCollection.openRanges??[],lifecycleRanges(open),where+' open receipt');
+                assert.deepEqual(h.markers.slothCollection.books,roles);
+            }
+        }
+        function workshop(operation,staged){
+            const before=clone(h.books.M),record=makeWorkshopRecord(story,operation,[{name:'M',original:before,staged}],sha256,{id:'long-'+(++serial),at:serial});
+            record.phase='ready';
+            history=readWorkshopHistory(JSON.stringify(appendWorkshopHistory(history,record)),story);
+            h.books.M=plain(staged);h.reloadSavedState();check(operation);
+            const inverse=inspectWorkshopRecord(history.records[0],[{name:'M',original:h.books.M}],sha256);
+            assert.equal(inverse.status,'ready',operation);
+            assert.deepEqual(inverse.states[0].staged,before,operation+' exact inverse');
+            // Exercise actual restore, not only the inverse digest. Other
+            // changes remain committed and must survive subsequent collection.
+            if(rng(4)===0){
+                h.books.M=plain(inverse.states[0].staged);history.records.shift();
+                counts.workshopUndo++;h.reloadSavedState();check(operation+' undo');
+            }
+        }
+        const draft=title=>({title,content:'**Timeline**: Unknown\n\n**Scene**\nReviewed '+title+'.\n\n**Result**\nCompleted.',keywords:['letter']});
+        check('legacy');
+        while(h.chat.length<target){
+            turn++;
+            const start=h.chat.length;
+            h.appendTurns(Math.min(target-start,18+rng(24)));
+            const end=h.chat.length-1,last=end===target-1;
+            // Close selected earlier unfinished turns and retry genuinely
+            // missed turns; also let some shared open ones remain unresolved.
+            const fresh=Array.from({length:end-start+1},(_,i)=>start+i);
+            const accepted=new Set([...fresh,...[...covered].filter(i=>!hidden.has(i)&&open.has(i)&&(last||rng(3)!==0))]);
+            for(let i=0;i<start;i++)if(!covered.has(i)&&!hidden.has(i))accepted.add(i);
+            const missing=!last&&fresh.length>5&&turn%5===0?start+2:null;
+            if(missing!==null)accepted.delete(missing);
+            const shared=!last&&fresh.length>4&&turn%3===0?end-1:null;
+            const newOpen=new Set(shared===null?[]:[shared]);
+            const events=[];
+            // Multiple distinct Scenes in each result, including disjoint
+            // intervals, with deliberately omitted/unfinished source.
+            const sorted=[...accepted].sort((a,b)=>a-b);
+            const cut=Math.max(1,Math.floor(sorted.length/2));
+            for(const [i,ids] of [sorted.slice(0,cut),sorted.slice(cut)].entries())if(ids.length)events.push(row(lifecycleRanges(ids),'Incident '+turn+'-'+i));
+            if(newOpen.size)events.push({complete:false,segments:lifecycleRanges(newOpen),reason:'Unfinished thread'});
+            const beforeBook=clone(h.books),beforeCoverage=new Set(covered),beforeOpen=new Set(open),beforeHidden=new Set(hidden),beforeCalls=h.calls;
+            const automatic=turn%4===0;
+            const edits=turn%7===0||turn%13===0?[{action:'create',kind:'lt',title:'Ferry '+turn,content:'Confirmed ferry departure '+turn+'.',keywords:['ferry']}]:[];
+            if(turn%13===0){
+                const beforeJournal=clone(h.journal),beforeMarkers=clone(h.markers);
+                h.nextCollection({events,edits,fail:'M'});
+                const failed=await h.run({presentResult:true});
+                assert.equal(failed.saved,false,'failed Memory write');
+                assert.deepEqual(h.books,beforeBook,'failed save restores both books');
+                assert.deepEqual(h.markers,beforeMarkers,'failed save preserves receipt');
+                assert.deepEqual(h.journal,beforeJournal,'failed save preserves prior inverse');
+                check('failed save');counts.failedSave++;
+            }
+            const collect=async()=>{
+                h.nextCollection({events,edits});
+                const expectedSource=[...h.chat.keys()].filter(i=>!hidden.has(i)&&(!covered.has(i)||open.has(i)));
+                const priorCalls=h.calls;
+                const r=await h.run(automatic?{automaticChatKey:'chat-a-key'}:{presentResult:true});
+                assert.equal(r.saved,true,JSON.stringify({seed,turn,r,results:h.results.slice(-1)}));
+                assert.equal(h.calls,priorCalls+1,'one model call for fresh source');
+                if(!automatic)assert.deepEqual(h.confirmedRanges.at(-1),expectedSource,'exact collection preview');
+                for(const id of accepted){covered.add(id);open.delete(id);if(!newOpen.has(id))hidden.add(id);}
+                for(const id of newOpen)open.add(id);
+                h.reloadSavedState();check('collect');
+                if(edits.length){
+                    const e=Object.values(h.books.N.entries).find(e=>e.content===edits[0].content);
+                    assert.ok(e,'Nexus edit saved');assert.equal(e.position,1,'Nexus position after World Info');
+                    counts.nexusEdit++;
+                }
+                assert.equal(h.stats.at(-1).receiptVerified,true);
+                assert.equal(h.stats.at(-1).counts.pendingMessages,[...h.chat.keys()].filter(i=>!covered.has(i)&&!hidden.has(i)).length);
+                if(!automatic&&h.recent){
+                    assert.equal(h.recent.remainingCount,[...h.chat.keys()].filter(i=>!covered.has(i)&&!hidden.has(i)).length);
+                    assert.deepEqual(h.recent.openRanges,lifecycleRanges(open));
+                    assert.deepEqual(h.recent.unclassifiedRanges,missing===null?[]:[[missing,missing]]);
+
+                }
+            };
+            await collect();counts[automatic?'auto':'manual']++;
+            if(turn%11===0){
+                const result=await h.undo();
+                assert.equal(result.saved,true,JSON.stringify(result));counts.collectionUndo++;
+                assert.deepEqual(h.books,beforeBook,'collection exact undo');assert.equal(h.calls,beforeCalls+1+(turn%13===0?1:0),'undo never calls model');
+                covered.clear();beforeCoverage.forEach(i=>covered.add(i));
+                open.clear();beforeOpen.forEach(i=>open.add(i));
+                hidden.clear();beforeHidden.forEach(i=>hidden.add(i));
+                h.reloadSavedState();check('collection undo');
+                await collect();
+            }
+            const actions=[
+                ()=>{
+                    const candidates=[...storedSceneCatalog(h.books.M)];
+                    if(candidates.length<2)return;
+                    const choose=()=>candidates.splice(rng(candidates.length),1)[0];
+                    const sourceUids=[choose().uid,choose().uid];
+                    workshop('merge',stageStoredSceneEdit(h.books.M,{sourceUids,parts:[draft('Combined '+turn)],createEntry:create,olderMode,position:1,deleteOriginals:turn%2===0}).proposedMemory);
+                    counts.merge++;
+                },
+                ()=>{
+                    if(turn%2!==0)return;
+                    const c=storedSceneCatalog(h.books.M);
+                    if(!c.length)return;
+                    workshop('split',stageStoredSceneEdit(h.books.M,{sourceUids:[c[rng(c.length)].uid],parts:[draft('Part A '+turn),draft('Part B '+turn)],split:true,createEntry:create,olderMode,position:1,deleteOriginals:turn%4===0}).proposedMemory);
+                    counts.split++;
+                },
+                ()=>{
+                    const archives=listStoredWorkshopArchives(h.books.M);
+                    if(!archives.length||turn%4!==1)return;
+                    workshop('archive-cleanup',stageStoredWorkshopArchiveCleanup(h.books.M,archives.map(e=>e.uid)));counts.cleanup++;
+                },
+                ()=>{
+                    if(turn%5!==0)return;
+                    const states=[{role:'nexus',name:'N',original:h.books.N},...bookState()];
+                    const c=buildSlothRetconCatalog(states,story,ref);
+                    const candidates=c.entries.filter(e=>e.role==='memory'&&e.uid!==foreign.uid&&e.content.includes('Completed.'));
+                    if(!candidates.length)return;
+                    const e=candidates[rng(candidates.length)];
+                    const changes=validateSlothRetcon(c,{edits:[{id:e.id,replacements:[{from:'Completed.',to:'Resolved.'}],reason:'Review the record.'}]});
+                    workshop('retcon',stageSlothRetcon(states,c,changes,[e.id],{olderMode,positions:{memory:1}}).find(s=>s.name==='M').staged);counts.retcon++;
+                },
+                ()=>{
+                    if(turn%6!==0)return;
+                    const rows=workshopRecallRows(bookState(),story).filter(r=>r.uid!==foreign.uid&&r.allowed.includes('keyword')&&!r.needsKeywords);
+                    if(!rows.length)return;
+                    const r=rows[rng(rows.length)],mode=r.current==='keyword'?'vector':'keyword';
+                    workshop('recall',stageWorkshopRecallEntries(bookState(),story,[{book:'M',uid:r.uid,mode}]).states[0].staged);counts.recall++;
+                },
+            ];
+            // Shuffle the actual maintenance order, not only Scene selection.
+            while(actions.length)actions.splice(rng(actions.length),1)[0]();
+        }
+        assert.equal(covered.size,target);assert.equal(hidden.size,target);assert.equal(open.size,0);
+        const calls=h.calls;assert.equal((await h.run()).saved,false);assert.equal(h.calls,calls,'no duplicate paid call after full coverage');
+        for(const [action,count] of Object.entries(counts))assert.ok(count>0,action+' not exercised');
+        check('final');
+        t.diagnostic(JSON.stringify({seed,turns:target,collectionRounds:turn,providerCalls:h.calls,...counts}));
+    });
+}
