@@ -13,7 +13,7 @@ In Memory Workshop, check the merge candidates to review. Expand a group to see 
 
 Need the bot to remember things, but the chat is too long for context? Want to automatically track important plot points without manually taking notes? ST Memory Books does exactly that - it watches your chats and creates smart summaries so you never lose track of your story again.
 
-(Looking for some behind-the-scenes technical detail? Maybe you want [How STMB Works](userguides/howSTMBworks-en.md) instead.)
+(Looking for some behind-the-scenes technical detail? Maybe you want [Archived How STMB Works](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/blob/81a853726ead590965d7e6a2d6b6263566725a57/userguides/old_guides_no_longer_updated/howSTMBworks-en.md) instead.)
 
 ## 📑 Table of Contents
 
@@ -228,7 +228,7 @@ You do not need to enable a separate Group Chat Mode switch. Open a SillyTavern 
 >
 > Group Chat Mode reads real SillyTavern character-card authors. Narrator Mode is a separate advanced workflow for a normal chat where one Narrator card writes several fictional characters. Narrator Mode uses a manually declared cast and an Active Cast selector; it does not discover characters by reading prose.
 
-For the full Narrator workflow, see [Narrator Mode](#-narrator-mode) and the [Narrator Mode Technical Guide](userguides/narrator-mode-en.md).
+For the full Narrator workflow, see [Narrator Mode](#-narrator-mode) and the [Archived Narrator Mode Technical Guide](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/blob/81a853726ead590965d7e6a2d6b6263566725a57/userguides/old_guides_no_longer_updated/narrator-mode-en.md).
 
 ---
 
@@ -918,7 +918,7 @@ The omniscient manual Memory Book is the canonical STMB storage target. Manual s
 * Branching copies the omniscient book and every declared cast book, then rewrites the branch's cast bindings to the copies.
 * Regeneration, Compaction, manual edits, and deletion affect only the selected entry. Linked copies are not live-synchronized.
 
-See the [Narrator Mode Technical Guide](userguides/narrator-mode-en.md) for the exact metadata model, participant-resolution rules, prompt routing, consolidation behavior, and troubleshooting.
+See the [Archived Narrator Mode Technical Guide](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/blob/81a853726ead590965d7e6a2d6b6263566725a57/userguides/old_guides_no_longer_updated/narrator-mode-en.md) for the exact metadata model, participant-resolution rules, prompt routing, consolidation behavior, and troubleshooting.
 
 ---
 
