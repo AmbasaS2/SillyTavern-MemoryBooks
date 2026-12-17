@@ -1,6 +1,7 @@
 // Copyright (C) 2024–2026 Aiko Hanasaki
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { setParticipantNames } from './manualGroupLorebookPolicy.js';
 import { CONSOLIDATION_REGENERATION_PRESET_KEY } from './constants.js';
 
 export const SIDE_PROMPT_REGENERATION_METADATA_KEY = 'STMB_sidePromptRegeneration';
@@ -538,7 +539,7 @@ export function applyRegenerationReplacement(entry, review, options = {}) {
     entry.comment = review.formattedTitle;
     entry.content = review.content;
     entry.key = Array.isArray(review.keywords) ? [...review.keywords] : [];
-    if (options.removeCharacterFilter === true) delete entry.characterFilter;
+    if (options.removeCharacterFilter === true) setParticipantNames(entry, []);
     const sourceUids = Array.isArray(options.sourceUids)
         ? options.sourceUids.map(String)
         : [];

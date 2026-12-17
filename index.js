@@ -346,6 +346,7 @@ import {
 } from "./stloCharacterFilters.js";
 import {
   buildManualGroupRoleMetadata,
+  participantNames,
   filterManualGroupEntriesForRole,
   getEntrySourceCanonicalNumbers,
   getManualGroupSpeakerLorebook,
@@ -5085,8 +5086,8 @@ async function prepareBaseRegenerationDraft(lorebookName, lorebookData, entry, e
     : profileSettings;
   const fallbackTitleFormat = effectiveSettings.titleFormat || effectiveSettings.settings?.titleFormat;
   const context = options.memoryBooksContext || getCurrentMemoryBooksContext();
-  const characterNames = !isCharacterAwarenessDisabled({}, context) && Array.isArray(entry?.characterFilter?.names)
-    ? entry.characterFilter.names.filter(Boolean)
+  const characterNames = !isCharacterAwarenessDisabled({}, context)
+    ? participantNames(entry?.characterFilter)
     : [];
   const narratorOwnerIds = Array.isArray(entry?.STMB_narratorOwnerIds)
     ? entry.STMB_narratorOwnerIds.filter(Boolean)

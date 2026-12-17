@@ -21,7 +21,8 @@ import { cancelDebouncedChatSave, chat, chat_metadata, eventSource, event_types,
 import { Popup, POPUP_TYPE, POPUP_RESULT } from '../../../popup.js';
 import { hideChatMessageRange } from '../../../chats.js';
 import { cancelDebouncedMetadataSave, extension_settings } from '../../../extensions.js';
-import { saveWorldInfo, createWorldInfoEntry, reloadEditor, worldInfoCache,
+import { createWorldInfoEntry } from './memoryWorldEntry.js';
+import { saveWorldInfo, reloadEditor, worldInfoCache,
     charUpdateAddAuxWorld, updateWorldInfoList } from '../../../world-info.js';
 import * as worldInfoHost from '../../../world-info.js';
 import { getTokenCountAsync, getTokenizerModel } from '../../../tokenizers.js';

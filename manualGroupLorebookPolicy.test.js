@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    participantNames, setParticipantNames,
     buildManualGroupRoleMetadata,
     filterManualGroupEntriesForRole,
     getEntrySourceCanonicalNumbers,
@@ -96,4 +97,21 @@ test('traces consolidated entries back to shared canonical memory numbers', () =
     };
     assert.deepEqual(getEntrySourceCanonicalNumbers(lorebookData.entries[4], lorebookData), [7, 8]);
     assert.deepEqual(getEntrySourceCanonicalNumbers({ uid: 5, comment: '[012] Legacy' }, lorebookData), [12]);
+});
+
+test('group edits preserve tag, persona and pinned character rules', () => {
+    const fixed = [
+        { type: 'tag', name: 'id1', state: 'required' },
+        { type: 'persona', name: 'user.png', state: 'oneOf' },
+        { type: 'character', name: 'X', state: 'excluded' },
+    ];
+    const entry = { characterFilter: [...fixed, { type:'character', name:'A', state:'oneOf' }] };
+    assert.deepEqual(participantNames(entry.characterFilter), ['A']);
+    setParticipantNames(entry, ['B','X'], true);
+    assert.deepEqual(entry.characterFilter, [...fixed, { type:'character', name:'B', state:'oneOf' }]);
+    setParticipantNames(entry, [], true);
+    assert.deepEqual(entry.characterFilter, fixed);
+    const legacy = { characterFilter: { names:['A'], tags:['id1'], isExclude:false } };
+    setParticipantNames(legacy, ['B']);
+    assert.deepEqual(legacy.characterFilter, { names:['B'], tags:['id1'], isExclude:false });
 });

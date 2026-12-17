@@ -19,12 +19,29 @@ function getMemberFilterNames(members) {
     );
 }
 
+export function participantNames(filter) {
+    if (!Array.isArray(filter)) return !filter?.isExclude && Array.isArray(filter?.names) ? filter.names.filter(Boolean) : [];
+    return filter.filter(item => item?.type === 'character' && item.state !== 'excluded' && !item.exclude)
+        .map(item => item.name).filter(Boolean);
+}
+
+export function setParticipantNames(entry, names, modern = false) {
+    const filter = entry.characterFilter;
+    if (Array.isArray(filter) || modern && !filter) {
+        const keep = (filter || []).filter(item => item.type !== 'character' || item.state !== 'oneOf');
+        const pinned = new Set(keep.filter(item => item.type === 'character').map(item => item.name));
+        entry.characterFilter = keep.concat(names.filter(name => !pinned.has(name))
+            .map(name => ({ type: 'character', name, state: 'oneOf' })));
+    } else if (!filter?.isExclude) {
+        if (names.length || filter?.tags?.length) entry.characterFilter = { isExclude: false, tags: [], ...filter, names };
+        else delete entry.characterFilter;
+    }
+}
+
 function matchesCharacterMembers(entry, members) {
     const memberNames = getMemberFilterNames(members);
     if (memberNames.size === 0) return true;
-    const entryNames = Array.isArray(entry?.characterFilter?.names)
-        ? entry.characterFilter.names
-        : [];
+    const entryNames = participantNames(entry?.characterFilter);
     return entryNames.some(name => memberNames.has(String(name || '').trim()));
 }
 

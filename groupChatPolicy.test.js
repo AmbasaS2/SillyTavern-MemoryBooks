@@ -7,7 +7,7 @@ import test from 'node:test';
 import { applyGroupMemoryPolicy, getGroupChatPolicy, getGroupMemoryProfile, isCharacterAwarenessDisabled, usesGroupSidePromptDefault } from './groupChatPolicy.js';
 import { resolveAutomaticSidePromptSet, filterAutomaticSidePromptSetItems } from './sidePromptSetDefaults.js';
 import { applyRegenerationReplacement } from './memoryRegeneration.js';
-import { filterManualGroupEntriesForRole } from './manualGroupLorebookPolicy.js';
+import { setParticipantNames, participantNames, filterManualGroupEntriesForRole } from './manualGroupLorebookPolicy.js';
 
 // Exercise browser-module entry points with injected ST services, without loading ST.
 function loadFunction(file, name, dependencies = {}) {
@@ -88,7 +88,7 @@ test('automatic write options override stale participant metadata even for repai
     const result = { metadata: { characterFilterNames: ['Alice'] } };
     assert.deepEqual(addOptions(result, result, disabledContext), { characterFilterNames: [], applyCharacterFilters: false });
     assert.deepEqual(addOptions(result, result, capture({})), { characterFilterNames: ['Alice'] });
-    const applyFilter = loadFunction('./addlore.js', 'applyMemoryCharacterFilter', { isCharacterAwarenessDisabled, normalizeCharacterFilterNames: normalize });
+    const applyFilter = loadFunction('./addlore.js', 'applyMemoryCharacterFilter', { isCharacterAwarenessDisabled, normalizeCharacterFilterNames: normalize, setParticipantNames, usesFilterRules:false });
     const entry = { characterFilter: { names: ['Bob'] } };
     applyFilter(entry, { metadata: { ...disabledContext, characterFilterNames: ['Alice'] } });
     assert.equal(Object.hasOwn(entry, 'characterFilter'), false);
@@ -182,8 +182,8 @@ test('regeneration removes only the rewritten memory filter; ordinary and side-p
 
 test('consolidation writes suppress explicit, inherited and override filters without modifying sources', async () => {
     const normalizeCharacterFilterNames = value => Array.isArray(value) ? [...new Set(value)] : [];
-    const makeCharacterFilter = loadFunction('./arcanalysis.js', 'makeCharacterFilter', { normalizeCharacterFilterNames });
-    const collectSummarySourceCharacterFilter = loadFunction('./arcanalysis.js', 'collectSummarySourceCharacterFilter', { normalizeCharacterFilterNames, makeCharacterFilter });
+    const makeCharacterFilter = loadFunction('./arcanalysis.js', 'makeCharacterFilter', { normalizeCharacterFilterNames, usesFilterRules:false });
+    const collectSummarySourceCharacterFilter = loadFunction('./arcanalysis.js', 'collectSummarySourceCharacterFilter', { normalizeCharacterFilterNames, makeCharacterFilter, participantNames, setParticipantNames, structuredClone });
     const writes = [];
     const commit = loadFunction('./arcanalysis.js', 'commitSummaryEntries', {
         createStmbInFlightTask: () => ({ epoch: 1, finish() {} }), throwIfStmbStopped() {},
@@ -197,6 +197,10 @@ test('consolidation writes suppress explicit, inherited and override filters wit
             return entries.map(() => ({ uid: 100 }));
         }, console: { info() {} },
     });
+    const shared = [{ type:'tag',name:'tag',state:'required' }, { type:'persona',name:'p.png',state:'excluded' }];
+    const sources = ['Alice','Bob'].map((name,i) => ({ uid:i+1, characterFilter:[...shared,{ type:'character',name,state:'oneOf' }] }));
+    assert.deepEqual(collectSummarySourceCharacterFilter({ memberIds:[1,2] }, { entries:sources }),
+        [...shared, ...sources.map(entry => entry.characterFilter.at(-1))]);
     const data = { entries: { 1: { uid: 1, characterFilter: { names: ['Alice'] } }, 2: { uid: 2, characterFilter: { names: ['Bob'] } } } };
     const original = structuredClone(data);
     for (const applyCharacterFilters of [false, true]) {
