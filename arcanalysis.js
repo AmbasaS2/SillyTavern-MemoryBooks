@@ -22,6 +22,8 @@ import {
 } from "./addlore.js";
 import { extension_settings } from "../../../extensions.js";
 import { reloadEditor } from '../../../world-info.js';
+import { usesFilterRules } from './memoryWorldEntry.js';
+import { participantNames, setParticipantNames } from './manualGroupLorebookPolicy.js';
 import { translate } from '../../../i18n.js';
 import {
   getDefaultSummaryTitleFormat,
@@ -1237,6 +1239,7 @@ function normalizeCharacterFilterNames(value) {
 function makeCharacterFilter(isExclude, names) {
   const normalizedNames = normalizeCharacterFilterNames(names);
   if (normalizedNames.length === 0) return null;
+  if (usesFilterRules) return normalizedNames.map(name => ({ type: 'character', name, state: isExclude ? 'excluded' : 'oneOf' }));
   return {
     isExclude: !!isExclude,
     names: normalizedNames,
@@ -1246,16 +1249,34 @@ function makeCharacterFilter(isExclude, names) {
 
 function collectSummarySourceCharacterFilter(summary, lorebookData) {
   const ids = new Set((summary?.memberIds || []).map(String));
-  if (ids.size === 0) return null;
+  if (ids.size === 0) return makeCharacterFilter(false, summary?.characterFilterNames);
+  const sources = Object.values(lorebookData?.entries || {}).filter(entry => ids.has(String(entry?.uid)));
+  const first = sources[0]?.characterFilter;
+  // Reuse shared scope when the sources differ only by group participants.
+  // Do not turn protected tag/persona rules into character names.
+  if (first && (Array.isArray(first) || first.tags?.length || first.isExclude)) {
+    const scope = filter => Array.isArray(filter)
+      ? filter.filter(item => item.type !== 'character' || item.state !== 'oneOf')
+      : filter?.isExclude ? filter : { ...filter, names: [] };
+    const shared = scope(first);
+    const signature = JSON.stringify(shared);
+    if (sources.every(entry => JSON.stringify(scope(entry.characterFilter)) === signature)) {
+      const grouped = { characterFilter: structuredClone(shared) };
+      const names = summary.characterFilterNames || (sources.every(entry => participantNames(entry.characterFilter).length)
+        ? sources.flatMap(entry => participantNames(entry.characterFilter)) : []);
+      setParticipantNames(grouped, normalizeCharacterFilterNames(names));
+      return grouped.characterFilter || null;
+    }
+  }
+  if (summary.characterFilterNames) return makeCharacterFilter(false, summary.characterFilterNames);
   const includeNames = [];
   const excludeNames = [];
   const includeSeen = new Set();
   const excludeSeen = new Set();
   let hasUnfilteredSource = false;
-  for (const entry of Object.values(lorebookData?.entries || {})) {
-    if (!ids.has(String(entry?.uid))) continue;
+  for (const entry of sources) {
     const filter = entry?.characterFilter;
-    const entryNames = normalizeCharacterFilterNames(filter?.names);
+    const entryNames = normalizeCharacterFilterNames(Array.isArray(filter) ? participantNames(filter) : filter?.names);
     if (entryNames.length === 0) {
       hasUnfilteredSource = true;
       continue;
@@ -1450,9 +1471,7 @@ export async function commitSummaryEntries({
           ? entryMetadata
           : {}),
       };
-      const characterFilter = !applyCharacterFilters ? null : summary.characterFilterNames
-        ? makeCharacterFilter(false, summary.characterFilterNames)
-        : collectSummarySourceCharacterFilter(summary, lorebookData);
+      const characterFilter = applyCharacterFilters ? collectSummarySourceCharacterFilter(summary, lorebookData) : null;
       if (characterFilter) {
         entryOverrides.characterFilter = characterFilter;
       }

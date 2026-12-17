@@ -11,13 +11,14 @@ import { guardArchivedNexusSidePromptWrite } from './nexusLegacyMigration.js';
 import {
     METADATA_KEY,
     loadWorldInfo,
-    createWorldInfoEntry,
     saveWorldInfo,
     worldInfoCache,
     reloadEditor,
     newWorldInfoEntryTemplate,
 } from '../../../world-info.js';
 import { extension_settings } from '../../../extensions.js';
+import { createWorldInfoEntry, usesFilterRules } from './memoryWorldEntry.js';
+import { setParticipantNames } from './manualGroupLorebookPolicy.js';
 import { moment } from '../../../../lib.js';
 import { executeSlashCommands } from '../../../slash-commands.js';
 import { getSceneMarkers, saveMetadataForCurrentContext } from './sceneManager.js';
@@ -650,7 +651,7 @@ export async function addMemoryToLorebook(memoryResult, lorebookValidation, opti
             }
         }
         if (options.applyCharacterFilters === false || isCharacterAwarenessDisabled({}, effectiveMemoryResult.metadata)) {
-            delete newEntry.characterFilter;
+            setParticipantNames(newEntry, [], usesFilterRules);
         }
         if (rotateNexusMemory) {
             const plan = planNexusSceneRotation(workingLorebook, {
@@ -771,7 +772,7 @@ function populateLorebookEntry(entry, memoryResult, entryTitle, lorebookSettings
 
 function applyMemoryCharacterFilter(entry, memoryResult) {
     if (isCharacterAwarenessDisabled({}, memoryResult?.metadata)) {
-        delete entry.characterFilter;
+        setParticipantNames(entry, [], usesFilterRules);
         return;
     }
     const names = normalizeCharacterFilterNames(memoryResult?.metadata?.characterFilterNames);
@@ -779,11 +780,7 @@ function applyMemoryCharacterFilter(entry, memoryResult) {
         return;
     }
 
-    entry.characterFilter = {
-        isExclude: false,
-        names,
-        tags: [],
-    };
+    setParticipantNames(entry, names, usesFilterRules);
 }
 
 function normalizeCharacterFilterNames(value) {
@@ -1438,6 +1435,7 @@ export function stageLorebookEntriesBatch(lorebookName, lorebookData, items) {
 
         // Apply entry overrides (both on create and update)
         for (const [k, v] of Object.entries(entryOverrides)) {
+            if (k === 'characterFilter' && !created && preserveTargetFilter(priorEntry?.characterFilter)) continue;
             entry[k] = v;
         }
 
@@ -1573,6 +1571,7 @@ export async function upsertLorebookEntryByTitle(lorebookName, lorebookData, tit
 
     // Apply entry overrides (both on create and update)
     for (const [k, v] of Object.entries(entryOverrides || {})) {
+        if (k === 'characterFilter' && !created && preserveTargetFilter(priorEntry?.characterFilter)) continue;
         entry[k] = v;
     }
 
@@ -1600,3 +1599,8 @@ export async function upsertLorebookEntryByTitle(lorebookName, lorebookData, tit
 }
 
 import { slothToastr as toastr } from './sloth-notifications.js';
+
+function preserveTargetFilter(filter) {
+    return Array.isArray(filter) ? filter.some(item => item.type !== 'character' || item.state !== 'oneOf')
+        : Boolean(filter?.tags?.length || filter?.isExclude);
+}
