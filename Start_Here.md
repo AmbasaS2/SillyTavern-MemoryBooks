@@ -876,7 +876,7 @@ It requires:
 
 Narrator Mode does not detect characters by reading names in the Narrator's prose. Select the active fictional cast before each generation. STMB stores that cast on the message and later uses it to decide which character Memory Books receive copies of the scene memory.
 
-Do not use Narrator Mode as a beginner substitute for an ordinary one-character Memory Book. Set up normal memory creation first, then follow the [Narrator Mode Technical Guide](userguides/narrator-mode-en.md).
+Do not use Narrator Mode as a beginner substitute for an ordinary one-character Memory Book. Set up normal memory creation first, then follow the [Archived Narrator Mode Technical Guide](https://github.com/AmbasaS2/SillyTavern-MemoryBooks/blob/81a853726ead590965d7e6a2d6b6263566725a57/userguides/old_guides_no_longer_updated/narrator-mode-en.md).
 
 ---
 
