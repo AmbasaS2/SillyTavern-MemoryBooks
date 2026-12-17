@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Pure, loss-averse event validation and World Info staging.
 
+import { recoverNexusBody } from './slothSubjectAnchor.js';
 import { isCompletedSceneEntry, planNexusSceneRotation, sceneNumberFromTitle, isSlothRecallScene } from './nexusSceneRotation.js';
 import { appendContinuitySection, guardContinuityChange, legacyContinuitySectionStart,
     guardNewContinuityContent } from './nexusContinuitySections.js';
@@ -540,8 +541,11 @@ export function stageWholeSlothNexus(original,edits,createEntry,{detailRecallMod
                 const prior=targets.get(uid),info=describeNexusCollectionEntry(prior,{ignoreManagedInjection:true});
                 p.prior=prior;p.role=info.roles[0]??'lt';
                 if(info.protected||(info.roles.length&&!info.roles.some(k=>['core','continuity','lt'].includes(k))))p.reason='Protected';
-                else if(row.find||row.section||(action&&action!=='update')||!body)p.reason='Body';
-                else if(JSON.stringify(archives(prior.content??''))!==JSON.stringify(archives(body)))p.reason='Protected';
+                else if(action==='replace_exact' || action==='replace'){
+                    p.body=recoverNexusBody(prior.content,row);
+                    if(!p.body)p.reason='Body';
+                }else if(row.find||row.section||(action&&action!=='update')||!body)p.reason='Body';
+                if(!p.reason && JSON.stringify(archives(prior.content??''))!==JSON.stringify(archives(p.body)))p.reason='Protected';
                 if(!groups.has(uid))groups.set(uid,[]);
                 groups.get(uid).push(p);
             }
